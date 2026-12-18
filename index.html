@@ -1,6 +1,33 @@
 <!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Natale Terrone: Torroni Fuori Sede</title>
 <link rel="stylesheet" href="style.css">
-<button id="slidesOpen" class="glassBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg> Slideshow</button>
+<div id="homeModes"><button id="slidesOpen" aria-label="Slideshow" class="glassBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg> Slideshow</button>
+<button id="hallOpen" class="glassBtn" aria-label="Giostra musicale" title="Giostra musicale"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 42 42" stroke-linecap="round" stroke-linejoin="round">
+<path fill="#f54242" d="M21 1v6l10-3z"/><path stroke="#ffdb85" stroke-width="1.8" d="M21 2v34M7 16v20M35 16v20"/>
+<path fill="#da243a" stroke="#ffe59e" stroke-width="1.5" d="M21 6 2 15v2q3 6 7.6 0 3 6 7.6 0 3.8 6 7.6 0 3 6 7.6 0 4.1 6 7.6 0v-2Z"/>
+<path fill="#fff3c9" d="M21 6 9.6 15h7.6zm0 0 3.8 9h7.6z"/><path stroke="#ffd277" stroke-width="1.6" d="M2 15h38M4 37h34M3 40h36"/>
+<path fill="#ffedbc" d="M13 21q4-3 6 3l2 2h7q4-2 5 5l-3-2-2 2 3 3h-3l-4-3h-5l-4 4h-3l4-6v-4l-3 2-3-1 4-4z"/>
+</svg> Giostra</button>
+</div>
+<dialog id="hallConfig" aria-label="Giostra musicale">
+<button class="close" aria-label="Chiudi giostra" onclick="this.parentNode.close()">×</button>
+<h2>Giostra musicale</h2>
+<p>Il microfono del portatile segue la musica della sala. Il sottofondo del gioco si mette in pausa.</p>
+<label>Visualizzatore <select id="hallStyle"></select></label>
+<label><input type="checkbox" id="orbEnabled"> Ampolla al centro</label>
+<label><input type="checkbox" id="clipAudio" checked> Includi l’audio della sala nei video</label>
+<label><input type="checkbox" id="autoMovie"> Video casuali di 15 secondi</label>
+<label id="movieTiming" hidden>Intervallo <select id="movieDelay"><option value="60">1–2 minuti</option><option value="180" selected>3–6 minuti</option><option value="360">6–12 minuti</option></select></label>
+<p class="camNote">Avvisa gli ospiti prima delle riprese. La webcam si apre solo per i video, con 5 secondi per annullare.</p>
+<button class="glassBtn chooseFolder">Cartella di salvataggio</button>
+<p class="whereSave"></p>
+<button class="primary" id="startHall">Attiva microfono e avvia</button>
+</dialog>
+<dialog id="mediaLog" aria-label="Foto e video">
+<button class="close" aria-label="Chiudi archivio" onclick="this.parentNode.close()">×</button>
+<h2>Foto e video</h2>
+<p>Puoi scaricare di nuovo le riprese di questa scheda prima di chiuderla.</p>
+<div id="savedTakes"></div>
+</dialog>
 <dialog id="slidesConfig">
 <button class="close" onclick="this.parentNode.close()" aria-label="Chiudi slideshow">×</button>
 <h2>Palla di neve</h2>
@@ -10,6 +37,15 @@
 <p>Le foto selezionate restano sul dispositivo. Senza foto vedrai il villaggio.</p>
 <label><input id="wholePicture" type="checkbox"> Mostra foto intere senza ritagli</label>
 <label>Cambio foto <select id="every"><option value="3">3 secondi</option><option value="6" selected>6 secondi</option><option value="10">10 secondi</option><option value="20">20 secondi</option></select></label>
+<details class="cameraSetup">
+<summary>Kiss Cam e salvataggio</summary>
+<label><input type="checkbox" id="autoKiss"> Foto casuali con conto alla rovescia</label>
+<label id="kissTiming" hidden>Intervallo <select id="kissDelay"><option value="60">1–2 minuti</option><option value="180" selected>3–6 minuti</option><option value="360">6–12 minuti</option></select></label>
+<p class="camNote">Avvisa gli ospiti. Ogni scatto ha un preavviso di 5 secondi e si può annullare. Per uno scatto manuale premi Kiss Cam durante lo slideshow.</p>
+<button class="glassBtn chooseFolder">Cartella di salvataggio</button>
+<p class="whereSave"></p>
+</details>
+<label>Effetto dello sbusto <select id="alarmStyle"></select></label>
 <label><input type="checkbox" id="countEnabled"> Conto alla rovescia</label>
 <div id="countOptions" hidden><label>Ora locale <input type="datetime-local" id="deadline" step="1"></label>
 <p>Allo scadere, l’annuncio si ripete fino al ritorno all’albero. Il sorteggio resta manuale.</p>
@@ -19,23 +55,56 @@
 <button class="primary" id="runSlides">Avvia slideshow</button>
 </dialog>
 <section id="slidesView" hidden aria-label="Slideshow natalizio">
+<div id="hall" hidden>
+<canvas id="hallFloor" aria-hidden="true"></canvas>
+<div id="movieOrb" hidden><div id="orbPane"><div id="orbVillage"></div></div><div id="orbBase"></div></div>
+<div id="micNotice" role="status" hidden><p id="micNote"></p><button id="retryHall" class="glassBtn">Riprova microfono</button></div>
+</div>
+<div id="take" hidden>
+<div id="kissFrame" hidden><div id="previewFrame"></div><strong>Kiss Cam</strong></div>
+<div id="taking"><span id="takeState" role="status"></span><button class="glassBtn" id="abortTake">Annulla</button></div>
+</div>
+<div id="camStatus" role="status" hidden></div>
 <div id="globeStage">
 <div id="crystal"><div id="winterVillage"></div><div id="memories"></div><div id="flurry"></div></div>
 <div id="plinth">✦ &nbsp; Natale Terrone &nbsp; ✦</div>
 <div id="clockNeon" hidden><small>Tempo allo sbusto</small><output id="remaining"></output></div>
 </div>
 <div id="timeUp" hidden><canvas id="danceFloor" aria-hidden="true"></canvas><small>Natale Terrone · 2026</small><h2>E' L'ORA DELLO <em>SBUSTO</em></h2><button class="glassBtn" id="retryAlarm" hidden>Riprova audio</button></div>
-<div id="slideTools"><button class="glassBtn" id="backTree">← Torna all’albero</button><button class="glassBtn" id="slidePrefs">Opzioni</button><button class="glassBtn" id="skipSlide">Foto successiva →</button><button class="glassBtn" id="slideFull">Schermo intero</button></div>
+<div id="slideTools"><button class="glassBtn" id="backTree">Torna all’albero</button><button class="glassBtn" id="slidePrefs">Opzioni</button><button class="glassBtn" id="skipSlide">Foto successiva</button><select class="glassBtn" id="liveStyle" aria-label="Visualizzatore attivo" hidden></select>
+<button class="glassBtn" id="showOrb" aria-pressed="false" hidden>Ampolla</button>
+<button class="glassBtn" id="shootNow">Kiss Cam</button>
+<button class="glassBtn" id="showMedia" hidden>Riprese</button>
+<button class="glassBtn" id="toggleAuto" hidden></button><button class="glassBtn" id="slideFull">Schermo intero</button></div>
 </section>
-<div id="boot" role="status">Preparazione del villaggio…</div><nav><button id="photoQuick" title="Foto di gruppo" aria-label="Foto di gruppo"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg></button><button id="gear" title="Impostazioni" aria-label="Impostazioni"></button><button id="help" title="Come si gioca" aria-label="Come si gioca">?</button><button id="sound" title="Audio"></button><button id="full" title="Schermo intero"></button></nav>
+<div id="boot" role="status">Preparazione del villaggio…</div><nav><button id="manageLive" hidden title="Modifica partecipanti" aria-label="Modifica partecipanti"></button><button id="photoQuick" title="Foto di gruppo" aria-label="Foto di gruppo"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg></button><button id="gear" title="Impostazioni" aria-label="Impostazioni"></button><button id="help" title="Come si gioca" aria-label="Come si gioca">?</button><button id="sound" title="Audio"></button><button id="full" title="Schermo intero"></button></nav>
 <div id="tree"><div id="fir"></div></div><canvas id="snow"></canvas>
 <header id="head"></header><footer id="actions"></footer>
 <div id="shade" hidden></div><section id="result" hidden aria-live="polite"></section><section id="summary" hidden></section>
-<dialog id="setup"><button class="close" onclick="setup.close()">×</button><h2>Chi partecipa?</h2><p>Inserisci i nomi separati da virgole o a capo.<br>Togli la spunta a chi manca. Comparirà sulla slitta solo nella foto.</p>
-<div class="row"><textarea id="names" placeholder="Danilo, Alessandra, Laura, Federica…"></textarea><button id="add" class="round" title="Aggiungi">+</button></div><div id="headcount" class="gold"></div><div id="list"></div><div id="err"></div><button class="primary" id="start">Inizia</button><button class="link" id="previewPhoto">Foto di gruppo</button><button class="link" id="fromSetup">Slideshow</button><p style="font-size:13px;margin-bottom:0">Foto facoltative • Da 2 a 24 persone<br>I dati restano in questa scheda fino alla chiusura.</p></dialog>
+<dialog id="setup" aria-labelledby="guestHeading">
+<button class="close" id="closeRoster" aria-label="Chiudi elenco">×</button>
+<h2 id="guestHeading">Partecipanti</h2>
+<p id="localNotice" role="status"></p>
+<div class="rosterBar">
+<button id="manyPics">Foto in blocco</button><input id="picBatch" type="file" accept="image/*" multiple hidden>
+<button id="exportList">Esporta elenco</button><button id="importList">Importa elenco</button><input type="file" id="jsonList" accept=".json,application/json" hidden>
+<button id="clearList">Svuota</button>
+</div>
+<p class="rosterTip" id="editNote">Usa il nome per ogni foto, ad esempio Danilo.jpg. Se il nome manca lo aggiungo.</p>
+<div class="row"><textarea id="names" aria-label="Nuovi partecipanti" placeholder="Nomi separati da virgola o a capo"></textarea><button id="add" class="round" title="Aggiungi" aria-label="Aggiungi nomi">+</button></div>
+<div class="listTitle"><strong id="headcount" class="gold"></strong><button id="allHere">Tutti presenti</button></div>
+<div id="list"></div>
+<div id="err" role="alert"></div>
+<div class="rosterActions"><button id="doneList">Salva e chiudi</button><button class="primary" id="start">Inizia</button></div>
+<div id="rosterViews"><button class="link" id="previewPhoto">Foto di gruppo</button><button class="link" id="fromSetup">Slideshow</button></div>
+</dialog>
+
 <dialog id="info"><button class="close" onclick="info.close()">×</button><h2>Come si gioca</h2><p>Ognuno porta un regalo con il proprio nome. Il primo sorteggio decide chi comincia.</p><p>Scegli una modalità in basso a sinistra o nelle impostazioni. Scuoti l’albero, spara con la doppietta quando passa il mirino, agita la bottiglia trascinandola o premendo più volte, lancia la palla di neve, attiva il microfono per gli applausi oppure esibisciti sotto i riflettori. Ogni nome ha la stessa probabilità. La pallina che cade indica chi riceve il tuo regalo e scuote l’albero al turno successivo.</p><p>Premi «Regalo aperto!» per festeggiare. Puoi regolare l’avvio automatico nelle impostazioni. L’ultimo regala al primo. Segui le frecce rosse per rivedere tutti gli scambi.</p><p class="gold">Puoi anche premere Spazio o usare il pulsante sotto l’albero.</p><button class="link" id="restart">Torna all’inizio</button></dialog>
 <div id="town" hidden></div><div id="show" hidden><div id="neon">E' BELLISSIMO!</div><div id="guest"><div id="bubble"></div><div id="actor"></div></div></div><canvas id="spark" hidden></canvas>
 <dialog id="settings"><button class="close" onclick="settings.close()">×</button><h2>Impostazioni</h2>
+<h3>Nome dell’evento</h3>
+<div id="brandLine"><span>Natale</span><input id="eventSuffix" aria-label="Nome dopo Natale" value="Terrone" maxlength="24" placeholder="Terrone"><button id="resetBrand">Ripristina</button></div>
+<button class="glassBtn" id="savedAtHome" hidden>Riprese</button>
 <details class="special rideSize"><summary>Foto di gruppo · slitta e palline</summary><label>Slitta <input id="ride" type="range" min="80" max="165" step="5"><output id="rideValue"></output></label><label>Palline <input id="orb" type="range" min="80" max="180" step="5"><output id="orbValue"></output></label></details><h3>Puntatore del mouse</h3><div id="pointerOptions"></div><h3>Come cade la pallina?</h3><select id="modeChoice" aria-label="Modalità di estrazione"></select><p>«A sorpresa» cambia gioco a ogni turno. Tutte le modalità mantengono le stesse probabilità per ogni nome.</p><details><summary>Personalizza le prove Show</summary><p>Scrivi una prova per riga. Chi conduce conferma quando l’esibizione è finita.</p><textarea id="tasks" aria-label="Prove Show"></textarea></details><h3>Durante il sorteggio</h3><div id="opts"></div>
 <details class="special"><summary>Applausometro · microfono e soglia</summary>
 <p>Livello relativo da 0 a 100. Prova il microfono in sala, poi scegli una soglia sopra il rumore di fondo. In partita il livello deve superarla per circa un quarto di secondo.</p>
