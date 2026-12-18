@@ -2,6 +2,13 @@
 
 Gioco per il sorteggio dei regali da 2 a 24 partecipanti. HTML, CSS e JavaScript senza dipendenze esterne. Il primo sorteggio decide chi comincia. A ogni turno chi riceve diventa il prossimo donatore. L’ultimo regala al primo.
 
+## Versione 10.2 · Comandi per la sala
+
+- Regola **Ampolla foto** nello Slideshow e **Ampolla video** nella Giostra dal 45% al 100% dello spazio disponibile. I valori iniziali sono 90% e 65%. Le due misure si salvano separatamente nel browser. Il timer lascia spazio al titolo e al conto alla rovescia.
+- Nella Giostra seleziona **Ampolla al centro** per tenerla visibile anche tra i video. Muovi il mouse per mostrare i pulsanti **−** e **+**. Durante la registrazione puoi ancora usare i tasti **−** e **+**. La scritta **LIVE RECORDING** appare solo sul proiettore nei 15 secondi della ripresa.
+- La **nota musicale** accanto all’altoparlante mette in pausa o riprende solo il sottofondo. Nello Slideshow usa **Pausa musica**. La scheda ricorda la scelta anche dopo un aggiornamento. Effetti, annunci e audio dei regali restano disponibili. L’altoparlante controlla l’audio generale.
+- Il sorteggio segnala i nomi vuoti o duplicati e dopo un aggiornamento nella stessa scheda riprende dal turno memorizzato. Esporta la lista in JSON prima di spostarti su un altro indirizzo, dispositivo o file HTML. Le riprese vanno salvate a parte prima di ricaricare.
+
 ## Versione 10 · Giostra musicale e Kiss Cam
 
 Apri **Impostazioni → Nome dell’evento** e scrivi la parte che segue «Natale», fino a 24 caratteri. Il browser ricorda la scelta sul dispositivo. **Ripristina** rimette «Natale Terrone». Il nome cambia anche sull’ampolla, nello sbusto, nella foto di gruppo, sulla Kiss Cam e nei nomi dei file. L’anno resta 2026. La versione predefinita usa il logo di dolci originale. Per un altro nome viene disegnata una scritta a righe con i biscotti ai lati.
