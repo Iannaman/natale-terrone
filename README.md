@@ -6,13 +6,13 @@ Gioco per il sorteggio dei regali da 2 a 24 partecipanti. HTML, CSS e JavaScript
 
 Il gioco parte in modalità **A sorpresa** salvo una scelta già salvata nella scheda. I presenti partecipano al sorteggio e compaiono sull’albero nella foto. Gli assenti compaiono sulla slitta con le stesse foto e gli stessi nomi inseriti nel modulo.
 
-Metti i brani in `music/A NATALE CON IL MAIALE PUOI.mp3` e `music/e-bellissimo.mp3`. I due brani non sono inclusi. Il primo parte al primo clic e si ripete. Il secondo accompagna la festa del regalo. In assenza dei file il gioco continua senza sottofondo e con una fanfara. Puoi scegliere i brani anche nelle impostazioni. Pubblica solo audio per cui hai i diritti.
+Metti i brani in `music/A NATALE CON IL MAIALE PUOI.mp3` e `music/e-bellissimo.mp3`. I due brani non sono inclusi. Il primo parte automaticamente o al primo clic e si ripete. Il secondo accompagna la festa del regalo. In assenza dei file il gioco continua con il ritornello incluso e una fanfara. Puoi scegliere i brani anche nelle impostazioni. Pubblica solo audio per cui hai i diritti.
 
 ## Proiezione e slideshow
 
 1. Apri **Inserisci partecipanti** e aggiungi nomi, foto e presenze. Puoi aprire **Slideshow** direttamente da questo modulo, dalla pagina iniziale o prima di un’estrazione. Resta nella stessa scheda senza ricaricarla.
 2. Premi **Scegli cartella** e seleziona la cartella locale `immagini`. Puoi anche scegliere singole foto. La selezione locale sostituisce le eventuali immagini online. Per le foto di gruppo orizzontali spunta **Mostra foto intere senza ritagli**. Ogni giro mescola le foto senza ripeterle fino a esaurimento.
-3. Per il timer facoltativo imposta data e ora locali. Se lo sbusto è dopo mezzanotte scegli il giorno successivo. Metti `ora-dello-sbusto.mp3` nella cartella `music` oppure selezionalo nel pannello del timer. Anche questo MP3 va fornito a parte. Alla scadenza il sottofondo si ferma e l’annuncio si ripete con audio attivo. Se il brano manca, resta l’avviso visivo.
+3. Per il timer facoltativo imposta data e ora locali. Se lo sbusto è dopo mezzanotte scegli il giorno successivo. Metti `ora-dello-sbusto.mp3` nella cartella `music` oppure selezionalo nel pannello del timer. Anche questo MP3 va fornito a parte. Alla scadenza il sottofondo si ferma e l’annuncio si ripete con audio attivo. Se il brano manca, parte la base EDM inclusa.
 4. Avvia la proiezione e scegli **Schermo intero**. Muovi il mouse per rivedere i comandi. Freccia destra cambia foto. **Torna all’albero** o Esc interrompe la proiezione e l’annuncio, senza avviare il sorteggio. Per ritrovare la lista iniziale riapri **Inserisci partecipanti**. Un turno già avviato resta in attesa.
 5. Per la sala verifica prima l’audio e disattiva la sospensione automatica del computer.
 
@@ -24,7 +24,7 @@ Puoi inserire foto pubblicabili nella cartella `immagini` e scrivere in `immagin
 
 1. Accedi a [GitHub](https://github.com/new) e crea un repository chiamato `natale-terrone`. Con GitHub Free scegli **Public**. La pagina e il codice saranno pubblici. Lascia vuote le opzioni di inizializzazione se usi Git.
 2. Estrai lo ZIP sul computer. Nella pagina del repository vuoto seleziona **uploading an existing file**, oppure **Add file → Upload files** se il repository contiene già file.
-3. Trascina il contenuto della cartella estratta. Nella radice del repository devono esserci `index.html`, `app.js`, `style.css`, `README.md` e le cartelle `music`, `immagini` e `assets` con i sei PNG e i due MP3. Se il caricamento web ignora il file nascosto `.nojekyll`, puoi ometterlo per questo progetto. Non caricare lo ZIP come singolo file.
+3. Trascina il contenuto della cartella estratta. Nella radice del repository devono esserci `index.html`, `app.js`, `style.css`, `README.md` e le cartelle `music`, `immagini` e `assets` con i sei PNG e i tre MP3. Se il caricamento web ignora il file nascosto `.nojekyll`, puoi ometterlo per questo progetto. Non caricare lo ZIP come singolo file.
 4. Conferma con **Commit changes** sul ramo `main`.
 5. Apri **Settings → Pages → Build and deployment**. In **Source** scegli **Deploy from a branch**, poi **main**, **/(root)** e **Save**.
 6. Controlla la scheda **Actions** e, a pubblicazione completata, apri **Settings → Pages → Visit site**. La pubblicazione può richiedere fino a dieci minuti.
@@ -72,3 +72,10 @@ Foto, nomi, musica e ospiti scelti nell’interfaccia sono elaborati nel browser
 
 - [Creazione di un sito GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)
 - [Configurazione della sorgente di pubblicazione](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
+
+## Versione 8
+
+Per provare la scena EDM usa Slideshow → Prova sbusto tra 5 secondi. Il pulsante Torna all’albero interrompe la musica dello sbusto. Muovi il mouse per mostrare i comandi. Lo strobo è facoltativo e inizialmente disattivato. La base di riserva inclusa è assets/festa.mp3. Per il visualizzatore sincronizzato usa il sito oppure seleziona l’audio dal pannello del timer. Con l’HTML aperto da disco e un brano letto direttamente dalla cartella music, le barre possono muoversi in modalità simulata.
+
+In Impostazioni → Foto di gruppo · slitta e palline trovi due cursori separati. La dimensione effettiva si adatta allo spazio disponibile. La pagina precarica immagini e suoni. Il browser gestisce la conferma di aggiornamento dopo la prima interazione. Conserva una copia dei file locali.

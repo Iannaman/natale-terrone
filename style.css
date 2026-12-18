@@ -529,3 +529,55 @@ body.inSlides:has(.quiet) *{cursor:none!important}
 
 #crystal:has(.whole img) #winterVillage{filter:blur(8px) brightness(.53)}
 
+#timeUp{overflow:hidden;background:radial-gradient(ellipse at center,#290737ef,#040626fa 78%)}
+
+#timeUp h2,#timeUp small,#retryAlarm{position:relative;z-index:1}
+
+#timeUp h2{font-size:min(10vw,14vh);transform:scale(var(--beat,1));margin:3vh 0;filter:drop-shadow(0 5px 16px #10001b)}
+
+#timeUp small{letter-spacing:.38em;text-shadow:0 2px 6px black}
+
+#danceFloor{position:absolute;width:100%;height:100%}
+
+#slideTools{z-index:3}
+
+#memories img{animation:driftPhoto 10s ease-in-out infinite alternate;transform-origin:center}
+
+#memories.whole img{animation-name:driftWhole}
+
+@keyframes driftPhoto{0%{transform:translate(-1.6%,2.4%) scale(1.09)}
+50%{transform:translate(1.6%,-2.5%) scale(1.13)}
+100%{transform:translate(2%,1.4%) scale(1.08)}
+}
+
+@keyframes driftWhole{0%,100%{transform:translate(-1%,2%) rotate(-1deg) scale(.93)}
+50%{transform:translate(1%,-3%) rotate(1deg) scale(.95)}
+}
+
+@media(prefers-reduced-motion:reduce){#memories img{animation:none}
+}
+
+#convoy{top:15%;height:22%;left:5%;width:90%}
+
+#santaRide{height:calc(17vh * var(--ride));width:min(38vw,calc(34vh * var(--ride)))}
+
+#trail{grid-template-columns:repeat(var(--cols),min(calc(10vh * var(--orb)),calc(50vw / var(--cols))));row-gap:2.7vh}
+
+#trail .ball{width:min(calc(7vh * var(--orb)),calc(44vw / var(--cols)))}
+
+#trail b{font-size:min(calc(1.7vh * var(--orb)),2vw);max-width:calc(49vw / var(--cols))}
+
+#group.crowded #trail .ball{width:min(calc(5.8vh * var(--orb)),calc(44vw / var(--cols)))}
+
+#group.crowded #convoy{top:18%;height:23%}
+
+#group.travel #allTree{height:min(61vh,90vw);width:min(70vh,96vw)}
+
+#group.crowded #allTree{height:min(53vh,87vw);width:min(61vh,95vw)}
+
+#settings .rideSize label{display:flex;align-items:center;gap:8px;margin:12px 0}
+
+.rideSize input{flex:1;min-width:50px}
+
+#boot{position:fixed;inset:auto 0 0;z-index:120;background:#041837ed;padding:9px;color:#ffe5a7;pointer-events:none}
+
