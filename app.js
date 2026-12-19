@@ -975,7 +975,7 @@ alarm.onerror=()=>{
 alarm.src=alarmUrl
 const target=new Date();target.setHours(23,0,0,0)
 if(+target<=Date.now())target.setDate(target.getDate()+1)
-clock.value=new Date(+target-target.getTimezoneOffset()*60000).toISOString().slice(0,19)
+clock.value=localStamp(+target)
 $('countEnabled').onchange=()=>{$('countOptions').hidden=!check('countEnabled')}
 $('timeSong').onchange=()=>{
  const f=$('timeSong').files[0];if(!f)return
@@ -997,6 +997,10 @@ function albumSetup(hallMode){
  $(hallMode?'hallSlot':'slideSlot').append($('captureOptions'))
  $(hallMode?'hallAlbum':'slideAlbum').append($('albumOptions'))
  $('albumError').textContent=''
+ $(hallMode?'hallTimer':'slideTimerSlot').append($('sbustoSettings'))
+ $('slideError').textContent=''
+ $('startHall').textContent=inHall?'Applica modifiche':'Attiva microfono e avvia'
+ $('runSlides').textContent=!view.hidden&&!inHall?'Applica modifiche':'Avvia slideshow'
 }
 function pauseAlbum(){
  sequence++;clearTimeout(slideTimer)
@@ -1075,15 +1079,24 @@ view.onchange=controls
 view.onkeydown=controls
 $('slideTools').onfocusout=()=>{if(!view.hidden)controls()}
 function configure(){
- if(busy||singing||!groupBox.hidden||activeAlarm||inHall||currentTake||film)return
+ if(busy||singing||!groupBox.hidden||activeAlarm||currentTake||film||priorTimer)return
  clearTimeout(autoJob)
  if(hearing)stopListening()
  cancelCharge();resetDrag();clearTimeout(timer);clearTimeout(idle)
  albumSetup(false);$('slideError').textContent='';config.showModal()
 }
-$('slidesOpen').onclick=$('slidePrefs').onclick=configure
+$('slidesOpen').onclick=configure
+$('slidePrefs').onclick=()=>inHall?$('hallOpen').click():configure()
 $('fromSetup').onclick=()=>{if(!appendNames()||!validNames())return;setup.close();configure()}
-config.onclose=()=>{if(!view.hidden){controls();if(!activeAlarm&&!inHall)initCameraMode()}else schedule()}
+config.onclose=$('hallConfig').onclose=()=>{
+ if(view.hidden){schedule();return}
+ if(activeAlarm||priorTimer)return
+ // Chiudendo senza applicare, conserva la scadenza in proiezione.
+ $('countEnabled').checked=!!finish
+ if(finish)clock.value=localStamp(finish)
+ $('countEnabled').onchange()
+ controls();initCameraMode()
+}
 $('skipSlide').onclick=nextImage
 $('slideFull').onclick=()=>full.click()
 const stageCanvas=$('danceFloor'),pen=stageCanvas.getContext('2d'),tau=Math.PI*2
@@ -1128,7 +1141,7 @@ function sample(f,meter,ms){
 }
 function spectrum(c,w,h,t,f,room,ms){
  const mode=+$('liveStyle').value||1+Math.floor(Math.max(0,ms-styleSince)/16000)%5
- const sq=Math.min(w,h),wide=Math.hypot(w,h),cx=w/2,cy=h/2
+ const sq=Math.min(w,h),wide=Math.hypot(w,h),cx=w/2,cy=h*(room&&finish&&!currentTake&&!$('movieOrb').hidden?.425:.5)
  const b=f.bins,beat=f.bass+f.kick*.33,k=f.phase
  const value=x=>Math.pow(b[Math.min(510,1+Math.floor(260*x*x))]/255,1.8)
  const glow=(a,alpha=1)=>'hsla('+((a*180+166+k*55)%360)+',95%,64%,'+alpha+')'
@@ -1255,7 +1268,7 @@ $('silentClips').onclick=()=>{
  $('micNote').textContent='Video senza audio. Riattiva il microfono per gli effetti a ritmo.'
  planTake()
 }
-$('hallOpen').onclick=()=>{if(phase==='home'){albumSetup(true);hallSetup.showModal()}}
+$('hallOpen').onclick=()=>{if(phase==='home'&&!activeAlarm&&!priorTimer){clearTimeout(autoJob);albumSetup(true);hallSetup.showModal()}}
 $('autoMovie').onchange=()=>{$('movieTiming').hidden=!check('autoMovie');}
 $('timingBtn').onclick=()=>{
  if(currentTake||activeAlarm||film)return
@@ -1264,7 +1277,7 @@ $('timingBtn').onclick=()=>{
 }
 $('intervals').onclose=()=>{
  $(inHall?'hallSlot':'slideSlot').append($('captureOptions'))
- if(!view.hidden){controls();resumeAlbum();initCameraMode()}
+ if(!view.hidden&&!activeAlarm){controls();resumeAlbum();initCameraMode()}
 }
 for(const [id,key] of [['hallDelay','hallKiss'],['movieDelay','autoMovie']])$(id).onchange=()=>due.delete(key)
 
@@ -1276,15 +1289,18 @@ function showGlobe(show){
 }
 $('showOrb').onclick=()=>{if(!currentTake){$('orbEnabled').checked=$('movieOrb').hidden;showGlobe(check('orbEnabled'))}}
 $('orbVillage').style.backgroundImage=getComputedStyle(document.body).backgroundImage
-$('startHall').onclick=()=>{
- hallSetup.close();view.classList.remove('timed');view.setAttribute('aria-label','Giostra musicale');inHall=true;backing.pause();view.hidden=hall.hidden=false
- document.body.classList.add('inSlides');$('globeStage').hidden=$('slidePrefs').hidden=$('skipSlide').hidden=true
+$('startHall').onclick=()=>startProjection(true)
+function openHall(){
+ view.setAttribute('aria-label','Giostra musicale');inHall=true;backing.pause();hall.hidden=false
+ $('globeStage').hidden=true
  $('orbPane').append(album)
- album.classList.toggle('whole',check('wholePicture'))
  $('showOrb').hidden=false;$('orbBase').textContent=eventName+' 2026';showGlobe(check('orbEnabled'))
- selectVisual('hallStyle');startHallMic();controls();initCameraMode();hallFrame=requestAnimationFrame(paintHall);$('backTree').focus()
+ selectVisual('hallStyle')
+ if(!hallStream)startHallMic()
+ cancelAnimationFrame(hallFrame);hallFrame=requestAnimationFrame(paintHall)
 }
 function closeHall(){
+ $('globeStage').append($('clockNeon'))
  $('flurry').before(album)
  inHall=false;view.setAttribute('aria-label','Slideshow natalizio');cancelAnimationFrame(hallFrame);stopHallMic()
  hall.hidden=$('showOrb').hidden=true;playback()
@@ -1571,6 +1587,9 @@ function planTake(){
   if(!check(id)||document.hidden||film||currentTake||document.querySelector('dialog[open]'))return planTake()
   const kind=id==='autoGames'?(lastGame=choose(pool(),lastGame)):id==='hallKiss'?'kiss':'video'
   if(!kind)return planTake()
+  // Evita riprese automatiche che verrebbero troncate dall’annuncio.
+  const length=games[kind].movie?+$('videoSec').value + +$('duration').value:+$('photoSec').value+2
+  if(finish&&finish-Date.now()<=(length+3)*1000)return
   beginTake(!!games[kind].movie,kind)
  },Math.max(1000,Math.max(first[1],earliest())-now))
 }
@@ -1679,7 +1698,7 @@ async function snapPhoto(take){
 }
 async function beginTake(movie,kind=movie?'video':'kiss'){
  if(film||$('devices').open||$('desk').open)return
- if(currentTake||view.hidden||activeAlarm||document.hidden||config.open||$('intervals').open||takesDialog.open||priorTimer)return
+ if(currentTake||view.hidden||activeAlarm||document.hidden||config.open||hallSetup.open||$('intervals').open||takesDialog.open||priorTimer)return
  clearTimeout(autoJob);$('camStatus').hidden=true;controls()
  const take=currentTake={movie,kind}
  retryAt=0;$('counter').hidden=true;$('camTitle').textContent=games[kind].name
@@ -1729,7 +1748,7 @@ $('shootNow').onclick=()=>beginTake(false)
 $('manualVideo').onclick=()=>beginTake(true)
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){stopProbe();endFilm();cancelTake();clearTimeout(autoJob);if(inHall)stopHallMic()}
- else if(!view.hidden){if(inHall&&!hallStream&&!$('devices').open)startHallMic();if(!inHall)updateClock();planTake()}
+ else if(!view.hidden){updateClock();if(inHall&&!hallStream&&!$('devices').open)startHallMic();planTake()}
 })
 window.addEventListener('pagehide',()=>{stopAllTakes();stopHallMic()})
 function armAudio(){
@@ -1795,12 +1814,13 @@ function dance(now){
  $('timeUp').style.setProperty('--beat',lowMotion?1:.985+pulse*.048)
 }
 let priorTimer=null
+function localStamp(ms){
+ const date=new Date(ms)
+ return new Date(ms-date.getTimezoneOffset()*60000).toISOString().slice(0,19)
+}
 $('demoDance').onclick=()=>{
  priorTimer={date:clock.value,enabled:check('countEnabled')}
- $('countEnabled').checked=true;$('countOptions').hidden=false
- const due=new Date(Date.now()+6000)
- clock.value=new Date(+due-due.getTimezoneOffset()*60000).toISOString().slice(0,19)
- $('runSlides').click()
+ startProjection(hallSetup.open,true)
 }
 function playAlarm(){
  armAudio()
@@ -1809,28 +1829,59 @@ function playAlarm(){
 }
 $('retryAlarm').onclick=playAlarm
 function updateClock(){
- if(!finish||view.hidden||activeAlarm||inHall)return
+ if(!finish||view.hidden||activeAlarm)return
  const seconds=Math.max(0,Math.ceil((finish-Date.now())/1000))
  const parts=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60]
- $('remaining').textContent=parts.map(v=>String(v).padStart(2,'0')).join(':')
+ const time=parts.map(v=>String(v).padStart(2,'0')).join(':')
+ if($('remaining').textContent!==time)$('remaining').textContent=time
  if(seconds)return
- activeAlarm=true;endFilm();for(const d of document.querySelectorAll('dialog[open]'))d.close();stopAllTakes();selectVisual('alarmStyle');raf=requestAnimationFrame(dance);sequence++;clearTimeout(slideTimer);clearInterval(clockTimer)
- if(config.open)config.close()
- $('globeStage').hidden=$('slidePrefs').hidden=$('skipSlide').hidden=true
- $('timeUp').hidden=false;controls();backing.pause();if(on)playAlarm();else{$('retryAlarm').hidden=false;$('retryAlarm').textContent='Riproduci annuncio'}
+ activeAlarm=true;clearInterval(clockTimer);finish=0
+ $('timeUp').hidden=false
+ endFilm()
+ for(const d of document.querySelectorAll('dialog[open]'))d.close()
+ stopAllTakes();pauseAlbum();expandTools(false)
+ if(inHall)closeHall()
+ $('clockNeon').hidden=$('globeStage').hidden=$('slidePrefs').hidden=$('skipSlide').hidden=true
+ view.classList.remove('timed')
+ selectVisual('alarmStyle');raf=requestAnimationFrame(dance)
+ controls();backing.pause()
+ if(on)playAlarm()
+ else{$('retryAlarm').hidden=false;$('retryAlarm').textContent='Riproduci annuncio'}
 }
-$('runSlides').onclick=()=>{
- const due=check('countEnabled')?new Date(clock.value).getTime():0
- if(check('countEnabled')&&!(due>Date.now())){$('slideError').textContent='Scegli una data e un’ora future.';return}
- if(due)armAudio();album.classList.toggle('whole',check('wholePicture'));finish=due;config.close();view.hidden=false;document.body.classList.add('inSlides')
- view.classList.toggle('timed',!!due);$('clockNeon').hidden=!due
- $('flurry').hidden=!check('winter')
- clearInterval(clockTimer);if(due){clockTimer=setInterval(updateClock,250);updateClock()}
- controls();pauseAlbum();resumeAlbum();initCameraMode();$('backTree').focus()
+function startProjection(hallMode,preview=false){
+ if(activeAlarm)return
+ const deadline=preview?Date.now()+5000:check('countEnabled')?Date.parse(clock.value):0
+ if(!preview&&check('countEnabled')&&!(deadline>Date.now())){
+  $('slideError').textContent='Scegli una data e un’ora future.'
+  clock.focus();$('slideError').scrollIntoView({block:'nearest'});return
+ }
+ if(deadline)armAudio()
+ clearInterval(clockTimer);finish=deadline
+ const dialog=hallMode?hallSetup:config
+ dialog.close();expandTools(false)
+ view.hidden=false;document.body.classList.add('inSlides')
+ view.classList.toggle('timed',!!finish)
+ $('slidePrefs').hidden=preview
+ album.classList.toggle('whole',check('wholePicture'))
+ pauseAlbum()
+ if(hallMode)openHall()
+ else{
+  if(inHall)closeHall()
+  $('liveStyle').hidden=true
+  $('globeStage').hidden=$('skipSlide').hidden=false
+  $('flurry').hidden=!check('winter')
+  resumeAlbum()
+ }
+ const neon=$('clockNeon')
+ $(hallMode?'hall':'globeStage').append(neon)
+ neon.hidden=!finish
+ controls();initCameraMode();$('backTree').focus()
+ if(finish){clockTimer=setInterval(updateClock,250);updateClock()}
 }
+$('runSlides').onclick=()=>startProjection(false)
 $('backTree').onclick=()=>{
  endFilm();stopAllTakes();expandTools(false);$('liveStyle').hidden=true;if(inHall)closeHall()
- pauseAlbum();clearTimeout(idle);clearInterval(clockTimer)
+ pauseAlbum();clearTimeout(idle);clearInterval(clockTimer);finish=0
  if(activeAlarm){activeAlarm=false;cancelAnimationFrame(raf);alarm.pause();alarm.currentTime=0;$('timeUp').hidden=true;playback();$('countEnabled').checked=false;$('countEnabled').onchange()}
  if(priorTimer){clock.value=priorTimer.date;$('countEnabled').checked=priorTimer.enabled;$('countEnabled').onchange();priorTimer=null}
  $('timeUp').hidden=view.hidden=true;$('globeStage').hidden=$('slidePrefs').hidden=$('skipSlide').hidden=false
@@ -2013,7 +2064,7 @@ $('importJSON').onchange=async e=>{
   }
   setPointer(data.pointer);on=data.sound!==false;pref.sound=on;speaker();setBacking(!!data.music);sync()
   report.textContent='Importati '+draft.length+' partecipanti e impostazioni. Controlla dispositivi, timer e file esterni.'+(storageIssue?' Elenco disponibile solo nella scheda.':'')
- }catch{report.textContent='Importazione non riuscita. Usa un file Serata della versione 10.6.'}
+ }catch{report.textContent='Importazione non riuscita. Usa un file Serata della versione 10.6 o 10.7.'}
 }
 // La finestra separata controlla la stessa sessione. Nessuna seconda acquisizione.
 const root=document.documentElement,desk=$('desk'),board=desk.querySelector('.console')
@@ -2066,6 +2117,7 @@ function refreshDesk(box){
   toggle.checked=check(toggle.dataset.autoId);toggle.disabled=!!dialog||!!currentTake||!!film||!normal
  }
  q('[data-scene]').textContent=film?'Proiezione in corso':currentTake?games[currentTake.kind].name+' · '+$('takeState').textContent:activeAlarm?'Sbusto':inHall?'Giostra':live?'Slideshow':phase==='home'?'Albero · attesa':phase==='end'?'Riepilogo':'Regalo '+order.length+' di '+people.length
+ if(live&&finish)q('[data-scene]').textContent+=' · Sbusto tra '+$('remaining').textContent
  const list=[...due].filter(([k])=>check(k)).sort((a,b)=>a[1]-b[1])
  q('[data-due]').textContent=desk.open&&normal?'Automatismi in pausa durante la regia locale':!normal?'':list.length?list.map(([k,t])=>({hallKiss:'Kiss Cam',autoMovie:'Video',autoGames:'Sfida'})[k]+' tra '+Math.max(0,Math.ceil((Math.max(t,earliest())-Date.now())/1000))+' s').join(' · '):'Nessuna ripresa programmata'
  q('[data-diag]').textContent=stats()+' · '+$('fps').value+' fps max · '+(wake&&!wake.released?'Schermo attivo':'Schermo automatico')+(inHall?(hallStream?' · Mic attivo':' · Mic assente'):'')
@@ -2111,7 +2163,7 @@ function switchScene(mode,instant){
  if(currentTake||film||activeAlarm||busy||singing||!groupBox.hidden||stageBox.hidden===false||priorTimer)return
  const hallMode=mode==='hall'
  if(hallMode&&phase!=='home'||!view.hidden&&inHall===hallMode)return
- if(!view.hidden)$('backTree').click()
+ // Lascia in funzione la scena e il timer fino alla conferma del cambio.
  if(hallMode){$('hallOpen').click();if(instant&&hallSetup.open)$('startHall').click()}
  else{configure();if(instant&&config.open&&(!check('countEnabled')||Date.parse(clock.value)>Date.now()))$('runSlides').click()}
 }

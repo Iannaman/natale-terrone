@@ -1,13 +1,21 @@
-# Natale Terrone 2026 · 10.6 Finale
+# Natale Terrone 2026 · 10.7
 
 ## Prima di proiettare
 
-1. Apri la pagina in Chrome o Edge sul PC. Usa il file HTML singolo come copia locale. Per GitHub Pages estrai lo ZIP e mantieni index.html, app.js, style.css, .nojekyll e le cartelle allo stesso livello. Conserva una copia della 10.5. Se aggiorni un sito già configurato, conserva i brani e le immagini personali.
+1. Apri la pagina in Chrome o Edge sul PC. Usa il file HTML singolo come copia locale. Per GitHub Pages estrai lo ZIP e mantieni index.html, app.js, style.css, .nojekyll e le cartelle allo stesso livello. Conserva una copia della versione precedente. I file Serata della 10.6 restano compatibili. Se aggiorni un sito già configurato, conserva i brani e le immagini personali.
 2. In **Impostazioni** importa la serata o, se vieni dalla 10.5, vai in **Partecipanti → Importa elenco** per il vecchio JSON. Controlla presenze e omonimi. Se vuoi partire dalla regia, salva e chiudi l’elenco.
 3. Premi **R → Webcam e microfono**. Concedi i permessi, prova il video e poi il microfono. Se il browser mostra solo il dispositivo predefinito, ripeti la selezione dopo aver concesso l’accesso. L’anteprima a specchio lascia i file nel verso originale. La sensibilità modifica gli effetti della Giostra. L’applausometro ha una soglia separata.
 4. Parti dal profilo Bilanciato. I limiti dei visualizzatori sono 24, 30 o 60 fps. Il risultato dipende dal PC. Verifica nel pannello se il blocco della sospensione è attivo. Con alimentazione a batteria o scheda nascosta il sistema può rilasciarlo.
-5. Avvisa gli ospiti, verifica chi desidera partecipare e scegli un’inquadratura adatta. Seleziona la cartella di salvataggio, quando disponibile. Prova uno scatto e un video breve. Apri i file sul PC per controllare immagine e audio. Se la webcam è bloccata dal browser, usa la versione HTTPS. Il timer dello sbusto è nello Slideshow e usa l’ora locale.
+5. Avvisa gli ospiti, verifica chi desidera partecipare e scegli un’inquadratura adatta. Seleziona la cartella di salvataggio, quando disponibile. Prova uno scatto e un video breve. Apri i file sul PC per controllare immagine e audio. Se la webcam è bloccata dal browser, usa la versione HTTPS.
 6. In Windows scegli **Win + P → Estendi**. Porta la finestra principale sul proiettore. Premi **R → Separa regia** e sposta la finestra più piccola sul portatile. Premi **F** nella finestra principale. Con uno schermo solo, R apre il pannello sopra la scena e sospende le riprese automatiche finché rimane aperto. Chiudi la regia separata per riattivare il pannello locale.
+
+## Conto alla rovescia per lo sbusto
+
+In **Slideshow** o **Giostra** attiva **Conto alla rovescia per lo sbusto**, scegli data e ora locali del PC e avvia. Puoi cambiare orario, brano ed effetto da **Altri comandi → Opzioni**. Usa **Prova sbusto tra 5 secondi** prima della serata e poi torna all’albero. La prova conserva l’orario impostato.
+
+Il timer è unico. Passa con **S** o **G** e conferma la nuova scena. Anche se lasci il menu aperto, la proiezione precedente continua a controllare la scadenza. La regia mostra il tempo residuo. In Giostra il timer è visibile anche senza ampolla. Durante le riprese lascia spazio alle scritte della webcam ma continua a scorrere.
+
+Allo zero si chiudono la scena e le eventuali riprese in corso, parte lo spettacolo dello sbusto e, con audio attivo, l’annuncio si ripete fino a **Torna all’albero**. Evita di avviare un video manuale a ridosso dello zero. La pagina non controlla il mixer esterno del DJ. Il sorteggio resta manuale e il timer non interviene mentre sei all’albero.
 
 ## Comandi
 

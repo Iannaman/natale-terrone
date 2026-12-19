@@ -473,7 +473,7 @@ body:is(.photograph,.singing,.inSlides,.fest) #slidesOpen,body:has(#stage:not([h
 #slideError{color:#ffb5a8}
 #slideCount{color:#ffdb91}
 
-.inSlides> :not(#slidesView,#slidesConfig,#mediaLog,#snow,#intervals,#devices,#desk,#cinema){visibility:hidden!important}
+.inSlides> :not(#slidesView,#slidesConfig,#hallConfig,#mediaLog,#snow,#intervals,#devices,#desk,#cinema){visibility:hidden!important}
 
 #slidesView{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(ellipse,#001c4500 42%,#00133588);--size:min(79dvh,91vw)}
 
@@ -672,7 +672,7 @@ body:is(.play,.photograph,.singing,.inSlides) #hallOpen{display:none}
 
 #hallConfig label{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:14px 0}
 
-#hallConfig input,#slidesConfig input[type=checkbox]{flex:none;width:20px;height:20px;accent-color:#e23f5e}
+#hallConfig input[type=checkbox],#slidesConfig input[type=checkbox]{flex:none;width:20px;height:20px;accent-color:#e23f5e}
 
 #hallConfig select,#slidesConfig select,#liveStyle{font-size:15px;max-width:95%}
 
@@ -1169,3 +1169,21 @@ body.inSlides:has(.quiet) dialog[open] :is(button,summary,select){cursor:pointer
 @media(max-width:550px){#deskHome{top:12%;bottom:auto}#deskHome kbd{display:none}}
 :is(#fir,#allTree) .ball b{width:max-content;display:flex;justify-content:center;text-overflow:clip}
 :is(#fir,#allTree) .ball b span{display:inline-block;flex:none;transform-origin:center}
+
+/* Il timer della serata resta indipendente dall'ampolla della Giostra. */
+#sbustoSettings{background:#04193899;border-color:#ffdc915c;padding:12px 16px}
+#sbustoSettings label.gold{font-weight:bold;margin:4px auto;font-size:17px}
+#sbustoSettings .camNote{margin:6px auto 10px}
+#sbustoSettings input:not([type=checkbox]){max-width:100%;min-width:0;width:auto;height:auto}
+#sbustoSettings #slideError{color:#ffb5a8}
+#sbustoSettings #slideError:empty{display:none}
+#slidesView.timed #hall{padding-bottom:15dvh;--videoMax:min(66dvh,92vw)}
+#slidesView.timed #hall #clockNeon{position:absolute;inset:auto 0 1.8dvh;margin:0;text-align:center;z-index:3;pointer-events:none;background:radial-gradient(ellipse closest-side,#04051ae6 25%,#04051a00)}
+#hall #clockNeon small{font-size:clamp(11px,1.9dvh,26px);text-shadow:0 2px 6px #000;letter-spacing:.25em}
+#hall #remaining{font-size:min(8.7dvh,14vw);font-variant-numeric:tabular-nums}
+#slidesView.timed #hall #micNotice{bottom:19dvh}
+#slidesView.timed:has(#take:not([hidden])) #hall{padding-bottom:0}
+@media(max-aspect-ratio:1/1){
+ #slidesView.timed #zoomTools{bottom:18dvh}
+ #slidesView.timed.quiet:has(#take[hidden])::after{bottom:18dvh}
+}
