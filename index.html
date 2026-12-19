@@ -1,5 +1,5 @@
 <!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Natale Terrone: Torroni Fuori Sede</title>
-<link rel="stylesheet" href="style.css?v=10.2">
+<link rel="stylesheet" href="style.css?v=10.6">
 <div id="homeModes"><button id="slidesOpen" aria-label="Slideshow" class="glassBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg> Slideshow</button>
 <button id="hallOpen" class="glassBtn" aria-label="Giostra musicale" title="Giostra musicale"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 42 42" stroke-linecap="round" stroke-linejoin="round">
 <path fill="#f54242" d="M21 1v6l10-3z"/><path stroke="#ffdb85" stroke-width="1.8" d="M21 2v34M7 16v20M35 16v20"/>
@@ -13,13 +13,38 @@
 <h2>Giostra musicale</h2>
 <p>Il microfono del portatile segue la musica della sala. Il sottofondo del gioco si mette in pausa.</p>
 <label>Visualizzatore <select id="hallStyle"></select></label>
-<label><input type="checkbox" id="orbEnabled"> Ampolla al centro</label>
-<label class="sizeSetting" for="videoSize">Ampolla video<input type="range" min="45" max="100" step="5" value="65" id="videoSize" aria-label="Ampolla video"><output id="videoSizeOut" for="videoSize">65%</output></label>
+<label><input type="checkbox" id="orbEnabled" checked> Ampolla al centro</label>
+<details class="cameraSetup" id="hallAlbum"><summary>Foto dello slideshow · <span id="hallCount">Scegli foto</span></summary></details>
+<label class="sizeSetting" for="videoSize">Ampolla foto e video<input type="range" min="45" max="100" step="5" value="65" id="videoSize" aria-label="Ampolla foto e video"><output id="videoSizeOut" for="videoSize">65%</output></label>
+<div id="hallSlot"><div id="captureOptions" style="display:grid;gap:8px"><div class="studioRow"><button class="glassBtn deviceOpen">Webcam e microfono</button><button class="glassBtn" id="openShows">Cam e sfide</button></div>
+<details id="challenges" class="cameraSetup"><summary>Cam a sorpresa</summary>
+<p>Se attivi la rotazione, le modalità selezionate si alternano agli intervalli qui sotto. Puoi anche lanciarle una per volta da Regia.</p>
+<label><input id="autoGames" type="checkbox"> Attiva le sfide automatiche</label>
+<label>Intervallo <select id="gamesDelay"></select></label>
+<div id="gamePool"></div>
+<label for="danceLines">Dance Cam · una sfida per riga</label><textarea id="danceLines">Balla come una renna sul ghiaccio!
+Tarantella a rallentatore!
+Tutti in fila per il trenino!
+Balla il twist con la persona accanto!
+Fai il DJ con due panettoni!</textarea>
+<label for="afterLines">Dopo la foto · una frase per riga</label><textarea id="afterLines">Questa va nel gruppo WhatsApp!
+Babbo Natale ha appena perso la fiducia in voi!
+Che bella famiglia disfunzionale!</textarea>
+<label>Mostra la foto per <select id="holdPhoto"><option>5</option><option selected>6</option><option>7</option><option>8</option></select> secondi</label>
+</details>
+<label>Durata video <select id="duration"><option>10</option><option selected>15</option><option>20</option><option>30</option></select> secondi</label>
+<label>Pausa minima prima della prossima ripresa automatica (s) <input id="rest" type="number" min="0" max="3600" value="60"></label>
+<label><input type="checkbox" id="addAlbum" checked> Aggiungi i nuovi scatti allo slideshow</label>
+<label><input type="checkbox" id="beeps" checked> Suono del countdown</label>
+<label><input type="checkbox" id="snapLight" checked> Lampo allo scatto</label>
 <label><input type="checkbox" id="clipAudio" checked> Includi l’audio della sala nei video</label>
-<label><input type="checkbox" id="autoMovie"> Video casuali di 15 secondi</label>
-<label id="movieTiming" hidden>Intervallo <select id="movieDelay"><option value="60">1–2 minuti</option><option value="180" selected>3–6 minuti</option><option value="360">6–12 minuti</option></select></label>
-<p class="camNote">Avvisa gli ospiti prima delle riprese. La webcam si apre solo per i video, con 5 secondi per annullare. Usa i tasti + e − per regolare l’ampolla anche durante la ripresa.</p>
-<button class="glassBtn chooseFolder">Cartella di salvataggio</button>
+<details class="cameraSetup"><summary>Messaggi del countdown</summary><p>Scrivi una frase per riga. Con la scelta casuale attiva, le frasi cambiano senza ripetizioni consecutive.</p><label for="photoLines">Kiss Cam</label><textarea rows="3" id="photoLines" style="width:100%;font:inherit;padding:8px;color:#fff;background:#142442;border-radius:8px"></textarea><label><input id="photoRandom" type="checkbox"> Scegli a caso · Kiss Cam</label><label>Frase fissa<select style="max-width:100%;min-width:0" id="photoFixed"></select></label><label for="videoLines">Avviso video</label><textarea rows="3" id="videoLines" style="width:100%;font:inherit;padding:8px;color:#fff;background:#142442;border-radius:8px"></textarea><label><input id="videoRandom" type="checkbox"> Scegli a caso · Avviso video</label><label>Frase fissa<select style="max-width:100%;min-width:0" id="videoFixed"></select></label></details><label>Countdown foto (s) <input id="photoSec" type="number" min="1" max="60" value="5"></label><label>Countdown video (s) <input id="videoSec" type="number" min="1" max="60" value="5"></label><label><input type="checkbox" id="roll" checked> Scorri foto automaticamente</label>
+<label><input type="checkbox" id="hallKiss"> Kiss Cam casuale</label>
+<label id="hallTiming" hidden>Intervallo foto <select id="hallDelay"><option value="60">1–2 minuti</option><option value="180" selected>3–6 minuti</option><option value="360">6–12 minuti</option><option value="-60">Ogni 1 min</option><option value="-120">Ogni 2 min</option><option value="-180">Ogni 3 min</option><option value="-300">Ogni 5 min</option><option value="-600">Ogni 10 min</option><option value="-900">Ogni 15 min</option><option value="-1200">Ogni 20 min</option><option value="-1800">Ogni 30 min</option></select></label>
+<label><input type="checkbox" id="autoMovie"> Video casuali</label>
+<label id="movieTiming" hidden>Intervallo video <select id="movieDelay"><option value="60">1–2 minuti</option><option value="180" selected>3–6 minuti</option><option value="360">6–12 minuti</option><option value="-60">Ogni 1 min</option><option value="-120">Ogni 2 min</option><option value="-180">Ogni 3 min</option><option value="-300">Ogni 5 min</option><option value="-600">Ogni 10 min</option><option value="-900">Ogni 15 min</option><option value="-1200">Ogni 20 min</option><option value="-1800">Ogni 30 min</option></select></label>
+<p class="camNote">Avvisa gli ospiti prima delle riprese. La webcam si apre per foto e video, con preavviso annullabile. </p>
+</div></div><button class="glassBtn chooseFolder">Cartella di salvataggio</button>
 <p class="whereSave"></p>
 <button class="primary" id="startHall">Attiva microfono e avvia</button>
 </dialog>
@@ -27,24 +52,21 @@
 <button class="close" aria-label="Chiudi archivio" onclick="this.parentNode.close()">×</button>
 <h2>Foto e video</h2>
 <p>Puoi scaricare di nuovo le riprese di questa scheda prima di chiuderla.</p>
-<div id="savedTakes"></div>
+<p id="storageStats"></p><div class="studioRow"><button class="glassBtn" id="zipMedia">Scarica tutto · ZIP</button><button class="glassBtn" id="freeMedia">Libera file verificati</button><button class="glassBtn" id="clearMediaLog">Svuota album</button></div><p role="status" id="mediaReport"></p><div id="savedTakes"></div>
 </dialog>
 <dialog id="slidesConfig">
 <button class="close" onclick="this.parentNode.close()" aria-label="Chiudi slideshow">×</button>
 <h2>Palla di neve</h2>
-<p id="slideCount" role="status">Scegli una cartella o più foto.</p>
+<div id="slideAlbum"><div id="albumOptions"><p id="slideCount" role="status">Scegli una cartella o più foto.</p>
 <div class="slideBtns"><button id="folderBtn" class="glassBtn">Scegli cartella</button><button id="filesBtn" class="glassBtn">Scegli foto</button></div>
 <input type="file" id="folderPick" webkitdirectory multiple hidden><input type="file" id="filesPick" multiple accept="image/*" hidden>
 <p>Le foto selezionate restano sul dispositivo. Senza foto vedrai il villaggio.</p>
 <label><input id="wholePicture" type="checkbox"> Mostra foto intere senza ritagli</label>
+<label>Cambio foto <select id="every"><option value="3">3 secondi</option><option value="6" selected>6 secondi</option><option value="10">10 secondi</option><option value="20">20 secondi</option></select></label><p id="albumError" role="alert"></p></div></div>
 <label class="sizeSetting" for="slideSize">Ampolla foto<input type="range" min="45" max="100" step="5" value="90" id="slideSize" aria-label="Ampolla foto"><output id="slideSizeOut" for="slideSize">90%</output></label>
-<label>Cambio foto <select id="every"><option value="3">3 secondi</option><option value="6" selected>6 secondi</option><option value="10">10 secondi</option><option value="20">20 secondi</option></select></label>
+
 <details class="cameraSetup">
-<summary>Kiss Cam e salvataggio</summary>
-<label><input type="checkbox" id="autoKiss"> Foto casuali con conto alla rovescia</label>
-<label id="kissTiming" hidden>Intervallo <select id="kissDelay"><option value="60">1–2 minuti</option><option value="180" selected>3–6 minuti</option><option value="360">6–12 minuti</option></select></label>
-<p class="camNote">Avvisa gli ospiti. Ogni scatto ha un preavviso di 5 secondi e si può annullare. Per uno scatto manuale premi Kiss Cam durante lo slideshow.</p>
-<button class="glassBtn chooseFolder">Cartella di salvataggio</button>
+<summary>Scorrimento foto, Kiss Cam e video</summary><div id="slideSlot"></div><button class="glassBtn chooseFolder">Cartella di salvataggio</button>
 <p class="whereSave"></p>
 </details>
 <label>Effetto dello sbusto <select id="alarmStyle"></select></label>
@@ -62,7 +84,7 @@
 <div id="movieOrb" hidden><div id="orbPane"><div id="orbVillage"></div></div><div id="orbBase"></div></div>
 <div id="micNotice" role="status" hidden><p id="micNote"></p><button id="retryHall" class="glassBtn">Riprova microfono</button><button id="silentClips" class="glassBtn" hidden>Video senza audio</button></div>
 </div>
-<div id="take" hidden>
+<div id="take" hidden><div id="camTitle"></div><div id="counter"></div><div id="photoFlash" hidden></div><div id="cue" hidden><span style="max-width:95vw;overflow-wrap:anywhere"></span></div>
 <div id="kissFrame" hidden><div id="previewFrame"></div><strong>Kiss Cam</strong></div>
 <div id="recordBadge" role="status" hidden>
 <svg viewBox="0 0 64 58" width="57" height="52" aria-hidden="true">
@@ -94,9 +116,9 @@
 <output id="zoomRead"></output>
 <button id="largerOrb" aria-label="Ingrandisci ampolla" title="Ingrandisci ampolla (+)">+</button>
 </div>
-<div id="slideTools"><button class="glassBtn" id="backTree">Torna all’albero</button><button class="glassBtn" id="slidePrefs">Opzioni</button><button class="glassBtn" id="skipSlide">Foto successiva</button><select class="glassBtn" id="liveStyle" aria-label="Visualizzatore attivo" hidden></select>
-<button class="glassBtn" id="showOrb" aria-pressed="false" hidden>Ampolla</button>
-<button class="glassBtn" id="shootNow">Kiss Cam</button>
+<div id="slideTools"><button class="glassBtn" id="deskLive">Regia · R</button><button class="glassBtn" id="moreLive" aria-expanded="false">Altri comandi</button><button class="glassBtn" id="backTree">Torna all’albero</button><button class="glassBtn" id="slidePrefs">Opzioni</button><button class="glassBtn" id="skipSlide">Foto successiva</button><select class="glassBtn" id="liveStyle" aria-label="Visualizzatore attivo" hidden></select>
+<button class="glassBtn" hidden id="rollBtn"></button><button class="glassBtn" hidden id="kissBtn"></button><button class="glassBtn" hidden id="movieBtn"></button><button class="glassBtn" id="showOrb" aria-pressed="false" hidden>Ampolla</button>
+<button class="glassBtn" id="timingBtn">Intervalli e countdown</button><button class="glassBtn" id="manualVideo">Registra video</button><button class="glassBtn" id="shootNow">Kiss Cam</button>
 <button class="glassBtn" id="showMedia" hidden>Riprese</button>
 <button class="glassBtn" id="toggleAuto" hidden></button><button class="glassBtn" id="slideMusic">Pausa musica</button><button class="glassBtn" id="slideFull">Schermo intero</button></div>
 </section>
@@ -122,10 +144,10 @@
 <div id="rosterViews"><button class="link" id="previewPhoto">Foto di gruppo</button><button class="link" id="fromSetup">Slideshow</button></div>
 </dialog>
 
-<dialog id="info"><button class="close" aria-label="Chiudi guida" onclick="info.close()">×</button><h2>Come si gioca</h2><p class="gold">Versione 10.2</p><p>Ognuno porta un regalo con il proprio nome. Il primo sorteggio decide chi comincia.</p><p>Scegli una modalità in basso a sinistra o nelle impostazioni. Scuoti l’albero, spara con la doppietta quando passa il mirino, agita la bottiglia trascinandola o premendo più volte, lancia la palla di neve, attiva il microfono per gli applausi oppure esibisciti sotto i riflettori. Ogni nome ha la stessa probabilità. La pallina che cade indica chi riceve il tuo regalo e scuote l’albero al turno successivo.</p><p>Premi «Regalo aperto!» per festeggiare. Puoi regolare l’avvio automatico nelle impostazioni. L’ultimo regala al primo. Segui le frecce rosse per rivedere tutti gli scambi.</p><p class="gold">Puoi anche premere Spazio o usare il pulsante sotto l’albero.</p><button class="link" id="restart">Torna all’inizio</button></dialog>
+<dialog id="intervals"><button class="close" aria-label="Chiudi intervalli" onclick="this.parentNode.close()">×</button><h2>Foto e video</h2><div id="liveSlot"></div><button class="primary" onclick="this.closest('dialog').close()">Fatto</button></dialog><dialog id="info"><button class="close" aria-label="Chiudi guida" onclick="info.close()">×</button><h2>Come si gioca</h2><p class="gold">Versione 10.6 · Finale</p><p>R apre la regia, F lo schermo intero e H nasconde i comandi. S e G aprono Slideshow e Giostra. Durante lo spettacolo usa C per Kiss Cam, D per Dance Cam, V per il video, M per la musica, + e − per lo zoom, Esc per annullare.</p><p>Ognuno porta un regalo con il proprio nome. Il primo sorteggio decide chi comincia.</p><p>Scegli una modalità in basso a sinistra o nelle impostazioni. Scuoti l’albero, spara con la doppietta quando passa il mirino, agita la bottiglia trascinandola o premendo più volte, lancia la palla di neve, attiva il microfono per gli applausi oppure esibisciti sotto i riflettori. Ogni nome ha la stessa probabilità. La pallina che cade indica chi riceve il tuo regalo e scuote l’albero al turno successivo.</p><p>Premi «Regalo aperto!» per festeggiare. Puoi regolare l’avvio automatico nelle impostazioni. L’ultimo regala al primo. Segui le frecce rosse per rivedere tutti gli scambi.</p><p class="gold">Puoi anche premere Spazio o usare il pulsante sotto l’albero.</p><button class="link" id="restart">Torna all’inizio</button></dialog>
 <div id="town" hidden></div><div id="show" hidden><div id="neon">E' BELLISSIMO!</div><div id="guest"><div id="bubble"></div><div id="actor"></div></div></div><canvas id="spark" hidden></canvas>
 <dialog id="settings"><button class="close" aria-label="Chiudi impostazioni" onclick="settings.close()">×</button><h2>Impostazioni</h2>
-<h3>Nome dell’evento</h3>
+<div class="studioRow"><button class="glassBtn deviceOpen">Webcam e microfono</button><button class="glassBtn" id="exportAll">Esporta serata</button><button class="glassBtn" id="importAll">Importa serata</button></div><input hidden type="file" id="importJSON" accept=".json,application/json"><p id="backupReport">Il JSON include elenco, ritratti e impostazioni. Musica, sfondi personali e riprese restano separati.</p><label>Auguri finali <input id="wishes" maxlength="96" value="Buon Natale, famiglia!"></label><h3>Nome dell’evento</h3>
 <div id="brandLine"><span>Natale</span><input id="eventSuffix" aria-label="Nome dopo Natale" value="Terrone" maxlength="24" placeholder="Terrone"><button id="resetBrand">Ripristina</button></div>
 <button class="glassBtn" id="savedAtHome" hidden>Riprese</button>
 <details class="special rideSize"><summary>Foto di gruppo · slitta e palline</summary><label>Slitta <input id="ride" type="range" min="80" max="165" step="5"><output id="rideValue"></output></label><label>Palline <input id="orb" type="range" min="80" max="180" step="5"><output id="orbValue"></output></label></details><h3>Puntatore del mouse</h3><div id="pointerOptions"></div><h3>Come cade la pallina?</h3><select id="modeChoice" aria-label="Modalità di estrazione"></select><p>«A sorpresa» cambia gioco a ogni turno. Tutte le modalità mantengono le stesse probabilità per ogni nome.</p><details><summary>Personalizza le prove Show</summary><p>Scrivi una prova per riga. Chi conduce conferma quando l’esibizione è finita.</p><textarea id="tasks" aria-label="Prove Show"></textarea></details><h3>Durante il sorteggio</h3><div id="opts"></div>
@@ -200,4 +222,66 @@ Mo’ voglio vedere come lo porti in treno!</textarea>
 <div id="applausePanel" hidden><strong id="noiseTitle">FATE RUMORE!</strong><div id="roomNoise" role="status">Attiva il microfono</div><div class="volumeScale"><i id="crowdFill"></i></div><button id="manualDraw">Estrai comunque</button></div>
 <button class="link" id="singNow" hidden>♫ Karaoke</button>
 <section id="singScene" hidden aria-label="Karaoke"><small>Torroni Fuori Sede · Karaoke</small><div id="skyLine" aria-live="polite"></div><div id="skyNext"></div><div id="songBar"><div id="singMsg"></div><audio controls id="singAudio" preload="none"></audio><div><button id="prevVerse">← Indietro</button><button id="nextVerse">Avanti →</button><button id="leaveSong">Fine karaoke</button></div></div></section>
-<script src="app.js?v=10.2"></script></html>
+<style id="deskStyle">body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;padding:22px}
+.console{font:15px/1.35 system-ui,sans-serif;text-align:left;color:#f5f8ff;max-width:760px;margin:auto}
+.console *{box-sizing:border-box}
+.console h2{color:#ffdc91;font:italic bold 40px/1.1 Georgia;margin:2px 0 16px}
+.console .topline,.console h3{color:#ffe09a;font:700 12px system-ui;letter-spacing:.13em;text-transform:uppercase}
+.console h3{margin:18px 0 7px}
+.consoleRow{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0}
+.console button{cursor:pointer;border:1px solid #ffffff36;background:#193761;color:inherit;font:600 14px/1.25 system-ui;padding:10px 13px;border-radius:12px;flex:auto}
+.console button:hover:enabled{background:#26558e}
+.console button:disabled{opacity:.42;cursor:default}
+.console button:is([data-act=pop],[data-act=cam-dance],[data-act=cam-kiss]){background:#9e1d40;border-color:#ffbe90}
+.console button.stop{color:#ffb0ac;border-color:#ec6581}
+.console .overview{display:grid;grid-template-columns:1fr 36%;gap:10px;background:#030d20b0;padding:14px;border:1px solid #ffffff1f;border-radius:16px;margin:12px 0;align-items:center}
+.console .mini{display:grid;place-items:center;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#162944;color:#b9c9df}
+.console .mini :is(video,img,canvas){position:static;width:100%;height:auto;max-height:160px;object-fit:contain}
+.console p{margin:6px 0;color:#c6d6ee;font-size:14px;overflow-wrap:anywhere}
+.console strong{font-size:19px;color:#ffe4a6}
+.console label{display:flex;align-items:center;gap:10px;margin:12px 0}
+.console input{flex:1;padding:0;accent-color:#ffc762}
+.console meter{width:100%;height:10px}
+.console summary{color:#ffdf95;cursor:pointer;margin-top:12px}
+.console [data-tip]{margin-top:16px}
+@media(max-width:470px){.console button{font-size:13px;padding:8px}.console .overview{grid-template-columns:1fr}.console .mini{display:none}}
+</style><button class="glassBtn" id="deskHome" title="Regia (R)">Regia <kbd>R</kbd></button>
+<dialog id="devices" class="studio">
+<button class="close" aria-label="Chiudi" onclick="this.parentNode.close()">×</button>
+<h2>Prova in sala</h2>
+<p>La prova usa le periferiche scelte senza registrare. Chiudi il pannello per interromperla.</p>
+<video id="monitor" muted playsinline autoplay hidden></video>
+<label>Webcam <select id="cameraChoice"></select></label>
+<label>Microfono <select id="micChoice"></select></label>
+<label>Qualità richiesta <select id="quality"><option value="720">HD · 720p</option><option value="1080" selected>Full HD · 1080p</option></select></label>
+<label><input type="checkbox" id="mirror"> Anteprima a specchio, file originale</label>
+<label>Sensibilità effetti <input id="gain" type="range" min="25" max="300" value="100"><output id="gainText">100%</output></label>
+<meter min="0" max="100" value="0" id="meterTest"></meter>
+<div class="studioRow"><button class="glassBtn" id="tryCam">Prova webcam</button><button class="glassBtn" id="tryMic">Prova microfono</button><button class="glassBtn" id="haltTest">Ferma</button></div>
+<p role="status" id="peripheralState"></p>
+<label>Prestazioni <select id="fps"><option value="24">Economico · 24 fps</option><option value="30" selected>Bilanciato · 30 fps</option><option value="60">Ultra · 60 fps</option></select></label>
+<label><input id="awake" type="checkbox" checked> Mantieni lo schermo acceso</label>
+<p id="awakeState"></p><button class="primary" onclick="this.parentNode.close()">Fatto</button>
+</dialog>
+<dialog id="desk" class="studio" aria-label="Regia">
+<button class="close" aria-label="Chiudi regia" onclick="this.parentNode.close()">×</button>
+<div class="console">
+<div class="topline">NATALE TERRONE  /  10.6</div>
+<h2>Regia</h2>
+<p data-status></p>
+<div class="consoleRow"><button data-act="pop">Separa regia ↗</button><button data-act="hide">Nascondi comandi · H</button><button data-act="full">Schermo intero · F</button></div>
+<div class="overview"><div><strong data-scene></strong><p data-due></p><p data-diag></p><meter min="0" max="1" value="0"></meter></div><div class="mini"><video muted playsinline autoplay hidden></video><img hidden alt="Foto corrente"><canvas hidden width="280" height="158"></canvas><span>Anteprima</span></div></div>
+<h3>In sala</h3>
+<div class="consoleRow"><button data-act="slides">Slideshow · S</button><button data-act="hall">Giostra · G</button><button data-act="backTree">Albero</button><button data-act="nextTurn">Avanza gioco</button><button data-act="manualDraw">Estrai comunque</button><button data-act="showOrb">Ampolla</button><button data-act="skipSlide">Foto successiva</button><button data-act="visual">Cambia effetto</button></div>
+<h3>Foto e video</h3><div class="consoleRow" data-games></div>
+<div class="consoleRow"><button data-act="stop" class="stop">Annulla · Esc</button><button data-act="toggleAuto">Ferma automatismi</button><button data-act="replay">Instant Replay</button><button data-act="finale">Gran finale</button></div>
+<details><summary>Riprese automatiche</summary><div class="consoleRow"><label><input data-auto-id="hallKiss" type="checkbox"> Kiss Cam</label><label><input data-auto-id="autoMovie" type="checkbox"> Video</label><label><input data-auto-id="autoGames" type="checkbox"> Sfide</label></div></details>
+<label>Volume musica <input data-volume type="range" min="0" max="100"></label>
+<div class="consoleRow"><button data-act="musicQuick">Pausa musica · M</button><button data-act="smallerOrb">− Ampolla</button><button data-act="largerOrb">+ Ampolla</button><button data-act="retryHall">Riprova microfono</button></div>
+<details><summary data-people></summary><p data-roster></p></details>
+<div data-local><h3>Configurazione</h3>
+<div class="consoleRow"><button data-act="devices">Webcam e microfono</button><button data-act="timingBtn">Intervalli e countdown</button><button data-act="media">Album della serata</button><button data-act="people">Partecipanti</button><button data-act="settings">Impostazioni</button></div></div>
+<p data-tip>Con due schermi estesi, separa la regia e spostala sul portatile. Premi R per tornare ai comandi.</p>
+</div></dialog>
+<section id="cinema" hidden><div id="showcase"></div><div id="filmTitle"></div><button class="glassBtn" id="endFilm">Termina · Esc</button></section>
+<script src="app.js?v=10.6"></script></html>
