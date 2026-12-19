@@ -1,8 +1,23 @@
-# Natale Terrone 2026 · 10.7
+# Natale Terrone 2026 · 10.9
+
+## Gran finale
+
+1. Prima della festa premi **R → Cartella della serata** in Chrome o Edge sul PC. Scegli una cartella dedicata. È la stessa cartella di salvataggio di Giostra e Slideshow. Dopo un aggiornamento della pagina selezionala di nuovo. La Regia mostra il nome della cartella attiva.
+2. In **Impostazioni → Auguri finali** puoi cambiare il messaggio. Premi **R → Gran finale** per partire. La pagina rilegge foto e video locali della cartella, compresi Kiss Cam, scatti automatici e video già liberati dalla memoria. Sono escluse le sottocartelle e le immagini del solo slideshow. I file restano sul PC.
+3. Il montaggio dura **45 secondi** dalla prima immagine, con stacchi netti, foto da circa 1,2 secondi e spezzoni muti da un punto casuale dei video, fino a 1,8 secondi. La base musicale resta continua se il suono è attivo. Con molti file entra una selezione casuale, con pochi il giro si ripete. Seguono **3 minuti di auguri**. **Esc** interrompe in qualsiasi momento.
+4. Senza cartella vengono usate solo le riprese in memoria di questa scheda. Se il browser permette solo la selezione dei file, riseleziona la cartella subito prima del finale. I file non leggibili vengono saltati.
+
+## Prova e ripresa del sorteggio
+
+- Dalla schermata iniziale o da **Regia → Modalità demo**, scegli **Giro rapido · 3 amici** oppure **Prova con 20 amici**. La prova rapida parte con Scossa e arriva fino all’ultimo scambio. Puoi cambiare modalità nel menu. In demo lo storico si scarica solo su richiesta.
+- Per uscire scegli **Regia → Esci dalla demo** o usa il pulsante nel riepilogo. La rubrica della festa resta intatta. Le impostazioni generali e le riprese della serata sono condivise, quindi disattiva le riprese automatiche se vuoi evitare scatti di prova.
+- Per fare una pausa tra le estrazioni, premi **G** o scegli **Giostra**. Attendi che la pallina finisca di muoversi, conferma e avvia la scena. Con la Regia separata basta confermare sul portatile. Con **S** puoi passare allo Slideshow.
+- Per tornare allo stesso turno premi **Torna all’albero**, **Esc** o **Riprendi sorteggio** in Regia e conferma. Se stavi usando l’applausometro, riattiva il microfono per riprendere la misurazione.
+- Per ricominciare da zero torna all’albero e scegli **R → Azzera sorteggio → Continua → Azzera sorteggio**. Puoi annullare in entrambi i passaggi. Se vuoi conservare lo storico, scaricalo dal riepilogo prima di azzerare.
 
 ## Prima di proiettare
 
-1. Apri la pagina in Chrome o Edge sul PC. Usa il file HTML singolo come copia locale. Per GitHub Pages estrai lo ZIP e mantieni index.html, app.js, style.css, .nojekyll e le cartelle allo stesso livello. Conserva una copia della versione precedente. I file Serata della 10.6 restano compatibili. Se aggiorni un sito già configurato, conserva i brani e le immagini personali.
+1. Apri la pagina in Chrome o Edge sul PC. Usa il file HTML singolo come copia locale. Per GitHub Pages estrai lo ZIP e mantieni index.html, app.js, style.css, .nojekyll e le cartelle allo stesso livello. Conserva una copia della versione precedente. I file Serata delle versioni 10.6 e 10.7 restano compatibili. Se aggiorni un sito già configurato, conserva i brani e le immagini personali.
 2. In **Impostazioni** importa la serata o, se vieni dalla 10.5, vai in **Partecipanti → Importa elenco** per il vecchio JSON. Controlla presenze e omonimi. Se vuoi partire dalla regia, salva e chiudi l’elenco.
 3. Premi **R → Webcam e microfono**. Concedi i permessi, prova il video e poi il microfono. Se il browser mostra solo il dispositivo predefinito, ripeti la selezione dopo aver concesso l’accesso. L’anteprima a specchio lascia i file nel verso originale. La sensibilità modifica gli effetti della Giostra. L’applausometro ha una soglia separata.
 4. Parti dal profilo Bilanciato. I limiti dei visualizzatori sono 24, 30 o 60 fps. Il risultato dipende dal PC. Verifica nel pannello se il blocco della sospensione è attivo. Con alimentazione a batteria o scheda nascosta il sistema può rilasciarlo.
@@ -23,7 +38,7 @@ Allo zero si chiudono la scena e le eventuali riprese in corso, parte lo spettac
 | --- | --- |
 | R | Apre o chiude la regia locale, oppure porta in primo piano la regia separata |
 | F / H | Schermo intero / nascondi o mostra i comandi |
-| G / S | Giostra dalla home / Slideshow. Con regia separata parte la scena già configurata |
+| G / S | Giostra / Slideshow. Durante il sorteggio conferma il cambio. Con regia separata la conferma apre la scena già configurata |
 | C / D / V | Kiss Cam / Dance Cam / registrazione video durante Giostra o Slideshow |
 | M | Pausa o ripresa del sottofondo. Nella Giostra il sottofondo è già sospeso |
 | + / − | Dimensione dell’ampolla |
@@ -36,11 +51,11 @@ In **Giostra → Cam e sfide** scegli i giochi e modifica le frasi. Nello Slides
 
 - **Dance Cam** sceglie una sfida e registra per 10, 15, 20 o 30 secondi. Il video normale usa la stessa durata. In Giostra il microfono serve anche per gli effetti. Se manca, seleziona **Video senza audio**.
 - **Kiss Cam**, **Bacio sotto il vischio**, **Brindisi Cam** e **Faccia da terrone** mostrano un invito e scattano una foto. **Freeze Dance** aggiunge il comando «IMMOBILI!» prima dello scatto. La cornice, gli avvisi e il timer sono in proiezione. Il JPEG include il logo. Il filmato conserva la ripresa originale.
-- **Instant Replay** riproduce l’ultimo video ancora nell’album. **Gran finale** proietta fino a 18 foto casuali, con la base inclusa e gli auguri configurabili. È una sequenza dal vivo. Senza foto, appare il logo. Premi Esc per interrompere.
+- **Instant Replay** riproduce l’ultimo video ancora nell’album.
 
 ## Salva prima di chiudere
 
-- **Regia → Album della serata** mostra foto, video, dimensioni e stato. Se il browser ha richiesto un download, controlla il file sul disco. Quando si usa una cartella selezionata, il programma verifica la dimensione dopo la scrittura. **Libera file verificati** rimuove dalla memoria solo le copie confermate su disco. Gli scatti rimossi escono anche dallo slideshow e dal finale.
+- **Regia → Album della serata** mostra foto, video, dimensioni e stato. Se il browser ha richiesto un download, controlla il file sul disco. Quando si usa una cartella selezionata, il programma verifica la dimensione dopo la scrittura. **Libera file verificati** rimuove dalla memoria solo le copie confermate su disco. Gli scatti rimossi escono dallo slideshow. Restano disponibili per il finale se presenti nella cartella selezionata.
 - **Scarica tutto** crea uno ZIP delle riprese ancora in memoria, entro 4 GB. Salva periodicamente e controlla i download. Chiudendo o aggiornando la pagina si perdono le riprese in memoria.
 - **Impostazioni → Esporta serata** genera il JSON con nomi, foto dei partecipanti, presenze, messaggi, intervalli, grafica, effetti e preferenze. Non contiene il turno corrente, i file esterni, le riprese, i permessi o le periferiche specifiche del PC. Dopo l’importazione ricontrolla la data del timer. Mantieni privati JSON e riprese.
 - Gli audio personali della cartella music sono facoltativi. I nomi sono in music/README.txt. Senza quei file funzionano il ritornello, la fanfara e la base dello sbusto inclusi.
@@ -71,7 +86,7 @@ Gioco per il sorteggio dei regali da 2 a 24 partecipanti. HTML, CSS e JavaScript
 - Scegli la musica di sottofondo e separatamente l’audio del regalo. Puoi importare più immagini degli ospiti. Le battute dello scoiattolo sono indipendenti dai commenti al regalo.
 - Scossa, Doppietta, Spumante, Palla di neve, Show e Applausometro cambiano l’animazione. Il sorteggio resta casuale. Nella modalità Spumante trascina la bottiglia oppure premi Spazio più volte. In Show conferma dopo la prova.
 - Per sincronizzare gli effetti con l’apertura del pacco disattiva l’avvio automatico e premi **Regalo aperto!** al momento giusto.
-- Quando apri il riepilogo finale il gioco scarica **Natale-Terrone-2026-regali.png**. Se il browser blocca il download, premi **Scarica PNG**. Usa **Elenco TXT** per la versione testuale. La freccia va da chi dona a chi riceve.
+- Quando apri il riepilogo di una partita reale il gioco scarica **Natale-Terrone-2026-regali.png**. Se il browser blocca il download, premi **Scarica PNG**. Usa **Elenco TXT** per la versione testuale. La freccia va da chi dona a chi riceve.
 
 ## Dati e file personali
 

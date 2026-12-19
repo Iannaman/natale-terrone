@@ -473,7 +473,7 @@ body:is(.photograph,.singing,.inSlides,.fest) #slidesOpen,body:has(#stage:not([h
 #slideError{color:#ffb5a8}
 #slideCount{color:#ffdb91}
 
-.inSlides> :not(#slidesView,#slidesConfig,#hallConfig,#mediaLog,#snow,#intervals,#devices,#desk,#cinema){visibility:hidden!important}
+.inSlides> :not(.sceneChoice,#slidesView,#slidesConfig,#hallConfig,#mediaLog,#snow,#intervals,#devices,#desk,#cinema){visibility:hidden!important}
 
 #slidesView{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(ellipse,#001c4500 42%,#00133588);--size:min(79dvh,91vw)}
 
@@ -666,7 +666,12 @@ body.play:has(#actions:not([hidden])):has(#stage[hidden]) #manageLive:not([hidde
 
 #hallOpen svg{filter:drop-shadow(0 1px 3px #ffbd4338)}
 
-body:is(.play,.photograph,.singing,.inSlides) #hallOpen{display:none}
+body:is(.photograph,.singing,.inSlides) #hallOpen{display:none}
+body.play #homeModes{z-index:8}
+body.play #homeModes .glassBtn{font-size:0;gap:0;padding:7px;width:40px;height:40px;justify-content:center}
+body.play #homeModes .glassBtn svg{width:22px;height:22px}
+@media(min-width:1200px) and (min-height:620px){body.play #homeModes #hallOpen{width:auto;font-size:14px;gap:7px;padding:7px 12px}}
+@media(max-width:480px){body.play #homeModes{flex-direction:column;top:10vh}}
 
 #hallConfig,#slidesConfig{width:min(545px,95vw);padding:26px}
 
@@ -1137,12 +1142,10 @@ body.play:not(.fest) #shade{background:radial-gradient(ellipse at 50% 40%,#04143
 @keyframes enterGlobe{from{opacity:0;scale:.76;filter:brightness(1.7)}to{opacity:1;scale:1;filter:brightness(1)}}
 @keyframes sceneIn{from{opacity:0}to{opacity:1}}
 @keyframes develop{from{opacity:.3;scale:1.2;rotate:5deg}to{opacity:1;scale:1;rotate:-2deg}}
-@keyframes reelPhoto{0%{opacity:0;scale:.95}20%,85%{opacity:1}100%{opacity:0;scale:1.04}}
 @media(prefers-reduced-motion:no-preference){
  #globeStage,#movieOrb,#kissFrame,#timeUp h2,#filmTitle.lastWish{animation:enterGlobe .85s ease-out}
  #hall,#timeUp,body:not(.inSlides) #tree,#take{animation:sceneIn .75s ease-out}
  #take.printed #kissFrame{animation:develop .6s ease-out}
- #showcase img{animation:reelPhoto 2.6s ease-in-out}
 }
 @media(max-aspect-ratio:1/1){
  #previewFrame video,#previewFrame img{max-width:88vw;max-height:46vh}
