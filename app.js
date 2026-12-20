@@ -1,3 +1,6 @@
+;(async function launch(){
+const nt = await Nights.session()
+const eventYear=()=>nt.row.day.slice(0,4)
 
 const $=id=>document.getElementById(id),icon=d=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>',gift=icon('M3 8h18v4H3z M5 12v9h14v-9M12 8v13M12 8C1 8 6 -4 12 8C18 -4 23 8 12 8'),cam=icon('M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0')
 let people=[],draft=[],order=[],demo=false,busy=false,phase='home',audio,on=true,stock=['Danilo','Alessandra','Laura','Federica','Matteo','Chiara','Marco','Lucia','Vincenzo','Salvo','Angela','Peppe','Carmela','Antonio','Giulia','Marta','Fabio','Sara','Luca','Anna'],drag=null
@@ -6,14 +9,14 @@ const switches={birds:'Stormo di uccelli',squirrel:'Scoiattolo',motion:'Scossa i
 const defaultSong='music/A NATALE CON IL MAIALE PUOI.mp3',defaultGift='music/e-bellissimo.mp3'
 let pref={},custom={},clip=defaultGift,voice=null,notes=[],timer,token=0,lastActor=-1,lastLine='',power=0,side=1,lastX=0,lastTime=0
 const check=id=>$(id).checked,configKey='torroni-preferenze'
-try{const v=JSON.parse(sessionStorage.getItem(configKey));if(v&&typeof v==='object'&&!Array.isArray(v))pref=v}catch{}
+try{const v=JSON.parse(nt.memory.getItem(configKey));if(v&&typeof v==='object'&&!Array.isArray(v))pref=v}catch{}
 const eventKey='nt-event-name',suffix=$('eventSuffix'),cookieArt=new Image()
 let eventName='Natale Terrone',fileLabel='Natale-Terrone',logoCanvas
 cookieArt.src=getComputedStyle($('cookieTitle')).backgroundImage.slice(5,-2)
 function sweetMark(name){
  const canvas=document.createElement('canvas'),c=canvas.getContext('2d')
  canvas.width=1800;canvas.height=600
- const words=name+' 2026'
+ const words=name+' '+eventYear()
  c.font='900 158px Georgia, serif'
  const width=c.measureText(words).width
  c.translate(900,302);c.scale(1490/width,1)
@@ -34,19 +37,21 @@ function sweetMark(name){
  return canvas
 }
 function showBrand(){
- const title=$('cookieTitle'),base=eventName==='Natale Terrone',sub=eventName.slice(7)
+ const title=$('cookieTitle'),base=eventName==='Natale Terrone'&&eventYear()==='2026',sub=eventName.slice(7)
+ const stamp=nt.row.day.split('-').reverse().join(' · ')
+ document.documentElement.style.setProperty('--night-stamp','"✦  '+stamp+'  ✦"')
  document.title=eventName+' · Torroni Fuori Sede'
  fileLabel=eventName.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/-$/,'')
  $('plinth').textContent='✦  '+eventName+'  ✦'
  const ctx=document.createElement('canvas').getContext('2d')
  ctx.font='bold italic 100px Georgia, serif'
- $('orbBase').textContent=eventName+' 2026'
+ $('orbBase').textContent=eventName+' '+eventYear()
  for(const [id,prop] of [['plinth','--plinthTitle'],['orbBase','--orbTitle']]){
   const width=ctx.measureText($(id).textContent).width
   $(id).style.setProperty(prop,Math.min(9.4,7210/width)+'cqw')
  }
- $('timeUp').querySelector('small').textContent=eventName+' · 2026'
- title.setAttribute('aria-label',eventName+' 2026')
+ $('timeUp').querySelector('small').textContent=eventName+' · '+eventYear()
+ title.setAttribute('aria-label',eventName+' '+eventYear())
  logoCanvas=base?null:sweetMark(eventName)
  title.replaceChildren()
  title.style.backgroundImage=base?'':'none'
@@ -56,11 +61,11 @@ function showBrand(){
   fitEventName()
  }
 }
-try{suffix.value=localStorage.getItem(eventKey)||'Terrone'}catch{suffix.value='Terrone'}
+try{suffix.value=nt.memory.getItem(eventKey)||'Terrone'}catch{suffix.value='Terrone'}
 function renameEvent(){
  const name=suffix.value.trim().replace(/^Natale\s+/i,'').trim()||'Terrone'
  eventName='Natale '+name
- try{localStorage.setItem(eventKey,name)}catch{}
+ try{nt.memory.setItem(eventKey,name)}catch{}
  showBrand()
 }
 suffix.oninput=renameEvent
@@ -81,7 +86,7 @@ function fitEventName(){
 window.addEventListener('resize',fitEventName)
 
 if(pref.lines!==undefined)phrases.value=pref.lines
-function savePrefs(){pref.lines=phrases.value;try{sessionStorage.setItem(configKey,JSON.stringify(pref))}catch{}}
+function savePrefs(){pref.lines=phrases.value;try{nt.memory.setItem(configKey,JSON.stringify(pref))}catch{}}
 function checkbox(box,k,title,extra=''){let label=document.createElement('label');label.innerHTML='<input type="checkbox" id="'+k+'">'+extra+title;box.append(label);$(k).checked=pref[k]??true;$(k).onchange=()=>{pref[k]=check(k);savePrefs();sync()}}
 for(let [k,v] of Object.entries(switches))checkbox(opts,k,v)
 const pos=i=>(i%3)*50+'% '+Math.floor(i/3)*100+'%'
@@ -262,10 +267,11 @@ function checkpoint(step=phase){
  if(step==='home')return
  const state={rosterAll:copyList(rosterAll),order,demo,step,method,closing:step!=='ready'&&closing,finished:step==='end'}
  try{
-  sessionStorage.setItem(key,JSON.stringify(state))
+  nt.memory.setItem(key,JSON.stringify(state))
+  if(!demo)nt.flush().catch(()=>{})
   $('saveWarning').hidden=true
  }catch{
-  try{sessionStorage.removeItem(key)}catch{}
+  try{nt.memory.removeItem(key)}catch{}
   $('saveWarning').hidden=false
  }
 }
@@ -303,7 +309,7 @@ function restoreGame(state){
  if(step==='celebrate'&&check('party'))celebrate(true)
 }
 
-function home(){if(demo)selector.value=methods[pref.mode]?pref.mode:'random';cleanMode();$('saveWarning').hidden=true;try{sessionStorage.removeItem(key)}catch{};phase='home';demo=false;order=[];useRoster([]);endShow();clearTimeout(timer);document.body.className='';sync();summary.hidden=shade.hidden=result.hidden=true;head.hidden=actions.hidden=tree.hidden=false;lights()
+function home(){if(demo)selector.value=methods[pref.mode]?pref.mode:'random';cleanMode();$('saveWarning').hidden=true;try{nt.memory.removeItem(key)}catch{};phase='home';demo=false;order=[];useRoster([]);endShow();clearTimeout(timer);document.body.className='';sync();summary.hidden=shade.hidden=result.hidden=true;head.hidden=actions.hidden=tree.hidden=false;lights()
 head.innerHTML='<h1>Natale <em></em></h1><small>Torroni Fuori Sede</small>';showBrand()
 actions.innerHTML='<button class="primary" id="join">'+gift+' Inserisci partecipanti</button><button class="link" id="tryIt">'+icon('M7 4l12 8-12 8z')+'Modalità demo</button>'
 homeCaption();join.onclick=openList;tryIt.onclick=()=>demoMenu()}
@@ -321,12 +327,8 @@ function parseBook(value){
 }
 function bookJSON(a){return JSON.stringify({format:'natale-terrone-1',guests:copyList(a)})}
 function readBook(){
- try{const saved=localStorage.getItem(bookKey);if(saved)draft=parseBook(saved)}catch{storageIssue=true}
+ try{const saved=nt.memory.getItem(bookKey);if(saved)draft=parseBook(saved)}catch{storageIssue=true}
 }
-window.addEventListener('storage',e=>{
- if(e.key!==bookKey||phase!=='home'||setup.open||storageIssue)return
- try{draft=e.newValue?parseBook(e.newValue):[];homeCaption()}catch{storageIssue=true}
-})
 function homeCaption(){
  if(phase==='home'&&$('join'))$('join').innerHTML=gift+(draft.length?' Gestisci partecipanti · '+draft.length:' Inserisci partecipanti')
 }
@@ -336,8 +338,8 @@ function notice(){
 }
 function storeBook(){
  try{
-  if(draft.length)localStorage.setItem(bookKey,bookJSON(draft))
-  else localStorage.removeItem(bookKey)
+  if(draft.length)nt.memory.setItem(bookKey,bookJSON(draft))
+  else nt.memory.removeItem(bookKey)
   storageIssue=false
  }catch{storageIssue=true}
  notice();homeCaption()
@@ -654,7 +656,7 @@ async function downloadHistory(){
  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h)
  for(let i=0;i<w*h/3500;i++)circle(Math.random()*w,Math.random()*h,1+Math.random()*2,'#ffffff50')
  label('✦   TORRONI FUORI SEDE   ✦',w/2,55,'bold 28px Arial',gold,w-100)
- label(eventName+' 2026',w/2,135,'bold italic 92px Georgia',white,w-100)
+ label(eventName+' '+eventYear(),w/2,135,'bold italic 92px Georgia',white,w-100)
  label('IL FILO DEI REGALI     /     '+n+' SCAMBI',w/2,215,'bold 28px Arial',gold,w-100)
  function ornament(i,x,y){
   const p=list[i],color=['#df264f','#009a87','#3c75cb','#ab4093','#ca651c'][i%5]
@@ -678,7 +680,7 @@ async function downloadHistory(){
  label('Chi dona   →   Chi riceve',w/2,h-37,'bold 26px Arial',gold,w-100)
  canvas.toBlob(blob=>{
   if(!blob){alert('Riprova il download o salva l’elenco in testo.');return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fileLabel+'-2026-regali.png'
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fileLabel+'-'+eventYear()+'-regali.png'
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
  },'image/png')
 }
@@ -942,14 +944,14 @@ $('photoSign').onclick=$('photoQuick').onclick=openPhoto
 $('leavePhoto').onclick=closePhoto;groupBox.onpointermove=hintPhoto;groupBox.onpointerdown=hintPhoto
 
 readBook()
-try{
- const state=JSON.parse(sessionStorage.getItem(key))
- if(state)restoreGame(state);else home()
-}catch{
- home()
- $('saveWarning').textContent='Ripresa non disponibile. Controlla l’elenco prima di ricominciare.'
- $('saveWarning').hidden=false
+let recoveredGame=nt.row.game
+if(!recoveredGame){
+ try{
+  const previous=JSON.parse(nt.memory.getItem(key)||'null')
+  if(previous&&!previous.demo){validateGame(previous);recoveredGame=previous}
+ }catch{nt.status('Il turno della versione precedente non è leggibile. I dati originali restano intatti.',true)}
 }
+home()
 ;(()=>{
 const panel=$('applausePanel'),title=$('noiseTitle')
 let neonTimer
@@ -974,8 +976,8 @@ alarm.onerror=()=>{
  }
 }
 alarm.src=alarmUrl
-const target=new Date();target.setHours(23,0,0,0)
-if(+target<=Date.now())target.setDate(target.getDate()+1)
+const target=new Date(nt.row.day+'T23:00:00')
+if(+target<=Date.now() && nt.row.day===Nights.today())target.setDate(target.getDate()+1)
 clock.value=localStamp(+target)
 $('countEnabled').onchange=()=>{$('countOptions').hidden=!check('countEnabled')}
 $('timeSong').onchange=()=>{
@@ -1366,14 +1368,14 @@ function showGlobe(show){
  $('skipSlide').hidden=!show||files.length<2
  if(show)resumeAlbum()
 }
-$('showOrb').onclick=()=>{if(!currentTake){$('orbEnabled').checked=$('movieOrb').hidden;showGlobe(check('orbEnabled'))}}
+$('showOrb').onclick=()=>{if(!currentTake){$('orbEnabled').checked=$('movieOrb').hidden;nt.dirty();showGlobe(check('orbEnabled'))}}
 $('orbVillage').style.backgroundImage=getComputedStyle(document.body).backgroundImage
 $('startHall').onclick=()=>startProjection(true)
 function openHall(){
  view.setAttribute('aria-label','Giostra musicale');inHall=true;backing.pause();hall.hidden=false
  $('globeStage').hidden=true
  $('orbPane').append(album)
- $('showOrb').hidden=false;$('orbBase').textContent=eventName+' 2026';showGlobe(check('orbEnabled'))
+ $('showOrb').hidden=false;$('orbBase').textContent=eventName+' '+eventYear();showGlobe(check('orbEnabled'))
  selectVisual('hallStyle')
  if(!hallStream)startHallMic()
  cancelAnimationFrame(hallFrame);hallFrame=requestAnimationFrame(paintHall)
@@ -1400,12 +1402,12 @@ function applyScale(id){
  reflectSize()
 }
 function persistScale(id){
- try{localStorage.setItem('nt-'+id,$(id).value)}catch{}
+ try{nt.memory.setItem('nt-'+id,$(id).value)}catch{}
 }
 for(const id of ['slideSize','videoSize']){
  const range=$(id)
  try{
-  const v=Number(localStorage.getItem('nt-'+id))
+  const v=Number(nt.memory.getItem('nt-'+id))
   if(v>=+range.min&&v<=+range.max)range.value=v
  }catch{}
  range.oninput=()=>{applyScale(id);persistScale(id)}
@@ -1430,12 +1432,19 @@ function camNotice(message){
  clearTimeout(noticeJob);$('camStatus').textContent=message;$('camStatus').hidden=false
  noticeJob=setTimeout(()=>$('camStatus').hidden=true,4800)
 }
+async function connectFolder(handle){
+ saveDir=handle
+ selectedReel=null
+ whereMedia()
+ try{await Nights.link(nt.row.id,handle)}
+ catch{camNotice('Cartella attiva. Dopo il riavvio dovrai selezionarla di nuovo.')}
+}
 function whereMedia(){
  document.querySelectorAll('.whereSave').forEach(p=>p.textContent=saveDir?'Salvataggio in '+saveDir.name:'Download automatico sul PC. Se richiesto, consenti più download.')
  document.querySelectorAll('.chooseFolder').forEach(b=>{b.hidden=!window.showDirectoryPicker;b.textContent=saveDir?'Cambia cartella':'Cartella di salvataggio'})
 }
 for(const btn of document.querySelectorAll('.chooseFolder'))btn.onclick=async()=>{
- try{saveDir=await window.showDirectoryPicker({mode:'readwrite'});whereMedia()}
+ try{await connectFolder(await window.showDirectoryPicker({mode:'readwrite'}))}
  catch(e){if(e.name!=='AbortError')btn.textContent='Cartella non disponibile · Riprova'}
 }
 whereMedia()
@@ -1504,7 +1513,14 @@ async function saveTake(blob,type,ext){
   }
   item.state='Download da verificare';downloadBlob(url,name)
   camNotice((dir?'Scrittura non riuscita. ':'')+'Download richiesto. Verifica la cartella Download.')
- }finally{item.busy=false;if(takesDialog.open)renderTakes()}
+ }finally{
+  item.busy=false
+  if(!demo){
+   nt.row.media.push({name,bytes:blob.size,verified:!!item.verified,favorite:false})
+   nt.dirty();nt.flush().catch(()=>{})
+  }
+  if(takesDialog.open)renderTakes()
+ }
 }
 // ZIP senza compressione. Riusa i Blob dei video e legge un solo blocco alla volta.
 let packing=false
@@ -1546,7 +1562,7 @@ function setupCue(kind,initial){
  let list=[],last=''
  input.value=initial.join('\n')
  try{
-  const saved=JSON.parse(localStorage.getItem(key))
+  const saved=JSON.parse(nt.memory.getItem(key))
   if(saved&&typeof saved.lines==='string'){input.value=saved.lines;random.checked=!!saved.random;last=saved.fixed}
  }catch{}
  function refresh(){
@@ -1556,7 +1572,7 @@ function setupCue(kind,initial){
   fixed.replaceChildren(...list.map(x=>new Option(x,x)))
   fixed.value=list.includes(wanted)?wanted:list[0]
   fixed.disabled=random.checked
-  try{localStorage.setItem(key,JSON.stringify({lines:input.value,random:random.checked,fixed:fixed.value}))}catch{}
+  try{nt.memory.setItem(key,JSON.stringify({lines:input.value,random:random.checked,fixed:fixed.value}))}catch{}
  }
  input.oninput=random.onchange=fixed.onchange=refresh
  refresh();last=''
@@ -1677,6 +1693,7 @@ function planTake(){
 }
 
 function initCameraMode(){
+ nt.dirty()
  hallButtons();$('manualVideo').textContent='Video · '+$('duration').value+' s'
  reflectSize()
  $('shootNow').hidden=!!priorTimer;$('shootNow').textContent='♥ Kiss Cam';$('manualVideo').hidden=$('timingBtn').hidden=!!priorTimer
@@ -1983,7 +2000,7 @@ for(const [id,value] of [['ride',135],['orb',145]]){
  }
  slider.oninput=()=>{apply();pref[id]=+slider.value;savePrefs()};apply()
 }
-window.addEventListener('beforeunload',event=>{event.preventDefault();event.returnValue=true})
+window.addEventListener('beforeunload',event=>{if(!nt.leaving){event.preventDefault();event.returnValue=true}})
 async function warmImages(urls,show=false){
  let cursor=0,done=0
  async function worker(){
@@ -2010,7 +2027,7 @@ warmImages([...sceneUrls],true)
 function primeSong(url){
  const a=new Audio();a.preload='auto';a.src=url;warmCache.push(a);return a
 }
-primeSong(defaultGift);blast.preload=singAudio.preload='auto'
+blast.preload=singAudio.preload='auto'
 fallbackMusic=singAudio.src
 wantsMusic=!pref.backgroundPaused;playback()
 // Periferiche e risparmio energetico
@@ -2208,7 +2225,7 @@ async function playFinale(session,caption){
   if(!active())return
   const now=performance.now()
   if(!start){
-   start=next=now;caption.textContent=eventName+'  ·  2026'
+   start=next=now;caption.textContent=eventName+'  ·  '+eventYear()
   }
   if(now>=start+45000){
    session.release();stageFilm.replaceChildren()
@@ -2236,25 +2253,22 @@ async function playFinale(session,caption){
 $('endFilm').onclick=endFilm
 // Preferenze trasferibili
 function fields(){
- return [...document.querySelectorAll('input[id]:not([type=file]),textarea[id],select[id]')].filter(e=>!['names','liveStyle','chooseMode','cameraChoice','micChoice'].includes(e.id)&&!e.closest('#list,#roster,#actions'))
+ return [...document.querySelectorAll('input[id]:not([type=file]),textarea[id],select[id]')].filter(e=>!['names','liveStyle','chooseMode','cameraChoice','micChoice'].includes(e.id)&&!e.closest('#list,#roster,#actions,#nights'))
 }
 function packSettings(){
- $('rest').onchange();readSeconds($('photoSec'));readSeconds($('videoSec'))
- const values=Object.fromEntries(fields().map(e=>[e.id,e.type==='checkbox'?e.checked:e.value]))
+ const values=Object.fromEntries(fields().map(el=>{
+  if(el.type==='checkbox')return [el.id,el.checked]
+  if(el.type==='number'){
+   const n=el.value===''?Number(el.defaultValue):Number(el.value)
+   return [el.id,String(Math.max(+el.min,Math.min(+el.max,n)))]
+  }
+  return [el.id,el.value]
+ }))
  return {format:'nt-serata-10.6',guests:copyList(phase==='home'||demo?draft:rosterAll),values,pointer:pref.pointer,sound:on,music:wantsMusic}
 }
-$('exportAll').onclick=()=>downloadTemp(new Blob([JSON.stringify(packSettings(),null,2)],{type:'application/json'}),fileLabel+'-Serata.json')
-$('importAll').onclick=()=>{if(phase!=='home'){$('backupReport').textContent='Torna alla schermata iniziale prima di importare.';return}$('importJSON').click()}
-$('importJSON').onchange=async e=>{
- const file=e.target.files[0];e.target.value='';if(!file)return
- const report=$('backupReport')
- try{
-  if(file.size>12582912)throw Error()
-  const data=JSON.parse(await file.text())
-  if(data.format!=='nt-serata-10.6'||!data.values||!Object.hasOwn(pointerDesigns,data.pointer)||phase!=='home')throw Error()
+function validateSettings(data){
+  if(data.format!=='nt-serata-10.6'||!data.values||!Object.hasOwn(pointerDesigns,data.pointer))throw Error()
   const guests=parseBook(JSON.stringify({format:'natale-terrone-1',guests:data.guests}))
-  for(const p of guests)if(p.pic){const img=new Image();img.src=p.pic;await img.decode();if(img.width>512||img.height>512)throw Error()}
-  if(phase!=='home')return
   if(!Object.hasOwn(data.values,'camDecor'))data.values.camDecor=true
   const list=fields()
   for(const el of list){
@@ -2264,14 +2278,31 @@ $('importJSON').onchange=async e=>{
    if(el.tagName==='SELECT'&&!el.id.endsWith('Fixed')&&![...el.options].some(o=>o.value===val))throw Error()
    if(['range','number'].includes(el.type)&&(!Number.isFinite(+val)||+val<+el.min||+val>+el.max))throw Error()
   }
-  if(!confirm('Sostituire impostazioni ed elenco con quelli del file?'))return
+  return guests
+}
+function applySettings(data,guests){
   draft=guests;storeBook()
-  for(const el of list){
+  for(const el of fields()){
    const val=data.values[el.id]
    if(el.type==='checkbox')el.checked=val;else el.value=val
    el.oninput?.();el.onchange?.()
   }
   setPointer(data.pointer);on=data.sound!==false;pref.sound=on;speaker();setBacking(!!data.music);sync()
+ }
+$('exportAll').onclick=()=>downloadTemp(new Blob([JSON.stringify(packSettings(),null,2)],{type:'application/json'}),fileLabel+'-Serata.json')
+$('importAll').onclick=()=>{if(phase!=='home'){$('backupReport').textContent='Torna alla schermata iniziale prima di importare.';return}$('importJSON').click()}
+$('importJSON').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return
+ const report=$('backupReport')
+ try{
+  if(file.size>12582912)throw Error()
+  const data=JSON.parse(await file.text())
+  const guests=validateSettings(data)
+  for(const p of guests)if(p.pic){const img=new Image();img.src=p.pic;await img.decode();if(img.width>512||img.height>512)throw Error()}
+  if(phase!=='home')return
+  if(!confirm('Sostituire impostazioni ed elenco con quelli del file?'))return
+  applySettings(data,guests)
+  nt.dirty()
   report.textContent='Importati '+draft.length+' partecipanti e impostazioni. Controlla dispositivi, timer e file esterni.'+(storageIssue?' Elenco disponibile solo nella scheda.':'')
  }catch{report.textContent='Importazione non riuscita. Usa un file Serata della versione 10.6, 10.7, 10.8, 10.9 o 10.10.'}
 }
@@ -2316,7 +2347,9 @@ function detach(){
 }
 function refreshDesk(box){
  const q=s=>box.querySelector(s),live=!view.hidden,normal=live&&!activeAlarm&&!priorTimer,dialog=document.querySelector('dialog[open]:not(#desk)')
- q('[data-source]').textContent=saveDir?'Salvataggio e finale · '+saveDir.name:selectedReel?'Finale · '+selectedReel.length+' file selezionati':'Finale · Solo riprese in memoria. Scegli una cartella dedicata alla festa.'
+ if(q('.archiveDesk'))q('.archiveDesk').hidden=live||!!film||!!currentTake
+ if(q('#nightDesk'))q('#nightDesk').disabled=live||busy||demo||!!currentTake||!!film
+ q('[data-source]').textContent=nt.row.title+' · '+(saveDir?'Salvataggio e finale · '+saveDir.name:selectedReel?'Finale · '+selectedReel.length+' file selezionati':'Finale · Solo riprese in memoria. Scegli una cartella dedicata alla festa.')
  const selection=phase==='home'?draft:rosterAll
  const present=selection.filter(p=>p.present!==false)
  const canStart=present.length>=2&&selection.every(p=>p.name.trim())&&new Set(selection.map(p=>displayName(p.name))).size===selection.length
@@ -2388,16 +2421,16 @@ function wireDesk(box){
   e.stopPropagation()
   if(!host.showDirectoryPicker){input.click();return}
   try{
-   saveDir=await host.showDirectoryPicker({mode:'readwrite'})
+   await connectFolder(await host.showDirectoryPicker({mode:'readwrite'}))
    selectedReel=null;whereMedia();refreshDesk(box)
   }catch(err){if(err.name!=='AbortError')camNotice('Cartella non accessibile. Riprova con una cartella dedicata alla festa.')}
  }
  for(const toggle of box.querySelectorAll('[data-auto-id]'))toggle.onchange=()=>{
   if(currentTake||film||activeAlarm||view.hidden)return
-  const id=toggle.dataset.autoId;$(id).checked=toggle.checked;$(id).onchange();initCameraMode()
+  const id=toggle.dataset.autoId;$(id).checked=toggle.checked;$(id).onchange();initCameraMode();nt.dirty()
  }
  box.querySelector('[data-volume]').oninput=e=>{
-  $('level').value=e.target.value;mix();if(film?.track)film.track.volume=+$('level').value/100
+  $('level').value=e.target.value;nt.dirty();mix();if(film?.track)film.track.volume=+$('level').value/100
  }
  box.onclick=e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled||pendingChoice)return
@@ -2459,5 +2492,55 @@ window.addEventListener('keydown',shortcuts,true)
 window.addEventListener('pagehide',()=>{stopProbe();remote?.close();wake?.release().catch(()=>{})})
 new MutationObserver(()=>{if(cinema.hidden)$('filmTitle').classList.remove('lastWish')}).observe(cinema,{attributes:true,attributeFilter:['hidden']})
 
+function snapshot(){
+ if(demo)return null
+ const game=JSON.parse(nt.memory.getItem(key)||'null')
+ return {settings:packSettings(),game}
+}
+let loadFailure=false
+try{
+ if(nt.row.settings){
+  const saved=nt.row.settings
+  const guests=validateSettings(saved)
+  applySettings(saved,guests)
+  if(check('countEnabled') && !(Date.parse(clock.value)>Date.now())){
+   $('countEnabled').checked=false;$('countEnabled').onchange()
+  }
+ }
+ if(recoveredGame && !recoveredGame.demo){
+  validateGame(recoveredGame)
+  nt.memory.setItem(key,JSON.stringify(recoveredGame))
+  restoreGame(recoveredGame)
+ }
+}catch{
+ loadFailure=true
+ home()
+ nt.status('Ripristino parziale. Salvataggio sospeso per proteggere i dati. Apri Serate e crea una copia di sicurezza.',true)
+}
+if(!loadFailure)nt.start(snapshot)
+for(const name of ['change','input'])document.addEventListener(name,e=>{
+ if(e.target instanceof Element&&!e.target.closest('#nights')&&!demo)nt.dirty()
+})
+document.addEventListener('close',e=>{
+ if(['setup','settings','slidesConfig','hallConfig','devices','intervals'].includes(e.target.id)&&!demo)nt.dirty()
+},true)
+window.bindNights(nt,{
+ canOpen:()=>view.hidden&&!film&&!busy&&!currentTake&&!demo,
+ pause:()=>{if(desk.open)desk.close();clearTimeout(timer);stopListening()},
+ resume:()=>{controls();schedule()},
+ brand:showBrand,download:downloadTemp,validateSettings,validateGame,connect:connectFolder,
+ safeToLeave(){
+  if(packing||savedMedia.some(m=>m.busy))throw Error('Attendi il completamento dei salvataggi.')
+  if(savedMedia.some(m=>!m.verified)&&!confirm('Alcune riprese sono solo in memoria o nei Download. Verifica le copie sul disco prima di lasciare la serata. Continuare?'))return false
+  return true
+ }
+})
 loadFolder()
 })()
+
+})().catch(error=>{
+ const notice=document.getElementById('boot')
+ notice.hidden=false
+ notice.textContent='Avvio non riuscito. Riprova in Chrome o Edge. '+error.message
+ console.error(error)
+})

@@ -1,4 +1,29 @@
-# Natale Terrone 2026 · 10.10
+# Natale Terrone · 11.0-alpha.1
+
+**Ramo di sviluppo `develop`**. La versione per le prove viene consegnata come ZIP in GitHub Actions. Il sito pubblico continua a usare `main`.
+
+## Provare il pacchetto sul PC
+
+1. Apri [Actions](https://github.com/Iannaman/natale-terrone/actions), scegli l’ultima esecuzione riuscita di **Verifica e consegna sviluppo** su `develop` e scarica l’artefatto `natale-terrone-dev-…`. Estrai lo ZIP in una cartella dedicata.
+2. Con Python 3 installato, apri un terminale nella cartella estratta che contiene `index.html`. In Windows esegui `py -m http.server 8110 --bind 127.0.0.1`. Su macOS o Linux usa `python3 -m http.server 8110 --bind 127.0.0.1`.
+3. Apri [la copia locale](http://127.0.0.1:8110/) in Chrome o Edge. Tieni il terminale aperto. Per fermare il server premi Ctrl+C. La pagina e le risorse del pacchetto funzionano localmente. Tieni le riprese in una cartella esterna al sito.
+4. Per ritrovare le serate usa lo stesso indirizzo, porta e profilo browser. Il sito su GitHub e la copia locale hanno archivi separati. Per trasferire una configurazione 10.10 usa **Impostazioni → Esporta serata** sul vecchio sito, poi **Impostazioni → Importa serata** nella copia locale. Nessuna autorizzazione alla webcam viene trasferita.
+
+## Serate e recupero
+
+Apri **Serate** sulla home o **R → Gestisci serate** nella regia principale dopo essere tornato all’albero. Attendi che siano terminate animazioni e riprese.
+
+- **Nuova serata** crea una sessione indipendente con nome di regia e data iniziale. Il nome proiettato si imposta in **Impostazioni**. La data guida l’anno grafico. La serata resta attiva fino a quando ne apri un’altra, anche dopo mezzanotte.
+- **Duplica** copia partecipanti e impostazioni. Azzera turni e riprese, disattiva gli automatismi della webcam e il conto alla rovescia. Scegli una nuova cartella per ogni serata.
+- **Archivia** nasconde una serata inattiva. Per renderla nuovamente disponibile seleziona **Archiviate → Ripristina**.
+- **Scarica backup** conserva rubrica, ritratti, preferenze, ordine estratto, turno e indice dei file. **Ripristina backup** crea un nuovo evento. Il file JSON contiene informazioni personali. Copia a parte le cartelle live e slideshow, le musiche e le immagini degli ospiti aggiuntivi.
+- **Recupera da live** apre l’Archivio. Seleziona `live` o la cartella che la contiene, verifica la data e scegli **Crea serata da questo album**. Il limite iniziale delle 12:00 assegna le ore del mattino alla sera prima. I file privi di orario leggibile restano separati. Le riprese da sole non permettono di risalire al sorteggio.
+- **Album** cerca le riprese note attraverso il nome e la dimensione. Usa **Leggi cartella collegata** quando disponibile oppure seleziona manualmente la cartella. Per eventi con un indice già registrato, apri **Archivio libero** per esaminare anche eventuali file aggiuntivi.
+- **Ricollega cartella** chiede nuovamente accesso alla cartella di salvataggio, quando il browser ne ha conservato il riferimento. Dopo il trasferimento su un altro computer scegli di nuovo **R → Cartella della serata**. Se una scrittura su disco fallisce controlla anche i Download.
+
+Le modifiche sono salvate in IndexedDB. I turni vengono registrati durante il gioco. Un conflitto fra due schede blocca la sovrascrittura e mostra un avviso. In quel caso scarica un backup dalla scheda con le modifiche, scegli quale copia mantenere e riparti da una sola finestra principale. Usa **Separa regia** per il secondo schermo. La pulizia dei dati del browser può cancellare le serate.
+
+Consulta [il piano di sviluppo e le prove](SVILUPPO.md) prima di intervenire sul codice.
 
 ## Archivio delle serate
 
@@ -11,7 +36,7 @@ Apri [Archivio](archivio.html) dalla pagina iniziale oppure da Regia → Configu
 
 ## Gran finale
 
-1. Prima della festa premi **R → Cartella della serata** in Chrome o Edge sul PC. Scegli una cartella dedicata. È la stessa cartella di salvataggio di Giostra e Slideshow. Dopo un aggiornamento della pagina selezionala di nuovo. La Regia mostra il nome della cartella attiva.
+1. Prima della festa premi **R → Cartella della serata** in Chrome o Edge sul PC. Scegli una cartella dedicata. È la stessa cartella di salvataggio di Giostra e Slideshow. Dopo un aggiornamento della pagina usa **Serate → Ricollega cartella** o selezionala di nuovo. La Regia mostra il nome della cartella attiva.
 2. In **Impostazioni → Auguri finali** puoi cambiare il messaggio. Premi **R → Gran finale** per partire. La pagina rilegge foto e video locali della cartella, compresi Kiss Cam, scatti automatici e video già liberati dalla memoria. Sono escluse le sottocartelle e le immagini del solo slideshow. I file restano sul PC.
 3. Il montaggio dura **45 secondi** dalla prima immagine, con stacchi netti, foto da circa 1,2 secondi e spezzoni muti da un punto casuale dei video, fino a 1,8 secondi. La base musicale resta continua se il suono è attivo. Con molti file entra una selezione casuale, con pochi il giro si ripete. Seguono **3 minuti di auguri**. **Esc** interrompe in qualsiasi momento.
 4. Senza cartella vengono usate solo le riprese in memoria di questa scheda. Se il browser permette solo la selezione dei file, riseleziona la cartella subito prima del finale. I file non leggibili vengono saltati.
@@ -26,7 +51,7 @@ Apri [Archivio](archivio.html) dalla pagina iniziale oppure da Regia → Configu
 
 ## Prima di proiettare
 
-1. Apri la pagina in Chrome o Edge sul PC. Usa il file HTML singolo come copia locale. Per GitHub Pages estrai lo ZIP e mantieni index.html, app.js, cam-scene.js, archivio.html, style.css, .nojekyll e le cartelle allo stesso livello. Conserva una copia della versione precedente. I file Serata delle versioni 10.6 e 10.7 restano compatibili. Se aggiorni un sito già configurato, conserva i brani e le immagini personali.
+1. Avvia il pacchetto locale come indicato sopra e verifica di essere nella serata corretta.
 2. In **Impostazioni** importa la serata o, se vieni dalla 10.5, vai in **Partecipanti → Importa elenco** per il vecchio JSON. Controlla presenze e omonimi. Se vuoi partire dalla regia, salva e chiudi l’elenco.
 3. Premi **R → Webcam e microfono**. Concedi i permessi, prova il video e poi il microfono. Se il browser mostra solo il dispositivo predefinito, ripeti la selezione dopo aver concesso l’accesso. L’anteprima a specchio lascia i file nel verso originale. La sensibilità modifica gli effetti della Giostra. L’applausometro ha una soglia separata.
 4. Parti dal profilo Bilanciato. I limiti dei visualizzatori sono 24, 30 o 60 fps. Il risultato dipende dal PC. Verifica nel pannello se il blocco della sospensione è attivo. Con alimentazione a batteria o scheda nascosta il sistema può rilasciarlo.
@@ -95,9 +120,9 @@ Gioco per il sorteggio dei regali da 2 a 24 partecipanti. HTML, CSS e JavaScript
 - Scegli la musica di sottofondo e separatamente l’audio del regalo. Puoi importare più immagini degli ospiti. Le battute dello scoiattolo sono indipendenti dai commenti al regalo.
 - Scossa, Doppietta, Spumante, Palla di neve, Show e Applausometro cambiano l’animazione. Il sorteggio resta casuale. Nella modalità Spumante trascina la bottiglia oppure premi Spazio più volte. In Show conferma dopo la prova.
 - Per sincronizzare gli effetti con l’apertura del pacco disattiva l’avvio automatico e premi **Regalo aperto!** al momento giusto.
-- Quando apri il riepilogo di una partita reale il gioco scarica **Natale-Terrone-2026-regali.png**. Se il browser blocca il download, premi **Scarica PNG**. Usa **Elenco TXT** per la versione testuale. La freccia va da chi dona a chi riceve.
+- Quando apri il riepilogo di una partita reale il gioco scarica un file PNG con il nome e l’anno della festa. Se il browser blocca il download, premi **Scarica PNG**. Usa **Elenco TXT** per la versione testuale. La freccia va da chi dona a chi riceve.
 
 ## Dati e file personali
 
-Foto, nomi, musica e ospiti scelti nell’interfaccia sono elaborati nel browser. Non aggiungerli al repository pubblico. Ogni scheda gestisce la propria partita. Il gioco tenta di recuperare il turno tramite sessionStorage. Se ricarichi la pagina devi riselezionare i brani e gli ospiti personalizzati. Per la sala tieni anche il file HTML autonomo sul computer.
+I file personali vengono elaborati nel browser. Evita di aggiungerli al repository. Dopo il riavvio controlla cartella delle riprese, musica, webcam, microfono, slideshow e ospiti personalizzati. Prima di ogni aggiornamento salva il backup JSON e verifica i file su disco.
 

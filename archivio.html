@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Natale Terrone · Archivio delle serate</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f8f5ed;color:#173c36;font:16px/1.5 system-ui,sans-serif}
@@ -57,11 +57,12 @@ details{margin:17px 0;overflow-wrap:anywhere}summary{cursor:pointer}#notice{colo
 <div><b><em>02</em> Ritrova la serata</b>Gli orari provengono dai nomi dei file. Fino alle 11:59 del mattino le riprese appartengono alla sera prima. Puoi cambiare questo limite.</div>
 <div><b><em>03</em> Conserva l’indice</b>Segna i preferiti e scarica l’indice per ritrovarli. Conserva anche una copia delle foto e dei video originali.</div>
 </div>
+<div id="attached" hidden><b id="sessionName"></b> <button id="linked" hidden>Leggi cartella collegata</button> <a href="archivio.html">Archivio libero</a></div>
 <p id="notice" role="status"></p>
 <section hidden id="panel">
 <div class="row"><label>Serata<select id="night"></select></label><label>Nuova giornata dalle<select id="cut"></select></label>
-<label>Nome della serata<input id="title" maxlength="85"></label>
-<button id="save">Salva indice</button><button id="read">Apri indice</button><input id="index" type="file" accept=".json" hidden></div>
+<label>Nome della serata<input id="title" maxlength="80"></label>
+<button id="makeNight" class="red" hidden>Crea serata da questo album</button><button id="save">Salva indice</button><button id="read">Apri indice</button><input id="index" type="file" accept=".json" hidden></div>
 <details><summary>Come riaprire un album</summary>Apri la stessa cartella, poi scegli «Apri indice» e il file JSON salvato qui. L’indice conserva nomi, orari e preferiti dell’intera cartella, senza incorporare foto e video. È separato dal file «Esporta serata» della web app. Salvalo di nuovo dopo ogni modifica, prima di cambiare cartella o chiudere.</details>
 <p id="note"></p><div id="summary"></div><div id="range"></div>
 <nav><select aria-label="Tipo di contenuto" id="type"><option value="">Foto e video</option><option value="photo">Solo foto</option><option value="video">Solo video</option><option value="fav">♥ Preferiti</option></select><select id="game" aria-label="Attività"></select><button id="check">Verifica lettura</button><span id="status" role="status"></span></nav>
@@ -69,6 +70,7 @@ details{margin:17px 0;overflow-wrap:anywhere}summary{cursor:pointer}#notice{colo
 <small id="count"></small><div id="grid"></div></section>
 </main>
 <dialog id="viewer"><div class="row"><button id="prev" aria-label="Precedente">←</button><button id="star">♡</button><a id="download">Scarica originale</a><button id="close">Chiudi ×</button><button id="next" aria-label="Successivo">→</button></div><p id="caption"></p><div id="stage"></div></dialog>
+<script src="event-store.js?v=11.0-alpha.1"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), put=(id,t)=>$(id).textContent=t, pad=n=>String(n).padStart(2,'0');
@@ -85,21 +87,21 @@ function parse(file){
   if(Number.isFinite(Date.parse(t+'Z'))&&new Date(t+'Z').toISOString()===t+'Z')stamp=t;
   game=['Bacio sotto il vischio','Brindisi Cam','Dance Cam','Faccia da terrone','Freeze Dance','Kiss Cam','Giostra','Slideshow'].find(x=>p[1].toLowerCase().endsWith('-'+x.toLowerCase().replaceAll(' ','-')))||game
  }
- return {file,stamp,game,video:/\.(mp4|webm|mov|m4v|ogv)$/i.test(file.name),id:file.webkitRelativePath.split('/').slice(base).join('/'),fav:false,issue:'',url:''}
+ return {file,stamp,game,video:/\.(mp4|webm|mov|m4v|ogv)$/i.test(file.name),id:file.webkitRelativePath?file.webkitRelativePath.split('/').slice(base).join('/'):file.name,fav:false,issue:'',url:''}
 }
-function key(x){return x.stamp?new Date(Date.parse(x.stamp+'Z')-Number($('cut').value)*3600000).toISOString().slice(0,10):''}
+function key(x){if(attached?.media.length)return attached.day;return x.stamp?new Date(Date.parse(x.stamp+'Z')-Number($('cut').value)*3600000).toISOString().slice(0,10):''}
 function options(id,values){$(id).replaceChildren(...values.map(([k,t])=>new Option(t,k)))}
 function group(prefer){
  const keys=[...new Set(all.map(key))].sort().reverse();
  options('night',keys.map(k=>[k,display(k)]));if(keys.includes(prefer))$('night').value=prefer;choose()
 }
 function choose(){
- const k=$('night').value;list=all.filter(x=>key(x)===k);$('title').value=titles.get(k)??(k?'Natale Terrone '+k.slice(0,4):'Da ordinare');
+ const k=$('night').value;$('makeNight').hidden=!window.Nights||!k||!!attached;list=all.filter(x=>key(x)===k);$('title').value=titles.get(k)??(k?'Natale Terrone '+k.slice(0,4):'Da ordinare');
  options('game',[['','Tutte le attività'],...[...new Set(list.map(x=>x.game))].sort().map(g=>[g,g])]);$('type').value='';
  const v=list.filter(x=>x.video).length;
  put('summary',list.length+' elementi  ·  '+(list.length-v)+' foto  ·  '+v+' video  ·  '+size(list.reduce((s,x)=>s+x.file.size,0)));
  const time=x=>display(x.stamp.slice(0,10))+' alle '+x.stamp.slice(11,19);
- put('range',k?'Prima ripresa  '+time(list[0])+'   ·   Ultima  '+time(list.at(-1)):'Controlla i nomi di questi file prima di attribuirli alla festa.');
+ put('range',k&&list[0]?.stamp?'Prima ripresa  '+time(list[0])+'   ·   Ultima  '+time(list.at(-1)):'Controlla i nomi di questi file prima di attribuirli alla festa.');
  put('status','');issues();render()
 }
 function issues(){
@@ -140,20 +142,87 @@ $('title').oninput=()=>{titles.set($('night').value,$('title').value);changed()}
 const discard=()=>!dirty||confirm('Le modifiche non salvate nell’indice andranno perse. Continuare?');
 $('open').onclick=()=>{if(discard())$('folder').click()};
 $('folder').onchange=()=>{
- const files=Array.from($('folder').files);$('folder').value='';if(!files.length)return;
- const path=f=>f.webkitRelativePath.split('/'),root=path(files[0])[0],direct=root.toLowerCase()==='live';
+ const files=Array.from($('folder').files);$('folder').value='';
+ openFiles(files)
+}
+function openFiles(files,dir){
+ if(!files.length){put('notice','La cartella non contiene file.');return}
+ const path=f=>f.webkitRelativePath.split('/'),root=dir?.name||path(files[0])[0],direct=!!dir||root.toLowerCase()==='live';
  const nested=!direct&&files.some(f=>path(f).length>2&&path(f)[1].toLowerCase()==='live');
  const pool=files.filter(f=>nested?path(f)[1].toLowerCase()==='live':direct||path(f).length===2);
- const picks=pool.filter(f=>/\.(jpe?g|png|gif|webp|avif|bmp|mp4|webm|mov|m4v|ogv)$/i.test(f.name));
+ let picks=pool.filter(f=>/\.(jpe?g|png|gif|webp|avif|bmp|mp4|webm|mov|m4v|ogv)$/i.test(f.name));
+ const manifest=new Map((attached?.media||[]).map(m=>[m.name,m]))
+ if(manifest.size){
+  picks=picks.filter(f=>manifest.get(f.name)?.bytes===f.size)
+  if(!picks.length){put('notice','La cartella non contiene le riprese registrate per questa serata. Verifica nome e dimensioni.');return}
+ }
  if(!picks.length){put('notice','Nessuna foto o video riconosciuto. Seleziona direttamente la cartella live.');return}
- version++;$('check').disabled=$('night').disabled=$('cut').disabled=$('read').disabled=false;all.forEach(x=>{if(x.url)URL.revokeObjectURL(x.url)});base=nested?2:1;
+ version++;$('check').disabled=$('night').disabled=$('read').disabled=false;$('cut').disabled=!!attached?.media.length;all.forEach(x=>{if(x.url)URL.revokeObjectURL(x.url)});base=nested?2:1;
  all=picks.map(parse).sort((a,b)=>a.stamp.localeCompare(b.stamp)||a.id.localeCompare(b.id));
  scope=root+(nested?' / live':'');titles.clear();dirty=false;$('cut').value='12';put('notice','');
  document.body.classList.add('compact');$('panel').hidden=false;$('intro').hidden=true;
  const missing=all.filter(x=>!x.stamp).length;
  put('note',scope+' · '+pool.length+' file esaminati · '+all.length+' foto e video · '+(pool.length-all.length)+' altri file esclusi · '+missing+' senza data'+(missing?' (vedi elenco Serata)':''));
- group()
+ if(attached){
+  titles.set(attached.day,attached.title)
+  for(const x of all)x.fav=!!manifest.get(x.file.name)?.favorite
+  if(manifest.size){
+   $('cut').disabled=true
+   put('notice',picks.length+' di '+manifest.size+' riprese della serata trovate per nome e dimensione.')
+  }
+ }
+ group(attached?.day)
 };
+let attached=null
+const id=new URLSearchParams(location.search).get('serata')
+if(id&&window.Nights){
+ $('open').disabled=true
+ $('attached').hidden=false
+ Nights.get(id).then(async row=>{
+  if(!row)throw Error()
+  attached=row
+  put('sessionName',row.title+' · '+display(row.day)+' · '+row.media.length+' riprese')
+  const dir=await Nights.directory(id)
+  if(dir){
+   $('linked').hidden=false
+   $('linked').onclick=async()=>{
+    if(!discard())return
+    try{
+     if(await dir.requestPermission({mode:'read'})!=='granted')throw Error()
+     const files=[]
+     for await(const entry of dir.values())if(entry.kind==='file'){
+      try{files.push(await entry.getFile())}catch{}
+     }
+     openFiles(files,dir)
+    }catch{put('notice','Cartella non accessibile. Usa Apri cartella.')}
+   }
+  }
+ }).catch(()=>put('notice','Serata non disponibile in questo browser. Puoi usare l’archivio libero.'))
+ .finally(()=>{$('open').disabled=false})
+}
+$('makeNight').onclick=async()=>{
+ const button=$('makeNight')
+ button.disabled=true
+ try{
+  const row=Nights.create($('title').value,$('night').value)
+  const names=new Set()
+  row.media=list.map(x=>{
+   if(names.has(x.file.name))throw Error('Due file hanno lo stesso nome. Seleziona una sola cartella live.')
+   names.add(x.file.name)
+   return {name:x.file.name,bytes:x.file.size,verified:false,favorite:x.fav}
+  })
+  if(!confirm('Salvare una nuova serata con '+row.media.length+' riprese su questo dispositivo? Gli originali restano nella cartella.'))return
+  const created=await Nights.write(row)
+  put('notice','Serata creata. Torna in Serate e riapri il pannello per aggiornare la lista. ')
+  const a=document.createElement('a')
+  a.href='index.html?serata='+created.id
+  a.textContent='Apri serata'
+  $('notice').append(a)
+  button.hidden=true
+ }catch(e){put('notice','Creazione non riuscita. '+e.message)}
+ finally{button.disabled=false}
+}
+
 function probe(x){
  return new Promise(resolve=>{
   if(!x.file.size){resolve('File vuoto');return}
@@ -171,7 +240,7 @@ $('check').onclick=async()=>{
    put('status','Verifica '+(done+1)+' / '+batch.length);x.issue=await probe(x);if(version!==id)return;done++
   }
   issues();put('status',batch.filter(x=>!x.issue).length+' su '+done+' leggibili · Foto e primo fotogramma dei video')
- }finally{$('check').disabled=$('night').disabled=$('cut').disabled=$('read').disabled=false}
+ }finally{$('check').disabled=$('night').disabled=$('read').disabled=false;$('cut').disabled=!!attached?.media.length}
 };
 $('save').onclick=()=>{
  const index={format:'nt-archivio-1',folder:scope,cut:+$('cut').value,titles:[...titles],night:$('night').value,items:all.map(x=>({path:x.id,bytes:x.file.size,type:x.video?'video':'foto',activity:x.game,localTime:x.stamp,night:key(x),favorite:x.fav,warning:x.issue}))};

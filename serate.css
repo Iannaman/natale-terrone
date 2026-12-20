@@ -1,0 +1,32 @@
+#nightHome{display:flex;align-items:center;gap:8px}
+body:is(.play,.photograph,.singing,.inSlides,.fest) #nightHome{display:none}
+@media(min-width:701px){body:not(.play) #homeModes{flex-direction:column;align-items:start;gap:6px}}
+@media(max-width:700px){body:not(.play) #homeModes{gap:4px}body:not(.play) #homeModes .glassBtn{width:clamp(29px,9vw,37px);height:clamp(29px,9vw,37px)}}
+@media(max-width:370px){body:not(.play) nav{gap:2px}body:not(.play) nav button{width:8vw;height:8vw}}
+#nights{width:min(740px,96vw);text-align:left;background:linear-gradient(145deg,#102c48,#061831 80%);padding:clamp(17px,3vw,32px);font:16px/1.45 system-ui;color:#fff4db;scrollbar-width:thin}
+#nights h2{font-size:clamp(32px,5vw,47px);margin:7px 0 19px}
+#nights h3{margin:0;font:700 23px Georgia;overflow-wrap:anywhere}
+#nights .nightActive h3{font-size:30px;margin:6px 0}
+#nights p{margin:7px 0 12px;color:#c4dfed}
+#nights button:not(.close),#nights a{display:inline-flex;font:600 14px/1.25 system-ui;background:#091832ad;border:1px solid #a6cfe46b;border-radius:20px;padding:9px 13px;color:#ffedc5;text-decoration:none}
+#nights :is(a,button):hover{border-color:#ffdc91;background:#21405c}
+#nights :is(#newNight,#nightSubmit):not(.close){background:#ffdf95;color:#152239}
+.nightTools,.nightHeading,#nightList article{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.nightHeading{justify-content:space-between;margin:22px 0 8px}
+#nights .nightHeading label{display:flex;gap:7px;margin:0;color:#d9ecf5;font-size:15px}
+.nightKicker{font:bold 12px/1.6 system-ui;letter-spacing:.14em;color:#ffdf9a}
+#nightStatus{color:#a7f2ce;letter-spacing:normal}
+#nightStatus[data-error=true],#nights #nightMessage{color:#ffb5ab}
+#nights #nightMessage:empty{margin:0}
+.nightActive,#nightForm{background:linear-gradient(130deg,#184c56,#102e48);margin-top:16px;padding:18px;border:1px solid #719a9f;border-radius:17px}
+#nightForm label{display:inline-grid;width:min(100%,268px);margin:10px 12px 0 0;gap:5px;font:600 14px system-ui}
+#nightForm input{background:#fffaf0;color:#132c41;font-size:16px;padding:9px;width:100%;border-radius:8px;border:0}
+#nightList{color:#aac9df}
+#nightList article{padding:14px 0;border-top:1px solid #cfefff26}
+#nightList article strong,#nightList article small{width:100%;overflow-wrap:anywhere}
+#nightList article strong{color:#fcf5e1}
+#nightList article small{display:block;color:#aac9df;font:14px system-ui;letter-spacing:0;text-transform:none;text-align:left;margin:0 0 6px}
+#nightList small:before,#nightList small:after{display:none}
+#nights .nightNote{font-size:14px;margin:20px 0 0}
+#nightAlert{position:fixed;bottom:2vh;left:50%;transform:translateX(-50%);z-index:90;max-width:90vw;background:#811c31;padding:10px 16px;border-radius:12px}
+#nights[aria-busy=true] :is(button,a){pointer-events:none}

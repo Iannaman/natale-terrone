@@ -473,7 +473,7 @@ body:is(.photograph,.singing,.inSlides,.fest) #slidesOpen,body:has(#stage:not([h
 #slideError{color:#ffb5a8}
 #slideCount{color:#ffdb91}
 
-.inSlides> :not(.sceneChoice,#slidesView,#slidesConfig,#hallConfig,#mediaLog,#snow,#intervals,#devices,#desk,#cinema){visibility:hidden!important}
+.inSlides> :not(#nightAlert,.sceneChoice,#slidesView,#slidesConfig,#hallConfig,#mediaLog,#snow,#intervals,#devices,#desk,#cinema){visibility:hidden!important}
 
 #slidesView{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(ellipse,#001c4500 42%,#00133588);--size:min(79dvh,91vw)}
 
@@ -1132,7 +1132,7 @@ body.play:not(.fest) #shade{background:radial-gradient(ellipse at 50% 40%,#04143
 #take.printed #kissFrame{top:49%;padding:1.2vh 1.2vh 4vh;background:#fff9e9;rotate:-2deg;border:0;border-radius:4px;box-shadow:0 2vh 5vh #000a}
 #take.printed #previewFrame img{border-radius:0;max-width:84vw;max-height:59vh}
 #take.printed #taking{font-size:min(3.1vh,4.2vw);bottom:3%;text-wrap:balance;overflow-wrap:anywhere;max-height:13vh;overflow:auto}
-#take.printed #kissFrame:after{content:"✦   19   ·   XII   ·   2026   ✦";position:absolute;bottom:.6vh;width:100%;left:0;color:#70172b;font:bold 1.8vh Georgia;letter-spacing:.1em}
+#take.printed #kissFrame:after{content:var(--night-stamp,"✦");position:absolute;bottom:.6vh;width:100%;left:0;color:#70172b;font:bold 1.8vh Georgia;letter-spacing:.1em}
 #cinema{position:fixed;inset:0;z-index:98;display:grid;place-items:center;background:radial-gradient(ellipse at center,#10375c,#030b1d 84%)}
 #showcase img,#showcase video{display:block;max-height:78dvh;max-width:95vw;object-fit:contain;border-radius:1vw;box-shadow:0 0 0 3px #fdd192,0 0 8vh #ffc6723d}
 #filmTitle{position:absolute;bottom:2.5vh;color:#ffdb92;font:italic bold min(5vh,6vw) Georgia;text-shadow:0 3px #740e32}
