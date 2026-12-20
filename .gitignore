@@ -1,0 +1,14 @@
+dist/
+__pycache__/
+.venv/
+node_modules/
+.env*
+live/
+partecipanti/
+slideshow/
+*Serata*.json
+*partecipanti*.json
+Indice-*.json
+*.webm
+*.mp4
+*.zip
