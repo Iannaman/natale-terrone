@@ -1,5 +1,5 @@
 <!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Natale Terrone: Torroni Fuori Sede</title>
-<link rel="stylesheet" href="style.css?v=10.9">
+<link rel="stylesheet" href="style.css?v=10.10">
 <div id="homeModes"><button id="slidesOpen" aria-label="Slideshow" class="glassBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg> Slideshow</button>
 <button id="hallOpen" class="glassBtn" aria-label="Giostra musicale" title="Giostra musicale (G)"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 42 42" stroke-linecap="round" stroke-linejoin="round">
 <path fill="#f54242" d="M21 1v6l10-3z"/><path stroke="#ffdb85" stroke-width="1.8" d="M21 2v34M7 16v20M35 16v20"/>
@@ -7,6 +7,7 @@
 <path fill="#fff3c9" d="M21 6 9.6 15h7.6zm0 0 3.8 9h7.6z"/><path stroke="#ffd277" stroke-width="1.6" d="M2 15h38M4 37h34M3 40h36"/>
 <path fill="#ffedbc" d="M13 21q4-3 6 3l2 2h7q4-2 5 5l-3-2-2 2 3 3h-3l-4-3h-5l-4 4h-3l4-6v-4l-3 2-3-1 4-4z"/>
 </svg> Giostra</button>
+<a class="glassBtn" id="archiveOpen" href="archivio.html" target="_blank" rel="noopener" title="Archivio delle serate · nuova scheda" aria-label="Archivio delle serate"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#ffe0a0" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><rect x="3" y="6" width="18" height="15" rx="3"/><path d="M4 17l5-5 5 5 3-3 4 4M6 3h12"/><circle cx="15.5" cy="10.5" r="1" fill="#ff6066"/></svg> Archivio</a>
 </div>
 <dialog id="hallConfig" aria-label="Giostra musicale">
 <button class="close" aria-label="Chiudi giostra" onclick="this.parentNode.close()">×</button>
@@ -36,6 +37,7 @@ Che bella famiglia disfunzionale!</textarea>
 <label>Pausa minima prima della prossima ripresa automatica (s) <input id="rest" type="number" min="0" max="3600" value="60"></label>
 <label><input type="checkbox" id="addAlbum" checked> Aggiungi i nuovi scatti allo slideshow</label>
 <label><input type="checkbox" id="beeps" checked> Suono del countdown</label>
+<label><input type="checkbox" id="camDecor" checked> Effetti grafici delle attività sul proiettore</label>
 <label><input type="checkbox" id="snapLight" checked> Lampo allo scatto</label>
 <label><input type="checkbox" id="clipAudio" checked> Includi l’audio della sala nei video</label>
 <details class="cameraSetup"><summary>Messaggi del countdown</summary><p>Scrivi una frase per riga. Con la scelta casuale attiva, le frasi cambiano senza ripetizioni consecutive.</p><label for="photoLines">Kiss Cam</label><textarea rows="3" id="photoLines" style="width:100%;font:inherit;padding:8px;color:#fff;background:#142442;border-radius:8px"></textarea><label><input id="photoRandom" type="checkbox"> Scegli a caso · Kiss Cam</label><label>Frase fissa<select style="max-width:100%;min-width:0" id="photoFixed"></select></label><label for="videoLines">Avviso video</label><textarea rows="3" id="videoLines" style="width:100%;font:inherit;padding:8px;color:#fff;background:#142442;border-radius:8px"></textarea><label><input id="videoRandom" type="checkbox"> Scegli a caso · Avviso video</label><label>Frase fissa<select style="max-width:100%;min-width:0" id="videoFixed"></select></label></details><label>Countdown foto (s) <input id="photoSec" type="number" min="1" max="60" value="5"></label><label>Countdown video (s) <input id="videoSec" type="number" min="1" max="60" value="5"></label><label><input type="checkbox" id="roll" checked> Scorri foto automaticamente</label>
@@ -88,7 +90,7 @@ Che bella famiglia disfunzionale!</textarea>
 <div id="movieOrb" hidden><div id="orbPane"><div id="orbVillage"></div></div><div id="orbBase"></div></div>
 <div id="micNotice" role="status" hidden><p id="micNote"></p><button id="retryHall" class="glassBtn">Riprova microfono</button><button id="silentClips" class="glassBtn" hidden>Video senza audio</button></div>
 </div>
-<div id="take" hidden><div id="camTitle"></div><div id="counter"></div><div id="photoFlash" hidden></div><div id="cue" hidden><span style="max-width:95vw;overflow-wrap:anywhere"></span></div>
+<div id="take" hidden><canvas id="camScene" aria-hidden="true" hidden></canvas><div id="camTitle"></div><div id="counter"></div><div id="photoFlash" hidden></div><div id="cue" hidden><span style="max-width:95vw;overflow-wrap:anywhere"></span></div>
 <div id="kissFrame" hidden><div id="previewFrame"></div><strong>Kiss Cam</strong></div>
 <div id="recordBadge" role="status" hidden>
 <svg viewBox="0 0 64 58" width="57" height="52" aria-hidden="true">
@@ -148,7 +150,7 @@ Che bella famiglia disfunzionale!</textarea>
 <div id="rosterViews"><button class="link" id="previewPhoto">Foto di gruppo</button><button class="link" id="fromSetup">Slideshow</button></div>
 </dialog>
 
-<dialog id="intervals"><button class="close" aria-label="Chiudi intervalli" onclick="this.parentNode.close()">×</button><h2>Foto e video</h2><div id="liveSlot"></div><button class="primary" onclick="this.closest('dialog').close()">Fatto</button></dialog><dialog id="info"><button class="close" aria-label="Chiudi guida" onclick="info.close()">×</button><h2>Come si gioca</h2><p class="gold">Versione 10.9</p><p>Da Modalità demo scegli 3 o 20 amici. Per fare una pausa premi G e conferma. Torna all’albero per riprendere dallo stesso punto. In Regia puoi uscire dalla demo o azzerare il sorteggio con due conferme.</p><p>Il conto alla rovescia per lo sbusto è comune a Giostra e Slideshow. Imposta data e ora in una delle due modalità. Durante la proiezione puoi modificarle da Altri comandi → Opzioni.</p><p>R apre la regia, F lo schermo intero e H nasconde i comandi. S e G aprono Slideshow e Giostra. Durante lo spettacolo usa C per Kiss Cam, D per Dance Cam, V per il video, M per la musica, + e − per lo zoom, Esc per annullare.</p><p>Ognuno porta un regalo con il proprio nome. Il primo sorteggio decide chi comincia.</p><p>Scegli una modalità in basso a sinistra o nelle impostazioni. Scuoti l’albero, spara con la doppietta quando passa il mirino, agita la bottiglia trascinandola o premendo più volte, lancia la palla di neve, attiva il microfono per gli applausi oppure esibisciti sotto i riflettori. Ogni nome ha la stessa probabilità. La pallina che cade indica chi riceve il tuo regalo e scuote l’albero al turno successivo.</p><p>Premi «Regalo aperto!» per festeggiare. Puoi regolare l’avvio automatico nelle impostazioni. L’ultimo regala al primo. Segui le frecce rosse per rivedere tutti gli scambi.</p><p class="gold">Puoi anche premere Spazio o usare il pulsante sotto l’albero.</p><button class="link" id="restart">Torna all’inizio</button></dialog>
+<dialog id="intervals"><button class="close" aria-label="Chiudi intervalli" onclick="this.parentNode.close()">×</button><h2>Foto e video</h2><div id="liveSlot"></div><button class="primary" onclick="this.closest('dialog').close()">Fatto</button></dialog><dialog id="info"><button class="close" aria-label="Chiudi guida" onclick="info.close()">×</button><h2>Come si gioca</h2><p class="gold">Versione 10.10</p><p>Da Modalità demo scegli 3 o 20 amici. Per fare una pausa premi G e conferma. Torna all’albero per riprendere dallo stesso punto. In Regia puoi uscire dalla demo o azzerare il sorteggio con due conferme.</p><p>Il conto alla rovescia per lo sbusto è comune a Giostra e Slideshow. Imposta data e ora in una delle due modalità. Durante la proiezione puoi modificarle da Altri comandi → Opzioni.</p><p>R apre la regia, F lo schermo intero e H nasconde i comandi. S e G aprono Slideshow e Giostra. Durante lo spettacolo usa C per Kiss Cam, D per Dance Cam, V per il video, M per la musica, + e − per lo zoom, Esc per annullare.</p><p>Ognuno porta un regalo con il proprio nome. Il primo sorteggio decide chi comincia.</p><p>Scegli una modalità in basso a sinistra o nelle impostazioni. Scuoti l’albero, spara con la doppietta quando passa il mirino, agita la bottiglia trascinandola o premendo più volte, lancia la palla di neve, attiva il microfono per gli applausi oppure esibisciti sotto i riflettori. Ogni nome ha la stessa probabilità. La pallina che cade indica chi riceve il tuo regalo e scuote l’albero al turno successivo.</p><p>Premi «Regalo aperto!» per festeggiare. Puoi regolare l’avvio automatico nelle impostazioni. L’ultimo regala al primo. Segui le frecce rosse per rivedere tutti gli scambi.</p><p class="gold">Puoi anche premere Spazio o usare il pulsante sotto l’albero.</p><button class="link" id="restart">Torna all’inizio</button></dialog>
 <div id="town" hidden></div><div id="show" hidden><div id="neon">E' BELLISSIMO!</div><div id="guest"><div id="bubble"></div><div id="actor"></div></div></div><canvas id="spark" hidden></canvas>
 <dialog id="settings"><button class="close" aria-label="Chiudi impostazioni" onclick="settings.close()">×</button><h2>Impostazioni</h2>
 <div class="studioRow"><button class="glassBtn deviceOpen">Webcam e microfono</button><button class="glassBtn" id="exportAll">Esporta serata</button><button class="glassBtn" id="importAll">Importa serata</button></div><input hidden type="file" id="importJSON" accept=".json,application/json"><p id="backupReport">Il JSON include elenco, ritratti e impostazioni. Musica, sfondi personali e riprese restano separati.</p><label>Auguri finali <input id="wishes" maxlength="96" value="Buon Natale, famiglia!"></label><h3>Nome dell’evento</h3>
@@ -280,7 +282,7 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 <dialog id="desk" class="studio" aria-label="Regia">
 <button class="close" aria-label="Chiudi regia" onclick="this.parentNode.close()">×</button>
 <div class="console">
-<div class="topline">NATALE TERRONE  /  10.9</div>
+<div class="topline">NATALE TERRONE  /  10.10</div>
 <h2>Regia</h2>
 <p data-status></p>
 <div class="consoleRow"><button data-act="pop">Separa regia ↗</button><button data-act="hide">Nascondi comandi · H</button><button data-act="full">Schermo intero · F</button></div>
@@ -295,8 +297,9 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 <div class="consoleRow"><button data-act="musicQuick">Pausa musica · M</button><button data-act="smallerOrb">− Ampolla</button><button data-act="largerOrb">+ Ampolla</button><button data-act="retryHall">Riprova microfono</button></div>
 <details><summary data-people></summary><p data-roster></p></details>
 <div data-local><h3>Configurazione</h3>
-<div class="consoleRow"><button data-act="devices">Webcam e microfono</button><button data-act="timingBtn">Intervalli e countdown</button><button data-act="media">Album della serata</button><button data-act="people">Partecipanti</button><button data-act="settings">Impostazioni</button></div></div>
+<div class="consoleRow"><button data-act="devices">Webcam e microfono</button><button data-act="timingBtn">Intervalli e countdown</button><button data-act="media">Album della serata</button><a class="archiveDesk" href="archivio.html" target="_blank" rel="noopener">Archivio delle serate ↗</a><button data-act="people">Partecipanti</button><button data-act="settings">Impostazioni</button></div></div>
 <div class="consoleRow"><button data-act="demoMenu">Modalità demo</button><button class="stop" data-act="resetGame" hidden>Azzera sorteggio</button></div><p data-tip>Con due schermi estesi, separa la regia e spostala sul portatile. Premi R per tornare ai comandi.</p>
 </div></dialog>
 <section id="cinema" hidden><div id="showcase"></div><div id="filmTitle"></div><button class="glassBtn" id="endFilm">Termina · Esc</button></section>
-<script src="app.js?v=10.9"></script></html>
+<script src="cam-scene.js?v=10.10"></script>
+<script src="app.js?v=10.10"></script></html>

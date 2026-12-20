@@ -1190,3 +1190,27 @@ body.inSlides:has(.quiet) dialog[open] :is(button,summary,select){cursor:pointer
  #slidesView.timed #zoomTools{bottom:18dvh}
  #slidesView.timed.quiet:has(#take[hidden])::after{bottom:18dvh}
 }
+
+/* Archivio locale e scenografie delle attività */
+#archiveOpen,.archiveDesk{display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+#archiveOpen{font-family:inherit;font-weight:bold}
+#archiveOpen svg{flex:none}
+body:is(.play,.photograph,.singing,.inSlides,.fest) #archiveOpen{display:none}
+.archiveDesk{border-radius:16px;border:1px solid #e8c38390;background:#08304c;color:#ffe0a1;padding:8px 14px;font:600 15px system-ui}
+:is(.archiveDesk,#archiveOpen):is(:hover,:focus-visible){background:#7a1d3d;outline:2px solid #ffe4a3}
+@media(min-width:701px) and (max-width:1390px){#homeModes:has(#archiveOpen){flex-direction:column;align-items:start;gap:6px}}
+#camScene{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+#take #kissFrame{z-index:1}
+#take.scenic{--light:#ff678a;--deep:#891445;--edge:#ffdb91}
+#take.scenic[data-kind=freeze],#take.scenic[data-kind=dance]{--light:#9c80ff;--deep:#481399;--edge:#77fff3}
+#take.scenic[data-kind=toast]{--light:#fb9537;--deep:#96331d;--edge:#ffdf8a}
+#take.scenic[data-kind=mistletoe]{--light:#30de9d;--deep:#03564d;--edge:#ffe997}
+#take.scenic[data-kind=face]{--light:#ff874d;--deep:#aa244c;--edge:#ffe757}
+#take.scenic[data-kind=video]{--light:#50b3ff;--deep:#23398f;--edge:#aceaff}
+#take.scenic.frozen{--light:#5edbff;--deep:#085fa9;--edge:#f0ffff}
+#take.scenic #camTitle{color:white;text-shadow:0 .06em var(--deep),0 .11em var(--deep),0 0 .4em var(--light)}
+#take.scenic:not(.red) #counter{--rim:var(--edge);box-shadow:0 0 3vh var(--deep)}
+#take.scenic:not(.printed,.red) #kissFrame{border-color:var(--edge);box-shadow:0 0 1.8vh var(--light),0 0 7vh var(--deep)}
+#take.scenic #cue span{background:linear-gradient(125deg,#06112be6,var(--deep));border-color:var(--edge);text-shadow:0 2px 6px #00132e}
+#take.scenic.frozen #cue span{background:#d6fbff;color:#043675;text-shadow:none;box-shadow:0 0 4vh #78ddff}
+#take.scenic.printed #camScene{opacity:.55}

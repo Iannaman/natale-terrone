@@ -1604,6 +1604,8 @@ function renderCap(){return {24:960,30:1440,60:1920}[$('fps').value]}
 $('gamesDelay').innerHTML=$('hallDelay').innerHTML;$('gamesDelay').value='180'
 $('gamesDelay').onchange=()=>due.delete('autoGames')
 $('openShows').onclick=()=>{$('challenges').open=true;$('challenges').scrollIntoView({block:'start'})}
+$('camDecor').checked=pref.camDecor!==false
+$('camDecor').onchange=()=>{pref.camDecor=check('camDecor');savePrefs()}
 const variants=Object.keys(games).slice(2)
 for(const kind of variants){
  let l=document.createElement('label')
@@ -1692,7 +1694,7 @@ function stopCamera(take){
 }
 function finishTake(take){
  if(take!==currentTake)return
- currentTake=null;$('cue').hidden=true;stopCamera(take);takeBox.hidden=true;$('recordBadge').hidden=true
+ window.camScene?.stop();currentTake=null;$('cue').hidden=true;stopCamera(take);takeBox.hidden=true;$('recordBadge').hidden=true
  $('previewFrame').replaceChildren();$('taking').classList.remove('recording')
  if(take.preview)URL.revokeObjectURL(take.preview);clearTimeout(take.hold);takeBox.classList.remove('printed','red');$('counter').hidden=true;$('photoFlash').hidden=true;$('movieOrb').classList.remove('onAir');lastEnd=Date.now();if(inHall&&take.movie)showGlobe(check('orbEnabled'))
  else resumeAlbum()
@@ -1783,10 +1785,11 @@ async function beginTake(movie,kind=movie?'video':'kiss'){
  const take=currentTake={movie,kind}
  retryAt=0;$('counter').hidden=true;$('camTitle').textContent=games[kind].name
  takeBox.dataset.kind=kind;expandTools(false)
+ if(check('camDecor'))window.camScene?.start(kind,lowMotion,renderCap())
  pauseAlbum()
  takeBox.hidden=false;takeBox.classList.toggle('movie',movie&&inHall)
  $('kissFrame').hidden=movie&&inHall;$('kissFrame').querySelector('strong').textContent=movie?'Video':'Kiss Cam'
- $('takeState').textContent=movie?'Video · Attivazione webcam…':'Kiss Cam · Attivazione webcam…'
+ $('takeState').textContent=games[kind].name+' · Attivazione webcam…'
  $('abortTake').textContent='Annulla'
  if(inHall&&movie)showGlobe(true)
  try{
@@ -1818,7 +1821,7 @@ async function beginTake(movie,kind=movie?'video':'kiss'){
    take.previous=s;ring(Math.max(1,s),seconds,true)
    $('takeState').textContent=(movie?'Video fra ':'Scatto fra ')+Math.max(1,s)+' s'
   },()=>{
-   if(kind==='freeze'){setCue('IMMOBILI!');$('takeState').textContent='Fermi così…';$('counter').hidden=true
+   if(kind==='freeze'){window.camScene?.freeze();setCue('IMMOBILI!');$('takeState').textContent='Fermi così…';$('counter').hidden=true
     take.startTimer=setTimeout(()=>{if(currentTake===take){cue.hidden=true;snapPhoto(take)}},1200);return}
    cue.hidden=true;$('counter').hidden=true;movie?recordMovie(take):snapPhoto(take)
   })
@@ -2252,6 +2255,7 @@ $('importJSON').onchange=async e=>{
   const guests=parseBook(JSON.stringify({format:'natale-terrone-1',guests:data.guests}))
   for(const p of guests)if(p.pic){const img=new Image();img.src=p.pic;await img.decode();if(img.width>512||img.height>512)throw Error()}
   if(phase!=='home')return
+  if(!Object.hasOwn(data.values,'camDecor'))data.values.camDecor=true
   const list=fields()
   for(const el of list){
    const val=data.values[el.id]
@@ -2269,7 +2273,7 @@ $('importJSON').onchange=async e=>{
   }
   setPointer(data.pointer);on=data.sound!==false;pref.sound=on;speaker();setBacking(!!data.music);sync()
   report.textContent='Importati '+draft.length+' partecipanti e impostazioni. Controlla dispositivi, timer e file esterni.'+(storageIssue?' Elenco disponibile solo nella scheda.':'')
- }catch{report.textContent='Importazione non riuscita. Usa un file Serata della versione 10.6, 10.7, 10.8 o 10.9.'}
+ }catch{report.textContent='Importazione non riuscita. Usa un file Serata della versione 10.6, 10.7, 10.8, 10.9 o 10.10.'}
 }
 // La finestra separata controlla la stessa sessione. Nessuna seconda acquisizione.
 const root=document.documentElement,desk=$('desk'),board=desk.querySelector('.console')

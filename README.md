@@ -1,4 +1,13 @@
-# Natale Terrone 2026 · 10.9
+# Natale Terrone 2026 · 10.10
+
+## Archivio delle serate
+
+Apri [Archivio](archivio.html) dalla pagina iniziale oppure da Regia → Configurazione → Archivio delle serate. Il lettore si apre in una scheda separata. Usalo alla fine della proiezione, perché se la scheda della festa passa in secondo piano le riprese si interrompono.
+
+- Seleziona la cartella **live** o quella che la contiene. Le foto dei partecipanti e dello slideshow restano separate. Le riprese rimangono sul computer.
+- Il lettore usa gli orari locali nei nomi delle riprese. La giornata cambia alle 12:00 per impostazione iniziale. Puoi regolare il limite. I file senza data riconosciuta hanno una voce dedicata.
+- **Verifica lettura** controlla le foto e il primo fotogramma dei video. **Salva indice** esporta nomi, orari e preferiti in JSON. Conserva anche gli originali. Per ritrovarli riapri la stessa cartella e scegli **Apri indice**. L’indice è indipendente dalle impostazioni esportate dalla festa.
+- In Slideshow e Giostra, **Effetti grafici delle attività sul proiettore** attiva le animazioni dedicate alle sette attività. In Freeze Dance la sfera si ferma al segnale IMMOBILI. La grafica resta sullo schermo e non viene impressa sui file. Con movimento ridotto i decori sono statici.
 
 ## Gran finale
 
@@ -17,7 +26,7 @@
 
 ## Prima di proiettare
 
-1. Apri la pagina in Chrome o Edge sul PC. Usa il file HTML singolo come copia locale. Per GitHub Pages estrai lo ZIP e mantieni index.html, app.js, style.css, .nojekyll e le cartelle allo stesso livello. Conserva una copia della versione precedente. I file Serata delle versioni 10.6 e 10.7 restano compatibili. Se aggiorni un sito già configurato, conserva i brani e le immagini personali.
+1. Apri la pagina in Chrome o Edge sul PC. Usa il file HTML singolo come copia locale. Per GitHub Pages estrai lo ZIP e mantieni index.html, app.js, cam-scene.js, archivio.html, style.css, .nojekyll e le cartelle allo stesso livello. Conserva una copia della versione precedente. I file Serata delle versioni 10.6 e 10.7 restano compatibili. Se aggiorni un sito già configurato, conserva i brani e le immagini personali.
 2. In **Impostazioni** importa la serata o, se vieni dalla 10.5, vai in **Partecipanti → Importa elenco** per il vecchio JSON. Controlla presenze e omonimi. Se vuoi partire dalla regia, salva e chiudi l’elenco.
 3. Premi **R → Webcam e microfono**. Concedi i permessi, prova il video e poi il microfono. Se il browser mostra solo il dispositivo predefinito, ripeti la selezione dopo aver concesso l’accesso. L’anteprima a specchio lascia i file nel verso originale. La sensibilità modifica gli effetti della Giostra. L’applausometro ha una soglia separata.
 4. Parti dal profilo Bilanciato. I limiti dei visualizzatori sono 24, 30 o 60 fps. Il risultato dipende dal PC. Verifica nel pannello se il blocco della sospensione è attivo. Con alimentazione a batteria o scheda nascosta il sistema può rilasciarlo.
