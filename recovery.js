@@ -24,26 +24,13 @@ window.CaptureRecovery = (() => {
     for (const name of names) s.delete([id,name])
   })
 
-  // Reading in blocks bounds memory even for a long clip.
-  async function identical(file,blob) {
-    if (!blob.size || file.size !== blob.size) return false
-    const block = 1024*1024
-    for (let i=0;i<blob.size;i+=block) {
-      const [a,b] = await Promise.all([file,blob].map(x => x.slice(i,i+block).arrayBuffer()))
-      const src = new Uint8Array(a), dest = new Uint8Array(b)
-      if (src.length !== dest.length) return false
-      for (let j=0;j<src.length;j++) if (src[j] !== dest[j]) return false
-    }
-    return true
-  }
-
   async function write(dir,{name,blob}) {
     if (!blob.size) throw Error('Ripresa vuota.')
     let file
     try { file = await dir.getFileHandle(name) }
     catch (e) { if (e.name !== 'NotFoundError') throw e }
     if (file) {
-      if (await identical(await file.getFile(),blob)) return
+      if (await MediaJobs.identical(await file.getFile(),blob)) return
       throw Error('Esiste già un file diverso con questo nome. Scegli un’altra cartella.')
     }
     file = await dir.getFileHandle(name,{create:true})
@@ -56,7 +43,7 @@ window.CaptureRecovery = (() => {
       try { await out.abort() } catch {}
       throw e
     }
-    if (!await identical(await file.getFile(),blob))
+    if (!await MediaJobs.identical(await file.getFile(),blob))
       throw Error('Il contenuto su disco non corrisponde alla ripresa. Scegli un’altra cartella.')
   }
 
