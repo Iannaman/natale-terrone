@@ -533,10 +533,12 @@ class BrowserTests(unittest.TestCase):
         p.keyboard.press('Escape')
         p.click('#nightHome')
         p.click('#editNight')
-        p.fill('#nightTitle','Gran Festa di Ada')
+        p.fill('#nightTitle','Gran Festa 2027 di Ada')
         p.click('#nightSubmit')
-        p.locator('#nightCurrent').filter(has_text='Gran Festa di Ada').wait_for()
-        self.assertEqual(p.input_value('#eventSuffix'),'Gran Festa di Ada')
+        p.locator('#nightCurrent').filter(has_text='Gran Festa 2027 di Ada').wait_for()
+        self.assertEqual(p.input_value('#eventSuffix'),'Gran Festa 2027 di Ada')
+        self.assertEqual(p.text_content('#orbBase'),'Gran Festa 2027 di Ada')
+        self.assertEqual(p.get_attribute('#cookieTitle','aria-label'),'Gran Festa 2027 di Ada')
         self.assertEqual(p.locator('#head h1 span').last.evaluate('e=>e.style.color'),'rgb(239, 86, 120)')
 
     def test_title_hall_and_slides_independent(self):

@@ -1,6 +1,6 @@
 // One logo per event. Placement coordinates describe the available travel,
 // so the mark stays inside the frame when its aspect ratio changes.
-window.createLogoEditor = ({eventName, year, cookie, changed}) => {
+window.createLogoEditor = ({eventName, yearSuffix, cookie, changed}) => {
   const $ = id => document.getElementById(id)
   const dialog = $('logoEditor'), preview = $('logoPreview'), overlay = $('projectionLogo')
   const labels = {
@@ -65,7 +65,7 @@ window.createLogoEditor = ({eventName, year, cookie, changed}) => {
     if(v.font==='cookie')return cookie(name,auto)
     const [font,fill,glow]=styles[v.font]
     const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d')
-    const caption=auto?name+' '+year():name
+    const caption=auto?name+yearSuffix():name
     ctx.font=font
     canvas.width=Math.min(4096,Math.ceil(ctx.measureText(caption).width)+120)
     canvas.height=260
@@ -184,7 +184,7 @@ window.createLogoEditor = ({eventName, year, cookie, changed}) => {
     const t=titlePlacement(selected,draftTitle)
     if(t.enabled){
       sample??=selected==='photo'&&useCookie(draftTitle)?cookie(eventName(),true):
-        EventTitle.art(draftTitle,selected==='hall'?' '+year():'')
+        EventTitle.art(draftTitle,selected==='hall'?yearSuffix():'')
       draw(ctx,sample,t)
     }
     rect=draw(ctx,draftArt,p)

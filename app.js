@@ -1,6 +1,7 @@
 ;(async function launch(){
 const nt = await Nights.session()
 const eventYear=()=>nt.row.day.slice(0,4)
+const yearSuffix=(separator=' ')=>/(^|\D)(19|20)\d{2}(?!\d)/.test(eventName)?'':separator+eventYear()
 
 const $=id=>document.getElementById(id),icon=d=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>',gift=icon('M3 8h18v4H3z M5 12v9h14v-9M12 8v13M12 8C1 8 6 -4 12 8C18 -4 23 8 12 8'),cam=icon('M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0')
 let people=[],draft=[],order=[],demo=false,busy=false,phase='home',audio,on=true,stock=['Danilo','Alessandra','Laura','Federica','Matteo','Chiara','Marco','Lucia','Vincenzo','Salvo','Angela','Peppe','Carmela','Antonio','Giulia','Marta','Fabio','Sara','Luca','Anna'],drag=null
@@ -16,7 +17,7 @@ cookieArt.src=getComputedStyle($('cookieTitle')).backgroundImage.slice(5,-2)
 function sweetMark(name,withYear=true){
  const canvas=document.createElement('canvas'),c=canvas.getContext('2d')
  canvas.width=1800;canvas.height=600
- const words=withYear?name+' '+eventYear():name
+ const words=withYear?name+yearSuffix():name
  c.font='900 158px Georgia, serif'
  const width=c.measureText(words).width
  c.translate(900,302);c.scale(1490/width,1)
@@ -37,7 +38,7 @@ function sweetMark(name,withYear=true){
  return canvas
 }
 const branding=createLogoEditor({
- eventName:()=>eventName,year:eventYear,
+ eventName:()=>eventName,yearSuffix,
  changed:()=>{showBrand();nt.dirty();nt.flush().catch(()=>{})},
  cookie:(name,auto)=>auto?(logoCanvas||(cookieArt.naturalWidth?cookieArt:sweetMark(name))):sweetMark(name,false)
 })
@@ -53,19 +54,19 @@ function showBrand(){
  fileLabel=eventName.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')||'Evento'
  const style=branding.title()
  EventTitle.rename(style,eventName)
- for(const [id,prop,tail] of [['plinth','--plinthTitle',''],['orbBase','--orbTitle',' '+eventYear()]]){
+ for(const [id,prop,tail] of [['plinth','--plinthTitle',''],['orbBase','--orbTitle',yearSuffix()]]){
   EventTitle.paint($(id),style,tail)
   const {width}=EventTitle.measure(style,tail)
   $(id).style.setProperty(prop,Math.min(9.4,7100/width)+'cqw')
  }
- $('timeUp').querySelector('small').textContent=eventName+' · '+eventYear()
- title.setAttribute('aria-label',eventName+' '+eventYear())
+ $('timeUp').querySelector('small').textContent=eventName+yearSuffix(' · ')
+ title.setAttribute('aria-label',eventName+yearSuffix())
  logoCanvas=base?null:sweetMark(eventName)
  title.replaceChildren()
  title.style.backgroundImage=base?'':'none'
  if(!christmas||style.styles.some(Boolean)){
   title.style.backgroundImage='none'
-  const art=EventTitle.art(style,' '+eventYear())
+  const art=EventTitle.art(style,yearSuffix())
   art.className='styledTitle'
   title.append(art)
  }else if(logoCanvas)title.append(logoCanvas)
@@ -683,7 +684,7 @@ async function downloadHistory(){
  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h)
  for(let i=0;i<w*h/3500;i++)circle(Math.random()*w,Math.random()*h,1+Math.random()*2,'#ffffff50')
  label('✦   TORRONI FUORI SEDE   ✦',w/2,55,'bold 28px Arial',gold,w-100)
- label(eventName+' '+eventYear(),w/2,135,'bold italic 92px Georgia',white,w-100)
+ label(eventName+yearSuffix(),w/2,135,'bold italic 92px Georgia',white,w-100)
  label('IL FILO DEI REGALI     /     '+n+' SCAMBI',w/2,215,'bold 28px Arial',gold,w-100)
  function ornament(i,x,y){
   const p=list[i],color=['#df264f','#009a87','#3c75cb','#ab4093','#ca651c'][i%5]
@@ -707,7 +708,7 @@ async function downloadHistory(){
  label('Chi dona   →   Chi riceve',w/2,h-37,'bold 26px Arial',gold,w-100)
  canvas.toBlob(blob=>{
   if(!blob){alert('Riprova il download o salva l’elenco in testo.');return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fileLabel+'-'+eventYear()+'-regali.png'
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fileLabel+yearSuffix('-')+'-regali.png'
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
  },'image/png')
 }
@@ -2282,7 +2283,7 @@ async function playFinale(session,caption){
   if(!active())return
   const now=performance.now()
   if(!start){
-   start=next=now;caption.textContent=eventName+'  ·  '+eventYear()
+   start=next=now;caption.textContent=eventName+yearSuffix('  ·  ')
   }
   if(now>=start+45000){
    session.release();stageFilm.replaceChildren()
