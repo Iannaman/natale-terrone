@@ -113,6 +113,7 @@ window.bindNights = (session, hooks) => {
     let row
     try {
       row=Nights.unpack(JSON.parse(await file.text()),hooks.validateSettings,hooks.validateGame)
+      await hooks.decodeLogo(row.settings?.logo)
     } catch {throw Error('Backup non valido. Per i file 10.x usa Impostazioni → Importa serata.')}
     if(!confirm('Ripristinare «'+row.title+'» come nuova serata? L’originale resta intatto.'))return
     if(!hooks.safeToLeave())return

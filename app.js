@@ -13,10 +13,10 @@ try{const v=JSON.parse(nt.memory.getItem(configKey));if(v&&typeof v==='object'&&
 const eventKey='nt-event-name',suffix=$('eventSuffix'),cookieArt=new Image()
 let eventName='Natale Terrone',fileLabel='Natale-Terrone',logoCanvas
 cookieArt.src=getComputedStyle($('cookieTitle')).backgroundImage.slice(5,-2)
-function sweetMark(name){
+function sweetMark(name,withYear=true){
  const canvas=document.createElement('canvas'),c=canvas.getContext('2d')
  canvas.width=1800;canvas.height=600
- const words=name+' '+eventYear()
+ const words=withYear?name+' '+eventYear():name
  c.font='900 158px Georgia, serif'
  const width=c.measureText(words).width
  c.translate(900,302);c.scale(1490/width,1)
@@ -36,12 +36,21 @@ function sweetMark(name){
  }
  return canvas
 }
+const branding=createLogoEditor({
+ eventName:()=>eventName,year:eventYear,
+ changed:()=>{nt.dirty();nt.flush().catch(()=>{})},
+ cookie:(name,auto)=>auto?(logoCanvas||(cookieArt.naturalWidth?cookieArt:sweetMark(name))):sweetMark(name,false)
+})
+let storedLogo,logoFailure
+if(nt.row.settings?.logo?.mode==='png'){
+ try{storedLogo=await branding.decode(nt.row.settings.logo)}catch(error){logoFailure=error}
+}
 function showBrand(){
- const title=$('cookieTitle'),base=eventName==='Natale Terrone'&&eventYear()==='2026',sub=eventName.slice(7)
+ const title=$('cookieTitle'),base=eventName==='Natale Terrone'&&eventYear()==='2026',christmas=eventName.startsWith('Natale ')
  const stamp=nt.row.day.split('-').reverse().join(' · ')
  document.documentElement.style.setProperty('--night-stamp','"✦  '+stamp+'  ✦"')
- document.title=eventName+' · Torroni Fuori Sede'
- fileLabel=eventName.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/-$/,'')
+ document.title=eventName+(christmas?' · Torroni Fuori Sede':'')
+ fileLabel=eventName.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')||'Evento'
  $('plinth').textContent='✦  '+eventName+'  ✦'
  const ctx=document.createElement('canvas').getContext('2d')
  ctx.font='bold italic 100px Georgia, serif'
@@ -57,20 +66,23 @@ function showBrand(){
  title.style.backgroundImage=base?'':'none'
  if(logoCanvas)title.append(logoCanvas)
  if(phase==='home'&&head.querySelector('em')){
-  head.querySelector('em').textContent=sub
+  head.querySelector('h1 span').textContent=christmas?'Natale ':''
+  head.querySelector('em').textContent=christmas?eventName.slice(7):eventName
+  head.querySelector('small').hidden=!christmas
   fitEventName()
  }
+ branding.refresh()
 }
-try{suffix.value=nt.memory.getItem(eventKey)||'Terrone'}catch{suffix.value='Terrone'}
+const legacyName=nt.memory.getItem(eventKey)
+suffix.value=legacyName?'Natale '+legacyName:nt.row.title
 function renameEvent(){
- const name=suffix.value.trim().replace(/^Natale\s+/i,'').trim()||'Terrone'
- eventName='Natale '+name
- try{nt.memory.setItem(eventKey,name)}catch{}
+ eventName=suffix.value.trim()||nt.row.title
+ nt.dirty()
  showBrand()
 }
 suffix.oninput=renameEvent
-suffix.onchange=()=>{renameEvent();suffix.value=eventName.slice(7)}
-$('resetBrand').onclick=()=>{suffix.value='Terrone';renameEvent()}
+suffix.onchange=()=>{renameEvent();suffix.value=eventName}
+$('resetBrand').onclick=()=>{suffix.value=nt.row.title;renameEvent()}
 cookieArt.onload=showBrand
 renameEvent()
 function fitEventName(){
@@ -310,7 +322,7 @@ function restoreGame(state){
 }
 
 function home(){if(demo)selector.value=methods[pref.mode]?pref.mode:'random';cleanMode();$('saveWarning').hidden=true;try{nt.memory.removeItem(key)}catch{};phase='home';demo=false;order=[];useRoster([]);endShow();clearTimeout(timer);document.body.className='';sync();summary.hidden=shade.hidden=result.hidden=true;head.hidden=actions.hidden=tree.hidden=false;lights()
-head.innerHTML='<h1>Natale <em></em></h1><small>Torroni Fuori Sede</small>';showBrand()
+head.innerHTML='<h1><span></span><em></em></h1><small>Torroni Fuori Sede</small>';showBrand()
 actions.innerHTML='<button class="primary" id="join">'+gift+' Inserisci partecipanti</button><button class="link" id="tryIt">'+icon('M7 4l12 8-12 8z')+'Modalità demo</button>'
 homeCaption();join.onclick=openList;tryIt.onclick=()=>demoMenu()}
 const bookKey='natale-terrone-rubrica-v1'
@@ -1015,8 +1027,8 @@ function resumeAlbum(){
 }
 function changeAlbum(urls,source){
  clearTimeout(slideTimer);sequence++
- files.filter(u=>u.startsWith('blob:')&&!savedMedia.some(m=>m.url===u)).forEach(u=>URL.revokeObjectURL(u))
- warmImages(urls.slice(0,4));files=[...new Set([...urls,...savedMedia.filter(m=>m.album).map(m=>m.url)])];bag=[];last='';album.replaceChildren()
+ files.filter(u=>u.startsWith('blob:')&&!savedMedia.some(m=>m.slideUrl===u)).forEach(u=>URL.revokeObjectURL(u))
+ warmImages(urls.slice(0,4));files=[...new Set([...urls,...savedMedia.filter(m=>m.album).map(m=>m.slideUrl)])];bag=[];last='';album.replaceChildren()
  albumStatus(files.length+' foto · '+source)
  $('albumError').textContent=''
  $('slideError').textContent=''
@@ -1480,8 +1492,9 @@ function discard(verifiedOnly){
  if(!remove.length||!confirm('Rimuovere '+remove.length+' elementi dalla memoria e dallo slideshow? Le copie già su disco restano. Verifica prima i download.'))return
  for(const m of remove){
   savedMedia.splice(savedMedia.indexOf(m),1);URL.revokeObjectURL(m.url)
-  files=files.filter(u=>u!==m.url);bag=bag.filter(u=>u!==m.url)
-  if(last===m.url){album.replaceChildren();last=''}
+  if(m.slideUrl!==m.url)URL.revokeObjectURL(m.slideUrl)
+  files=files.filter(u=>u!==m.slideUrl);bag=bag.filter(u=>u!==m.slideUrl)
+  if(last===m.slideUrl){album.replaceChildren();last=''}
  }
  albumStatus(files.length+' foto');updateMediaLinks();renderTakes()
 }
@@ -1494,12 +1507,13 @@ function downloadBlob(url,name){
 function downloadTemp(blob,name){
  const url=URL.createObjectURL(blob);downloadBlob(url,name);setTimeout(()=>URL.revokeObjectURL(url),60000)
 }
-async function saveTake(blob,type,ext){
+async function saveTake(blob,type,ext,clean=null){
  const now=new Date(),date=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,23).replace(/[:.T]/g,'-')
  const name=fileLabel+'-'+type+'-'+date+'.'+ext,url=URL.createObjectURL(blob)
  const item={url,name,blob,movie:ext!=='jpg',state:'In memoria',busy:true,album:ext==='jpg'&&check('addAlbum')}
+ item.slideUrl=item.album&&clean?URL.createObjectURL(clean):url
  savedMedia.unshift(item);updateMediaLinks()
- if(item.album){files.push(url);bag.unshift(url);albumStatus(files.length+' foto · album della serata')}
+ if(item.album){files.push(item.slideUrl);bag.unshift(item.slideUrl);albumStatus(files.length+' foto · album della serata')}
  const dir=saveDir
  try{
   if(dir){
@@ -1706,12 +1720,13 @@ $('toggleAuto').onclick=disableAuto
 function stopCamera(take){
  clearInterval(take.counter);clearTimeout(take.stopTimer);clearTimeout(take.startTimer)
  if(take.recorder&&take.recorder.state!=='inactive')try{take.recorder.stop()}catch{}
+ take.stopComposition?.()
  take.stream?.getTracks().forEach(track=>track.stop())
  if(take.video){take.video.pause();take.video.srcObject=null;take.video.remove()}
 }
 function finishTake(take){
  if(take!==currentTake)return
- window.camScene?.stop();currentTake=null;$('cue').hidden=true;stopCamera(take);takeBox.hidden=true;$('recordBadge').hidden=true
+ window.camScene?.stop();currentTake=null;$('cue').hidden=true;stopCamera(take);takeBox.hidden=true;branding.project('slides');$('recordBadge').hidden=true
  $('previewFrame').replaceChildren();$('taking').classList.remove('recording')
  if(take.preview)URL.revokeObjectURL(take.preview);clearTimeout(take.hold);takeBox.classList.remove('printed','red');$('counter').hidden=true;$('photoFlash').hidden=true;$('movieOrb').classList.remove('onAir');lastEnd=Date.now();if(inHall&&take.movie)showGlobe(check('orbEnabled'))
  else resumeAlbum()
@@ -1739,12 +1754,36 @@ function clockTake(take,duration,tick,done){
  update();take.counter=setInterval(update,150)
  take.stopTimer=setTimeout(()=>{clearInterval(take.counter);if(currentTake===take)done()},duration)
 }
+// The projected overlay never enters the recording. Keep the original audio
+// tracks and allocate a second video track only for watermarked movies.
+function movieSource(take){
+ const paint=branding.painter('video')
+ if(!paint)return take.stream
+ const v=take.video,canvas=document.createElement('canvas')
+ canvas.width=v.videoWidth;canvas.height=v.videoHeight
+ const ctx=canvas.getContext('2d',{alpha:false})
+ let frame
+ function draw(){
+  ctx.drawImage(v,0,0,canvas.width,canvas.height)
+  paint(ctx)
+  frame=v.requestVideoFrameCallback?v.requestVideoFrameCallback(draw):requestAnimationFrame(draw)
+ }
+ const output=canvas.captureStream(30)
+ take.stopComposition=()=>{
+  if(v.requestVideoFrameCallback)v.cancelVideoFrameCallback(frame)
+  else cancelAnimationFrame(frame)
+  output.getVideoTracks().forEach(t=>t.stop())
+ }
+ for(const audio of take.stream.getAudioTracks())output.addTrack(audio)
+ draw()
+ return output
+}
 function recordMovie(take){
  try{
   if(!window.MediaRecorder)throw Error()
   const candidates=['video/webm;codecs=vp8,opus','video/webm','video/mp4']
   const mimeType=candidates.find(m=>MediaRecorder.isTypeSupported(m))
-  const chunks=[],rec=new MediaRecorder(take.stream,{...(mimeType?{mimeType}:{}),videoBitsPerSecond:3500000})
+  const chunks=[],rec=new MediaRecorder(movieSource(take),{...(mimeType?{mimeType}:{}),videoBitsPerSecond:3500000})
   take.recorder=rec
   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
   rec.onerror=()=>failedTake(take,'Errore nella registrazione. Riprova con Chrome o Edge.')
@@ -1776,22 +1815,22 @@ async function snapPhoto(take){
   p.drawImage(v,0,0,w,h);stopCamera(take)
   if(check('snapLight')&&!lowMotion){$('photoFlash').hidden=false;$('photoFlash').animate([{opacity:.8},{opacity:0}],{duration:280,fill:'forwards'})}
   $('takeState').textContent='Preparazione foto…'
-  if(!cookieArt.naturalWidth)await cookieArt.decode().catch(()=>{})
+  const encode=()=>new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.95))
+  const clean=await encode()
   if(take!==currentTake)return
-  const logo=logoCanvas||(cookieArt.naturalWidth?cookieArt:sweetMark(eventName))
-  const width=Math.min(w*.59,h*1.04),height=width/3
-  const gradient=p.createLinearGradient(0,h-height*.9,0,h)
-  gradient.addColorStop(0,'#00000000');gradient.addColorStop(1,'#00112a99')
-  p.fillStyle=gradient;p.fillRect(0,h-height*.9,w,height)
-  p.shadowColor='#210108';p.shadowBlur=height*.05
-  p.drawImage(logo,(w-width)/2,h-height*.78,width,height)
-  const blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.95))
-  if(take!==currentTake)return
-  if(!blob)throw Error()
-  const preview=new Image();preview.src=take.preview=URL.createObjectURL(blob)
+  if(!clean)throw Error()
+  const paint=branding.painter('photo')
+  let blob=clean
+  if(paint){
+   paint(p)
+   blob=await encode()
+   if(take!==currentTake)return
+   if(!blob)throw Error()
+  }
+  const preview=new Image();preview.src=take.preview=URL.createObjectURL(clean)
   takeBox.classList.add('printed');$('previewFrame').append(preview)
   $('takeState').textContent=randomLine('afterLines','Buon Natale!');$('abortTake').textContent='Chiudi'
-  saveTake(blob,games[take.kind].name.replaceAll(' ','-'),'jpg')
+  saveTake(blob,games[take.kind].name.replaceAll(' ','-'),'jpg',paint?clean:null)
   take.hold=setTimeout(()=>finishTake(take),+$('holdPhoto').value*1000)
  }catch{failedTake(take,'Foto non salvata. Riprova da HTTPS o dal file HTML autonomo.')}
 }
@@ -1802,6 +1841,7 @@ async function beginTake(movie,kind=movie?'video':'kiss'){
  const take=currentTake={movie,kind}
  retryAt=0;$('counter').hidden=true;$('camTitle').textContent=games[kind].name
  takeBox.dataset.kind=kind;expandTools(false)
+ branding.project(kind==='kiss'?'kiss':'activities')
  if(check('camDecor'))window.camScene?.start(kind,lowMotion,renderCap())
  pauseAlbum()
  takeBox.hidden=false;takeBox.classList.toggle('movie',movie&&inHall)
@@ -1961,6 +2001,7 @@ function startProjection(hallMode,preview=false){
  const dialog=hallMode?hallSetup:config
  dialog.close();expandTools(false)
  view.hidden=false;document.body.classList.add('inSlides')
+ branding.project('slides')
  view.classList.toggle('timed',!!finish)
  $('slidePrefs').hidden=preview
  album.classList.toggle('whole',check('wholePicture'))
@@ -2253,7 +2294,7 @@ async function playFinale(session,caption){
 $('endFilm').onclick=endFilm
 // Preferenze trasferibili
 function fields(){
- return [...document.querySelectorAll('input[id]:not([type=file]),textarea[id],select[id]')].filter(e=>!['names','liveStyle','chooseMode','cameraChoice','micChoice'].includes(e.id)&&!e.closest('#list,#roster,#actions,#nights'))
+ return [...document.querySelectorAll('input[id]:not([type=file]),textarea[id],select[id]')].filter(e=>!['names','liveStyle','chooseMode','cameraChoice','micChoice'].includes(e.id)&&!e.closest('#list,#roster,#actions,#nights,#logoEditor'))
 }
 function packSettings(){
  const values=Object.fromEntries(fields().map(el=>{
@@ -2264,12 +2305,19 @@ function packSettings(){
   }
   return [el.id,el.value]
  }))
- return {format:'nt-serata-10.6',guests:copyList(phase==='home'||demo?draft:rosterAll),values,pointer:pref.pointer,sound:on,music:wantsMusic}
+ return {format:'nt-serata-10.6',fullEventName:true,logo:branding.settings(),guests:copyList(phase==='home'||demo?draft:rosterAll),values,pointer:pref.pointer,sound:on,music:wantsMusic}
 }
 function validateSettings(data){
   if(data.format!=='nt-serata-10.6'||!data.values||!Object.hasOwn(pointerDesigns,data.pointer))throw Error()
   const guests=parseBook(JSON.stringify({format:'natale-terrone-1',guests:data.guests}))
   if(!Object.hasOwn(data.values,'camDecor'))data.values.camDecor=true
+  branding.validate(data.logo)
+  if(data.fullEventName!==true){
+   const old=data.values.eventSuffix
+   if(typeof old!=='string'||old.length>24)throw Error()
+   data.values.eventSuffix='Natale '+(old.trim().replace(/^Natale\s+/i,'').trim()||'Terrone')
+   data.fullEventName=true
+  }
   const list=fields()
   for(const el of list){
    const val=data.values[el.id]
@@ -2280,7 +2328,8 @@ function validateSettings(data){
   }
   return guests
 }
-function applySettings(data,guests){
+function applySettings(data,guests,logoImage){
+  branding.restore(data.logo,logoImage)
   draft=guests;storeBook()
   for(const el of fields()){
    const val=data.values[el.id]
@@ -2298,13 +2347,18 @@ $('importJSON').onchange=async e=>{
   if(file.size>12582912)throw Error()
   const data=JSON.parse(await file.text())
   const guests=validateSettings(data)
+  const logoImage=await branding.decode(data.logo)
   for(const p of guests)if(p.pic){const img=new Image();img.src=p.pic;await img.decode();if(img.width>512||img.height>512)throw Error()}
   if(phase!=='home')return
   if(!confirm('Sostituire impostazioni ed elenco con quelli del file?'))return
-  applySettings(data,guests)
+  applySettings(data,guests,logoImage)
   nt.dirty()
+  try{await nt.flush()}catch{
+   report.textContent='Importazione in memoria. Salvataggio locale non riuscito. Esporta la serata prima di uscire.'
+   return
+  }
   report.textContent='Importati '+draft.length+' partecipanti e impostazioni. Controlla dispositivi, timer e file esterni.'+(storageIssue?' Elenco disponibile solo nella scheda.':'')
- }catch{report.textContent='Importazione non riuscita. Usa un file Serata della versione 10.6, 10.7, 10.8, 10.9 o 10.10.'}
+ }catch{report.textContent='Importazione non riuscita. Usa un file Serata della versione 10.6, 10.7, 10.8, 10.9, 10.10 o 11.'}
 }
 // La finestra separata controlla la stessa sessione. Nessuna seconda acquisizione.
 const root=document.documentElement,desk=$('desk'),board=desk.querySelector('.console')
@@ -2502,7 +2556,9 @@ try{
  if(nt.row.settings){
   const saved=nt.row.settings
   const guests=validateSettings(saved)
-  applySettings(saved,guests)
+  if(logoFailure)throw logoFailure
+  applySettings(saved,guests,storedLogo)
+  storedLogo=null
   if(check('countEnabled') && !(Date.parse(clock.value)>Date.now())){
    $('countEnabled').checked=false;$('countEnabled').onchange()
   }
@@ -2519,7 +2575,7 @@ try{
 }
 if(!loadFailure)nt.start(snapshot)
 for(const name of ['change','input'])document.addEventListener(name,e=>{
- if(e.target instanceof Element&&!e.target.closest('#nights')&&!demo)nt.dirty()
+ if(e.target instanceof Element&&!e.target.closest('#nights,#logoEditor')&&!demo)nt.dirty()
 })
 document.addEventListener('close',e=>{
  if(['setup','settings','slidesConfig','hallConfig','devices','intervals'].includes(e.target.id)&&!demo)nt.dirty()
@@ -2528,7 +2584,7 @@ window.bindNights(nt,{
  canOpen:()=>view.hidden&&!film&&!busy&&!currentTake&&!demo,
  pause:()=>{if(desk.open)desk.close();clearTimeout(timer);stopListening()},
  resume:()=>{controls();schedule()},
- brand:showBrand,download:downloadTemp,validateSettings,validateGame,connect:connectFolder,
+ brand:showBrand,decodeLogo:branding.decode,download:downloadTemp,validateSettings,validateGame,connect:connectFolder,
  safeToLeave(){
   if(packing||savedMedia.some(m=>m.busy))throw Error('Attendi il completamento dei salvataggi.')
   if(savedMedia.some(m=>!m.verified)&&!confirm('Alcune riprese sono solo in memoria o nei Download. Verifica le copie sul disco prima di lasciare la serata. Continuare?'))return false
