@@ -1,6 +1,14 @@
-# Natale Terrone · 11.0-alpha.4
+# Natale Terrone · 11.0-alpha.5
 
 **Ramo di sviluppo `develop`**. La versione per le prove viene consegnata come ZIP in GitHub Actions. Il sito pubblico continua a usare `main`.
+
+## Regia e ricerca delle opzioni
+
+Premi **R** per aprire la regia e **/** per cercare un controllo. La ricerca è disponibile anche in **Impostazioni**. Digita ad esempio “durata video”, “soglia” o “prestazioni”. Scegli un risultato con il mouse o le frecce e premi Invio. Esc chiude prima i risultati. La ricerca non altera le impostazioni.
+
+La regia mostra scena, anteprima, presenti, microfono, webcam, timer, prestazioni degli effetti e salvataggi. **Separa regia** mantiene i comandi sul portatile. Nelle **Regolazioni rapide** puoi modificare durata, profilo, qualità webcam, intervalli, audio nei video, specchio, suono countdown e lampo. Per le opzioni complete torna alla regia principale.
+
+Leggi [lo studio su regia e prestazioni](REGIA.md) per i percorsi, le misure e i limiti delle prove.
 
 ## Provare il pacchetto sul PC
 
@@ -51,7 +59,7 @@ Consulta [il piano di sviluppo e le prove](SVILUPPO.md) prima di intervenire sul
 
 ## Archivio delle serate
 
-Apri [Archivio](archivio.html) dalla pagina iniziale oppure da Regia → Configurazione → Archivio delle serate. Il lettore si apre in una scheda separata. Usalo alla fine della proiezione, perché se la scheda della festa passa in secondo piano le riprese si interrompono.
+Apri [Archivio](archivio.html) dalla pagina iniziale oppure da Regia → Serata e salvataggi → Archivio. Il lettore si apre in una scheda separata. Usalo alla fine della proiezione, perché se la scheda della festa passa in secondo piano le riprese si interrompono.
 
 - Seleziona la cartella **live** o quella che la contiene. Le foto dei partecipanti e dello slideshow restano separate. Le riprese rimangono sul computer.
 - Il lettore usa gli orari locali nei nomi delle riprese. La giornata cambia alle 12:00 per impostazione iniziale. Puoi regolare il limite. I file senza data riconosciuta hanno una voce dedicata.
@@ -94,6 +102,8 @@ Allo zero si chiudono la scena e le eventuali riprese in corso, parte lo spettac
 
 | Tasto | Azione |
 | --- | --- |
+| / | Cerca opzioni in Regia o Impostazioni |
+| ? | Mostra o nasconde la guida ai comandi in regia |
 | R | Apre o chiude la regia locale, oppure porta in primo piano la regia separata |
 | F / H | Schermo intero / nascondi o mostra i comandi |
 | G / S | Giostra / Slideshow. Durante il sorteggio conferma il cambio. Con regia separata la conferma apre la scena già configurata |

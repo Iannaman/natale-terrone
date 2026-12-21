@@ -825,8 +825,43 @@ function fitLabels(){
 }
 new MutationObserver(fitLabels).observe(result,{childList:true,subtree:true})
 new MutationObserver(fitLabels).observe(document.body,{attributes:true,attributeFilter:['class']})
-function resize(){fitLabels();snow.width=innerWidth;snow.height=innerHeight;if(phase==='end')plot()}
-window.onresize=resize;resize();let ctx=snow.getContext('2d'),flakes=Array.from({length:145},()=>[Math.random(),Math.random(),Math.random()*2+.5]);let snowTime=0;function snowfall(t){if(snow.hidden||document.hidden||!$('hall').hidden||!$('timeUp').hidden||t-snowTime<1000/Number($('fps').value)-1){requestAnimationFrame(snowfall);return}snowTime=t;ctx.clearRect(0,0,snow.width,snow.height);for(let [x,y,r] of flakes){ctx.fillStyle='rgba(255,255,255,'+(.18+r*.2)+')';ctx.beginPath();ctx.arc(x*snow.width+14*Math.sin(t/1800+x*50),(y*snow.height+t*r*.022)%snow.height,r,0,7);ctx.fill()}requestAnimationFrame(snowfall)}requestAnimationFrame(snowfall);
+// Group flakes by opacity. Sleep when another scene covers the canvas.
+let snowTime=0,snowJob=0
+const ctx=snow.getContext('2d')
+const flakes=Array.from({length:8},(_,layer)=>Array.from({length:18},()=>({
+ x:Math.random(),y:Math.random(),r:.5+(layer+Math.random())/4
+})))
+function resize(){
+ fitLabels()
+ const scale=Math.min(1,({24:960,30:1440,60:1920}[$('fps').value]||1440)/Math.max(innerWidth,innerHeight))
+ snow.width=Math.round(innerWidth*scale);snow.height=Math.round(innerHeight*scale)
+ ctx.setTransform(scale,0,0,scale,0,0)
+ if(phase==='end')plot()
+}
+function runSnow(){
+ cancelAnimationFrame(snowJob)
+ if(!snow.hidden&&!document.hidden&&$('hall').hidden&&$('timeUp').hidden&&$('cinema').hidden)
+  snowJob=requestAnimationFrame(snowfall)
+}
+function snowfall(t){
+ snowJob=requestAnimationFrame(snowfall)
+ if(t-snowTime<1000/Number($('fps').value)-1)return
+ snowTime=t
+ const w=innerWidth,h=innerHeight
+ ctx.clearRect(0,0,w,h)
+ for(const [i,group] of flakes.entries()){
+  ctx.fillStyle='rgba(255,255,255,'+(.3+i*.05)+')';ctx.beginPath()
+  for(const {x,y,r} of group){
+   const px=x*w+14*Math.sin(t/1800+x*50),py=(y*h+t*r*.022)%h
+   ctx.moveTo(px+r,py);ctx.arc(px,py,r,0,Math.PI*2)
+  }
+  ctx.fill()
+ }
+}
+const snowObserver=new MutationObserver(runSnow)
+for(const el of [snow,$('hall'),$('timeUp'),$('cinema')])snowObserver.observe(el,{attributes:true,attributeFilter:['hidden']})
+document.addEventListener('visibilitychange',runSnow)
+window.onresize=resize;resize();runSnow()
 let rosterAll=[],micSession=0,micStream=null,micFrame=0,micNode=null,hearing=false,singing=false,previewK=false,lowerShow=false
 
 function convoy(absent){
@@ -1250,6 +1285,26 @@ config.onclose=$('hallConfig').onclose=()=>{
 $('skipSlide').onclick=nextImage
 $('slideFull').onclick=()=>full.click()
 const stageCanvas=$('danceFloor'),pen=stageCanvas.getContext('2d'),tau=Math.PI*2
+// Measured effect cadence is separate from the requested camera frame rate.
+const frameStats={scene:'',count:0,since:0,last:0,rate:0,scale:1,good:0}
+function noteFrame(scene,now){
+ const f=frameStats
+ if(scene!==f.scene||now-f.last>1500){
+  Object.assign(f,{scene,count:0,since:now,rate:0,scale:1,good:0})
+ }
+ f.count++;f.last=now
+ if(now-f.since<1200)return
+ f.rate=Math.round(1000*(f.count-1)/(now-f.since))
+ f.since=now;f.count=1
+ const target=lowMotion?15:Number($('fps').value)
+ if(f.rate<target*.72){f.scale=Math.max(.6,f.scale-.1);f.good=0}
+ else if(f.rate>=target*.9){if(++f.good>=4){f.scale=Math.min(1,f.scale+.1);f.good=0}}
+ else f.good=0
+}
+function effectWidth(){
+ return Math.max(1,Math.round(Math.min(renderCap(),innerWidth)*frameStats.scale))
+}
+$('fps').onchange=()=>{frameStats.scene='';resize()}
 const lowMotion=matchMedia('(prefers-reduced-motion: reduce)').matches
 let analyser,bins,raf,pulse=0,analyzed=false,lastPaint=0
 const styles10=['Rotazione automatica','Luci di Natale','Corona di ghiaccio','Aurora boreale','Fiocco di neve','Tunnel stellare']
@@ -1377,8 +1432,8 @@ function paintHall(now){
  if(!inHall)return
  hallFrame=requestAnimationFrame(paintHall)
  if(now-hallLast<(lowMotion?65:1000/+$('fps').value-1))return
- hallLast=now
- const w=Math.min(innerWidth,renderCap()),h=Math.round(w*innerHeight/innerWidth),c=hallPen
+ hallLast=now;noteFrame('hall',now)
+ const w=effectWidth(),h=Math.round(w*innerHeight/innerWidth),c=hallPen
  if(hallFloor.width!==w||hallFloor.height!==h){hallFloor.width=w;hallFloor.height=h}
  const power=sample(micFx,hallMeter,now)
  c.clearRect(0,0,w,h)
@@ -1705,21 +1760,15 @@ async function saveTake(blob,type,ext,clean=null){
 }
 // ZIP senza compressione. Riusa i Blob dei video e legge un solo blocco alla volta.
 let packing=false
-const crcTab=Array.from({length:256},(_,c)=>{for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0);return c})
 async function makeZip(items,progress){
  const parts=[],dir=[],enc=new TextEncoder()
  let offset=0,bytes=0
  if(items.length>65535||items.reduce((s,m)=>s+m.blob.size+1024,0)>=4294967295)throw Error('Superati i 4 GB. Salva i file singolarmente.')
  const u16=n=>new Uint8Array([n,n>>>8]),u32=n=>new Uint8Array([n,n>>>8,n>>>16,n>>>24])
+ const checksums=await MediaJobs.checksums(items,progress)
  for(const [i,m] of items.entries()){
-  progress(i+1);let crc=-1
-  const reader=m.blob.stream().getReader()
-  while(true){
-   const {done,value}=await reader.read();if(done)break
-   for(const b of value)crc=crcTab[(crc^b)&255]^(crc>>>8)
-  }
   const name=enc.encode(m.name),size=m.blob.size,d=new Date()
-  const common=[u16(20),u16(2048),u16(0),u16(d.getHours()*2048+d.getMinutes()*32+(d.getSeconds()>>1)),u16((d.getFullYear()-1980)*512+(d.getMonth()+1)*32+d.getDate()),u32(~crc),u32(size),u32(size),u16(name.length),u16(0)]
+  const common=[u16(20),u16(2048),u16(0),u16(d.getHours()*2048+d.getMinutes()*32+(d.getSeconds()>>1)),u16((d.getFullYear()-1980)*512+(d.getMonth()+1)*32+d.getDate()),u32(checksums[i]),u32(size),u32(size),u16(name.length),u16(0)]
   parts.push(u32(0x04034b50),...common,name,m.blob)
   dir.push(u32(0x02014b50),u16(20),...common,u32(0),u16(0),u32(0),u32(offset),name)
   bytes+=46+name.length;offset+=30+name.length+size
@@ -1930,10 +1979,15 @@ function movieSource(take){
  const v=take.video,canvas=document.createElement('canvas')
  canvas.width=v.videoWidth;canvas.height=v.videoHeight
  const ctx=canvas.getContext('2d',{alpha:false})
+ // Rasterize the static title/logo once at output size. The browser can
+ // composite two images without re-scaling or reading pixels back each frame.
+ const overlay=document.createElement('canvas')
+ overlay.width=canvas.width;overlay.height=canvas.height
+ paint(overlay.getContext('2d'))
  let frame
  function draw(){
   ctx.drawImage(v,0,0,canvas.width,canvas.height)
-  paint(ctx)
+  ctx.drawImage(overlay,0,0)
   frame=v.requestVideoFrameCallback?v.requestVideoFrameCallback(draw):requestAnimationFrame(draw)
  }
  const output=canvas.captureStream(30)
@@ -1941,6 +1995,7 @@ function movieSource(take){
   if(v.requestVideoFrameCallback)v.cancelVideoFrameCallback(frame)
   else cancelAnimationFrame(frame)
   output.getVideoTracks().forEach(t=>t.stop())
+  overlay.width=overlay.height=1
  }
  for(const audio of take.stream.getAudioTracks())output.addTrack(audio)
  draw()
@@ -2085,8 +2140,8 @@ function dance(now){
  if(!activeAlarm)return
  raf=requestAnimationFrame(dance)
  if(now-lastPaint<(lowMotion?65:1000/+$('fps').value-1))return
- lastPaint=now
- const w=Math.min(renderCap(),innerWidth),h=Math.round(w*innerHeight/innerWidth),u=Math.min(w,h),c=pen
+ lastPaint=now;noteFrame('alarm',now)
+ const w=effectWidth(),h=Math.round(w*innerHeight/innerWidth),u=Math.min(w,h),c=pen
  if(stageCanvas.width!==w||stageCanvas.height!==h){stageCanvas.width=w;stageCanvas.height=h}
  const t=now/1000*(lowMotion?.18:1)
  const power=sample(musicFx,alarm.paused?null:analyser,now)
@@ -2558,66 +2613,175 @@ function openDesk(){
 $('deskLive').onclick=$('deskHome').onclick=openDesk
 desk.onclose=()=>{controls();if(!document.querySelector('dialog[open]')){resumeAlbum();planTake();schedule()}}
 function detach(){
- const win=window.open('','_blank','popup,width=630,height=850')
+ const win=window.open('','_blank','popup,width=1020,height=820')
  if(!win){board.querySelector('[data-status]').textContent='Consenti i popup e riprova.';return}
  remote=win
  const doc=win.document;doc.documentElement.lang='it';doc.title='Regia · '+eventName
  const style=doc.createElement('style');style.textContent=$('deskStyle').textContent;doc.head.append(style)
+ const css=doc.createElement('link');css.rel='stylesheet';css.href=$('regiaCSS').href;doc.head.append(css)
  remoteBoard=doc.importNode(board,true);doc.body.append(remoteBoard)
- remoteBoard.querySelector('[data-act=pop]').remove();remoteBoard.querySelector('[data-local]').remove()
- remoteBoard.querySelector('[data-tip]').textContent='Per configurare la scena usa R nella finestra principale dopo aver chiuso questa regia. I tasti rapidi funzionano anche qui.'
+ remoteBoard.querySelector('[data-act=pop]').remove();remoteBoard.querySelectorAll('[data-local]').forEach(el=>el.remove())
+ remoteBoard.querySelector('[data-tip]').textContent='Le regolazioni rapide agiscono sulla proiezione. Per le altre opzioni, torna alla finestra principale e premi / dopo aver chiuso la regia separata.'
  remoteBoard.querySelector('[data-status]').textContent=''
  wireDesk(remoteBoard);win.addEventListener('keydown',shortcuts,true)
  win.addEventListener('pagehide',()=>{pendingChoice?.cancel();remote=remoteBoard=null;hideCommands(false)},{once:true})
  desk.close();hideCommands(true);refreshDesk(remoteBoard)
 }
+const quickFields={duration:'Durata video (s)',fps:'Profilo grafico',quality:'Qualità webcam',hallDelay:'Intervallo Kiss Cam',movieDelay:'Intervallo video',gamesDelay:'Intervallo sfide',clipAudio:'Audio nei video',mirror:'Specchio',beeps:'Suono countdown',snapLight:'Lampo foto'}
+function unavailable(item,root){
+ if(currentTake||film||busy||activeAlarm||priorTimer)return 'Attendi la fine dell’attività'
+ const live=!view.hidden
+ if(root===remoteBoard){
+  if(document.querySelector('dialog[open]'))return 'Chiudi il pannello principale'
+  return quickFields[item.target]||root.querySelector('[data-auto-id="'+item.target+'"]')&&live?'':'Nella finestra principale'
+ }
+ if(live&&['nights','roster','settings'].includes(item.panel))return 'Torna all’albero'
+ if(live&&(item.panel==='hall'&&!inHall||item.panel==='slides'&&inHall&&!['every','folderBtn','wholePicture'].includes(item.target)))return 'Cambia scena o torna all’albero'
+ if(item.panel==='nights'&&demo)return 'Esci dalla demo'
+ if(item.panel==='roster'&&phase!=='home'&&(demo||phase!=='ready'))return 'Tra due turni'
+ return ''
+}
+function goOption(item,root){
+ const {panel,target}=item
+ if(root===remoteBoard){
+  DirectorUI.focus(root.querySelector('[data-fast="'+target+'"],[data-auto-id="'+target+'"]'))
+  return
+ }
+ const fromDesk=desk.open
+ if(fromDesk)desk.close()
+ if(settings.open&&panel!=='settings'&&panel!=='devices'&&panel!=='logo'&&panel!=='album'&&panel!=='intervals')settings.close()
+ let dest
+ switch(panel){
+  case 'settings':dest=settings;if(!dest.open)$('gear').click();break
+  case 'devices':dest=$('devices');openDevices();break
+  case 'intervals':dest=$('intervals');$('timingBtn').click();break
+  case 'nights':dest=$('nights');$('nightHome').click();break
+  case 'album':dest=takesDialog;openTakes();break
+  case 'roster':dest=setup;$(phase==='home'?'join':'manageLive').click();break
+  case 'logo':dest=$('logoEditor');document.querySelector((inHall?'#hallConfig':'#settings')+' .editLogo').click();break
+  default:{
+   const useHall=panel==='hall'||inHall
+   dest=useHall?hallSetup:config
+   prepareProjection(useHall)
+  }
+ }
+ if(!dest?.open)return
+ if(fromDesk){
+  const before=view.hidden,scene=inHall
+  dest.addEventListener('close',()=>{
+   if(before===view.hidden&&scene===inHall&&!activeAlarm&&!priorTimer&&!nt.leaving&&!document.querySelector('dialog[open]'))openDesk()
+  },{once:true})
+ }
+ // Do not turn on a camera or a countdown implicitly when its fields are hidden.
+ const prerequisite={movieDelay:'autoMovie',hallDelay:'hallKiss',deadline:'countEnabled',alarmStyle:'countEnabled',timeSong:'countEnabled',flashDance:'countEnabled'}[target]
+ const focus=prerequisite&&!check(prerequisite)?prerequisite:target
+ requestAnimationFrame(()=>{if(dest.open)DirectorUI.focus($(focus))})
+}
+const navigation={reason:unavailable,route:goOption}
+DirectorUI.bind(settings,navigation)
+function fastControls(box){
+ const out=box.querySelector('.fastFields'),doc=box.ownerDocument
+ out.replaceChildren()
+ for(const [id,title] of Object.entries(quickFields)){
+  const source=$(id),label=doc.createElement('label')
+  const field=doc.importNode(source,true)
+  field.removeAttribute('id');field.dataset.fast=id
+  if(field.type==='checkbox')label.append(field,title)
+  else label.append(title,field)
+  field.onchange=()=>{
+   if(currentTake||film||busy||activeAlarm||document.querySelector('dialog[open]:not(#desk)'))return refreshDesk(box)
+   if(field.type==='checkbox')source.checked=field.checked
+   else source.value=field.value
+   source.dispatchEvent(new Event('change',{bubbles:true}))
+   nt.dirty()
+   if(!view.hidden)initCameraMode()
+   nt.flush().catch(()=>{})
+   refreshDesk(box)
+  }
+  out.append(label)
+ }
+}
+function setText(el,text){
+ if(el.textContent!==text)el.textContent=text
+}
+function reflect(el,prop,value){
+ if(el[prop]!==value)el[prop]=value
+}
 function refreshDesk(box){
- const q=s=>box.querySelector(s),live=!view.hidden,normal=live&&!activeAlarm&&!priorTimer,dialog=document.querySelector('dialog[open]:not(#desk)')
- if(q('.archiveDesk'))q('.archiveDesk').hidden=live||!!film||!!currentTake
- if(q('#nightDesk'))q('#nightDesk').disabled=live||busy||demo||!!currentTake||!!film
- q('[data-source]').textContent=nt.row.title+' · '+(saveDir?'Salvataggio e finale · '+saveDir.name:selectedReel?'Finale · '+selectedReel.length+' file selezionati':'Finale · Solo riprese in memoria. Scegli una cartella dedicata alla festa.')
- const warning=q('[data-recovery]')
- const message=recoverySummary()
- if(warning.textContent!==message)warning.textContent=message
- warning.hidden=!message
+ const q=s=>box.querySelector(s),live=!view.hidden,normal=live&&!activeAlarm&&!priorTimer
+ const dialog=document.querySelector('dialog[open]:not(#desk)'),locked=!!dialog||!!currentTake||!!film
+ const put=(s,v)=>setText(q(s),v)
+ const configHint=q('[data-restrictions]')
+ if(configHint)setText(configHint,live?'Durante la proiezione puoi regolare le riprese, il logo e le prestazioni. Per il gioco e le serate torna all’albero.':'')
+ if(q('.archiveDesk'))reflect(q('.archiveDesk'),'hidden',live||!!film||!!currentTake)
+ if(q('#nightDesk'))reflect(q('#nightDesk'),'disabled',live||busy||demo||locked)
+ put('[data-event]',nt.row.title+(demo?' · DEMO':''))
+ put('[data-source]',saveDir?'Cartella · '+saveDir.name:selectedReel?'Finale · '+selectedReel.length+' file selezionati':'Download automatici · Cartella da scegliere')
+ const state=$('nightStatus'),storage=q('[data-storage]')
+ setText(storage,state.textContent)
+ if(storage.dataset.error!==state.dataset.error)storage.dataset.error=state.dataset.error
+ const warning=q('[data-recovery]'),message=recoverySummary()
+ setText(warning,message);reflect(warning,'hidden',!message)
  const selection=phase==='home'?draft:rosterAll
  const present=selection.filter(p=>p.present!==false)
  const canStart=present.length>=2&&selection.every(p=>p.name.trim())&&new Set(selection.map(p=>displayName(p.name))).size===selection.length
- q('[data-act=demoMenu]').hidden=phase!=='home'||live
- q('[data-act=resetGame]').hidden=phase==='home'||live
- q('[data-act=resetGame]').textContent=demo?'Esci dalla demo':'Azzera sorteggio'
- q('[data-act=backTree]').textContent=phase==='home'?'Albero':phase==='end'?'Riepilogo':demo?'Riprendi demo':'Riprendi sorteggio'
- const advanceButton=q('[data-act=nextTurn]')
- advanceButton.textContent=phase==='home'?'Avvia sorteggio · '+present.length:phase==='ready'?methods[method]:phase==='stage'?'Applausi!':$('next')?.textContent||'Avanza gioco'
- q('[data-status]').textContent=!$('camStatus').hidden?$('camStatus').textContent:inHall&&!$('micNotice').hidden?$('micNote').textContent:''
+ reflect(q('[data-act=demoMenu]'),'hidden',phase!=='home'||live)
+ reflect(q('[data-act=resetGame]'),'hidden',phase==='home'||live)
+ put('[data-act=resetGame]',demo?'Esci dalla demo':'Azzera sorteggio')
+ put('[data-act=backTree]',phase==='home'?'Albero':phase==='end'?'Riepilogo':demo?'Riprendi demo':'Riprendi sorteggio')
+ put('[data-act=nextTurn]',phase==='home'?'Avvia sorteggio · '+present.length:phase==='ready'?methods[method]:phase==='stage'?'Applausi!':$('next')?.textContent||'Avanza gioco')
+ put('[data-status]',!$('camStatus').hidden?$('camStatus').textContent:inHall&&!$('micNotice').hidden?$('micNote').textContent:'')
  for(const toggle of box.querySelectorAll('[data-auto-id]')){
-  toggle.checked=check(toggle.dataset.autoId);toggle.disabled=!!dialog||!!currentTake||!!film||!normal
+  reflect(toggle,'checked',check(toggle.dataset.autoId));reflect(toggle,'disabled',locked||!normal)
  }
- q('[data-scene]').textContent=film?'Proiezione in corso':currentTake?games[currentTake.kind].name+' · '+$('takeState').textContent:activeAlarm?'Sbusto':inHall?'Giostra':live?'Slideshow':phase==='home'?'Albero · attesa':phase==='end'?'Riepilogo':(demo?'Demo · ':'')+'Regalo '+order.length+' di '+people.length
- if(live&&finish)q('[data-scene]').textContent+=' · Sbusto tra '+$('remaining').textContent
+ for(const field of box.querySelectorAll('[data-fast]')){
+  const src=$(field.dataset.fast),key=field.type==='checkbox'?'checked':'value'
+  reflect(field,key,src[key]);reflect(field,'disabled',locked||busy||activeAlarm||!!priorTimer)
+ }
+ for(const btn of box.querySelectorAll('[data-route]')){
+  reflect(btn,'disabled',locked||busy||activeAlarm||!!priorTimer)
+ }
+ const scene=film?'Proiezione in corso':currentTake?games[currentTake.kind].name+' · '+$('takeState').textContent:activeAlarm?'Sbusto':inHall?'Giostra':live?'Slideshow':phase==='home'?'Albero · attesa':phase==='end'?'Riepilogo':'Regalo '+order.length+' di '+people.length
+ put('[data-scene]',scene+(live&&finish&&!activeAlarm?' · Sbusto tra '+$('remaining').textContent:''))
+ q('.onAir').toggleAttribute('data-recording',!!currentTake)
  const list=[...due].filter(([k])=>check(k)).sort((a,b)=>a[1]-b[1])
- q('[data-due]').textContent=desk.open&&normal?'Automatismi in pausa durante la regia locale':!normal?'':list.length?list.map(([k,t])=>({hallKiss:'Kiss Cam',autoMovie:'Video',autoGames:'Sfida'})[k]+' tra '+Math.max(0,Math.ceil((Math.max(t,earliest())-Date.now())/1000))+' s').join(' · '):'Nessuna ripresa programmata'
- q('[data-diag]').textContent=stats()+' · '+$('fps').value+' fps max · '+(wake&&!wake.released?'Schermo attivo':'Schermo automatico')+(inHall?(hallStream?' · Mic attivo':' · Mic assente'):'')
- q('[data-people]').textContent='Presenti · '+selection.filter(p=>p.present!==false).length+' / '+selection.length
- q('[data-roster]').textContent=selection.map(p=>p.name+(p.present===false?' (assente)':'')).join(' · ')||'Nessun partecipante'
- q('[data-volume]').value=$('level').value;q('meter').value=hallMeter?Math.min(1,micFx.energy*3):0
- q('[data-act=hide]').textContent=manualHide?'Mostra comandi · H':'Nascondi comandi · H'
- q('[data-act=musicQuick]').textContent=wantsMusic&&!waitingGesture?'Pausa musica · M':'Riprendi musica · M'
- const video=q('video'),img=q('img'),canvas=q('canvas'),src=currentTake?.stream
+ put('[data-due]',!normal?'':recoveryError?'Automatismi sospesi':currentTake?'Ripresa in corso':desk.open?'Automatismi in pausa con la regia aperta':list.length?list.map(([k,t])=>({hallKiss:'Kiss Cam',autoMovie:'Video',autoGames:'Sfida'})[k]+' tra '+Math.max(0,Math.ceil((Math.max(t,earliest())-Date.now())/1000))+' s').join(' · '):'Nessuna ripresa programmata')
+ put('[data-diag]',stats()+' · '+(wake&&!wake.released?'Schermo attivo':'Schermo automatico'))
+ put('[data-count]',present.length+' / '+selection.length)
+ const src=currentTake?.stream
+ put('[data-mic]',hallStream?.active||micStream?.active||src?.getAudioTracks().some(t=>t.readyState==='live')?'Attivo':inHall?'Assente':'Inattivo')
+ put('[data-cam]',src?.active?'Attiva':currentTake?'In attesa':'Inattiva')
+ const f=frameStats
+ const measured=(inHall||activeAlarm)&&performance.now()-f.last<1600&&f.rate
+ put('[data-rate]',measured?f.rate+' fps · '+Math.round(f.scale*100)+'%':$('fps').value+' fps max')
+ put('[data-people]','Presenti · '+present.length+' / '+selection.length)
+ put('[data-roster]',selection.map(p=>p.name+(p.present===false?' (assente)':'')).join(' · ')||'Nessun partecipante')
+ reflect(q('[data-volume]'),'value',$('level').value)
+ put('[data-level]',$('level').value+'%')
+ reflect(q('meter'),'value',hallMeter?Math.min(1,micFx.energy*3):0)
+ put('[data-act=hide]',manualHide?'Mostra comandi · H':'Nascondi comandi · H')
+ put('[data-act=musicQuick]',wantsMusic&&!waitingGesture?'Pausa musica · M':'Riprendi musica · M')
+ reflect(q('[data-live-tools]'),'hidden',!live)
+ reflect(q('[data-act=manualDraw]'),'hidden',live||method!=='beat'||phase!=='ready')
+ for(const [name,selected] of [['slides',live&&!inHall],['hall',inHall],['backTree',!live]]){
+  q('[data-act='+name+']').toggleAttribute('data-selected',!!selected)
+ }
+ const video=q('video'),img=q('img'),canvas=q('canvas')
  if(video.srcObject!==(src||null)){video.srcObject=src||null;if(src){video.muted=true;video.play().catch(()=>{})}}
- video.hidden=!src;video.style.transform=check('mirror')?'scaleX(-1)':''
+ reflect(video,'hidden',!src);reflect(video.style,'transform',check('mirror')?'scaleX(-1)':'')
  const pic=$('previewFrame').querySelector('img')||stageFilm.querySelector('img')||(live&&!activeAlarm&&(!inHall||!$('movieOrb').hidden)&&album.lastElementChild)
- img.hidden=!!src||!pic;if(!img.hidden&&img.src!==pic.src)img.src=pic.src
- canvas.hidden=!!src||!!pic||(!inHall&&!activeAlarm)
- if(!canvas.hidden){const c=inHall?hallFloor:stageCanvas;if(c.width&&c.height)canvas.getContext('2d').drawImage(c,0,0,280,158)}
+ reflect(img,'hidden',!!src||!pic);if(!img.hidden&&img.src!==pic.src)img.src=pic.src
+ reflect(canvas,'hidden',!!src||!!pic||(!inHall&&!activeAlarm))
+ if(!canvas.hidden&&canvas.clientWidth){const c=inHall?hallFloor:stageCanvas;if(c.width&&c.height)canvas.getContext('2d').drawImage(c,0,0,280,158)}
  const placeholder=q('.mini span')
- placeholder.hidden=!(canvas.hidden&&img.hidden&&video.hidden)
- if(!placeholder.hidden)placeholder.textContent=film?'In proiezione':live?'Villaggio':phase==='home'?eventName:phase==='end'?'Riepilogo':!result.hidden?result.querySelector('h1')?.textContent||'Regalo':$('head').querySelector('h1')?.textContent||'Albero'
+ reflect(placeholder,'hidden',!(canvas.hidden&&img.hidden&&video.hidden))
+ if(!placeholder.hidden)setText(placeholder,film?'In proiezione':live?'Villaggio':phase==='home'?eventName:phase==='end'?'Riepilogo':!result.hidden?result.querySelector('h1')?.textContent||'Regalo':$('head').querySelector('h1')?.textContent||'Albero')
  for(const b of box.querySelectorAll('[data-act]')){
   const a=b.dataset.act
   let disabled=!!dialog||!!currentTake||!!film
   if(a==='stop')disabled=!currentTake&&!film
-  else if(a.startsWith('cam-')||a==='timingBtn')disabled||=!normal
+  else if(a.startsWith('cam-'))disabled||=!normal
+  else if(a==='timingBtn')disabled||=activeAlarm||busy||!!priorTimer
   else if(a==='slides')disabled||=!canProject()||live&&!inHall
   else if(a==='hall')disabled||=!canProject()||inHall
   else if(a==='resetGame'||a==='demoMenu')disabled||=busy||live
@@ -2626,7 +2790,7 @@ function refreshDesk(box){
   else if(a==='visual')disabled||=!inHall&&!activeAlarm
   else if(a==='nextTurn')disabled||=live||busy||(phase==='home'?!canStart:!['ready','stage','reveal','pair','celebrate'].includes(phase))
   else if(a==='manualDraw')disabled||=live||busy||phase!=='ready'||method!=='beat'
-  else if(a==='settings')disabled||=live
+  else if(a==='settings')disabled||=live||busy
   else if(a==='people')disabled||=live||phase!=='home'&&(demo||phase!=='ready')
   else if(a==='replay')disabled||=!savedMedia.some(m=>m.movie&&!m.recovered)||activeAlarm
   else if(a==='skipSlide')disabled||=!normal||files.length<2
@@ -2634,13 +2798,18 @@ function refreshDesk(box){
   else if(a==='musicQuick')disabled||=inHall||activeAlarm
   else if(a==='largerOrb'||a==='smallerOrb')disabled||=!normal
   else if(a==='finale'||a==='devices'||a==='media')disabled||=activeAlarm||busy
-  b.disabled=disabled
+  reflect(b,'disabled',disabled)
+  const tip=!disabled?'':live&&(a==='settings'||a==='people')?'Torna all’albero per modificare queste opzioni':a.startsWith('cam-')&&!live?'Avvia Slideshow o Giostra':a==='nextTurn'&&!canStart&&phase==='home'?'Servono almeno due presenti con nomi diversi':a==='replay'?'Registra prima un video':''
+  reflect(b,'title',tip)
  }
 }
 function switchScene(mode,instant){
  goToScene(mode==='hall',instant,instant&&remote&&!remote.closed?remote:window)
 }
 function wireDesk(box){
+ fastControls(box)
+ DirectorUI.bind(box,navigation)
+
  const choose=box.querySelector('[data-act=folder]'),host=box.ownerDocument.defaultView
  const input=box.querySelector('[data-reel-files]')
  input.onchange=()=>{
@@ -2660,11 +2829,14 @@ function wireDesk(box){
   const id=toggle.dataset.autoId;$(id).checked=toggle.checked;$(id).onchange();initCameraMode();nt.dirty()
  }
  box.querySelector('[data-volume]').oninput=e=>{
-  $('level').value=e.target.value;nt.dirty();mix();if(film?.track)film.track.volume=+$('level').value/100
+  $('level').value=e.target.value;nt.dirty();mix();setText(box.querySelector('[data-level]'),e.target.value+'%');if(film?.track)film.track.volume=+$('level').value/100
  }
  box.onclick=e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled||pendingChoice)return
   const a=b.dataset.act
+  if(a==='settings')return goOption({panel:'settings',target:'eventSuffix'},box)
+  if(a==='timingBtn')return goOption({panel:'intervals',target:'duration'},box)
+  if(a==='devices')return goOption({panel:'devices',target:'cameraChoice'},box)
   if(a==='pop')return detach()
   if(a==='hide'){hideCommands(!manualHide);if(desk.open)desk.close();return}
   if(a==='stop'){if(film)endFilm();else cancelTake();return}
@@ -2676,10 +2848,8 @@ function wireDesk(box){
   else if(a==='backTree')requestTree(host)
   else if(a.startsWith('cam-')){const k=a.slice(4);beginTake(!!games[k].movie,k)}
   else if(['hall','slides'].includes(a))switchScene(a,box===remoteBoard)
-  else if(a==='devices')openDevices()
   else if(a==='media')openTakes()
   else if(a==='people')$(phase==='home'?'join':'manageLive')?.click()
-  else if(a==='settings')$('gear').click()
   else if(a==='visual'){const v=$('liveStyle');v.selectedIndex=(v.selectedIndex+1)%v.length;v.onchange()}
   else if(a==='nextTurn'&&!busy&&view.hidden&&phase==='home'){
    if(draft.filter(p=>p.present!==false).length>=2)begin(copyList(draft),false)
@@ -2692,8 +2862,8 @@ function wireDesk(box){
 wireDesk(board)
 setInterval(()=>{
  if(remote?.closed){pendingChoice?.cancel();remote=remoteBoard=null;hideCommands(false)}
- if(remoteBoard)refreshDesk(remoteBoard)
- if(desk.open)refreshDesk(board)
+ if(remoteBoard&&!remote.document.hidden)refreshDesk(remoteBoard)
+ if(desk.open&&!document.hidden)refreshDesk(board)
 },350)
 function shortcuts(e){
  if(pendingChoice){
@@ -2704,6 +2874,23 @@ function shortcuts(e){
  const k=e.key.toLowerCase()
  if(film){e.preventDefault();e.stopImmediatePropagation();if(k==='escape')endFilm();return}
  if(e.target.matches?.('input:not([type=range]):not([type=checkbox]),textarea,select,[contenteditable=true]'))return
+ if((k==='/'||k==='?')&&!currentTake&&!singing&&groupBox.hidden){
+  if(document.querySelector('dialog[open]:not(#desk):not(#settings)'))return
+  if(settings.open&&k==='?')return
+  e.preventDefault();e.stopImmediatePropagation()
+  if(!desk.open&&!remoteBoard&&!settings.open)openDesk()
+  const active=settings.open?settings:remoteBoard||board
+  if(remoteBoard)remote.focus()
+  if(k==='/'){const input=active.querySelector('[data-find] input');input.focus();input.select()}
+  else active.querySelector('[data-keys]').click()
+  return
+ }
+ if(desk.open&&!document.querySelector('dialog[open]:not(#desk)')&&['s','g','h','f','m','c','v','d'].includes(k)){
+  const action={s:'slides',g:'hall',h:'hide',f:'full',m:'musicQuick',c:'cam-kiss',v:'cam-video',d:'cam-dance'}[k]
+  e.preventDefault();e.stopImmediatePropagation()
+  board.querySelector('[data-act="'+action+'"]').click()
+  return
+ }
  if(document.querySelector('dialog[open]')&&!(desk.open&&k==='r'))return
  if(singing||!groupBox.hidden)return
  const live=!view.hidden
@@ -2751,7 +2938,7 @@ try{
 }
 if(!loadFailure){nt.start(snapshot);restoreCaptures()}
 for(const name of ['change','input'])document.addEventListener(name,e=>{
- if(e.target instanceof Element&&!e.target.closest('#nights,#logoEditor')&&!demo)nt.dirty()
+ if(e.target instanceof Element&&!e.target.closest('#nights,#logoEditor,.finder,.fastFields')&&!demo)nt.dirty()
 })
 document.addEventListener('close',e=>{
  if(['setup','settings','slidesConfig','hallConfig','devices','intervals'].includes(e.target.id)&&!demo)nt.dirty()

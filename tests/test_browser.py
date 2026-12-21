@@ -794,3 +794,159 @@ class BrowserTests(unittest.TestCase):
             self.assertEqual(q.locator('#fir .ball').count(),17)
         finally:
             ctx.close()
+
+    def test_director_search_from_both_panels_and_shortcuts(self):
+        p=self.p
+        p.locator('#join').wait_for()
+        p.keyboard.press('/')
+        search=p.locator('#desk [data-find] input')
+        self.assertTrue(search.evaluate('el=>el===document.activeElement'))
+        p.keyboard.type('durata video')
+        p.keyboard.press('Enter')
+        p.locator('#intervals[open] #duration:focus').wait_for()
+        p.select_option('#duration','20')
+        p.keyboard.press('Escape')
+        p.locator('#desk[open]').wait_for()
+        self.assertEqual(p.input_value('#desk [data-fast="duration"]'),'20')
+        p.keyboard.press('?')
+        p.locator('[data-cheats]:visible').wait_for()
+        p.keyboard.press('r')
+        p.click('#gear')
+        search=p.locator('#settings [data-find] input')
+        search.fill('applausometro')
+        search.press('ArrowDown')
+        p.keyboard.press('Enter')
+        p.locator('#settings details[open] #limit:focus').wait_for()
+        search.fill('prestazioni')
+        p.click('#settings .matches button:enabled')
+        p.locator('#devices[open] #fps:focus').wait_for()
+        p.keyboard.press('Escape')
+        self.assertTrue(p.is_visible('#settings'))
+        search.fill('video')
+        search.press('Escape')
+        self.assertTrue(p.is_visible('#settings'))
+        self.assertEqual(search.input_value(),'')
+        p.keyboard.press('Escape')
+        p.keyboard.press('r')
+        p.keyboard.press('s')
+        p.locator('#slidesConfig[open]').wait_for()
+        p.click('#runSlides')
+        p.keyboard.press('r')
+        p.click('#desk [data-route="timer"]')
+        p.locator('#slidesConfig[open] #countEnabled:focus').wait_for()
+        p.keyboard.press('Escape')
+        p.locator('#desk[open]').wait_for()
+        self.assertTrue(p.is_visible('#slidesView'))
+
+    def test_director_detached_controls_and_projection(self):
+        p=self.p
+        p.locator('#join').wait_for()
+        p.keyboard.press('r')
+        with p.expect_popup() as popup:
+            p.click('#desk [data-act="pop"]')
+        remote=popup.value
+        remote.on('pageerror',lambda e:self.errors.append(str(e)))
+        remote.set_default_timeout(8000)
+        remote.locator('[data-fast="duration"]').wait_for()
+        remote.select_option('[data-fast="duration"]','30')
+        self.assertEqual(p.input_value('#duration'),'30')
+        remote.keyboard.press('Tab')
+        remote.locator('[data-find] input').fill('prestazioni')
+        remote.locator('[data-find] input').press('Enter')
+        remote.locator('[data-fast="fps"]:focus').wait_for()
+        remote.select_option('[data-fast="fps"]','24')
+        self.assertEqual(p.input_value('#fps'),'24')
+        remote.locator('[data-rate]').filter(has_text='24 fps').wait_for()
+        remote.check('[data-fast="mirror"]')
+        self.assertTrue(p.is_checked('#mirror'))
+        self.assertEqual(p.locator('dialog[open]').count(),0)
+        remote.click('[data-act="slides"]')
+        remote.click('[data-choice="go"]')
+        p.locator('#slidesView:visible').wait_for()
+        remote.locator('[data-scene]').filter(has_text='Slideshow').wait_for()
+        remote.check('[data-auto-id="hallKiss"]')
+        self.assertTrue(p.is_checked('#hallKiss'))
+        remote.locator('[data-due]').filter(has_text='Kiss Cam').wait_for()
+        remote.close()
+        p.wait_for_function("!document.documentElement.classList.contains('clean')")
+        p.keyboard.press('r')
+        p.locator('#desk[open]').wait_for()
+        self.assertEqual(p.input_value('#desk [data-fast="fps"]'),'24')
+
+    def test_director_mobile_and_persistence(self):
+        p=self.p
+        p.set_viewport_size({'width':390,'height':844})
+        p.click('#deskHome')
+        self.assertTrue(p.eval_on_selector('#desk','el=>el.scrollWidth<=el.clientWidth+1'))
+        p.click('#desk [data-route="logo"]')
+        p.locator('#logoEditor[open]').wait_for()
+        p.click('#logoCancel')
+        p.click('#desk [data-act="settings"]')
+        p.locator('#settings[open]').wait_for()
+        self.assertTrue(p.eval_on_selector('#settings','el=>el.scrollWidth<=el.clientWidth+1'))
+        p.click('#settings [data-route="karaoke"]')
+        p.locator('#singEnabled:focus').wait_for()
+        p.keyboard.press('Escape')
+        p.select_option('#desk [data-fast="duration"]','20')
+        p.locator('#nightStatus').filter(has_text='Salvata su questo dispositivo').wait_for(state='attached')
+        self.assertEqual(p.evaluate("async()=> (await Nights.list())[0].settings.values.duration"),'20')
+        p.reload()
+        p.click('#deskHome')
+        self.assertEqual(p.input_value('#desk [data-fast="duration"]'),'20')
+        self.assertEqual(p.evaluate("async()=>Object.hasOwn((await Nights.list())[0].settings.values,'undefined')"),False)
+
+    def test_director_zip_workers_and_fallback(self):
+        import zipfile
+        p=self.p
+        p.locator('#join').wait_for()
+        p.evaluate("""async()=>{
+          const id=(await Nights.list())[0].id
+          for(let i=0;i<4;i++)await CaptureRecovery.stage(id,'clip-'+i+'.webm',
+            new Blob([new Uint8Array(1024*1024+1).fill(i)]))
+        }""")
+        p.reload()
+        p.click('#deskHome')
+        p.click('#desk [data-act="media"]')
+        p.locator('#savedTakes a').first.wait_for()
+        p.evaluate("""()=>{
+          window.started=0
+          window.Worker=class extends Worker{constructor(...a){super(...a);window.started++}}
+        }""")
+        for workers in [True,False]:
+            if not workers:
+                p.evaluate("window.Worker=undefined")
+            with p.expect_download(timeout=16000) as archive:
+                p.click('#zipMedia')
+            with zipfile.ZipFile(archive.value.path()) as z:
+                self.assertIsNone(z.testzip())
+                for i in range(4):
+                    self.assertEqual(z.read(f'clip-{i}.webm'),bytes([i])*(1024*1024+1))
+            if workers:
+                self.assertTrue(p.evaluate("started>0 && started<=4"))
+            self.assertEqual(p.evaluate("""async()=>{
+             const a=new Blob([new Uint8Array(1024*1024),'a'])
+             const b=new Blob([new Uint8Array(1024*1024),'b'])
+             return [await MediaJobs.identical(a,a),await MediaJobs.identical(a,b)]
+            }"""),[True,False])
+
+    def test_director_effects_and_timer_guard(self):
+        p=self.p
+        p.locator('#join').wait_for()
+        p.keyboard.press('/')
+        p.keyboard.type('orario')
+        p.keyboard.press('Enter')
+        p.locator('#slidesConfig[open] #countEnabled:focus').wait_for()
+        self.assertFalse(p.is_checked('#countEnabled'))
+        p.keyboard.press('Escape')
+        p.click('#desk [data-act="hall"]')
+        p.click('#startHall')
+        p.keyboard.press('r')
+        p.locator('#desk [data-rate]').filter(has_text='%').wait_for()
+        self.assertTrue(p.is_disabled('#desk [data-act="settings"]'))
+        p.select_option('#desk [data-fast="fps"]','24')
+        p.wait_for_function("document.getElementById('hallFloor').width<=960")
+        self.assertEqual(p.input_value('#fps'),'24')
+        self.assertTrue(p.is_visible('#hall'))
+        p.keyboard.press('r')
+        p.keyboard.press('Escape')
+        p.locator('#join').wait_for()
