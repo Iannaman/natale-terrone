@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'dist'
 FILES = [
-    'index.html', 'archivio.html', 'app.js', 'style.css', 'cam-scene.js', 'serate.css', 'serate.js', 'event-store.js', 'title.js', 'logo.js', 'logo.css',
+    'index.html', 'archivio.html', 'app.js', 'style.css', 'cam-scene.js', 'serate.css', 'serate.js', 'event-store.js', 'recovery.js', 'title.js', 'logo.js', 'logo.css',
     'assets/albero.png', 'assets/doppietta.mp3', 'assets/festa.mp3',
     'assets/personaggi.png', 'assets/ritornello.mp3', 'assets/scoiattolo.png',
     'assets/slitta.png', 'assets/titolo.png', 'assets/villaggio.png',

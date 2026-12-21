@@ -5,7 +5,7 @@ window.Nights = (() => {
   const FORMAT = 'nt-backup-11.0'
   let connection
 
-  function open() {
+  async function open() {
     if (!connection) connection = new Promise((resolve, reject) => {
       const request = indexedDB.open(DB, 1)
       request.onupgradeneeded = () => {
@@ -14,19 +14,20 @@ window.Nights = (() => {
       }
       request.onsuccess = () => {
         const db = request.result
-        db.onversionchange = () => db.close()
+        db.onversionchange = () => { db.close();connection=null }
+        db.onclose = () => { connection=null }
         resolve(db)
       }
       request.onerror = () => reject(request.error)
       request.onblocked = () => reject(Error('Chiudi le altre schede e riprova.'))
     })
-    return connection
+    try { return await connection } catch(e) { connection=null;throw e }
   }
 
   async function transaction(name, mode, perform) {
     const db = await open()
     return new Promise((resolve, reject) => {
-      const tx = db.transaction(name, mode)
+      const tx = db.transaction(name, mode, {durability:'strict'})
       let result, failure
       tx.oncomplete = () => resolve(result)
       tx.onabort = () => reject(failure || tx.error || Error('Scrittura interrotta.'))
@@ -177,17 +178,19 @@ window.Nights = (() => {
       row.game=next.game
       const copy=structuredClone(row)
       status('Salvataggio…')
-      pending=pending.catch(()=>{}).then(async()=>{
+      const operation=pending.catch(()=>{}).then(async()=>{
         copy.revision=row.revision
         const saved=await write(copy)
         row.revision=saved.revision
         row.updated=saved.updated
-        if(!changed)status('Salvata su questo dispositivo')
+        if(!changed && pending===operation)status('Salvata su questo dispositivo')
       }).catch(e=>{
+        if(pending!==operation)throw e
         changed=true
         status(e.message.includes('altra scheda')?e.message:'Salvataggio non riuscito. Controlla lo spazio e scarica un backup.',true)
         throw e
       })
+      pending=operation
       return pending
     }
     function start(fn) {

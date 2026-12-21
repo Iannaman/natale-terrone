@@ -1,5 +1,14 @@
 ;(async function launch(){
 const nt = await Nights.session()
+let loadFailure=false
+function downloadBlob(url,name){
+ const link=document.createElement('a');link.download=name;link.href=url
+ document.body.append(link);link.click();link.remove()
+}
+function downloadTemp(blob,name){
+ const url=URL.createObjectURL(blob);downloadBlob(url,name);setTimeout(()=>URL.revokeObjectURL(url),60000)
+}
+
 const eventYear=()=>nt.row.day.slice(0,4)
 const yearSuffix=(separator=' ')=>/(^|\D)(19|20)\d{2}(?!\d)/.test(eventName)?'':separator+eventYear()
 
@@ -266,7 +275,10 @@ let giverId,receiverId,closing=false
 function afterLabel(){return closing?'Mostra il riepilogo':order.length===people.length?'Ultimo regalo':'Prossimo turno →'}
 function schedule(){clearTimeout(timer);if(pendingChoice||singing||!groupBox.hidden||!$('cinema').hidden||!$('slidesView').hidden)return;if(phase==='pair'&&check('party')&&check('automatic')&&!document.querySelector('dialog[open]'))timer=setTimeout(()=>{if(!document.querySelector('dialog[open]')&&groupBox.hidden&&!singing&&$('slidesView').hidden)celebrate()},3000)}
 function pair(g,r,final){giverId=g;receiverId=r;closing=final;phase='pair';next.textContent=check('party')?'Regalo aperto!':afterLabel();next.onclick=advance;showSingBtn();checkpoint();schedule()}
-function advance(){if(phase==='pair'&&check('party'))return celebrate();clearTimeout(timer);endShow();if(closing)return recap();if(order.length<people.length)return turn()
+async function advance(){if(busy)return;if(phase==='pair'&&check('party'))return celebrate();clearTimeout(timer);endShow();if(closing)return recap();if(order.length<people.length)return turn()
+busy=true;next.disabled=true;closing=true
+await commitDraw('pair')
+busy=false;next.disabled=false
 let g=order.at(-1),r=order[0];result.querySelector('small').innerHTML='Ultimo regalo · '+nameOf(g)+' regala a';result.querySelector('h1').innerHTML=nameOf(r);result.querySelector('.ball').replaceWith(ball(r,'min(31vh,50vw)',50,31,false));if(check('chimes'))bell(1047);pair(g,r,true)}
 function choose(a,last){let b=a.filter(x=>x!==last);if(!b.length)b=a;return b.length?b[pick(b.length)]:null}
 function celebrate(resuming=false){clearTimeout(timer);if(phase!=='pair'||!check('party'))return;phase='celebrate';document.body.classList.add('fest');show.hidden=false;next.textContent=afterLabel();checkpoint();visual();if(!resuming)fanfare()}
@@ -296,11 +308,33 @@ function checkpoint(step=phase){
  const state={rosterAll:copyList(rosterAll),order,demo,step,method,closing:step!=='ready'&&closing,finished:step==='end'}
  try{
   nt.memory.setItem(key,JSON.stringify(state))
-  if(!demo)nt.flush().catch(()=>{})
-  $('saveWarning').hidden=true
+  if(demo)return true
+  return nt.flush().then(()=>true,()=>false)
  }catch{
-  try{nt.memory.removeItem(key)}catch{}
   $('saveWarning').hidden=false
+  return false
+ }
+}
+// Keep the same choice across retries. No animation identifies the winner
+// until IndexedDB confirms the transaction, including the closing pair.
+async function commitDraw(step){
+ const dialog=$('drawHold')
+ while(!demo){
+  try{
+   if(!await checkpoint(step))throw Error('Turno non disponibile.')
+   if(dialog.open)dialog.close()
+   $('saveWarning').hidden=true
+   return
+  }catch(e){
+   $('holdReason').textContent=$('nightStatus').dataset.error==='true'?$('nightStatus').textContent:e.message
+   dialog.oncancel=event=>event.preventDefault()
+   $('backupDraw').onclick=()=>downloadTemp(new Blob([Nights.backup(nt.row)],{type:'application/json'}),'Serata-'+nt.row.day+'-recupero.json')
+   if(!dialog.open)dialog.showModal()
+   await new Promise(resolve=>{
+    $('retryDraw').disabled=false
+    $('retryDraw').onclick=()=>{$('retryDraw').disabled=true;resolve()}
+   })
+  }
  }
 }
 function validateGame(state){
@@ -559,7 +593,12 @@ start.onclick=()=>{
 
 function ball(i,w,x,y,label=true,roster=people){let p=roster[i],b=document.createElement('div');b.className='ball';b.title=p.name;b.style.cssText='width:'+w+';left:'+x+'%;top:'+y+'%;--c:'+['#e91c38','#008972','#3665bf','#bf2878','#bf6007'][i%5];b.innerHTML=(p.pic?'<img src="'+p.pic+'">':'<strong>'+esc(p.name[0].toUpperCase())+'</strong>')+(label?'<b><span>'+esc(p.name)+'</span></b>':'');return b}
 function useRoster(a){rosterAll=a;people=a.filter(p=>p.present!==false)}
-function begin(a,d){demo=d;useRoster(a);order=[];document.body.className='play';if(check('chimes'))bell(660);turn()}
+function begin(a,d){
+ if(loadFailure&&!d){
+  nt.status('Ripristino parziale. Apri Serate, scarica il backup e crea una nuova serata.',true)
+  return
+ }
+ demo=d;useRoster(a);order=[];document.body.className='play';if(check('chimes'))bell(660);turn()}
 function mountBalls(ids,mount,roster){if(!ids.length)return;let n=ids.length,rows=n<=2?1:n<=5?2:n<=9?3:n<=14?4:n<=20?5:6,counts=Array.from({length:rows},(_,j)=>j+2)
 while(counts.reduce((a,b)=>a+b)>n){for(let j=0;j<rows&&counts.reduce((a,b)=>a+b)>n;j++)if(counts[j]>1)counts[j]--}
 let k=0;counts.forEach((c,j)=>{let y=rows===1?53:29+j*49/(rows-1),step=Math.min(31,(y+7)/c);for(let l=0;l<c;l++){let i=ids[k++],b=ball(i,Math.min(17,45/rows,step*.74)+'%',50+(l-(c-1)/2)*step,y,true,roster);b.id=(mount===fir?'b':'photoBall')+i;b.querySelector('b').style.maxWidth=(step/Math.min(17,45/rows,step*.74)*98)+'%';mount.append(b)}})
@@ -656,9 +695,11 @@ if(phase==='ready'){if(method==='snowball')charge();else activate()}else $('next
 document.onkeyup=e=>{if(pendingChoice||!$("slidesView").hidden||singing||!groupBox.hidden)return;if(e.code==='Space'&&phase==='ready'&&method==='snowball'&&!document.querySelector('dialog[open]'))release()}
 window.addEventListener('blur',()=>{cancelCharge();resetDrag()})
 async function draw(replay){if(busy||phase!=='ready')return;busy=true;cleanMode();if(!power)power=.48;actions.hidden=true;let balls=[...fir.querySelectorAll('.ball')],chosen=Number.isInteger(replay)?$('b'+replay):balls[pick(balls.length)],id=+chosen.id.slice(1),giver=order.at(-1)
+order.push(id)
+await commitDraw(order.length===1?'reveal':'pair')
 fir.animate([0,-6,6,-8,8,-6,5,-3,2,-1,0].map(a=>({transform:'rotate('+(check('motion')?a*side*(.5+power):0)+'deg)',easing:'ease-in-out'})),2450)
 let last;for(let j=0;j<17;j++){last?.classList.remove('lit');last=j===16?chosen:balls[(j*(side>0?1:-1)+balls.length*20+Math.floor(power*7))%balls.length];last.classList.add('lit');if(check('chimes'))bell(440*2**([0,4,7,9,12,16,19][j%7]/12),.3);await wait(82+Math.round(230*(j/16)**4))}
-await wait(350);let rect=chosen.getBoundingClientRect();order.push(id);checkpoint(order.length===1?'reveal':'pair');chosen.style.visibility='hidden';shade.hidden=result.hidden=false;head.hidden=true;shade.animate([{opacity:0},{opacity:1}],{duration:850})
+await wait(350);let rect=chosen.getBoundingClientRect();chosen.style.visibility='hidden';shade.hidden=result.hidden=false;head.hidden=true;shade.animate([{opacity:0},{opacity:1}],{duration:850})
 result.innerHTML='<small>'+(giver===undefined?'Comincia':nameOf(giver)+' regala a')+'</small><h1>'+nameOf(id)+'</h1><button class="primary" id="next"></button>';let big=ball(id,'min(31vh,50vw)',50,31,false);result.append(big);let r=big.getBoundingClientRect(),dx=rect.x+rect.width/2-innerWidth/2,dy=rect.y+rect.height/2-r.y-r.height/2
 big.animate([{transform:'translate(-50%,-50%) translate('+dx+'px,'+dy+'px) scale('+rect.width/r.width+')'},{transform:'translate(-50%,-50%) translate('+(dx*.65+(check('motion')?side*power*innerWidth*.15:0))+'px,38vh) rotate(25deg) scale(.5)',offset:.52},{transform:'translate(-50%,-50%) scale(1.07)',offset:.9},{transform:'translate(-50%,-50%)'}],{duration:1250,easing:'ease-in-out'})
 let final=people.length===order.length;next.textContent=final?'Ultimo regalo': 'Prossimo turno  →';next.disabled=true;result.querySelectorAll('h1,small,button').forEach(el=>el.animate([{opacity:0},{opacity:1}],{delay:1080,duration:350,fill:'backwards'}));await wait(1200);if(check('chimes'))[523,659,784,1047].forEach((f,i)=>setTimeout(()=>bell(f,1.3),120*i));phase='reveal';busy=false;next.disabled=false
@@ -1463,7 +1504,10 @@ function camNotice(message){
 }
 async function connectFolder(handle){
  saveDir=handle
+ recoveryError=''
  selectedReel=null
+ if(takesDialog.open)renderTakes()
+ if(!view.hidden)planTake()
  whereMedia()
  try{await Nights.link(nt.row.id,handle)}
  catch{camNotice('Cartella attiva. Dopo il riavvio dovrai selezionarla di nuovo.')}
@@ -1479,7 +1523,7 @@ for(const btn of document.querySelectorAll('.chooseFolder'))btn.onclick=async()=
 whereMedia()
 function updateMediaLinks(){
  for(const id of ['showMedia','savedAtHome']){
-  $(id).hidden=!savedMedia.length;$(id).textContent='Riprese · '+savedMedia.length
+  $(id).hidden=!savedMedia.length;$(id).textContent='Riprese · '+savedMedia.length+(savedMedia.some(m=>!m.verified&&!m.busy)?' ⚠':'')
  }
 }
 const sizeLabel=n=>(n/1048576).toFixed(1)+' MB'
@@ -1489,67 +1533,173 @@ function stats(){
 }
 function renderTakes(){
  $('storageStats').textContent=stats()
+ const busy=packing||retrying||savedMedia.some(m=>m.busy)
+ $('recoveryStatus').textContent=recoverySummary()||'Nessuna ripresa in sospeso.'
+ $('retryMedia').hidden=!savedMedia.some(m=>!m.verified)||(!saveDir&&!window.showDirectoryPicker)
+ $('retryMedia').disabled=busy||demo||loadFailure
+ takesDialog.querySelector('.chooseFolder').disabled=busy
+ takesDialog.querySelector('.close').disabled=retrying
  const list=$('savedTakes');list.replaceChildren()
  for(const item of savedMedia){
   const a=document.createElement('a');a.textContent=item.name+' · '+sizeLabel(item.blob.size)+' · '+item.state
   a.download=item.name;a.href=item.url;list.append(a)
  }
- $('zipMedia').disabled=!savedMedia.length||packing
- $('freeMedia').disabled=!savedMedia.some(m=>m.verified)||packing
- $('clearMediaLog').disabled=!savedMedia.length||packing||savedMedia.some(m=>m.busy)
+ $('zipMedia').disabled=!savedMedia.length||busy
+ $('freeMedia').disabled=!savedMedia.some(m=>m.verified)||busy
+ $('clearMediaLog').disabled=!savedMedia.length||busy
 }
 function openTakes(){
  if(currentTake||film)return
  clearTimeout(autoJob);pauseAlbum();renderTakes();takesDialog.showModal()
 }
 $('showMedia').onclick=$('savedAtHome').onclick=openTakes
+takesDialog.oncancel=e=>{if(retrying)e.preventDefault()}
 takesDialog.onclose=()=>{if(!view.hidden){controls();resumeAlbum();planTake()}}
-function discard(verifiedOnly){
+async function discard(verifiedOnly){
+ if(retrying||packing||savedMedia.some(m=>m.busy))return
  const remove=savedMedia.filter(m=>!verifiedOnly||m.verified)
- if(!remove.length||!confirm('Rimuovere '+remove.length+' elementi dalla memoria e dallo slideshow? Le copie già su disco restano. Verifica prima i download.'))return
+ if(!remove.length||!confirm('Rimuovere '+remove.length+' elementi dalla scheda, dallo slideshow e dal recupero del browser? I file su disco restano. Verifica prima i download.'))return
+ const staged=remove.filter(m=>m.staged).map(m=>m.name)
+ if(staged.length){
+  retrying=true;renderTakes()
+  try{await CaptureRecovery.remove(nt.row.id,staged)}
+  catch{$('mediaReport').textContent='Rimozione non riuscita. Riprova.';return}
+  finally{retrying=false;renderTakes()}
+ }
  for(const m of remove){
   savedMedia.splice(savedMedia.indexOf(m),1);URL.revokeObjectURL(m.url)
   if(m.slideUrl!==m.url)URL.revokeObjectURL(m.slideUrl)
   files=files.filter(u=>u!==m.slideUrl);bag=bag.filter(u=>u!==m.slideUrl)
   if(last===m.slideUrl){album.replaceChildren();last=''}
  }
+ if(!savedMedia.length)recoveryError=''
+ $('mediaReport').textContent=''
  albumStatus(files.length+' foto');updateMediaLinks();renderTakes()
 }
 $('freeMedia').onclick=()=>discard(true)
 $('clearMediaLog').onclick=()=>discard(false)
-function downloadBlob(url,name){
- const link=document.createElement('a');link.download=name;link.href=url
- document.body.append(link);link.click();link.remove()
+let recoveryError='',retrying=false
+function recoverySummary(){
+ const pending=savedMedia.filter(m=>!m.verified&&!m.busy)
+ const temporary=pending.filter(m=>!m.staged).length
+ const warnings=[]
+ if(recoveryError)warnings.push(recoveryError+' Riprese automatiche sospese.')
+ if(pending.length)warnings.push('Da verificare: '+pending.length+' · Copie nel browser: '+(pending.length-temporary)+'.')
+ if(temporary)warnings.push('Solo nella scheda o nei Download: '+temporary+'. Scarica prima di uscire.')
+ return warnings.join(' ')
 }
-function downloadTemp(blob,name){
- const url=URL.createObjectURL(blob);downloadBlob(url,name);setTimeout(()=>URL.revokeObjectURL(url),60000)
+async function indexCapture(item){
+ if(item.demo||demo||loadFailure)return false
+ let entry=nt.row.media.find(m=>m.name===item.name)
+ if(!entry){
+  entry={name:item.name,bytes:item.blob.size,verified:false,favorite:false}
+  nt.row.media.push(entry)
+ }
+ if(entry.bytes!==item.blob.size)return false
+ entry.verified=!!item.verified
+ nt.dirty()
+ try{await nt.flush();return true}catch{return false}
 }
+async function commitCapture(item,dir){
+ await CaptureRecovery.write(dir,item)
+ item.verified=true
+ item.state='Verificato su disco'
+ // Never drop the last recovery reference between writing and indexing.
+ if(await indexCapture(item)&&item.staged){
+  try{
+   await CaptureRecovery.remove(nt.row.id,[item.name])
+   item.staged=false
+  }catch{item.state+=' · copia locale da rimuovere'}
+ }
+}
+async function restoreCaptures(){
+ try{
+  const copies=await CaptureRecovery.pending(nt.row.id)
+  let changed=false
+  for(const {name,blob} of copies){
+   if(savedMedia.some(m=>m.name===name))continue
+   const url=URL.createObjectURL(blob)
+   savedMedia.unshift({name,blob,url,slideUrl:url,movie:!name.endsWith('.jpg'),staged:true,
+    recovered:true,state:'Recuperato dal browser · da verificare'})
+   if(!nt.row.media.some(m=>m.name===name)){
+    nt.row.media.push({name,bytes:blob.size,verified:false,favorite:false})
+    changed=true
+   }
+  }
+  if(changed&&!loadFailure){nt.dirty();nt.flush().catch(()=>{})}
+  updateMediaLinks()
+  if(takesDialog.open)renderTakes()
+ }catch{
+  recoveryError='Impossibile leggere le copie locali. Verifica spazio e permessi del browser.'
+ }
+}
+async function retryCaptures(){
+ if(retrying||packing||savedMedia.some(m=>m.busy))return
+ const batch=savedMedia.filter(m=>!m.verified)
+ if(!batch.length)return
+ retrying=true
+ const report=$('mediaReport')
+ renderTakes()
+ try{
+  if(!saveDir)await connectFolder(await window.showDirectoryPicker({mode:'readwrite'}))
+  const dir=saveDir
+  let count=0
+  recoveryError=''
+  for(const item of batch){
+   report.textContent='Verifica '+(count+1)+' di '+batch.length
+   await commitCapture(item,dir)
+   count++
+  }
+  report.textContent='Verificate su disco: '+count+' · '+dir.name
+ }catch(e){
+  if(e.name==='AbortError')report.textContent='Selezione annullata.'
+  else{
+   recoveryError=CaptureRecovery.explain(e)
+   report.textContent='Riprese in sospeso conservate. Puoi cambiare cartella e riprovare.'
+   saveDir=null;whereMedia()
+  }
+ }finally{retrying=false;updateMediaLinks();renderTakes()}
+}
+$('retryMedia').onclick=retryCaptures
 async function saveTake(blob,type,ext,clean=null){
  const now=new Date(),date=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,23).replace(/[:.T]/g,'-')
  const name=fileLabel+'-'+type+'-'+date+'.'+ext,url=URL.createObjectURL(blob)
- const item={url,name,blob,movie:ext!=='jpg',state:'In memoria',busy:true,album:ext==='jpg'&&check('addAlbum')}
+ const item={url,name,blob,demo,movie:ext!=='jpg',state:'In memoria',busy:true,album:ext==='jpg'&&check('addAlbum')}
  item.slideUrl=item.album&&clean?URL.createObjectURL(clean):url
  savedMedia.unshift(item);updateMediaLinks()
  if(item.album){files.push(item.slideUrl);bag.unshift(item.slideUrl);albumStatus(files.length+' foto · album della serata')}
  const dir=saveDir
  try{
+  if(!item.demo&&!loadFailure){
+   try{
+    await CaptureRecovery.stage(nt.row.id,name,blob)
+    item.staged=true
+   }catch{item.staged=false}
+  }
   if(dir){
    try{
-    const file=await dir.getFileHandle(name,{create:true}),out=await file.createWritable()
-    await out.write(blob);await out.close()
-    if((await file.getFile()).size!==blob.size)throw Error()
-    item.verified=true;item.state='Verificato su disco'
-    camNotice((item.movie?'Video salvato! ':'Foto salvata! ')+dir.name);return
-   }catch{if(saveDir===dir)saveDir=null;whereMedia()}
+    await commitCapture(item,dir)
+    camNotice((item.movie?'Video salvato! ':'Foto salvata! ')+dir.name)
+    return
+   }catch(e){
+    recoveryError=CaptureRecovery.explain(e)
+    if(saveDir===dir)saveDir=null
+    whereMedia()
+    clearTimeout(autoJob)
+   }
   }
-  item.state='Download da verificare';downloadBlob(url,name)
-  camNotice((dir?'Scrittura non riuscita. ':'')+'Download richiesto. Verifica la cartella Download.')
+  if(!item.staged&&!item.demo&&!recoveryError){
+   recoveryError='Copia locale non disponibile. Controlla lo spazio e scegli una cartella.'
+   clearTimeout(autoJob)
+  }
+  item.state=item.staged?'Copia nel browser · verifica Download':'Solo nella scheda · verifica Download'
+  downloadBlob(url,name)
+  camNotice((dir?recoveryError+' ':'')+'Download richiesto. Verifica la cartella Download.')
+  await indexCapture(item)
  }finally{
   item.busy=false
-  if(!demo){
-   nt.row.media.push({name,bytes:blob.size,verified:!!item.verified,favorite:false})
-   nt.dirty();nt.flush().catch(()=>{})
-  }
+  planTake()
+  updateMediaLinks()
   if(takesDialog.open)renderTakes()
  }
 }
@@ -1701,6 +1851,7 @@ function canFilm(){return !inHall||!check('clipAudio')||hallStream?.active}
 function earliest(){return Math.max(retryAt,lastEnd+Math.max(0,Math.min(3600,+$('rest').value))*1000)}
 function planTake(){
  clearTimeout(autoJob)
+ if(retrying||recoveryError||savedMedia.some(m=>m.busy))return
  if(pendingChoice)return
  if(view.hidden||activeAlarm||currentTake||document.querySelector('dialog[open]')||document.hidden||priorTimer||film)return
  const now=Date.now()
@@ -2163,7 +2314,7 @@ function endFilm(){
 }
 function startFilm(finale){
  if(currentTake||film||activeAlarm||busy||singing||!groupBox.hidden)return
- const clips=savedMedia.filter(m=>m.movie)
+ const clips=savedMedia.filter(m=>m.movie&&!m.recovered)
  if(!finale&&!clips.length)return
  clearTimeout(timer);clearTimeout(autoJob);pauseAlbum();cinema.hidden=false;backing.pause()
  const session=film={},caption=$('filmTitle');caption.classList.remove('lastWish')
@@ -2196,7 +2347,7 @@ async function finaleFiles(session){
    if(entry.kind==='file')add(entry)
   }
  }else if(selectedReel)selectedReel.forEach(add)
- else for(const m of savedMedia)items.push({source:m.blob,movie:m.movie})
+ else for(const m of savedMedia)if(!m.recovered)items.push({source:m.blob,movie:m.movie})
  return items
 }
 // Prepara una finestra di pochi file, anche per cartelle molto grandi.
@@ -2425,6 +2576,10 @@ function refreshDesk(box){
  if(q('.archiveDesk'))q('.archiveDesk').hidden=live||!!film||!!currentTake
  if(q('#nightDesk'))q('#nightDesk').disabled=live||busy||demo||!!currentTake||!!film
  q('[data-source]').textContent=nt.row.title+' · '+(saveDir?'Salvataggio e finale · '+saveDir.name:selectedReel?'Finale · '+selectedReel.length+' file selezionati':'Finale · Solo riprese in memoria. Scegli una cartella dedicata alla festa.')
+ const warning=q('[data-recovery]')
+ const message=recoverySummary()
+ if(warning.textContent!==message)warning.textContent=message
+ warning.hidden=!message
  const selection=phase==='home'?draft:rosterAll
  const present=selection.filter(p=>p.present!==false)
  const canStart=present.length>=2&&selection.every(p=>p.name.trim())&&new Set(selection.map(p=>displayName(p.name))).size===selection.length
@@ -2473,7 +2628,7 @@ function refreshDesk(box){
   else if(a==='manualDraw')disabled||=live||busy||phase!=='ready'||method!=='beat'
   else if(a==='settings')disabled||=live
   else if(a==='people')disabled||=live||phase!=='home'&&(demo||phase!=='ready')
-  else if(a==='replay')disabled||=!savedMedia.some(m=>m.movie)||activeAlarm
+  else if(a==='replay')disabled||=!savedMedia.some(m=>m.movie&&!m.recovered)||activeAlarm
   else if(a==='skipSlide')disabled||=!normal||files.length<2
   else if(a==='toggleAuto')disabled||=!normal||!autoEnabled()
   else if(a==='musicQuick')disabled||=inHall||activeAlarm
@@ -2572,7 +2727,6 @@ function snapshot(){
  const game=JSON.parse(nt.memory.getItem(key)||'null')
  return {settings:packSettings(),game}
 }
-let loadFailure=false
 try{
  if(nt.row.settings){
   const saved=nt.row.settings
@@ -2595,7 +2749,7 @@ try{
  home()
  nt.status('Ripristino parziale. Salvataggio sospeso per proteggere i dati. Apri Serate e crea una copia di sicurezza.',true)
 }
-if(!loadFailure)nt.start(snapshot)
+if(!loadFailure){nt.start(snapshot);restoreCaptures()}
 for(const name of ['change','input'])document.addEventListener(name,e=>{
  if(e.target instanceof Element&&!e.target.closest('#nights,#logoEditor')&&!demo)nt.dirty()
 })
@@ -2608,8 +2762,8 @@ window.bindNights(nt,{
  resume:()=>{controls();schedule()},
  rename:title=>{$('resetBrand').disabled=true;suffix.value=title;renameEvent()},brand:showBrand,decodeLogo:branding.decode,download:downloadTemp,validateSettings,validateGame,connect:connectFolder,
  safeToLeave(){
-  if(packing||savedMedia.some(m=>m.busy))throw Error('Attendi il completamento dei salvataggi.')
-  if(savedMedia.some(m=>!m.verified)&&!confirm('Alcune riprese sono solo in memoria o nei Download. Verifica le copie sul disco prima di lasciare la serata. Continuare?'))return false
+  if(retrying||packing||savedMedia.some(m=>m.busy))throw Error('Attendi il completamento dei salvataggi.')
+  if(savedMedia.some(m=>!m.verified)&&!confirm('Alcune riprese non sono verificate. Verifica le copie sul disco prima di lasciare la serata. Continuare?'))return false
   return true
  }
 })

@@ -30,3 +30,6 @@ body:is(.play,.photograph,.singing,.inSlides,.fest) #nightHome{display:none}
 #nights .nightNote{font-size:14px;margin:20px 0 0}
 #nightAlert{position:fixed;bottom:2vh;left:50%;transform:translateX(-50%);z-index:90;max-width:90vw;background:#811c31;padding:10px 16px;border-radius:12px}
 #nights[aria-busy=true] :is(button,a){pointer-events:none}
+#drawHold{width:min(92vw,510px);padding:24px;line-height:1.45}
+#drawHold button{margin:6px;max-width:100%}
+#recoveryStatus,[data-recovery]{color:#ffdc95;font-weight:600;overflow-wrap:anywhere}
