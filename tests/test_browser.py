@@ -256,3 +256,244 @@ class BrowserTests(unittest.TestCase):
         with p.expect_download() as history:
             p.click('#save')
         self.assertEqual(history.value.path().read_text().splitlines(),[f'{first} → {second}',f'{second} → {first}'])
+
+    def open_logo(self):
+        p = self.p
+        p.locator('#join').wait_for()
+        p.click('#slidesOpen')
+        p.click('#slidesConfig .editLogo')
+
+    def upload_logo(self):
+        import base64
+        p = self.p
+        p.select_option('#logoMode', 'png')
+        encoded = p.evaluate("""() => {
+            const c=document.createElement('canvas')
+            c.width=160; c.height=80
+            const ctx=c.getContext('2d')
+            ctx.fillStyle='#ff00ff'; ctx.fillRect(0,0,80,80)
+            return c.toDataURL().split(',')[1]
+        }""")
+        p.set_input_files('#logoFile', {'name':'test.png','mimeType':'image/png',
+                                         'buffer':base64.b64decode(encoded)})
+        p.locator('#logoApply:enabled').wait_for()
+
+    def test_logo_editor_text_drag_and_cancel(self):
+        p = self.p
+        self.open_logo()
+        p.check('#logoOn-slides')
+        p.select_option('#logoMode','text')
+        self.assertTrue(p.is_disabled('#logoApply'))
+        p.fill('#logoText','Laurea di Giulia')
+        for font in ['cookie','classic','mono','bold','pink','neon']:
+            p.select_option('#logoFont',font)
+            self.assertTrue(p.eval_on_selector('#logoPreview',"""c=>
+                c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(x=>x>0)"""))
+        p.select_option('#logoAnchor','50,50')
+        p.locator('#logoPreview').scroll_into_view_if_needed()
+        box = p.locator('#logoPreview').bounding_box()
+        x,y = box['x']+box['width']/2,box['y']+box['height']/2
+        p.mouse.move(x,y)
+        p.mouse.down()
+        p.mouse.move(x-80,y-60,steps=6)
+        p.mouse.up()
+        self.assertEqual(p.input_value('#logoAnchor'),'')
+        p.locator('#logoOpacity').press('ArrowLeft')
+        p.locator('#logoSize').press('ArrowRight')
+        p.click('#logoApply')
+        p.click('#slidesConfig .editLogo')
+        p.select_option('#logoMode','none')
+        p.click('#logoCancel')
+        p.click('#runSlides')
+        p.locator('#slidesView > #projectionLogo:visible').wait_for()
+        p.wait_for_function("async()=> (await Nights.list())[0].settings.logo.mode==='text'")
+        logo=p.evaluate("async()=> (await Nights.list())[0].settings.logo")
+        slides=logo['places']['slides']
+        self.assertLess(slides['x'],45)
+        self.assertLess(slides['y'],45)
+        self.assertEqual((slides['opacity'],slides['size']),(99,26))
+        self.assertEqual(logo['places']['photo']['opacity'],100)
+        self.assertEqual(logo['font'],'neon')
+        p.reload()
+        self.open_logo()
+        self.assertEqual(p.input_value('#logoText'),'Laurea di Giulia')
+        p.select_option('#logoMode','none')
+        p.click('#logoApply')
+        p.click('#runSlides')
+        self.assertTrue(p.is_hidden('#projectionLogo'))
+
+    def test_logo_backup_validation_and_legacy_name(self):
+        import json
+        p = self.p
+        p.on('dialog',lambda d:d.accept())
+        p.locator('#join').wait_for()
+        p.click('#gear')
+        p.fill('#eventSuffix','Festa di Ada')
+        p.click('#settings .editLogo')
+        p.select_option('#logoMode','png')
+        p.set_input_files('#logoFile', {'name':'bad.png','mimeType':'image/png','buffer':b'broken'})
+        p.locator('#logoError').filter(has_text='PNG non caricato').wait_for()
+        self.assertTrue(p.is_disabled('#logoApply'))
+        self.upload_logo()
+        p.click('#logoApply')
+        with p.expect_download() as save:
+            p.click('#exportAll')
+        self.assertEqual(save.value.suggested_filename,'Festa-di-Ada-Serata.json')
+        data=json.loads(save.value.path().read_bytes())
+        self.assertTrue(data['logo']['png'].startswith('data:image/png;base64,'))
+        def load():
+            p.set_input_files('#importJSON',{'name':'serata.json','mimeType':'application/json',
+                                              'buffer':json.dumps(data).encode()})
+        data['logo']['places']['photo']['x']=101
+        load()
+        p.locator('#backupReport').filter(has_text='non riuscita').wait_for()
+        data.pop('logo')
+        data.pop('fullEventName')
+        data['values']['eventSuffix']='Insieme'
+        load()
+        p.locator('#backupReport').filter(has_text='Importati').wait_for()
+        self.assertEqual(p.input_value('#eventSuffix'),'Natale Insieme')
+        self.assertEqual(p.evaluate("async()=> (await Nights.list())[0].settings.values.eventSuffix"),'Natale Insieme')
+        p.reload()
+        p.locator('#head h1').filter(has_text='Natale Insieme').wait_for()
+
+    def test_logo_transparent_png_and_restore(self):
+        p=self.p
+        p.on('dialog',lambda d:d.accept())
+        self.open_logo()
+        self.upload_logo()
+        p.check('#logoOn-slides')
+        p.select_option('#logoAnchor','50,50')
+        p.click('#logoApply')
+        p.keyboard.press('Escape')
+        p.click('#nightHome')
+        with p.expect_download() as save:
+            p.click('#nightExport')
+        p.set_input_files('#nightFile',{'name':'backup.json','mimeType':'application/json',
+                                        'buffer':save.value.path().read_bytes()})
+        p.wait_for_url('**/*serata=*')
+        p.locator('#join').wait_for()
+        p.click('#slidesOpen')
+        p.click('#runSlides')
+        p.locator('#projectionLogo:visible').wait_for()
+        for w,h in [(1280,720),(390,844)]:
+            p.set_viewport_size({'width':w,'height':h})
+            p.wait_for_function('w=>document.getElementById("projectionLogo").width===w',arg=w)
+            alpha=p.eval_on_selector('#projectionLogo',"""c=>[.45,.55].map(x=>
+                c.getContext('2d').getImageData(c.width*x,c.height/2,1,1).data[3])""")
+            self.assertEqual(alpha,[255,0])
+
+    def has_logo(self,download,movie=False):
+        # Decode the downloaded file itself, independently of the projection.
+        import base64
+        encoded=base64.b64encode(download.path().read_bytes()).decode()
+        return self.p.evaluate("""async ([encoded,movie])=>{
+          const el=document.createElement(movie?'video':'img')
+          el.src='data:'+(movie?'video/webm':'image/jpeg')+';base64,'+encoded
+          if(movie){
+            el.muted=true
+            const frame=new Promise(resolve=>el.requestVideoFrameCallback(resolve))
+            await el.play()
+            await frame
+            el.pause()
+          }else await el.decode()
+          const c=document.createElement('canvas')
+          c.width=320;c.height=180
+          const ctx=c.getContext('2d')
+          ctx.drawImage(el,0,0,320,180)
+          const [r,g,b]=ctx.getImageData(144,90,1,1).data
+          return r>180&&b>180&&g<85
+        }""",[encoded,movie])
+
+    def test_logo_jpeg_and_kiss_independent(self):
+        p=self.p
+        self.open_logo()
+        self.upload_logo()
+        p.click('#logoFor-photo')
+        p.select_option('#logoAnchor','50,50')
+        p.click('#logoApply')
+        p.evaluate("document.getElementById('photoSec').value='1'")
+        p.click('#runSlides')
+        with p.expect_download(timeout=16000) as captured:
+            p.click('#shootNow')
+            p.locator('#take video').wait_for()
+            self.assertTrue(p.is_hidden('#projectionLogo'))
+        self.assertTrue(self.has_logo(captured.value))
+        p.click('#abortTake')
+        p.locator('#memories img').first.wait_for(state='attached')
+        self.assertFalse(p.eval_on_selector('#memories img','''async img=>{
+            await img.decode()
+            const c=document.createElement('canvas'),ctx=c.getContext('2d')
+            ctx.drawImage(img,0,0,300,150)
+            const [r,g,b]=ctx.getImageData(135,75,1,1).data
+            return r>180&&b>180&&g<85
+        }'''))
+        p.click('#moreLive')
+        p.click('#slidePrefs')
+        p.click('#slidesConfig .editLogo')
+        p.uncheck('#logoOn-photo')
+        p.check('#logoOn-kiss')
+        p.select_option('#logoAnchor','50,50')
+        p.click('#logoApply')
+        p.click('#runSlides')
+        with p.expect_download(timeout=16000) as captured:
+            p.click('#shootNow')
+            p.locator('#take > #projectionLogo:visible').wait_for()
+        self.assertFalse(self.has_logo(captured.value))
+        p.click('#abortTake')
+        self.assertTrue(p.is_hidden('#projectionLogo'))
+
+    def test_logo_recording_audio_and_cleanup(self):
+        p=self.p
+        self.open_logo()
+        self.upload_logo()
+        p.check('#logoOn-video')
+        p.select_option('#logoAnchor','50,50')
+        p.click('#logoApply')
+        p.evaluate("""()=>{
+          document.getElementById('videoSec').value='1'
+          document.getElementById('duration').value='10'
+          window.MediaRecorder=class extends MediaRecorder{
+            constructor(stream,options){super(stream,options);window.recorded=stream}
+          }
+        }""")
+        p.click('#runSlides')
+        with p.expect_download(timeout=25000) as video:
+            p.click('#manualVideo')
+            p.locator('#take.red').wait_for()
+            self.assertTrue(p.is_hidden('#projectionLogo'))
+            self.assertEqual(p.evaluate('recorded.getAudioTracks().length'),1)
+        self.assertTrue(self.has_logo(video.value,True))
+        self.assertTrue(p.evaluate("recorded.getTracks().every(t=>t.readyState==='ended')"))
+        p.click('#manualVideo')
+        p.locator('#take.red').wait_for()
+        p.keyboard.press('Escape')
+        p.wait_for_function("recorded.getTracks().every(t=>t.readyState==='ended')")
+        self.assertEqual(p.evaluate('async()=> (await Nights.list())[0].media.length'),1)
+
+    def test_logo_dance_projection_without_video_watermark(self):
+        p=self.p
+        p.locator('#join').wait_for()
+        p.click('#hallOpen')
+        p.click('#hallConfig .editLogo')
+        self.upload_logo()
+        p.check('#logoOn-activities')
+        p.select_option('#logoAnchor','50,50')
+        self.assertFalse(p.is_checked('#logoOn-video'))
+        p.click('#logoApply')
+        p.evaluate("""()=>{
+          document.getElementById('videoSec').value='1'
+          document.getElementById('duration').value='10'
+          document.getElementById('clipAudio').checked=false
+        }""")
+        p.click('#startHall')
+        p.locator('#hall:visible').wait_for()
+        self.assertTrue(p.is_hidden('#projectionLogo'))
+        with p.expect_download(timeout=25000) as clip:
+            p.keyboard.press('d')
+            p.locator('#take.red > #projectionLogo:visible').wait_for()
+            self.assertEqual(p.eval_on_selector('#projectionLogo',"""c=>
+              c.getContext('2d').getImageData(.45*c.width,.5*c.height,1,1).data[3]"""),255)
+        self.assertIn('Dance-Cam',clip.value.suggested_filename)
+        self.assertFalse(self.has_logo(clip.value,True))
+        self.assertTrue(p.is_hidden('#projectionLogo'))

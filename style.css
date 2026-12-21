@@ -473,7 +473,7 @@ body:is(.photograph,.singing,.inSlides,.fest) #slidesOpen,body:has(#stage:not([h
 #slideError{color:#ffb5a8}
 #slideCount{color:#ffdb91}
 
-.inSlides> :not(#nightAlert,.sceneChoice,#slidesView,#slidesConfig,#hallConfig,#mediaLog,#snow,#intervals,#devices,#desk,#cinema){visibility:hidden!important}
+.inSlides> :not(#nightAlert,.sceneChoice,#logoEditor,#slidesView,#slidesConfig,#hallConfig,#mediaLog,#snow,#intervals,#devices,#desk,#cinema){visibility:hidden!important}
 
 #slidesView{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(ellipse,#001c4500 42%,#00133588);--size:min(79dvh,91vw)}
 

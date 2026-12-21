@@ -1,4 +1,4 @@
-# Natale Terrone · 11.0-alpha.1
+# Natale Terrone · 11.0-alpha.2
 
 **Ramo di sviluppo `develop`**. La versione per le prove viene consegnata come ZIP in GitHub Actions. Il sito pubblico continua a usare `main`.
 
@@ -8,6 +8,17 @@
 2. Con Python 3 installato, apri un terminale nella cartella estratta che contiene `index.html`. In Windows esegui `py -m http.server 8110 --bind 127.0.0.1`. Su macOS o Linux usa `python3 -m http.server 8110 --bind 127.0.0.1`.
 3. Apri [la copia locale](http://127.0.0.1:8110/) in Chrome o Edge. Tieni il terminale aperto. Per fermare il server premi Ctrl+C. La pagina e le risorse del pacchetto funzionano localmente. Tieni le riprese in una cartella esterna al sito.
 4. Per ritrovare le serate usa lo stesso indirizzo, porta e profilo browser. Il sito su GitHub e la copia locale hanno archivi separati. Per trasferire una configurazione 10.10 usa **Impostazioni → Esporta serata** sul vecchio sito, poi **Impostazioni → Importa serata** nella copia locale. Nessuna autorizzazione alla webcam viene trasferita.
+
+## Nome e logo dell’evento
+
+In **Impostazioni → Nome dell’evento** scrivi il nome completo. Il titolo appare anche nei nomi dei nuovi file. Per una nuova serata parte dal nome scelto in regia. I vecchi salvataggi mantengono il prefisso Natale.
+
+Apri **Personalizzazione logo** da Impostazioni, Slideshow, Giostra o Intervalli e countdown.
+
+1. Scegli il nome con l’anno, un testo libero, un PNG trasparente (massimo 2 MB e 4096 × 4096 pixel) oppure **Nessun logo**. Per il testo sono disponibili lo stile natalizio, due neon, elegante, grassetto e monospazio.
+2. Spunta le destinazioni desiderate. **Slideshow e Giostra** regola la proiezione tra le riprese. **Kiss Cam** e **Altre attività e video live** regolano le rispettive proiezioni durante la ripresa. **Foto salvate** e **Video salvati** agiscono sui nuovi file, anche se il logo è spento sullo schermo. Inizialmente è attivo solo sulle foto salvate.
+3. Seleziona il nome di una destinazione, scegli una delle nove posizioni o trascina il logo nell’anteprima. Puoi usare anche le frecce. Regola dimensione e opacità per ogni destinazione, poi premi **Applica logo**. **Annulla** scarta le modifiche.
+4. Le impostazioni della serata e i backup includono il PNG scelto. Lo slideshow usa una copia in memoria senza marchio dei nuovi scatti della sessione. I file già salvati mantengono le scritte impresse. Prima di un evento prova la registrazione con logo sul computer di regia, perché richiede di comporre ogni fotogramma.
 
 ## Serate e recupero
 
@@ -84,7 +95,7 @@ Allo zero si chiudono la scena e le eventuali riprese in corso, parte lo spettac
 In **Giostra → Cam e sfide** scegli i giochi e modifica le frasi. Nello Slideshow apri prima **Scorrimento foto, Kiss Cam e video**. Durante la proiezione trovi **Intervalli e countdown** in Regia o in Altri comandi. Gli automatismi sono spenti all’inizio e condividono una pausa minima di 60 secondi configurabile. Le azioni manuali ignorano la pausa. Un errore di acquisizione rinvia il prossimo tentativo automatico di almeno un minuto. Premi **Ferma automatismi** per disattivarli.
 
 - **Dance Cam** sceglie una sfida e registra per 10, 15, 20 o 30 secondi. Il video normale usa la stessa durata. In Giostra il microfono serve anche per gli effetti. Se manca, seleziona **Video senza audio**.
-- **Kiss Cam**, **Bacio sotto il vischio**, **Brindisi Cam** e **Faccia da terrone** mostrano un invito e scattano una foto. **Freeze Dance** aggiunge il comando «IMMOBILI!» prima dello scatto. La cornice, gli avvisi e il timer sono in proiezione. Il JPEG include il logo. Il filmato conserva la ripresa originale.
+- **Kiss Cam**, **Bacio sotto il vischio**, **Brindisi Cam** e **Faccia da terrone** mostrano un invito e scattano una foto. **Freeze Dance** aggiunge il comando «IMMOBILI!» prima dello scatto. La cornice, gli avvisi e il timer sono in proiezione. Il logo su foto e filmati segue le due opzioni di salvataggio.
 - **Instant Replay** riproduce l’ultimo video ancora nell’album.
 
 ## Salva prima di chiudere

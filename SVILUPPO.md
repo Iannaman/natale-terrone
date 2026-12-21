@@ -29,6 +29,7 @@ Per usare un eseguibile Chromium già presente imposta `TEST_CHROMIUM` al suo pe
 | event-store.js | Archivio IndexedDB, versioni, gestione conflitti, serializzazione, migrazione iniziale |
 | serate.js e serate.css | Gestione delle serate e controlli operatore |
 | app.js | Gioco, regia, webcam, proiezione e collegamento allo stato della serata |
+| logo.js e logo.css | Editor del logo, validazione, anteprima e composizione per destinazione |
 | cam-scene.js | Grafica delle attività webcam |
 | archivio.html | Galleria locale, filtro temporale e recupero da cartella |
 | scripts/build.py | Verifica delle risorse e assemblaggio dell’artefatto |

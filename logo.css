@@ -1,0 +1,37 @@
+#settings #brandLine input{flex:1}
+.editLogo{margin:6px 0}
+#projectionLogo{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+#slidesView:has(#timeUp:not([hidden])) #projectionLogo{display:none}
+#logoEditor{width:min(900px,96vw);text-align:left;font:16px/1.35 system-ui;color:#fff;padding:22px}
+#logoEditor h2{margin:0 36px 16px 0;font:bold 1.5em Georgia;color:#ffe4aa}
+#logoEditor h3{margin:12px 0 6px;font-size:1em;color:#ffdd97}
+#logoEditor p,#logoEditor small{font-size:.87em;margin:5px 0 10px;color:#d4e5ff}
+#logoEditor .logoGrid{display:grid;grid-template-columns: minmax(0,2fr) minmax(0,3fr);gap:22px}
+#logoEditor label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:9px 0;font-size:.94em;flex-wrap:wrap}
+#logoEditor :is(select,input[type=text],input:not([type]),input[type=file]){color:white;min-width:0;max-width:100%;width:100%;background:#081c39;border:1px solid #7990ad;border-radius:9px;padding:8px;font:inherit}
+#logoEditor input[type=range]{flex:1;min-width:70px;width:auto;accent-color:#ffda8b}
+#logoEditor input[type=checkbox]{flex:none;accent-color:#ffda8b;width:20px;height:20px;cursor:pointer}
+#logoEditor output{min-width:3.3em;text-align:right}
+#logoList div{display:flex;gap:7px;align-items:center;margin:3px 0}
+#logoList button{flex:1;padding:7px 10px;text-align:left;background:#06183375;border:1px solid transparent;border-radius:9px;font:inherit;color:white}
+#logoList button[aria-pressed=true]{border-color:#ffdb91;color:#ffe1a3;background:#ffdd991a}
+#logoPreview{position:static;pointer-events:auto;display:block;width:100%;height:auto;touch-action:none;cursor:move;outline:1px solid #8291a8;border-radius:10px;background:radial-gradient(ellipse at 70% 75%,#876795,transparent 58%),linear-gradient(125deg,#20324b,#336c81)}
+#logoPreview:focus-visible{outline:2px solid #ffdc91}
+#logoEditor footer{position:static;transform:none;left:auto;display:flex;align-items:center;justify-content:flex-end;gap:1em;margin-top:12px}
+#logoEditor footer button{font:600 16px system-ui;margin:0;width:auto;padding:10px 18px}
+#logoError{color:#ffb6ad;margin-top:8px}
+@media(max-width:680px){
+ #logoEditor .logoGrid{grid-template-columns:minmax(0,1fr);gap:6px}
+ #logoEditor{padding:15px}
+ #logoEditor footer{position:sticky;bottom:-15px;background:#081932;padding:10px 0}
+}
+#logoEditor input[type=range]{padding:0}
+#logoEditor h3:first-child{margin-top:0}
+#logoEditor .logoGrid>div{min-width:0}
+#logoEditor footer{margin-top:4px}
+#logoEditor footer button{font-size:15px;line-height:1.2}
+@media(min-width:681px) and (max-height:760px){
+ #logoEditor{padding:16px 22px}
+ #logoEditor h2{margin-bottom:10px}
+ #logoEditor label{margin:6px 0}
+}
