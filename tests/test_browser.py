@@ -116,6 +116,7 @@ class BrowserTests(unittest.TestCase):
     def test_bad_backup_and_stale_writes(self):
         p = self.p
         p.click('#nightHome')
+        p.locator('#nights[open]:not([aria-busy])').wait_for()
         p.set_input_files('#nightFile', {'name':'error.json', 'mimeType':'application/json','buffer':b'{}'})
         p.locator('#nightMessage').filter(has_text='Backup non valido').wait_for()
         self.assertEqual(p.evaluate('async()=> (await Nights.list()).length'), 1)
@@ -777,10 +778,11 @@ class BrowserTests(unittest.TestCase):
             q.on('dialog',lambda d:d.accept())
             q.goto(self.base)
             q.click('#nightHome')
+            q.locator('#nights[open]:not([aria-busy])').wait_for()
             q.set_input_files('#nightFile',{'name':'backup.json','mimeType':'application/json','buffer':data})
             q.wait_for_url('**/*serata=*')
             q.locator('#next:enabled').wait_for()
-            self.assertIn(first,q.locator('#result small').inner_text())
+            self.assertIn(first,q.locator('#result small').text_content())
             self.assertEqual(q.locator('#result h1').inner_text(),second)
             row=q.evaluate("async()=>Nights.get(new URLSearchParams(location.search).get('serata'))")
             self.assertEqual(row['game']['order'],original['game']['order'])
