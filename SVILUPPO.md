@@ -27,6 +27,7 @@ Per usare un eseguibile Chromium già presente imposta `TEST_CHROMIUM` al suo pe
 | File | Responsabilità |
 | --- | --- |
 | event-store.js | Archivio IndexedDB, versioni, gestione conflitti, serializzazione, migrazione iniziale |
+| recovery.js | Copie locali delle riprese in sospeso, confronto dei file e gestione degli errori di scrittura |
 | serate.js e serate.css | Gestione delle serate e controlli operatore |
 | app.js | Gioco, regia, webcam, proiezione e collegamento allo stato della serata |
 | title.js | Selezione, formattazione e disegno del titolo su pagina e canvas |
@@ -47,6 +48,12 @@ Per usare un eseguibile Chromium già presente imposta `TEST_CHROMIUM` al suo pe
 | 13 | Distribuzione desktop | Prova di installazione, utilizzo offline e aggiornamento con ripristino |
 | 14 | Portale invitati e telecomando | Prova con più dispositivi, controllo accessi e moderazione |
 | 15 | Commercializzazione | Verifica delle licenze di grafica e musica, privacy, assistenza e pagamenti |
+
+## Prove di recupero nella 11.0-alpha.4
+
+Esegui `python -m unittest discover -s tests -k test_recovery -v` dopo la build. Il gruppo verifica la conferma del turno prima della rivelazione, la riapertura durante l’animazione, il recupero su un profilo pulito, la revoca dei permessi, il disco pieno simulato, i contenuti discordanti, la separazione fra serate, la pulizia delle copie e il distacco simulato della webcam.
+
+Il database separato `nt-pending-captures` contiene le copie in sospeso per serata e nome file. Il backup JSON mantiene il formato precedente. Prima di tornare a un’altra versione recupera o esporta le copie in sospeso, che le versioni precedenti non mostrano.
 
 ## Collaudo in sala prima di una versione stabile
 

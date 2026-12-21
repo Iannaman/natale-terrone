@@ -1,4 +1,4 @@
-# Natale Terrone · 11.0-alpha.3
+# Natale Terrone · 11.0-alpha.4
 
 **Ramo di sviluppo `develop`**. La versione per le prove viene consegnata come ZIP in GitHub Actions. Il sito pubblico continua a usare `main`.
 
@@ -8,6 +8,18 @@
 2. Con Python 3 installato, apri un terminale nella cartella estratta che contiene `index.html`. In Windows esegui `py -m http.server 8110 --bind 127.0.0.1`. Su macOS o Linux usa `python3 -m http.server 8110 --bind 127.0.0.1`.
 3. Apri [la copia locale](http://127.0.0.1:8110/) in Chrome o Edge. Tieni il terminale aperto. Per fermare il server premi Ctrl+C. La pagina e le risorse del pacchetto funzionano localmente. Tieni le riprese in una cartella esterna al sito.
 4. Per ritrovare le serate usa lo stesso indirizzo, porta e profilo browser. Il sito su GitHub e la copia locale hanno archivi separati. Per trasferire una configurazione 10.10 usa **Impostazioni → Esporta serata** sul vecchio sito, poi **Impostazioni → Importa serata** nella copia locale. Nessuna autorizzazione alla webcam viene trasferita.
+
+## Se il salvataggio si interrompe
+
+**Sorteggio.** Prima di mostrare un nome, la regia salva il turno nel browser. Se compare **Estrazione in pausa**, libera spazio e premi **Riprova il salvataggio**. La scelta resta la stessa. Se la serata è stata modificata in un’altra scheda, scarica il backup del turno, verifica il JSON nei Download e riaprilo con **Serate → Ripristina backup** come evento separato. Non sovrascrivere l’altra sessione. In caso di chiusura durante l’animazione, riapri la stessa serata per vedere il risultato già registrato.
+
+**Riprese.** Per le foto e i video completati fuori dalla demo, il programma prova a conservare una copia locale in attesa di conferma. Con una cartella selezionata confronta il contenuto del file scritto con la ripresa, poi aggiorna l’indice e rimuove la copia temporanea. Se la cartella non è accessibile o il disco è pieno, richiede un download e sospende le riprese automatiche. Puoi controllare l’avviso anche nella regia separata.
+
+1. Riapri la stessa serata sullo stesso browser, profilo, indirizzo e porta. In **R → Album della serata** controlla le riprese in sospeso. Le copie recuperate dal browser restano fuori dalla proiezione automatica e dall’Instant Replay.
+2. In Chrome o Edge, ricollega la cartella oppure usa **Cambia cartella** e premi **Salva riprese in sospeso**. Un file identico viene confermato senza riscriverlo. Se trovi un file diverso o incompleto con lo stesso nome, scegli una cartella vuota. Conserva entrambe le cartelle.
+3. In alternativa scarica il singolo file o lo ZIP. I download richiedono un controllo manuale. **Libera file verificati** mantiene le riprese in sospeso. **Svuota album** elimina anche le copie di recupero della serata presenti nell’album, dopo conferma. I file già esportati restano sul disco.
+
+**Limiti.** I dati locali possono occupare spazio e restare sul computer condiviso. Dopo la verifica rimuovili dall’album. Se lo spazio nel browser è esaurito, il download e la scheda aperta possono essere le sole copie. Il recupero richiede il completamento della copia locale e non copre le registrazioni ancora in corso, la cancellazione dei dati del sito o la perdita del dispositivo. Per trasferire una serata conserva sia il backup JSON sia i file multimediali.
 
 ## Nome e logo dell’evento
 
@@ -101,8 +113,8 @@ In **Giostra → Cam e sfide** scegli i giochi e modifica le frasi. Nello Slides
 
 ## Salva prima di chiudere
 
-- **Regia → Album della serata** mostra foto, video, dimensioni e stato. Se il browser ha richiesto un download, controlla il file sul disco. Quando si usa una cartella selezionata, il programma verifica la dimensione dopo la scrittura. **Libera file verificati** rimuove dalla memoria solo le copie confermate su disco. Gli scatti rimossi escono dallo slideshow. Restano disponibili per il finale se presenti nella cartella selezionata.
-- **Scarica tutto** crea uno ZIP delle riprese ancora in memoria, entro 4 GB. Salva periodicamente e controlla i download. Chiudendo o aggiornando la pagina si perdono le riprese in memoria.
+- **Regia → Album della serata** mostra foto, video, dimensioni e stato. Se il browser ha richiesto un download, controlla il file sul disco. Quando si usa una cartella selezionata, il programma confronta il file dopo la scrittura, blocco per blocco. **Libera file verificati** rimuove dalla memoria solo le copie confermate su disco. Gli scatti rimossi escono dallo slideshow. Restano disponibili per il finale se presenti nella cartella selezionata.
+- **Scarica tutto** crea uno ZIP delle riprese ancora in memoria, entro 4 GB. Salva periodicamente e controlla i download. Le riprese prive di copia locale o su disco si perdono alla chiusura o all’aggiornamento della pagina.
 - **Impostazioni → Esporta serata** genera il JSON con nomi, foto dei partecipanti, presenze, messaggi, intervalli, grafica, effetti e preferenze. Non contiene il turno corrente, i file esterni, le riprese, i permessi o le periferiche specifiche del PC. Dopo l’importazione ricontrolla la data del timer. Mantieni privati JSON e riprese.
 - Gli audio personali della cartella music sono facoltativi. I nomi sono in music/README.txt. Senza quei file funzionano il ritornello, la fanfara e la base dello sbusto inclusi.
 
