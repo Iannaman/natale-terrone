@@ -1,10 +1,10 @@
 // One logo per event. Placement coordinates describe the available travel,
 // so the mark stays inside the frame when its aspect ratio changes.
-window.createLogoEditor = ({eventName, year, cookie, changed}) => {
+window.createLogoEditor = ({eventName, yearSuffix, cookie, changed}) => {
   const $ = id => document.getElementById(id)
   const dialog = $('logoEditor'), preview = $('logoPreview'), overlay = $('projectionLogo')
   const labels = {
-    slides:'Slideshow e Giostra', kiss:'Kiss Cam', activities:'Altre attività e video live',
+    slides:'Slideshow', hall:'Giostra', kiss:'Kiss Cam', activities:'Altre attività e video live',
     photo:'Foto salvate', video:'Video salvati'
   }
   const styles = {
@@ -16,9 +16,9 @@ window.createLogoEditor = ({eventName, year, cookie, changed}) => {
   }
   const keys = Object.keys(labels)
   function defaults() {
-    return {mode:'event',font:'cookie',text:'',png:'',places:Object.fromEntries(keys.map(key =>
-      [key,{enabled:key==='photo',size:key==='photo'?59:25,opacity:100,
-        x:key==='photo'?50:97,y:97}]))}
+    return {mode:'none',font:'cookie',text:'',png:'',places:Object.fromEntries(keys.map(key =>
+      [key,{enabled:key==='photo',size:25,opacity:100,
+        x:97,y:3}]))}
   }
   function checkPng(data) {
     if(typeof data!=='string'||data.length>2796226||!/^data:image\/png;base64,[a-zA-Z0-9+/]+={0,2}$/.test(data))
@@ -36,17 +36,17 @@ window.createLogoEditor = ({eventName, year, cookie, changed}) => {
     if(!['none','event','text','png'].includes(v.mode)||
        !(v.font==='cookie'||Object.hasOwn(styles,v.font))||
        typeof v.text!=='string'||v.text.length>80||(v.mode==='text'&&!v.text.trim()))throw Error('Logo non valido.')
-    if(v.mode==='png')checkPng(v.png)
+    if(v.mode==='png'||v.png)checkPng(v.png)
     else if(v.png!=='')throw Error('Immagine imprevista.')
     for(const key of keys){
-      const p=v.places[key]
+      const p=v.places[key]??(key==='hall'?v.places.slides:null)
       if(typeof p.enabled!=='boolean'||![p.size,p.opacity,p.x,p.y].every(n=>Number.isFinite(n)&&n>=0&&n<=100)
         ||p.size<5||p.size>90)throw Error('Posizione non valida.')
     }
   }
   async function decode(v){
     validate(v)
-    if(v?.mode!=='png')return null
+    if(!v?.png)return null
     const img=new Image()
     img.src=v.png
     await img.decode()
@@ -65,7 +65,7 @@ window.createLogoEditor = ({eventName, year, cookie, changed}) => {
     if(v.font==='cookie')return cookie(name,auto)
     const [font,fill,glow]=styles[v.font]
     const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d')
-    const caption=auto?name+' '+year():name
+    const caption=auto?name+yearSuffix():name
     ctx.font=font
     canvas.width=Math.min(4096,Math.ceil(ctx.measureText(caption).width)+120)
     canvas.height=260
@@ -94,27 +94,48 @@ window.createLogoEditor = ({eventName, year, cookie, changed}) => {
   }
 
   let state=defaults(), image=null, mark, target='slides'
+  let title=EventTitle.defaults(eventName()), titleArt, photoTitle
+  const baseKey=key=>key==='slides'||key==='hall'
+  function titlePlacement(key,t){
+    return {enabled:t.visible[key],size:key==='photo'?59:45,x:50,y:97,opacity:100}
+  }
   function project(key=target){
     target=key
-    const p=state.places[key]
-    overlay.hidden=!mark||!p.enabled||!p.opacity
+    const base=baseKey(key)
+    for(const [id,k] of [['plinth','slides'],['orbBase','hall']])
+      $(id).classList.toggle('noTitle',!base||!title.visible[k])
+    const compose=painter(key)
+    overlay.hidden=!compose
     if(overlay.hidden)return
-    const host=key==='slides'?$('slidesView'):$('take')
+    const host=base?$('slidesView'):$('take')
     if(overlay.parentElement!==host)host.append(overlay)
     overlay.width=innerWidth
     overlay.height=innerHeight
-    draw(overlay.getContext('2d'),mark,p)
+    compose(overlay.getContext('2d'))
   }
+  const useCookie=t=>t.name.startsWith('Natale ')&&!t.styles.some(Boolean)
   function refresh(){
+    EventTitle.rename(title,eventName())
     mark=render(state,image)
+    titleArt=EventTitle.art(title)
+    photoTitle=useCookie(title)?cookie(eventName(),true):titleArt
     project()
   }
   window.addEventListener('resize',()=>project())
   function painter(key){
-    const art=mark,p=state.places[key]
-    return art&&p.enabled&&p.opacity ? ctx=>draw(ctx,art,p) : null
+    const art=mark,p=state.places[key],t=titlePlacement(key,title)
+    const embedded=key==='slides'||(key==='hall'&&!$('movieOrb').hidden)
+    const name=t.enabled&&!embedded&&(key==='photo'?photoTitle:titleArt)
+    const logo=art&&p.enabled&&p.opacity
+    if(!name&&!logo)return null
+    return ctx=>{
+      if(name)draw(ctx,name,t)
+      if(logo)draw(ctx,art,p)
+    }
   }
 
+  let draftTitle,sample
+  const editTitle=EventTitle.editor(()=>{sample=null;redraw()})
   let draft,draftImage,draftArt,selected,rect,drag,revision=0
   const list=$('logoList'),anchor=$('logoAnchor')
   for(const key of keys){
@@ -129,7 +150,15 @@ window.createLogoEditor = ({eventName, year, cookie, changed}) => {
       draft.places[key].enabled=toggle.checked
       select(key)
     }
-    row.append(toggle,btn)
+    const show=document.createElement('input')
+    show.type='checkbox'
+    show.id='titleOn-'+key
+    show.setAttribute('aria-label','Titolo · '+labels[key])
+    show.onchange=()=>{
+      draftTitle.visible[key]=show.checked
+      select(key)
+    }
+    row.append(show,toggle,btn)
     list.append(row)
   }
   anchor.add(new Option('Libera',''))
@@ -138,10 +167,13 @@ window.createLogoEditor = ({eventName, year, cookie, changed}) => {
       anchor.add(new Option(x===50&&y===50?'Centro':v+' · '+h,x+','+y))
   }
   function select(key){
+    if(selected!==key)sample=null
     selected=key
     for(const k of keys){
       $('logoFor-'+k).setAttribute('aria-pressed',String(k===key))
-      $('logoOn-'+k).checked=draft.places[k].enabled
+      $('titleOn-'+k).checked=draftTitle.visible[k]
+      $('logoOn-'+k).disabled=draft.mode==='none'
+      $('logoOn-'+k).checked=draft.mode!=='none'&&draft.places[k].enabled
     }
     $('logoPlace').textContent=labels[key]
     redraw()
@@ -149,6 +181,12 @@ window.createLogoEditor = ({eventName, year, cookie, changed}) => {
   function redraw(){
     const p=draft.places[selected],ctx=preview.getContext('2d')
     ctx.clearRect(0,0,preview.width,preview.height)
+    const t=titlePlacement(selected,draftTitle)
+    if(t.enabled){
+      sample??=selected==='photo'&&useCookie(draftTitle)?cookie(eventName(),true):
+        EventTitle.art(draftTitle,selected==='hall'?yearSuffix():'')
+      draw(ctx,sample,t)
+    }
     rect=draw(ctx,draftArt,p)
     anchor.value=p.x+','+p.y
     if(anchor.selectedIndex<0)anchor.value=''
@@ -158,7 +196,7 @@ window.createLogoEditor = ({eventName, year, cookie, changed}) => {
       $('logo'+key+'Out').textContent=value+'%'
     }
     $('logoAdjust').hidden=!rect
-    $('logoHint').textContent=draft.mode==='none'?'Logo disattivato ovunque.':
+    $('logoHint').textContent=draft.mode==='none'?'Scegli un logo aggiuntivo per affiancarlo al titolo.':
       !p.enabled?'Attiva la casella per mostrare il logo qui.':
       !draftArt?'Inserisci il testo o carica il PNG.':
       'Trascina il logo o usa le frecce. Le posizioni si adattano al formato.'
@@ -167,21 +205,26 @@ window.createLogoEditor = ({eventName, year, cookie, changed}) => {
     $('logoTextRow').hidden=draft.mode!=='text'
     $('logoFontRow').hidden=!['text','event'].includes(draft.mode)
     $('logoFileRow').hidden=draft.mode!=='png'
-    $('logoTargets').hidden=draft.mode==='none'
+    $('removePng').hidden=!draft.png
     $('logoError').textContent=''
     draftArt=render(draft,draftImage)
     $('logoApply').disabled=draft.mode!=='none'&&!draftArt
-    redraw()
+    select(selected)
   }
   for(const button of document.querySelectorAll('.editLogo'))button.onclick=()=>{
     revision++
     draft=structuredClone(state)
     draftImage=image
+    draftTitle=structuredClone(title)
+    sample=null
+    editTitle(draftTitle)
     $('logoFile').value=''
     for(const field of ['Mode','Text','Font'])$('logo'+field).value=draft[field.toLowerCase()]
-    select(button.closest('#settings')?'photo':'slides')
+    const hall=button.closest('#hallConfig')||target==='hall'&&button.closest('#intervals')
+    selected=button.closest('#settings')?'photo':hall?'hall':'slides'
     update()
     dialog.showModal()
+    dialog.scrollTop=0
   }
   $('logoClose').onclick=$('logoCancel').onclick=()=>dialog.close()
   dialog.onclose=()=>{revision++;drag=null;draftImage=draftArt=null}
@@ -192,6 +235,13 @@ window.createLogoEditor = ({eventName, year, cookie, changed}) => {
   }
   $('logoFont').onchange=()=>{draft.font=$('logoFont').value;update()}
   $('logoText').oninput=()=>{draft.text=$('logoText').value;update()}
+  $('removePng').onclick=()=>{
+    revision++
+    draft.png=''
+    draftImage=null
+    draft.mode=$('logoMode').value='none'
+    update()
+  }
   $('logoFile').onchange=async e=>{
     const file=e.target.files[0]
     if(!file)return
@@ -257,14 +307,21 @@ window.createLogoEditor = ({eventName, year, cookie, changed}) => {
     move(x+(e.key==='ArrowRight')-(e.key==='ArrowLeft'),y+(e.key==='ArrowDown')-(e.key==='ArrowUp'))
   }
   $('logoApply').onclick=()=>{
-    if(draft.mode!=='png'){draft.png='';draftImage=null}
     validate(draft)
+    title=draftTitle
     state=draft
     image=draftImage
-    refresh()
     changed()
     dialog.close()
   }
   return {project,refresh,painter,decode,validate,settings:()=>structuredClone(state),
-    restore(value,img){state=value??defaults();image=img;refresh()}}
+    title:()=>title,
+    restore(value,img,format){
+      state=value??defaults()
+      // Alpha 2 used the slideshow position for both scenes.
+      state.places.hall??=structuredClone(state.places.slides)
+      title=format?structuredClone(format):EventTitle.defaults(eventName(),!value)
+      image=img
+      refresh()
+    }}
 }

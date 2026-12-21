@@ -1,6 +1,7 @@
 ;(async function launch(){
 const nt = await Nights.session()
 const eventYear=()=>nt.row.day.slice(0,4)
+const yearSuffix=(separator=' ')=>/(^|\D)(19|20)\d{2}(?!\d)/.test(eventName)?'':separator+eventYear()
 
 const $=id=>document.getElementById(id),icon=d=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>',gift=icon('M3 8h18v4H3z M5 12v9h14v-9M12 8v13M12 8C1 8 6 -4 12 8C18 -4 23 8 12 8'),cam=icon('M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0')
 let people=[],draft=[],order=[],demo=false,busy=false,phase='home',audio,on=true,stock=['Danilo','Alessandra','Laura','Federica','Matteo','Chiara','Marco','Lucia','Vincenzo','Salvo','Angela','Peppe','Carmela','Antonio','Giulia','Marta','Fabio','Sara','Luca','Anna'],drag=null
@@ -16,7 +17,7 @@ cookieArt.src=getComputedStyle($('cookieTitle')).backgroundImage.slice(5,-2)
 function sweetMark(name,withYear=true){
  const canvas=document.createElement('canvas'),c=canvas.getContext('2d')
  canvas.width=1800;canvas.height=600
- const words=withYear?name+' '+eventYear():name
+ const words=withYear?name+yearSuffix():name
  c.font='900 158px Georgia, serif'
  const width=c.measureText(words).width
  c.translate(900,302);c.scale(1490/width,1)
@@ -37,12 +38,12 @@ function sweetMark(name,withYear=true){
  return canvas
 }
 const branding=createLogoEditor({
- eventName:()=>eventName,year:eventYear,
- changed:()=>{nt.dirty();nt.flush().catch(()=>{})},
+ eventName:()=>eventName,yearSuffix,
+ changed:()=>{showBrand();nt.dirty();nt.flush().catch(()=>{})},
  cookie:(name,auto)=>auto?(logoCanvas||(cookieArt.naturalWidth?cookieArt:sweetMark(name))):sweetMark(name,false)
 })
 let storedLogo,logoFailure
-if(nt.row.settings?.logo?.mode==='png'){
+if(nt.row.settings?.logo?.png){
  try{storedLogo=await branding.decode(nt.row.settings.logo)}catch(error){logoFailure=error}
 }
 function showBrand(){
@@ -51,23 +52,26 @@ function showBrand(){
  document.documentElement.style.setProperty('--night-stamp','"✦  '+stamp+'  ✦"')
  document.title=eventName+(christmas?' · Torroni Fuori Sede':'')
  fileLabel=eventName.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')||'Evento'
- $('plinth').textContent='✦  '+eventName+'  ✦'
- const ctx=document.createElement('canvas').getContext('2d')
- ctx.font='bold italic 100px Georgia, serif'
- $('orbBase').textContent=eventName+' '+eventYear()
- for(const [id,prop] of [['plinth','--plinthTitle'],['orbBase','--orbTitle']]){
-  const width=ctx.measureText($(id).textContent).width
-  $(id).style.setProperty(prop,Math.min(9.4,7210/width)+'cqw')
+ const style=branding.title()
+ EventTitle.rename(style,eventName)
+ for(const [id,prop,tail] of [['plinth','--plinthTitle',''],['orbBase','--orbTitle',yearSuffix()]]){
+  EventTitle.paint($(id),style,tail)
+  const {width}=EventTitle.measure(style,tail)
+  $(id).style.setProperty(prop,Math.min(9.4,7100/width)+'cqw')
  }
- $('timeUp').querySelector('small').textContent=eventName+' · '+eventYear()
- title.setAttribute('aria-label',eventName+' '+eventYear())
+ $('timeUp').querySelector('small').textContent=eventName+yearSuffix(' · ')
+ title.setAttribute('aria-label',eventName+yearSuffix())
  logoCanvas=base?null:sweetMark(eventName)
  title.replaceChildren()
  title.style.backgroundImage=base?'':'none'
- if(logoCanvas)title.append(logoCanvas)
- if(phase==='home'&&head.querySelector('em')){
-  head.querySelector('h1 span').textContent=christmas?'Natale ':''
-  head.querySelector('em').textContent=christmas?eventName.slice(7):eventName
+ if(!christmas||style.styles.some(Boolean)){
+  title.style.backgroundImage='none'
+  const art=EventTitle.art(style,yearSuffix())
+  art.className='styledTitle'
+  title.append(art)
+ }else if(logoCanvas)title.append(logoCanvas)
+ if(phase==='home'&&head.querySelector('h1')){
+  EventTitle.paint(head.querySelector('h1'),style)
   head.querySelector('small').hidden=!christmas
   fitEventName()
  }
@@ -75,22 +79,34 @@ function showBrand(){
 }
 const legacyName=nt.memory.getItem(eventKey)
 suffix.value=legacyName?'Natale '+legacyName:nt.row.title
+let previousName=nt.row.title,previousStyles
+$('resetBrand').disabled=true
 function renameEvent(){
- eventName=suffix.value.trim()||nt.row.title
+ eventName=suffix.value.trim()||previousName
+ nt.row.title=eventName
+ $('nightHome').title=eventName+' · Gestisci serate'
  nt.dirty()
  showBrand()
 }
+suffix.onfocus=()=>{
+ previousName=nt.row.title
+ previousStyles=structuredClone(branding.title().styles)
+ $('resetBrand').disabled=false
+}
 suffix.oninput=renameEvent
 suffix.onchange=()=>{renameEvent();suffix.value=eventName}
-$('resetBrand').onclick=()=>{suffix.value=nt.row.title;renameEvent()}
+$('resetBrand').onclick=()=>{
+ suffix.value=previousName
+ Object.assign(branding.title(),{name:previousName,styles:previousStyles})
+ renameEvent()
+ $('resetBrand').disabled=true
+}
 cookieArt.onload=showBrand
 renameEvent()
 function fitEventName(){
  const h=head.querySelector('h1')
  if(phase!=='home'||!h)return
- const measure=document.createElement('canvas').getContext('2d')
- measure.font='bold italic 100px Georgia,serif'
- const length=measure.measureText(eventName).width-4.5*eventName.length
+ const length=EventTitle.measure(branding.title()).width
  const margin=innerWidth>innerHeight?Math.max($('homeModes').getBoundingClientRect().right,innerWidth-document.querySelector('nav').getBoundingClientRect().left)+20:innerWidth*.035
  const maxWidth=Math.max(innerWidth*.36,innerWidth-2*margin)
  h.style.fontSize=Math.min(innerHeight*.094,innerWidth*.1,maxWidth*98/length)+'px'
@@ -322,7 +338,7 @@ function restoreGame(state){
 }
 
 function home(){if(demo)selector.value=methods[pref.mode]?pref.mode:'random';cleanMode();$('saveWarning').hidden=true;try{nt.memory.removeItem(key)}catch{};phase='home';demo=false;order=[];useRoster([]);endShow();clearTimeout(timer);document.body.className='';sync();summary.hidden=shade.hidden=result.hidden=true;head.hidden=actions.hidden=tree.hidden=false;lights()
-head.innerHTML='<h1><span></span><em></em></h1><small>Torroni Fuori Sede</small>';showBrand()
+head.innerHTML='<h1></h1><small>Torroni Fuori Sede</small>';showBrand()
 actions.innerHTML='<button class="primary" id="join">'+gift+' Inserisci partecipanti</button><button class="link" id="tryIt">'+icon('M7 4l12 8-12 8z')+'Modalità demo</button>'
 homeCaption();join.onclick=openList;tryIt.onclick=()=>demoMenu()}
 const bookKey='natale-terrone-rubrica-v1'
@@ -668,7 +684,7 @@ async function downloadHistory(){
  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h)
  for(let i=0;i<w*h/3500;i++)circle(Math.random()*w,Math.random()*h,1+Math.random()*2,'#ffffff50')
  label('✦   TORRONI FUORI SEDE   ✦',w/2,55,'bold 28px Arial',gold,w-100)
- label(eventName+' '+eventYear(),w/2,135,'bold italic 92px Georgia',white,w-100)
+ label(eventName+yearSuffix(),w/2,135,'bold italic 92px Georgia',white,w-100)
  label('IL FILO DEI REGALI     /     '+n+' SCAMBI',w/2,215,'bold 28px Arial',gold,w-100)
  function ornament(i,x,y){
   const p=list[i],color=['#df264f','#009a87','#3c75cb','#ab4093','#ca651c'][i%5]
@@ -692,7 +708,7 @@ async function downloadHistory(){
  label('Chi dona   →   Chi riceve',w/2,h-37,'bold 26px Arial',gold,w-100)
  canvas.toBlob(blob=>{
   if(!blob){alert('Riprova il download o salva l’elenco in testo.');return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fileLabel+'-'+eventYear()+'-regali.png'
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fileLabel+yearSuffix('-')+'-regali.png'
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
  },'image/png')
 }
@@ -1378,6 +1394,7 @@ function showGlobe(show){
  pauseAlbum()
  $('movieOrb').hidden=!show;$('showOrb').setAttribute('aria-pressed',String(show))
  $('skipSlide').hidden=!show||files.length<2
+ if(inHall&&!currentTake)branding.project('hall')
  if(show)resumeAlbum()
 }
 $('showOrb').onclick=()=>{if(!currentTake){$('orbEnabled').checked=$('movieOrb').hidden;nt.dirty();showGlobe(check('orbEnabled'))}}
@@ -1387,7 +1404,7 @@ function openHall(){
  view.setAttribute('aria-label','Giostra musicale');inHall=true;backing.pause();hall.hidden=false
  $('globeStage').hidden=true
  $('orbPane').append(album)
- $('showOrb').hidden=false;$('orbBase').textContent=eventName+' '+eventYear();showGlobe(check('orbEnabled'))
+ $('showOrb').hidden=false;showGlobe(check('orbEnabled'))
  selectVisual('hallStyle')
  if(!hallStream)startHallMic()
  cancelAnimationFrame(hallFrame);hallFrame=requestAnimationFrame(paintHall)
@@ -1726,7 +1743,7 @@ function stopCamera(take){
 }
 function finishTake(take){
  if(take!==currentTake)return
- window.camScene?.stop();currentTake=null;$('cue').hidden=true;stopCamera(take);takeBox.hidden=true;branding.project('slides');$('recordBadge').hidden=true
+ window.camScene?.stop();currentTake=null;$('cue').hidden=true;stopCamera(take);takeBox.hidden=true;branding.project(inHall?'hall':'slides');$('recordBadge').hidden=true
  $('previewFrame').replaceChildren();$('taking').classList.remove('recording')
  if(take.preview)URL.revokeObjectURL(take.preview);clearTimeout(take.hold);takeBox.classList.remove('printed','red');$('counter').hidden=true;$('photoFlash').hidden=true;$('movieOrb').classList.remove('onAir');lastEnd=Date.now();if(inHall&&take.movie)showGlobe(check('orbEnabled'))
  else resumeAlbum()
@@ -2001,7 +2018,7 @@ function startProjection(hallMode,preview=false){
  const dialog=hallMode?hallSetup:config
  dialog.close();expandTools(false)
  view.hidden=false;document.body.classList.add('inSlides')
- branding.project('slides')
+ branding.project(hallMode?'hall':'slides')
  view.classList.toggle('timed',!!finish)
  $('slidePrefs').hidden=preview
  album.classList.toggle('whole',check('wholePicture'))
@@ -2266,7 +2283,7 @@ async function playFinale(session,caption){
   if(!active())return
   const now=performance.now()
   if(!start){
-   start=next=now;caption.textContent=eventName+'  ·  '+eventYear()
+   start=next=now;caption.textContent=eventName+yearSuffix('  ·  ')
   }
   if(now>=start+45000){
    session.release();stageFilm.replaceChildren()
@@ -2305,13 +2322,15 @@ function packSettings(){
   }
   return [el.id,el.value]
  }))
- return {format:'nt-serata-10.6',fullEventName:true,logo:branding.settings(),guests:copyList(phase==='home'||demo?draft:rosterAll),values,pointer:pref.pointer,sound:on,music:wantsMusic}
+ values.eventSuffix=eventName
+ return {format:'nt-serata-10.6',fullEventName:true,titleStyle:structuredClone(branding.title()),logo:branding.settings(),guests:copyList(phase==='home'||demo?draft:rosterAll),values,pointer:pref.pointer,sound:on,music:wantsMusic}
 }
 function validateSettings(data){
   if(data.format!=='nt-serata-10.6'||!data.values||!Object.hasOwn(pointerDesigns,data.pointer))throw Error()
   const guests=parseBook(JSON.stringify({format:'natale-terrone-1',guests:data.guests}))
   if(!Object.hasOwn(data.values,'camDecor'))data.values.camDecor=true
   branding.validate(data.logo)
+  EventTitle.validate(data.titleStyle)
   if(data.fullEventName!==true){
    const old=data.values.eventSuffix
    if(typeof old!=='string'||old.length>24)throw Error()
@@ -2329,7 +2348,9 @@ function validateSettings(data){
   return guests
 }
 function applySettings(data,guests,logoImage){
-  branding.restore(data.logo,logoImage)
+  $('resetBrand').disabled=true
+  eventName=data.values.eventSuffix.trim()||nt.row.title
+  branding.restore(data.logo,logoImage,data.titleStyle)
   draft=guests;storeBook()
   for(const el of fields()){
    const val=data.values[el.id]
@@ -2557,6 +2578,7 @@ try{
   const saved=nt.row.settings
   const guests=validateSettings(saved)
   if(logoFailure)throw logoFailure
+  saved.values.eventSuffix=nt.row.title
   applySettings(saved,guests,storedLogo)
   storedLogo=null
   if(check('countEnabled') && !(Date.parse(clock.value)>Date.now())){
@@ -2584,7 +2606,7 @@ window.bindNights(nt,{
  canOpen:()=>view.hidden&&!film&&!busy&&!currentTake&&!demo,
  pause:()=>{if(desk.open)desk.close();clearTimeout(timer);stopListening()},
  resume:()=>{controls();schedule()},
- brand:showBrand,decodeLogo:branding.decode,download:downloadTemp,validateSettings,validateGame,connect:connectFolder,
+ rename:title=>{$('resetBrand').disabled=true;suffix.value=title;renameEvent()},brand:showBrand,decodeLogo:branding.decode,download:downloadTemp,validateSettings,validateGame,connect:connectFolder,
  safeToLeave(){
   if(packing||savedMedia.some(m=>m.busy))throw Error('Attendi il completamento dei salvataggi.')
   if(savedMedia.some(m=>!m.verified)&&!confirm('Alcune riprese sono solo in memoria o nei Download. Verifica le copie sul disco prima di lasciare la serata. Continuare?'))return false

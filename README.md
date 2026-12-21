@@ -1,4 +1,4 @@
-# Natale Terrone · 11.0-alpha.2
+# Natale Terrone · 11.0-alpha.3
 
 **Ramo di sviluppo `develop`**. La versione per le prove viene consegnata come ZIP in GitHub Actions. Il sito pubblico continua a usare `main`.
 
@@ -11,20 +11,21 @@
 
 ## Nome e logo dell’evento
 
-In **Impostazioni → Nome dell’evento** scrivi il nome completo. Il titolo appare anche nei nomi dei nuovi file. Per una nuova serata parte dal nome scelto in regia. I vecchi salvataggi mantengono il prefisso Natale.
+Il nome scelto in **Serate** è il titolo dell’evento e determina il nome dei nuovi file. Puoi cambiarlo da **Serate → Modifica** oppure da **Impostazioni → Nome dell’evento**. Per le vecchie serate con due nomi diversi viene usato quello in Serate. Prima di aprirle nella nuova versione conserva un backup.
 
-Apri **Personalizzazione logo** da Impostazioni, Slideshow, Giostra o Intervalli e countdown.
+Apri **Titolo e logo** da Impostazioni, Slideshow, Giostra o Foto e video.
 
-1. Scegli il nome con l’anno, un testo libero, un PNG trasparente (massimo 2 MB e 4096 × 4096 pixel) oppure **Nessun logo**. Per il testo sono disponibili lo stile natalizio, due neon, elegante, grassetto e monospazio.
-2. Spunta le destinazioni desiderate. **Slideshow e Giostra** regola la proiezione tra le riprese. **Kiss Cam** e **Altre attività e video live** regolano le rispettive proiezioni durante la ripresa. **Foto salvate** e **Video salvati** agiscono sui nuovi file, anche se il logo è spento sullo schermo. Inizialmente è attivo solo sulle foto salvate.
-3. Seleziona il nome di una destinazione, scegli una delle nove posizioni o trascina il logo nell’anteprima. Puoi usare anche le frecce. Regola dimensione e opacità per ogni destinazione, poi premi **Applica logo**. **Annulla** scarta le modifiche.
-4. Le impostazioni della serata e i backup includono il PNG scelto. Lo slideshow usa una copia in memoria senza marchio dei nuovi scatti della sessione. I file già salvati mantengono le scritte impresse. Prima di un evento prova la registrazione con logo sul computer di regia, perché richiede di comporre ogni fotogramma.
+1. Seleziona una parola o alcune lettere nel campo sotto l’anteprima. Scegli carattere e colore e ripeti sulle altre parti. Con **Tutto** o senza selezione modifichi l’intero titolo. **Ripristina stile** agisce sulla selezione. I caratteri dipendono dai font disponibili sul computer di regia.
+2. In **Logo aggiuntivo** puoi caricare un PNG trasparente (massimo 2 MB e 4096 × 4096 pixel), usare un testo libero o un timbro con nome e anno. Il logo ha impostazioni proprie. Per cancellare il file scegli **Immagine PNG → Rimuovi PNG** e premi **Applica**. Per nasconderlo basta togliere la spunta.
+3. Ogni riga ha due caselle indipendenti, **Titolo** e **Logo**. Slideshow e Giostra regolano le rispettive proiezioni tra le riprese. Kiss Cam e Altre attività regolano la proiezione durante le riprese. Foto salvate e Video salvati agiscono sui nuovi file. Il titolo appare alla base dell’ampolla o in basso. Per i titoli natalizi senza stili personalizzati rimane la grafica a biscotto nella foto di gruppo e sulle foto salvate.
+4. Seleziona la destinazione, spunta **Logo**, poi trascinalo nell’anteprima o usa le frecce. Puoi regolare posizione, dimensione e opacità per ogni destinazione. Premi **Applica** per confermare oppure **Annulla** per scartare le modifiche.
+5. Le impostazioni e i backup includono stili e PNG. Lo slideshow usa una copia in memoria senza marchio dei nuovi scatti della sessione. I file già salvati mantengono le scritte impresse. Prima di un evento prova la registrazione con logo sul computer di regia.
 
 ## Serate e recupero
 
 Apri **Serate** sulla home o **R → Gestisci serate** nella regia principale dopo essere tornato all’albero. Attendi che siano terminate animazioni e riprese.
 
-- **Nuova serata** crea una sessione indipendente con nome di regia e data iniziale. Il nome proiettato si imposta in **Impostazioni**. La data guida l’anno grafico. La serata resta attiva fino a quando ne apri un’altra, anche dopo mezzanotte.
+- **Nuova serata** crea una sessione indipendente con nome e data iniziale. La data guida l’anno grafico. La serata resta attiva fino a quando ne apri un’altra, anche dopo mezzanotte.
 - **Duplica** copia partecipanti e impostazioni. Azzera turni e riprese, disattiva gli automatismi della webcam e il conto alla rovescia. Scegli una nuova cartella per ogni serata.
 - **Archivia** nasconde una serata inattiva. Per renderla nuovamente disponibile seleziona **Archiviate → Ripristina**.
 - **Scarica backup** conserva rubrica, ritratti, preferenze, ordine estratto, turno e indice dei file. **Ripristina backup** crea un nuovo evento. Il file JSON contiene informazioni personali. Copia a parte le cartelle live e slideshow, le musiche e le immagini degli ospiti aggiuntivi.

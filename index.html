@@ -1,7 +1,7 @@
 <!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Natale Terrone: Torroni Fuori Sede</title>
-<link rel="stylesheet" href="style.css?v=11.0-alpha.2">
-<link rel="stylesheet" href="logo.css?v=11.0-alpha.2">
-<link rel="stylesheet" href="serate.css?v=11.0-alpha.2">
+<link rel="stylesheet" href="style.css?v=11.0-alpha.3">
+<link rel="stylesheet" href="logo.css?v=11.0-alpha.3">
+<link rel="stylesheet" href="serate.css?v=11.0-alpha.3">
 <div id="homeModes"><button id="nightHome" class="glassBtn" aria-label="Gestisci serate"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffe0a0" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h3m3 0h2"/></svg> Serate</button><button id="slidesOpen" aria-label="Slideshow" class="glassBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg> Slideshow</button>
 <button id="hallOpen" class="glassBtn" aria-label="Giostra musicale" title="Giostra musicale (G)"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 42 42" stroke-linecap="round" stroke-linejoin="round">
 <path fill="#f54242" d="M21 1v6l10-3z"/><path stroke="#ffdb85" stroke-width="1.8" d="M21 2v34M7 16v20M35 16v20"/>
@@ -13,7 +13,7 @@
 </div>
 <dialog id="hallConfig" aria-label="Giostra musicale">
 <button class="close" aria-label="Chiudi giostra" onclick="this.parentNode.close()">×</button>
-<h2>Giostra musicale</h2><button class="glassBtn editLogo">Personalizzazione logo</button>
+<h2>Giostra musicale</h2><button class="glassBtn editLogo">Titolo e logo</button>
 <p>Il microfono del portatile segue la musica della sala. Il sottofondo del gioco si mette in pausa.</p>
 <label>Visualizzatore <select id="hallStyle"></select></label>
 <label><input type="checkbox" id="orbEnabled" checked> Ampolla al centro</label>
@@ -61,7 +61,7 @@ Che bella famiglia disfunzionale!</textarea>
 </dialog>
 <dialog id="slidesConfig">
 <button class="close" onclick="this.parentNode.close()" aria-label="Chiudi slideshow">×</button>
-<h2>Palla di neve</h2><button class="glassBtn editLogo">Personalizzazione logo</button>
+<h2>Palla di neve</h2><button class="glassBtn editLogo">Titolo e logo</button>
 <div id="slideAlbum"><div id="albumOptions"><p id="slideCount" role="status">Scegli una cartella o più foto.</p>
 <div class="slideBtns"><button id="folderBtn" class="glassBtn">Scegli cartella</button><button id="filesBtn" class="glassBtn">Scegli foto</button></div>
 <input type="file" id="folderPick" webkitdirectory multiple hidden><input type="file" id="filesPick" multiple accept="image/*" hidden>
@@ -153,12 +153,12 @@ Che bella famiglia disfunzionale!</textarea>
 <div id="rosterViews"><button class="link" id="previewPhoto">Foto di gruppo</button><button class="link" id="fromSetup">Slideshow</button></div>
 </dialog>
 
-<dialog id="intervals"><button class="close" aria-label="Chiudi intervalli" onclick="this.parentNode.close()">×</button><h2>Foto e video</h2><button class="glassBtn editLogo">Personalizzazione logo</button><div id="liveSlot"></div><button class="primary" onclick="this.closest('dialog').close()">Fatto</button></dialog><dialog id="info"><button class="close" aria-label="Chiudi guida" onclick="info.close()">×</button><h2>Come si gioca</h2><p class="gold">Versione 11.0-alpha.2</p><p>Da Modalità demo scegli 3 o 20 amici. Per fare una pausa premi G e conferma. Torna all’albero per riprendere dallo stesso punto. In Regia puoi uscire dalla demo o azzerare il sorteggio con due conferme.</p><p>Il conto alla rovescia per lo sbusto è comune a Giostra e Slideshow. Imposta data e ora in una delle due modalità. Durante la proiezione puoi modificarle da Altri comandi → Opzioni.</p><p>R apre la regia, F lo schermo intero e H nasconde i comandi. S e G aprono Slideshow e Giostra. Durante lo spettacolo usa C per Kiss Cam, D per Dance Cam, V per il video, M per la musica, + e − per lo zoom, Esc per annullare.</p><p>Ognuno porta un regalo con il proprio nome. Il primo sorteggio decide chi comincia.</p><p>Scegli una modalità in basso a sinistra o nelle impostazioni. Scuoti l’albero, spara con la doppietta quando passa il mirino, agita la bottiglia trascinandola o premendo più volte, lancia la palla di neve, attiva il microfono per gli applausi oppure esibisciti sotto i riflettori. Ogni nome ha la stessa probabilità. La pallina che cade indica chi riceve il tuo regalo e scuote l’albero al turno successivo.</p><p>Premi «Regalo aperto!» per festeggiare. Puoi regolare l’avvio automatico nelle impostazioni. L’ultimo regala al primo. Segui le frecce rosse per rivedere tutti gli scambi.</p><p class="gold">Puoi anche premere Spazio o usare il pulsante sotto l’albero.</p><button class="link" id="restart">Torna all’inizio</button></dialog>
+<dialog id="intervals"><button class="close" aria-label="Chiudi intervalli" onclick="this.parentNode.close()">×</button><h2>Foto e video</h2><button class="glassBtn editLogo">Titolo e logo</button><div id="liveSlot"></div><button class="primary" onclick="this.closest('dialog').close()">Fatto</button></dialog><dialog id="info"><button class="close" aria-label="Chiudi guida" onclick="info.close()">×</button><h2>Come si gioca</h2><p class="gold">Versione 11.0-alpha.3</p><p>Da Modalità demo scegli 3 o 20 amici. Per fare una pausa premi G e conferma. Torna all’albero per riprendere dallo stesso punto. In Regia puoi uscire dalla demo o azzerare il sorteggio con due conferme.</p><p>Il conto alla rovescia per lo sbusto è comune a Giostra e Slideshow. Imposta data e ora in una delle due modalità. Durante la proiezione puoi modificarle da Altri comandi → Opzioni.</p><p>R apre la regia, F lo schermo intero e H nasconde i comandi. S e G aprono Slideshow e Giostra. Durante lo spettacolo usa C per Kiss Cam, D per Dance Cam, V per il video, M per la musica, + e − per lo zoom, Esc per annullare.</p><p>Ognuno porta un regalo con il proprio nome. Il primo sorteggio decide chi comincia.</p><p>Scegli una modalità in basso a sinistra o nelle impostazioni. Scuoti l’albero, spara con la doppietta quando passa il mirino, agita la bottiglia trascinandola o premendo più volte, lancia la palla di neve, attiva il microfono per gli applausi oppure esibisciti sotto i riflettori. Ogni nome ha la stessa probabilità. La pallina che cade indica chi riceve il tuo regalo e scuote l’albero al turno successivo.</p><p>Premi «Regalo aperto!» per festeggiare. Puoi regolare l’avvio automatico nelle impostazioni. L’ultimo regala al primo. Segui le frecce rosse per rivedere tutti gli scambi.</p><p class="gold">Puoi anche premere Spazio o usare il pulsante sotto l’albero.</p><button class="link" id="restart">Torna all’inizio</button></dialog>
 <div id="town" hidden></div><div id="show" hidden><div id="neon">E' BELLISSIMO!</div><div id="guest"><div id="bubble"></div><div id="actor"></div></div></div><canvas id="spark" hidden></canvas>
 <dialog id="settings"><button class="close" aria-label="Chiudi impostazioni" onclick="settings.close()">×</button><h2>Impostazioni</h2>
 <div class="studioRow"><button class="glassBtn deviceOpen">Webcam e microfono</button><button class="glassBtn" id="exportAll">Esporta serata</button><button class="glassBtn" id="importAll">Importa serata</button></div><input hidden type="file" id="importJSON" accept=".json,application/json"><p id="backupReport">Il JSON include elenco, ritratti e impostazioni. Musica, sfondi personali e riprese restano separati.</p><label>Auguri finali <input id="wishes" maxlength="96" value="Buon Natale, famiglia!"></label><h3>Nome dell’evento</h3>
-<div id="brandLine"><input id="eventSuffix" aria-label="Nome dell’evento" value="Natale Terrone" maxlength="80" placeholder="Nome dell’evento"><button id="resetBrand">Ripristina</button></div>
-<button class="glassBtn editLogo">Personalizzazione logo</button><button class="glassBtn" id="savedAtHome" hidden>Riprese</button>
+<div id="brandLine"><input id="eventSuffix" aria-label="Nome dell’evento" value="Natale Terrone" maxlength="80" placeholder="Nome dell’evento"><button id="resetBrand">Annulla rinomina</button></div>
+<button class="glassBtn editLogo">Titolo e logo</button><button class="glassBtn" id="savedAtHome" hidden>Riprese</button>
 <details class="special rideSize"><summary>Foto di gruppo · slitta e palline</summary><label>Slitta <input id="ride" type="range" min="80" max="165" step="5"><output id="rideValue"></output></label><label>Palline <input id="orb" type="range" min="80" max="180" step="5"><output id="orbValue"></output></label></details><h3>Puntatore del mouse</h3><div id="pointerOptions"></div><h3>Come cade la pallina?</h3><select id="modeChoice" aria-label="Modalità di estrazione"></select><p>«A sorpresa» cambia gioco a ogni turno. Tutte le modalità mantengono le stesse probabilità per ogni nome.</p><details><summary>Personalizza le prove Show</summary><p>Scrivi una prova per riga. Chi conduce conferma quando l’esibizione è finita.</p><textarea id="tasks" aria-label="Prove Show"></textarea></details><h3>Durante il sorteggio</h3><div id="opts"></div>
 <details class="special"><summary>Applausometro · microfono e soglia</summary>
 <p>Livello relativo da 0 a 100. Prova il microfono in sala, poi scegli una soglia sopra il rumore di fondo. In partita il livello deve superarla per circa un quarto di secondo.</p>
@@ -285,7 +285,7 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 <dialog id="desk" class="studio" aria-label="Regia">
 <button class="close" aria-label="Chiudi regia" onclick="this.parentNode.close()">×</button>
 <div class="console">
-<div class="topline">NATALE TERRONE  /  11.0-alpha.2</div>
+<div class="topline">NATALE TERRONE  /  11.0-alpha.3</div>
 <h2>Regia</h2>
 <p data-status></p>
 <div class="consoleRow"><button data-act="pop">Separa regia ↗</button><button data-act="hide">Nascondi comandi · H</button><button data-act="full">Schermo intero · F</button></div>
@@ -313,7 +313,7 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  <input type="file" id="nightFile" accept=".json,application/json" hidden>
  <form id="nightForm" hidden>
   <h3 id="nightFormTitle"></h3>
-  <label>Nome in regia<input id="nightTitle" maxlength="80" required placeholder="Natale alla Tenuta"></label>
+  <label>Nome della serata<input id="nightTitle" maxlength="80" required placeholder="Natale alla Tenuta"></label>
   <label>Data di inizio<input id="nightDay" type="date" required></label>
   <p id="nightHint"></p>
   <button id="nightSubmit"></button><button type="button" id="nightCancel">Annulla</button>
@@ -329,20 +329,31 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  <div id="nightList"></div>
  <p class="nightNote">Il backup contiene la rubrica con foto profilo, le impostazioni, il sorteggio e l’elenco delle riprese. Conserva a parte la cartella live, lo slideshow e i brani. I dati del browser possono essere cancellati.</p>
 </dialog>
-<script src="event-store.js?v=11.0-alpha.2"></script>
-<script src="serate.js?v=11.0-alpha.2"></script>
-<script src="cam-scene.js?v=11.0-alpha.2"></script>
+<script src="event-store.js?v=11.0-alpha.3"></script>
+<script src="serate.js?v=11.0-alpha.3"></script>
+<script src="cam-scene.js?v=11.0-alpha.3"></script>
 <dialog id="logoEditor" aria-labelledby="logoHeading">
- <button class="close" id="logoClose" aria-label="Annulla modifiche al logo">×</button>
- <h2 id="logoHeading">Personalizzazione logo</h2>
+ <button class="close" id="logoClose" aria-label="Annulla modifiche">×</button>
+ <h2 id="logoHeading">Titolo e logo</h2>
+ <section id="titleStudio">
+  <div id="titleSample" aria-label="Anteprima titolo"></div>
+  <div class="titleTools">
+   <input id="titleSelection" aria-label="Seleziona una parte del nome" readonly>
+   <button id="titleAll">Tutto</button>
+   <select id="titleFont" aria-label="Carattere della selezione"></select>
+   <input id="titleColor" type="color" aria-label="Colore della selezione">
+   <button id="titleReset">Ripristina stile</button>
+  </div>
+  <p>Seleziona le lettere da personalizzare nel campo sopra. <strong id="titleScope"></strong></p>
+ </section>
  <div class="logoGrid">
   <div>
-   <label>Logo della serata
+   <label>Logo aggiuntivo
     <select id="logoMode">
-     <option value="event">Nome e anno dell’evento</option>
+     <option value="event">Timbro con nome e anno</option>
      <option value="text">Testo personalizzato</option>
      <option value="png">Immagine PNG</option>
-     <option value="none">Nessun logo</option>
+     <option value="none">Nessun logo aggiuntivo</option>
     </select>
    </label>
    <label id="logoTextRow">Testo <input id="logoText" maxlength="80" placeholder="Scrivi il tuo logo"></label>
@@ -355,11 +366,10 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
    </label>
    <div id="logoFileRow">
     <label>PNG trasparente <input type="file" id="logoFile" accept="image/png,.png"></label>
-    <small>Fino a 2 MB e 4096 × 4096 px. Le proporzioni restano invariate.</small>
+    <button id="removePng">Rimuovi PNG</button> <span>Max 2 MB · 4096 px</span>
    </div>
    <div id="logoTargets">
-    <h3>Dove mostrarlo</h3>
-    <p>Attiva le destinazioni e seleziona un nome per regolarne la posizione.</p>
+    <div class="logoColumns"><b>Titolo</b><b>Logo</b><b>Destinazione</b></div>
     <div id="logoList"></div>
    </div>
   </div>
@@ -375,7 +385,8 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
   </div>
  </div>
  <div id="logoError" role="alert"></div>
- <footer><button class="link" id="logoCancel">Annulla</button><button class="primary" id="logoApply">Applica logo</button></footer>
+ <footer><button class="link" id="logoCancel">Annulla</button><button class="primary" id="logoApply">Applica</button></footer>
 </dialog>
-<script src="logo.js?v=11.0-alpha.2"></script>
-<script src="app.js?v=11.0-alpha.2"></script></html>
+<script src="title.js?v=11.0-alpha.3"></script>
+<script src="logo.js?v=11.0-alpha.3"></script>
+<script src="app.js?v=11.0-alpha.3"></script></html>

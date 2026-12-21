@@ -80,6 +80,8 @@ window.Nights = (() => {
     copy.settings = structuredClone(row.settings)
     if (copy.settings) {
       const values = copy.settings.values
+      values.eventSuffix = copy.title
+      copy.settings.fullEventName = true
       for (const k of ['countEnabled','autoGames','hallKiss','autoMovie']) values[k]=false
       values.deadline = day+'T23:00'
     }

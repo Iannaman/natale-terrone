@@ -128,7 +128,8 @@ window.bindNights = (session, hooks) => {
       const {row,copy}=selected
       if(row&&!copy){
         if(!title||!Nights.validDay(day))throw Error('Inserisci un nome e una data.')
-        active.title=title;active.day=day
+        active.day=day
+        hooks.rename(title)
         session.dirty()
         await session.flush()
         form.hidden=true
