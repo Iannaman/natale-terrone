@@ -81,6 +81,7 @@ class BrowserTests(unittest.TestCase):
         p.fill('#nightDay', '2028-12-19')
         p.click('#nightSubmit')
         p.wait_for_function('previous => location.href !== previous', arg=first)
+        p.locator('#head h1').filter(has_text='Seconda festa').wait_for()
         p.click('#join')
         self.assertIn('3 presenti', p.locator('#headcount').text_content())
         p.fill('#names', 'Giulia')
@@ -281,8 +282,8 @@ class BrowserTests(unittest.TestCase):
     def test_logo_editor_text_drag_and_cancel(self):
         p = self.p
         self.open_logo()
-        p.check('#logoOn-slides')
         p.select_option('#logoMode','text')
+        p.check('#logoOn-slides')
         self.assertTrue(p.is_disabled('#logoApply'))
         p.fill('#logoText','Laurea di Giulia')
         for font in ['cookie','classic','mono','bold','pink','neon']:
@@ -497,3 +498,89 @@ class BrowserTests(unittest.TestCase):
         self.assertIn('Dance-Cam',clip.value.suggested_filename)
         self.assertFalse(self.has_logo(clip.value,True))
         self.assertTrue(p.is_hidden('#projectionLogo'))
+
+    def test_title_format_image_and_rename(self):
+        p=self.p
+        p.click('#gear')
+        p.fill('#eventSuffix','Festa di Ada')
+        p.click('#settings .editLogo')
+        for a,b,font,color in [(0,5,'mono','#fecd78'),(6,8,'roman','#cee2ff'),(10,12,'bold','#ef5678')]:
+            p.eval_on_selector('#titleSelection','(el,r)=>{el.focus();el.setSelectionRange(...r)}',[a,b])
+            p.select_option('#titleFont',font)
+            p.fill('#titleColor',color)
+        self.upload_logo()
+        p.check('#logoOn-slides')
+        p.check('#titleOn-kiss')
+        p.click('#logoApply')
+        p.wait_for_function("async()=> (await Nights.list())[0].settings.logo.mode==='png'")
+        row=p.evaluate("async()=> (await Nights.list())[0]")
+        self.assertEqual(row['title'],'Festa di Ada')
+        style=row['settings']['titleStyle']
+        self.assertEqual([style['styles'][i]['font'] for i in [0,6,10]],['mono','roman','bold'])
+        self.assertEqual(style['styles'][9],None)
+        self.assertTrue(style['visible']['kiss'])
+        p.reload()
+        p.locator('#head h1').filter(has_text='Festa di Ada').wait_for()
+        self.assertEqual(p.locator('#head h1 span').last.text_content(),'da')
+        self.assertEqual(p.locator('#head h1 span').last.evaluate('e=>e.style.color'),'rgb(239, 86, 120)')
+        self.open_logo()
+        p.click('#removePng')
+        p.click('#logoApply')
+        p.wait_for_function("async()=> (await Nights.list())[0].settings.logo.png===''")
+        row=p.evaluate("async()=> (await Nights.list())[0]")
+        self.assertEqual(row['settings']['titleStyle'],style)
+        self.assertEqual(row['title'],'Festa di Ada')
+        p.keyboard.press('Escape')
+        p.click('#nightHome')
+        p.click('#editNight')
+        p.fill('#nightTitle','Gran Festa di Ada')
+        p.click('#nightSubmit')
+        p.locator('#nightCurrent').filter(has_text='Gran Festa di Ada').wait_for()
+        self.assertEqual(p.input_value('#eventSuffix'),'Gran Festa di Ada')
+        self.assertEqual(p.locator('#head h1 span').last.evaluate('e=>e.style.color'),'rgb(239, 86, 120)')
+
+    def test_title_hall_and_slides_independent(self):
+        p=self.p
+        self.open_logo()
+        self.upload_logo()
+        p.uncheck('#titleOn-slides')
+        p.check('#logoOn-slides')
+        p.click('#logoApply')
+        p.click('#runSlides')
+        p.locator('#slidesView > #projectionLogo:visible').wait_for()
+        self.assertTrue(p.is_hidden('#plinth span'))
+        p.wait_for_function("async()=> (await Nights.list())[0].settings.logo.mode==='png'")
+        p.reload()
+        p.click('#hallOpen')
+        p.click('#hallConfig .editLogo')
+        self.assertEqual(p.text_content('#logoPlace'),'Giostra')
+        self.assertTrue(p.is_checked('#titleOn-hall'))
+        self.assertFalse(p.is_checked('#logoOn-hall'))
+        p.click('#logoCancel')
+        p.click('#startHall')
+        p.locator('#orbBase span:visible').first.wait_for()
+        self.assertTrue(p.is_hidden('#projectionLogo'))
+
+    def test_title_legacy_and_invalid_style(self):
+        p=self.p
+        p.locator('#join').wait_for()
+        p.wait_for_function('async()=> (await Nights.list())[0]?.settings?.titleStyle')
+        p.evaluate("""async()=>{
+          const row=(await Nights.list())[0]
+          delete row.settings.titleStyle
+          row.settings.logo.mode='event'
+          delete row.settings.logo.places.hall
+          row.settings.logo.places.slides.enabled=true
+          await Nights.write(row)
+        }""")
+        p.reload()
+        self.open_logo()
+        self.assertTrue(p.is_checked('#logoOn-hall'))
+        p.uncheck('#logoOn-hall')
+        self.assertTrue(p.is_checked('#logoOn-slides'))
+        p.click('#logoCancel')
+        self.assertTrue(p.evaluate("""()=>{
+          const t=EventTitle.defaults('A🎁B')
+          t.styles[1]={font:'unknown',color:'#ffffff'}
+          try{EventTitle.validate(t);return false}catch{return true}
+        }"""))

@@ -35,3 +35,32 @@
  #logoEditor h2{margin-bottom:10px}
  #logoEditor label{margin:6px 0}
 }
+#logoEditor{width:min(980px,96vw);max-height:94dvh;overflow:auto}
+#logoEditor h2{margin-bottom:8px}
+#titleStudio{border-radius:14px;background:#04162f99;padding:10px 14px;margin-bottom:12px}
+#titleSample{text-align:center;font-size:clamp(24px,4vh,42px);overflow-wrap:anywhere;line-height:1.2;margin-bottom:10px;text-shadow:0 2px 6px #000;white-space:pre-wrap}
+#titleStudio p{margin:5px 0 0}
+#titleScope{color:#ffdc91;overflow-wrap:anywhere}
+#titleStudio .titleTools{display:grid;grid-template-columns:minmax(0,1fr) auto 170px 44px auto;gap:8px}
+#titleSelection{cursor:text;user-select:text}
+#titleSelection::selection{background:#ffda8b;color:#101f3c}
+#titleStudio button,#removePng{border:1px solid #7188aa;border-radius:9px;padding:6px 10px;font:inherit;color:#fff4db;background:#163257}
+#titleStudio button:hover,#removePng:hover{background:#27507c}
+#titleStudio #titleColor{padding:1px;width:44px;height:40px;border-radius:8px;cursor:pointer}
+#logoList div,.logoColumns{display:grid;grid-template-columns:45px 45px minmax(0,1fr);align-items:center;gap:4px}
+#logoList input{justify-self:center;margin:0}
+.logoColumns{font-size:.82em;text-align:center;color:#ffdc91;margin-top:12px}
+#logoList button{padding:5px 8px}
+#logoEditor #logoFileRow{font-size:.88em}
+#logoEditor #logoFileRow span{margin-left:5px}
+#logoEditor #logoTargets{display:block}
+#logoEditor .logoGrid{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+#plinth.noTitle span,#orbBase.noTitle span{visibility:hidden}
+#head h1,#plinth,#orbBase{white-space:pre}
+#cookieTitle canvas.styledTitle{object-fit:contain;max-height:55%;position:absolute;top:22.5%}
+@media(max-width:680px){
+ #logoEditor .logoGrid{grid-template-columns:minmax(0,1fr)}
+ #titleStudio .titleTools{grid-template-columns:minmax(0,1fr) auto auto}
+ #titleSelection{grid-column:span 2}
+ #titleStudio button{font-size:.85em}
+}
