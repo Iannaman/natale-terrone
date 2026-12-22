@@ -2667,9 +2667,14 @@ function detach(withGuest=false){
  remoteBoard.querySelector('[data-status]').textContent=''
  wireDesk(remoteBoard);win.addEventListener('keydown',shortcuts,true)
  remoteBoard.querySelector('[data-guest-open]').setAttribute('aria-expanded','false')
- guest=LiveGuest.attach(remoteBoard,{available:guestUnavailable,changed:guestChanged,
-  orb:()=>$(inHall?'orbPane':'crystal'),webcam:()=>selectedInput('cameraChoice')})
- if(withGuest)guest.show()
+ if(window.LiveGuest){
+  guest=LiveGuest.attach(remoteBoard,{available:guestUnavailable,changed:guestChanged,
+   orb:()=>$(inHall?'orbPane':'crystal'),webcam:()=>selectedInput('cameraChoice')})
+  if(withGuest)guest.show()
+ }else{
+  const open=remoteBoard.querySelector('[data-guest-open]')
+  open.disabled=true;open.textContent='Live Guest non caricato'
+ }
  win.addEventListener('pagehide',()=>endDirector(win),{once:true})
  desk.close();hideCommands(true);refreshDesk(remoteBoard)
 }
@@ -2813,7 +2818,7 @@ function refreshDesk(box){
  put('[data-count]',present.length+' / '+selection.length)
  const src=currentTake?.stream
  put('[data-mic]',hallStream?.active||micStream?.active||src?.getAudioTracks().some(t=>t.readyState==='live')?'Attivo':inHall?'Assente':'Inattivo')
- put('[data-cam]',src?.active?'Attiva':currentTake?'In attesa':'Inattiva')
+ put('[data-cam]',guest?.camera?'Live Guest':src?.active?'Attiva':currentTake?'In attesa':'Inattiva')
  const f=frameStats
  const measured=(inHall||activeAlarm)&&performance.now()-f.last<1600&&f.rate
  put('[data-rate]',measured?f.rate+' fps · '+Math.round(f.scale*100)+'%':$('fps').value+' fps max')
@@ -2833,12 +2838,12 @@ function refreshDesk(box){
  if(video.srcObject!==(src||null)){video.srcObject=src||null;if(src){video.muted=true;video.play().catch(()=>{})}}
  reflect(video,'hidden',!src);reflect(video.style,'transform',check('mirror')?'scaleX(-1)':'')
  const pic=$('previewFrame').querySelector('img')||stageFilm.querySelector('img')||(live&&!activeAlarm&&(!inHall||!$('movieOrb').hidden)&&album.lastElementChild)
- reflect(img,'hidden',!!src||!pic);if(!img.hidden&&img.src!==pic.src)img.src=pic.src
- reflect(canvas,'hidden',!!src||!!pic||(!inHall&&!activeAlarm))
+ reflect(img,'hidden',!!guest?.air||!!src||!pic);if(!img.hidden&&img.src!==pic.src)img.src=pic.src
+ reflect(canvas,'hidden',!!guest?.air||!!src||!!pic||(!inHall&&!activeAlarm))
  if(!canvas.hidden&&canvas.clientWidth){const c=inHall?hallFloor:stageCanvas;if(c.width&&c.height)canvas.getContext('2d').drawImage(c,0,0,280,158)}
  const placeholder=q('.mini span')
  reflect(placeholder,'hidden',!(canvas.hidden&&img.hidden&&video.hidden))
- if(!placeholder.hidden)setText(placeholder,film?'In proiezione':live?'Villaggio':phase==='home'?eventName:phase==='end'?'Riepilogo':!result.hidden?result.querySelector('h1')?.textContent||'Regalo':$('head').querySelector('h1')?.textContent||'Albero')
+ if(!placeholder.hidden)setText(placeholder,guest?.air?'Ospite in onda':film?'In proiezione':live?'Villaggio':phase==='home'?eventName:phase==='end'?'Riepilogo':!result.hidden?result.querySelector('h1')?.textContent||'Regalo':$('head').querySelector('h1')?.textContent||'Albero')
  for(const b of box.querySelectorAll('[data-act]')){
   const a=b.dataset.act
   let disabled=!!dialog||!!currentTake||!!film

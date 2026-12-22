@@ -1188,6 +1188,8 @@ class BrowserTests(unittest.TestCase):
         self.guest_pick(r)
         self.guest_air(r)
         p.wait_for_selector('#orbPane [data-guest-output]')
+        self.assertEqual(r.inner_text('[data-cam]'),'Live Guest')
+        self.assertEqual(r.inner_text('.mini span'),'Ospite in onda')
         p.evaluate("window.trackFromGuest=document.querySelector('[data-guest-output] video').srcObject.getVideoTracks()[0]")
         r.close()
         p.wait_for_function("trackFromGuest.readyState==='ended'&&!document.querySelector('[data-guest-output]')")
@@ -1195,6 +1197,7 @@ class BrowserTests(unittest.TestCase):
         p.keyboard.press('r')
         p.wait_for_selector('#desk[open]')
         self.assertTrue(p.is_enabled('#desk [data-act=cam-kiss]'))
+        self.assertEqual(p.inner_text('#desk [data-cam]'),'Inattiva')
 
     def test_guest_search_and_interlocks(self):
         p=self.p

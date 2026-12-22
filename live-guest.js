@@ -33,6 +33,7 @@ window.LiveGuest=(()=>{
   const panel=doc.importNode(document.getElementById('liveGuestPanel').content,true).firstElementChild
   box.querySelector('.overview').before(panel)
   const q=id=>panel.querySelector('[data-lg="'+id+'"]')
+  const audioHint=q('audioHelp').textContent
   const view=document.getElementById('slidesView')
   const preview=q('preview'),monitor=preview.querySelector('video')
   const output=document.importNode(preview,true)
@@ -115,8 +116,9 @@ window.LiveGuest=(()=>{
     q('go').hidden=!ready||live;q('cut').hidden=!live
     q('edit').disabled=live;q('review').hidden=live
    }
-   if(q('audioHelp').hidden!==cam){
-    q('audio').parentElement.hidden=cam;q('audioHelp').hidden=cam
+   if(q('audio').parentElement.hidden!==cam){
+    q('audio').parentElement.hidden=cam
+    q('audioHelp').textContent=cam?'Verrà usata la webcam selezionata in Webcam e microfono o quella predefinita. Il microfono dell’ospite non viene acquisito.':audioHint
    }
    const blocked=!q('checked').checked||!usable()
    if(q('go').disabled!==blocked)q('go').disabled=blocked
@@ -311,7 +313,7 @@ window.LiveGuest=(()=>{
   document.addEventListener('visibilitychange',visibility)
   reset()
   return {show,keys,stop,
-   get active(){return !!session},get air(){return !!session?.air},
+   get active(){return !!session},get camera(){return session?.kind==='camera'},get air(){return !!session?.air},
    get duck(){return !!session?.air&&q('duck').checked},
    status(){return session?{state:panel.dataset.phase,source:session.kind,format:q('format').value,
     width:session.width,height:session.height,audio:!!session.audio&&!monitor.muted}:null},
