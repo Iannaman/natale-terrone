@@ -67,7 +67,7 @@ class BrowserTests(unittest.TestCase):
         data=json.loads(save.value.path().read_bytes())
         self.assertGreater(data['startupMs'],0)
         self.assertNotIn('Natale Terrone',str(data))
-        self.assertEqual(data['version'],'11.0-alpha.7.1')
+        self.assertEqual(data['version'],'11.0-alpha.8')
         self.assertEqual(data['errors'],0)
         with p.expect_popup() as popup:
             p.click('#desk [data-act="pop"]')
@@ -1140,6 +1140,7 @@ class BrowserTests(unittest.TestCase):
         self.assertTrue(r.eval_on_selector('[data-lg=preview] video','v=>v.muted'))
         self.guest_air(r)
         self.assertFalse(r.eval_on_selector('[data-lg=preview] video','v=>v.muted'))
+        p.wait_for_function('Math.abs(sounds.find(a=>a.loop).volume - .35*.18) < .000001')
         self.assertAlmostEqual(p.evaluate('sounds.find(a=>a.loop).volume'),.35*.18)
         r.keyboard.press('Alt+m')
         self.assertTrue(r.eval_on_selector('[data-lg=preview] video','v=>v.muted'))
@@ -1152,6 +1153,7 @@ class BrowserTests(unittest.TestCase):
         self.assertNotIn('PrivateGuest',str(data))
         self.assertNotIn('deviceId',str(data))
         r.click('[data-lg=cut]')
+        p.wait_for_function('Math.abs(sounds.find(a=>a.loop).volume - .35) < .000001')
         self.assertAlmostEqual(p.evaluate('sounds.find(a=>a.loop).volume'),.35)
         self.assertTrue(r.eval_on_selector('[data-lg=preview] video','v=>v.muted'))
         r.click('[data-lg=stop]')
@@ -1395,7 +1397,7 @@ class BrowserTests(unittest.TestCase):
             if turn:
                 p.reload()
             p.wait_for_function("document.documentElement.dataset.stage==='ready'")
-            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.0-alpha.7.1'))"))
+            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.0-alpha.8'))"))
             p.evaluate("""()=>{
               const md=navigator.mediaDevices, get=md.getUserMedia.bind(md)
               window.captured=[]
@@ -1559,7 +1561,7 @@ class BrowserTests(unittest.TestCase):
         p.goto(self.base+'sala.html')
         p.wait_for_selector('#go')
         self.assertIsNone(p.evaluate('sessionStorage.calls'))
-        self.assertEqual(p.locator('select').count(),5)
+        self.assertEqual(p.locator('select').count(),7)
         p.click('#go')
         p.wait_for_selector('video:visible')
         p.locator('#status').filter(has_text='Dopo ricarica').wait_for(timeout=20000)
@@ -1579,3 +1581,184 @@ class BrowserTests(unittest.TestCase):
         p.click('#stop')
         self.assertTrue(p.is_hidden('video'))
         self.assertIn('Interrotta',p.inner_text('#status'))
+
+    def open_mix(self):
+        p=self.p
+        p.add_init_script("""window.Audio=class extends window.Audio {
+           constructor(...a){super(...a);(window.sounds??=[]).push(this)}
+        }""")
+        p.reload()
+        p.wait_for_selector('html[data-stage=ready]')
+        p.keyboard.press('r')
+        p.click('[data-tab=mixer]')
+        return p
+
+    def fader(self,window,key,value):
+        window.eval_on_selector('[data-mix="'+key+'"]',"""(el,v)=>{
+          el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))
+        }""",value)
+
+    def test_mix_levels_restore(self):
+        p=self.open_mix()
+        self.assertEqual(p.locator('[data-mix]').count(),5)
+        for key,value in [('music',47),('fx',40),('video',81),('guest',62),('mic',55)]:
+            self.fader(p,key,value)
+        self.assertAlmostEqual(p.evaluate("sounds.find(x=>x.loop).volume"),.47)
+        self.assertAlmostEqual(p.evaluate("sounds.find(x=>x.src.endsWith('doppietta.mp3')).volume"),.77*.4)
+        p.click('[data-mute=fx]')
+        self.assertEqual(p.evaluate("sounds.find(x=>x.src.endsWith('doppietta.mp3')).volume"),0)
+        self.wait_saved("async()=> (await Nights.list())[0].settings?.mixer?.mic===55")
+        p.reload()
+        p.wait_for_selector('html[data-stage=ready]')
+        p.keyboard.press('r')
+        p.click('[data-tab=mixer]')
+        self.assertEqual(p.eval_on_selector_all('[data-mix]','els=>els.map(e=>+e.value)'),[47,40,81,62,55])
+        self.assertEqual(p.get_attribute('[data-mute=fx]','aria-pressed'),'false')
+
+    def test_mix_track_change(self):
+        p=self.open_mix()
+        p.wait_for_function('!sounds.find(a=>a.loop).paused')
+        p.select_option('[data-mix-option=fade]','1200')
+        folder=Path(__file__).resolve().parents[1]/'dist'/'assets'
+        p.set_input_files('[data-song-file]',folder/'festa.mp3')
+        p.wait_for_function("""()=>{
+            const a=sounds.filter(x=>x.loop&&!x.paused)
+            return a.length===2&&a.every(x=>x.volume>0&&x.volume<.35)
+        }""")
+        p.wait_for_function("sounds.find(x=>x.loop).paused && sounds.at(-1).volume===.35")
+        p.set_input_files('[data-song-file]',dict(name='errore.mp3',mimeType='audio/mpeg',buffer=b'bad'))
+        p.locator('[data-song-name]').filter(has_text='non riproducibile').wait_for()
+        self.assertEqual(p.evaluate("sounds.filter(x=>x.loop&&!x.paused).length"),1)
+        p.click('[data-mix-play]')
+        p.wait_for_function('sounds.filter(x=>x.loop).every(x=>x.paused)')
+        p.click('[data-mix-play]')
+        p.wait_for_function('sounds.some(x=>x.loop&&!x.paused&&x.volume===.35)')
+
+    def test_mix_guest_levels(self):
+        p=self.open_mix()
+        p.select_option('[data-mix-option=duck]','35')
+        self.fader(p,'guest',42)
+        p.keyboard.press('Escape')
+        r=self.guest_desk()
+        r.check('[data-lg=audio]')
+        self.guest_pick(r)
+        r.check('[data-lg=listen]')
+        self.guest_air(r)
+        self.assertEqual(r.input_value('[data-lg=volume]'),'42')
+        p.wait_for_function('Math.abs(sounds.find(x=>x.loop).volume-.35*.35)<.00001')
+        r.click('[data-mute=guest]')
+        self.assertEqual(r.eval_on_selector('[data-lg=preview] video','el=>el.volume'),0)
+        r.click('[data-mute=guest]')
+        self.fader(r,'guest',24)
+        self.assertEqual(r.eval_on_selector('[data-lg=preview] video','el=>el.volume'),.24)
+        r.keyboard.press('Escape')
+        p.wait_for_function('sounds.find(x=>x.loop).volume===.35')
+        self.assertTrue(r.eval_on_selector('[data-lg=preview] video','el=>el.muted'))
+
+    def test_mix_blackout_release(self):
+        p=self.p
+        r=self.guest_desk()
+        self.guest_pick(r)
+        self.guest_air(r)
+        r.keyboard.press('Alt+u')
+        r.keyboard.press('Alt+b')
+        p.wait_for_selector('[data-blackout]:visible')
+        self.assertEqual(p.locator('[data-guest-output]').count(),0)
+        self.assertTrue(r.evaluate("stream.getTracks().every(t=>t.readyState==='ended')"))
+        self.assertTrue(p.evaluate("document.elementFromPoint(10,10).matches('[data-blackout]')"))
+        r.click('[data-black]')
+        self.assertTrue(p.is_hidden('[data-blackout]'))
+        self.assertEqual(r.get_attribute('[data-quiet]','aria-pressed'),'true')
+        r.click('[data-quiet]')
+        self.assertTrue(p.is_visible('#slidesView'))
+        self.assertEqual(p.locator('[data-guest-output]').count(),0)
+
+    def test_mix_microphone_bus(self):
+        p=self.p
+        p.click('#slidesOpen')
+        p.evaluate("""()=>{
+          videoSec.value='1'
+          const orig=AudioContext.prototype.createMediaStreamDestination
+          AudioContext.prototype.createMediaStreamDestination=function(){
+            const dest=orig.call(this);window.mixDestination=dest;return dest
+          }
+          const connect=AudioNode.prototype.connect
+          AudioNode.prototype.connect=function(node,...args){
+            if(node===window.mixDestination)window.mixGain=this
+            return connect.call(this,node,...args)
+          }
+        }""")
+        p.click('#runSlides')
+        p.keyboard.press('r')
+        with p.expect_popup() as popup:
+            p.click('[data-act=pop]')
+        r=popup.value
+        r.click('[data-tab=mixer]')
+        self.fader(r,'mic',40)
+        r.click('[data-act=cam-video]')
+        p.wait_for_function('!!window.mixGain')
+        self.assertAlmostEqual(p.evaluate('mixGain.gain.value'),.4,places=5)
+        r.click('[data-mute=mic]')
+        self.assertEqual(p.evaluate('mixGain.gain.value'),0)
+        r.click('[data-act=stop]')
+        p.wait_for_function("mixDestination.stream.getTracks().every(t=>t.readyState==='ended')")
+
+    def test_mix_preview_and_transitions(self):
+        p=self.p
+        p.emulate_media(reduced_motion='no-preference')
+        p.keyboard.press('r')
+        p.click('[data-tab=scene]')
+        self.assertGreater(p.locator('[data-cue-view]').bounding_box()['width'],140)
+        p.select_option('[data-cue-select]','hall')
+        self.assertTrue(p.is_hidden('#hall'))
+        p.select_option('[data-mix-option=effect]','wipe')
+        p.select_option('[data-mix-option=speed]','1000')
+        p.click('[data-cue-go]')
+        p.click('#startHall')
+        p.wait_for_selector('[data-curtain]',state='visible')
+        self.assertTrue(p.is_visible('#hall'))
+        p.wait_for_selector('[data-curtain]',state='detached')
+        p.keyboard.press('r')
+        p.select_option('[data-mix-option=effect]','cut')
+        p.select_option('[data-cue-select]','backTree')
+        p.click('[data-cue-go]')
+        self.assertTrue(p.is_hidden('#slidesView'))
+        self.assertEqual(p.locator('[data-curtain]').count(),0)
+
+    def test_mix_mobile_search(self):
+        p=self.p
+        p.set_viewport_size(dict(width=375,height=800))
+        p.keyboard.press('/')
+        p.fill('#desk [data-find] input','mixer')
+        p.keyboard.press('Enter')
+        p.wait_for_selector('[data-pane=mixer]:visible')
+        self.assertTrue(p.eval_on_selector('#desk','e=>e.scrollWidth<=e.clientWidth+1'))
+        p.click('[data-tab=scene]')
+        p.select_option('[data-cue-select]','guest')
+        self.assertTrue(p.eval_on_selector('#desk','e=>e.scrollWidth<=e.clientWidth+1'))
+        p.click('[data-cue-go]')
+        self.assertTrue(p.is_visible('[data-guest-pop]'))
+        self.assertEqual(p.locator('[data-guest-output]').count(),0)
+
+    def test_mix_silence_and_resume(self):
+        p=self.open_mix()
+        p.keyboard.press('Alt+u')
+        self.assertTrue(p.evaluate('sounds.filter(x=>x.loop).every(x=>x.volume===0)'))
+        p.evaluate("document.getElementById('singAudio').volume=.8")
+        p.wait_for_function("document.getElementById('singAudio').volume===0")
+        self.fader(p,'music',72)
+        self.assertEqual(p.evaluate('sounds.find(x=>x.loop).volume'),0)
+        p.keyboard.press('Alt+u')
+        self.assertEqual(p.evaluate('sounds.find(x=>x.loop).volume'),.72)
+        p.click('[data-mute=music]')
+        self.assertEqual(p.evaluate('sounds.find(x=>x.loop).volume'),0)
+        self.assertEqual(p.input_value('#level'),'72')
+        p.click('[data-black]')
+        p.dblclick('[data-blackout]')
+        self.assertTrue(p.is_hidden('[data-blackout]'))
+        p.keyboard.press('Alt+b')
+        p.evaluate("document.getElementById('desk').close()")
+        p.wait_for_selector('body > [data-blackout]:visible')
+        self.assertTrue(p.is_visible('[data-blackout]'))
+        p.keyboard.press('Alt+b')
+        self.assertTrue(p.is_hidden('[data-blackout]'))

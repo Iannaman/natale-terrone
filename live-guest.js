@@ -26,7 +26,7 @@ window.LiveGuest=(()=>{
   position(frame.querySelector('video'),-left/w,-top/h,1/w,1/h)
  }
  function release(stream){stream?.getTracks().forEach(t=>t.stop())}
- function attach(box,{available,changed,orb,webcam}){
+ function attach(box,{available,changed,orb,webcam,mixer}){
   const doc=box.ownerDocument,host=doc.defaultView,devices=host.navigator.mediaDevices
   protect(host)
   const openButton=box.querySelector('[data-guest-open]'),kill=box.querySelector('[data-guest-kill]')
@@ -41,6 +41,13 @@ window.LiveGuest=(()=>{
   output.setAttribute('data-guest-output','')
   const screen=output.querySelector('video')
   monitor.muted=screen.muted=true
+  mixer.link(monitor,'guest')
+  function syncVolume(){
+   const value=String(mixer.raw('guest'))
+   if(q('volume').value!==value)q('volume').value=value
+   if(q('volume').nextSibling.value!==value+'%')q('volume').nextSibling.value=value+'%'
+  }
+  syncVolume()
   let session=null,destroyed=false
   const ranges={}
   function slider(group,key,label,min,max,value){
@@ -227,7 +234,7 @@ window.LiveGuest=(()=>{
    const s=session
    if(!s?.audio||s.audio.readyState!=='live'||!q('listen').checked){silence();return}
    if(!s.air)return
-   monitor.volume=+q('volume').value/100
+   mixer.apply()
    monitor.muted=false
    monitor.play().catch(()=>{
     if(session!==s)return
@@ -247,6 +254,7 @@ window.LiveGuest=(()=>{
    screen.srcObject=new MediaStream([s.track])
    view.dataset.guest=shape
    ;(shape==='orb'?orb():view).append(output)
+   mixer.transition(output)
    screen.play().catch(()=>{
     if(session===s&&s.air&&screen.paused)stop('Video non disponibile. Ricollega la sorgente.')
    })
@@ -365,21 +373,21 @@ window.LiveGuest=(()=>{
   q('duck').onchange=changed
   q('listen').onchange=sound
   q('volume').oninput=e=>{
-   monitor.volume=Number(e.target.value)/100
+   mixer.set('guest',Number(e.target.value))
    e.target.nextSibling.value=e.target.value+'%'
   }
   const visibility=()=>{if(!visible()&&session?.stream)stop('Schermo o regia nascosti. Collegamento chiuso.')}
   doc.addEventListener('visibilitychange',visibility)
   document.addEventListener('visibilitychange',visibility)
   reset()
-  return {show,keys,stop,
+  return {show,keys,stop,syncVolume,
    get active(){return !!session},get camera(){return session?.kind==='camera'},get air(){return !!session?.air},
    get duck(){return !!session?.air&&q('duck').checked},
    status(){return session?{state:panel.dataset.phase,source:session.kind,format:q('format').value,
     width:session.width,height:session.height,audio:!!session.audio&&!monitor.muted}:null},
    refresh(){if(!panel.hidden)render()},
    destroy(){
-    destroyed=true
+    destroyed=true;mixer.forget(monitor)
     observer.disconnect()
     doc.removeEventListener('visibilitychange',visibility)
     document.removeEventListener('visibilitychange',visibility)
