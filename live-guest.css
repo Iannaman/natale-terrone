@@ -65,3 +65,10 @@
 #slidesView{--guest-stage:ready}
 #slidesView[data-guest=orb] :is(#plinth,#orbBase){z-index:19}
 body:has(>.console) {overflow-anchor:none}
+.lgSelecting .lgMonitor{display:block}
+.lgSelecting .lgMat{height:clamp(210px,50vh,580px)}
+.lgSelecting .lgFrame{pointer-events:auto;cursor:crosshair;touch-action:none}
+.lgSelecting .lgFrame video{pointer-events:none}
+.lgRegion{position:absolute;background:#33e3aa18;outline:2px solid #65ffcc;box-shadow:0 0 0 200vmax #041228a8}
+.lgSelecting [data-lg=edit]>:not([data-lg=region]),.lgSelecting [data-lg=review],.lgSelecting [data-lg=go]{display:none}
+.lgPanel button[data-lg=region]{color:#87f5dd;border-color:#368a87;margin-top:5px}

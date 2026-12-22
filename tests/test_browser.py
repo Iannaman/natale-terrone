@@ -67,7 +67,7 @@ class BrowserTests(unittest.TestCase):
         data=json.loads(save.value.path().read_bytes())
         self.assertGreater(data['startupMs'],0)
         self.assertNotIn('Natale Terrone',str(data))
-        self.assertEqual(data['version'],'11.0-alpha.7')
+        self.assertEqual(data['version'],'11.0-alpha.7.1')
         self.assertEqual(data['errors'],0)
         with p.expect_popup() as popup:
             p.click('#desk [data-act="pop"]')
@@ -1254,3 +1254,119 @@ class BrowserTests(unittest.TestCase):
         self.assertIn('fermo',r.inner_text('[data-lg=message]'))
         self.assertEqual(r.evaluate('source.readyState'),'ended')
         self.assertTrue(r.is_enabled('[data-act=cam-video]'))
+
+    def test_guest_private_region(self):
+        r=self.guest_desk()
+        r.evaluate("window.surface='window'")
+        r.select_option('[data-lg=source]','window')
+        self.guest_pick(r)
+        self.assertEqual(r.evaluate('requested.video.displaySurface'),'window')
+        r.check('[data-lg=checked]')
+        r.click('[data-lg=region]')
+        self.assertTrue(r.is_disabled('[data-lg=checked]'))
+        r.keyboard.press('Alt+Enter')
+        self.assertEqual(self.p.locator('[data-guest-output]').count(),0)
+        frame=r.locator('[data-lg=preview]')
+        frame.scroll_into_view_if_needed()
+        box=frame.bounding_box()
+        r.mouse.move(box['x']+box['width']*.45,box['y']+box['height']*.1)
+        r.mouse.down()
+        r.mouse.move(box['x']+box['width']*.95,box['y']+box['height']*.85)
+        r.mouse.up()
+        self.assertFalse(r.is_checked('[data-lg=checked]'))
+        self.assertGreaterEqual(int(r.input_value('[data-adjust=left]')),44)
+        self.guest_air(r)
+        self.assertNotEqual(self.p.get_attribute('[data-guest-output]','data-shape'),'raw')
+        self.assertEqual(r.eval_on_selector('[data-lg=preview] video','v=>v.style.left'),
+                         self.p.eval_on_selector('[data-guest-output] video','v=>v.style.left'))
+        r.keyboard.press('Alt+x')
+
+    def test_stage_flat_slides_and_title(self):
+        p=self.p
+        p.click('#slidesOpen')
+        p.uncheck('#slideOrb')
+        p.click('#runSlides')
+        p.wait_for_selector('#slidesView.flatSlides')
+        self.assertTrue(p.is_visible('#projectionLogo'))
+        self.assertTrue(p.is_hidden('#plinth'))
+        self.assertEqual(p.eval_on_selector('#crystal','e=>e.clientWidth'),1280)
+        p.keyboard.press('r')
+        p.uncheck('#desk [data-display-name]')
+        self.assertTrue(p.is_hidden('#projectionLogo'))
+        p.check('#desk [data-display-orb]')
+        self.assertTrue(p.is_hidden('#plinth span'))
+        p.wait_for_function("async()=>!(await Nights.list())[0].settings.titleStyle.visible.slides")
+        p.reload()
+        p.click('#hallOpen')
+        self.assertTrue(p.is_checked('#orbEnabled'))
+        p.click('#startHall')
+        p.keyboard.press('r')
+        p.click('#desk [data-act=showOrb]')
+        p.wait_for_selector('#projectionLogo:visible')
+        p.select_option('#desk [data-position]','top')
+        p.eval_on_selector('#desk [data-shift=x]',"e=>{e.value=13;e.dispatchEvent(new Event('input'))}")
+        p.wait_for_function("async()=> (await Nights.list())[0].settings.titleStyle.layout?.hall?.x===13")
+        p.uncheck('#desk [data-display-name]')
+        self.assertTrue(p.is_hidden('#projectionLogo'))
+
+    def test_stage_themes_and_upgrade(self):
+        p=self.p
+        p.wait_for_function('async()=> (await Nights.list())[0]?.settings?.titleStyle')
+        p.evaluate("""async()=>{
+         const row=(await Nights.list())[0]
+         delete row.settings.values.slideOrb
+         await Nights.write(row)
+        }""")
+        p.reload()
+        self.open_logo()
+        self.assertTrue(p.is_checked('#slideOrb'))
+        for theme in ['gold','ice','laser','sun','cookie']:
+            p.select_option('#themeChoice',theme)
+            self.assertIn('gradient',p.eval_on_selector('#titleSample span','e=>e.style.backgroundImage'))
+        p.click('#logoApply')
+        p.wait_for_function("async()=> (await Nights.list())[0].settings.titleStyle.theme==='cookie'")
+        p.reload()
+        p.wait_for_selector('#head h1 span')
+        self.assertIn('repeating-linear',p.eval_on_selector('#head h1 span','e=>e.style.backgroundImage'))
+
+    def test_stage_director_photo_source_and_pointer(self):
+        p=self.p
+        r=self.guest_desk()
+        r.click('[data-lg=close]')
+        self.assertEqual(r.get_attribute('[data-act=slides]','aria-pressed'),'true')
+        colors=[r.eval_on_selector('[data-act=cam-'+key+']','e=>getComputedStyle(e).backgroundColor') for key in ('video','kiss','dance')]
+        self.assertEqual(len(set(colors)),1)
+        r.fill('[data-find] input','sorgente foto')
+        r.press('[data-find] input','Enter')
+        r.wait_for_selector('[data-pick=folder]:focus')
+        with r.expect_file_chooser() as picker:
+            r.click('[data-pick=files]')
+        picker.value.set_files(Path(__file__).resolve().parents[1]/'dist'/'assets'/'slitta.png')
+        p.wait_for_selector('#memories img.lit')
+        r.locator('[data-photos]').filter(has_text='1 foto').wait_for()
+        r.select_option('[data-theme]','gold')
+        p.evaluate("document.getElementById('slidesView').classList.add('quiet')")
+        self.assertNotEqual(p.eval_on_selector('#slidesView','e=>getComputedStyle(e).cursor'),'none')
+        self.assertTrue(p.evaluate("document.documentElement.classList.contains('clean')"))
+        r.close()
+
+    def test_stage_permission_check_and_release(self):
+        p=self.p
+        p.evaluate("""()=>{
+          const md=navigator.mediaDevices, real=md.getUserMedia.bind(md)
+          window.startupRequests=[]
+          md.getUserMedia=async constraints=>{
+           startupRequests.push(constraints)
+           window.checkStream=await real(constraints)
+           return checkStream
+          }
+        }""")
+        p.click('#prepareHome')
+        self.assertEqual(p.evaluate('startupRequests.length'),0)
+        p.click('#allowAV')
+        p.locator('#avStatus').filter(has_text='Tracce chiuse').wait_for()
+        self.assertEqual(p.evaluate('startupRequests'),[{'video':True,'audio':True}])
+        self.assertTrue(p.evaluate("checkStream.getTracks().every(t=>t.readyState==='ended')"))
+        p.evaluate("()=>{navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('No','NotAllowedError'))}")
+        p.click('#allowAV')
+        p.locator('#avStatus').filter(has_text='Verifica i permessi').wait_for()

@@ -9,6 +9,20 @@ window.EventTitle = (() => {
     script:['Corsivo','"Segoe Script", "Brush Script MT", cursive','italic 700'],
     mono:['Monospazio','"Courier New", monospace','700']
   }
+  const themes={custom:'Personalizzato',cookie:'Biscotto natalizio',ice:'Ghiaccio',gold:'Oro da gala',laser:'Neon rosa',sun:'Tramonto'}
+  const palette={cookie:['#fff4c4','#d82632','#65200b'],ice:['#ffffff','#67ddff','#084c83'],
+    gold:['#fff6b8','#d58316','#5d2906'],laser:['#ffe6ff','#ff53dd','#8f0a89'],sun:['#ffda78','#ff506a','#611040']}
+  const positions={auto:'Base ampolla / sotto',top:'In alto',center:'Al centro',bottom:'In basso',free:'Libera'}
+  function position(v,key){return v.layout?.[key]||{mode:'auto',x:50,y:97,size:45}}
+  function place(v,key,mode){
+    const value={...position(v,key),mode}
+    if(mode!=='free')Object.assign(value,{x:50,y:({top:3,center:50})[mode]??97})
+    v.layout??={};v.layout[key]=value
+    return value
+  }
+  function options(select,map){
+    select.replaceChildren();for(const [key,text] of Object.entries(map))select.add(new Option(text,key))
+  }
   const segmenter = new Intl.Segmenter('it',{granularity:'grapheme'})
   const chars = text => Array.from(segmenter.segment(text))
   const defaults = (name,photo=true) => ({
@@ -17,6 +31,12 @@ window.EventTitle = (() => {
   })
   function validate(v){
     if(v===undefined)return
+    if(v?.theme!==undefined&&!Object.hasOwn(themes,v.theme))throw Error('Tema non valido.')
+    if(v?.layout!==undefined){
+      if(!v.layout||typeof v.layout!=='object'||Array.isArray(v.layout))throw Error('Posizione non valida.')
+      for(const [key,p] of Object.entries(v.layout))if(!['slides','hall'].includes(key)||!p||!Object.hasOwn(positions,p.mode)||
+        ![p.x,p.y,p.size].every(x=>Number.isFinite(x)&&x>=0&&x<=100)||p.size<5||p.size>90)throw Error('Posizione non valida.')
+    }
     if(!v || typeof v.name!=='string' || v.name.length>80 ||
        !Array.isArray(v.styles) || v.styles.length!==v.name.length ||
        v.styles.some(s=>s!==null&&(!Object.hasOwn(fonts,s.font)||typeof s.font!=='string'||
@@ -53,6 +73,16 @@ window.EventTitle = (() => {
   }
   function paint(node,v,tail=''){
     node.replaceChildren()
+    const colors=palette[v.theme]
+    if(colors){
+      const [a,b,c]=colors
+      const el=document.createElement('span')
+      el.textContent=v.name+tail
+      el.style.cssText='font:900 1em Georgia,serif;text-shadow:none;background:'+
+       (v.theme==='cookie'?'repeating-linear-gradient(120deg,'+a+' 0 .11em,'+b+' .11em .22em)':'linear-gradient('+a+' 20%,'+b+' 72%,'+a+')')+
+       ';background-clip:text;color:transparent;-webkit-text-stroke:.035em '+c+';filter:drop-shadow(0 .035em .025em '+c+')'
+      node.append(el);return
+    }
     for(const run of runs(v,tail)){
       const el=document.createElement('span')
       const [,family,weight]=fonts[run.font]
@@ -64,11 +94,11 @@ window.EventTitle = (() => {
   }
   function measure(v,tail=''){
     const c=document.createElement('canvas'), ctx=c.getContext('2d')
-    const pieces=runs(v,tail)
+    const pieces=palette[v.theme]?[{font:'roman',text:v.name+tail}]:runs(v,tail)
     let width=0
     for(const part of pieces){
       const [,family,weight]=fonts[part.font]
-      part.css=weight+' 100px '+family
+      part.css=palette[v.theme]?'900 100px Georgia,serif':weight+' 100px '+family
       ctx.font=part.css
       part.x=width
       width+=ctx.measureText(part.text).width
@@ -84,9 +114,24 @@ window.EventTitle = (() => {
     ctx.lineJoin='round'
     ctx.lineWidth=7
     ctx.strokeStyle='#071329de'
+    let fill
+    if(palette[v.theme]){
+      const [a,b,c]=palette[v.theme]
+      ctx.strokeStyle=c
+      if(v.theme==='cookie'){
+        const tile=document.createElement('canvas');tile.width=tile.height=32
+        const pen=tile.getContext('2d');pen.fillStyle=a;pen.fillRect(0,0,32,32)
+        pen.strokeStyle=b;pen.lineWidth=11
+        for(const x of [-32,0,32]){pen.beginPath();pen.moveTo(x,32);pen.lineTo(x+32,0);pen.stroke()}
+        fill=ctx.createPattern(tile,'repeat')
+      }else{
+        fill=ctx.createLinearGradient(0,30,0,130)
+        fill.addColorStop(0,a);fill.addColorStop(.72,b);fill.addColorStop(1,a)
+      }
+    }
     for(const stroke of [true,false])for(const part of pieces){
       ctx.font=part.css
-      ctx.fillStyle=part.color
+      ctx.fillStyle=fill||part.color
       ctx[stroke?'strokeText':'fillText'](part.text,part.x+30,117)
     }
     return c
@@ -95,6 +140,9 @@ window.EventTitle = (() => {
     const $=id=>document.getElementById(id)
     const input=$('titleSelection'),font=$('titleFont'),color=$('titleColor')
     let draft
+    const theme=$('themeChoice')
+    options(theme,themes)
+    theme.onchange=()=>{draft.theme=theme.value;paint($('titleSample'),draft);change()}
     for(const [id,[label]] of Object.entries(fonts))font.add(new Option(label,id))
     function range(){
       const start=input.selectionStart,end=input.selectionEnd
@@ -111,6 +159,7 @@ window.EventTitle = (() => {
     }
     input.onselect=input.onkeyup=input.onpointerup=sync
     function apply(patch){
+      draft.theme=theme.value='custom'
       const [a,b]=range()
       for(let i=a;i<b;i++)draft.styles[i]=patch?{...styleAt(draft,i),...patch}:null
       paint($('titleSample'),draft)
@@ -123,11 +172,12 @@ window.EventTitle = (() => {
     $('titleAll').onclick=()=>{input.focus();input.select();sync()}
     return value=>{
       draft=value
+      theme.value=draft.theme||'custom'
       input.value=draft.name
       input.setSelectionRange(0,0)
       paint($('titleSample'),draft)
       sync()
     }
   }
-  return {defaults,validate,rename,paint,measure,art,editor}
+  return {themes,positions,position,place,options,defaults,validate,rename,paint,measure,art,editor}
 })()

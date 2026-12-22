@@ -42,6 +42,7 @@ def genera(out):
     guest='guest' in logs
     tests=read(out/('guest.log' if guest else 'suite.log'))
     expected=10 if guest else 40 if state.get('version')=='11.0-alpha.7' else 30
+    if state.get('version')=='11.0-alpha.7.1':expected=11 if guest else 45
     cases=re.findall(r'^(test_\w+) .*?\.\.\. (ok|FAIL|ERROR|skipped.*)$',tests,re.M)
     passed=sum(1 for _,v in cases if v=='ok')
     bench=read(out/'zip.log')
@@ -72,7 +73,7 @@ def genera(out):
     if 'serata' in logs:
         if not info.get('completato') or not info.get('cicli') or not info.get('video'):
             failed.append('Simulazione o ripresa incompleta.')
-        if state.get('version')=='11.0-alpha.7' and not state.get('reale') and (not info.get('ospiti') or info['ospiti']!=info.get('cicli')):
+        if state.get('version') in ('11.0-alpha.7','11.0-alpha.7.1') and not state.get('reale') and (not info.get('ospiti') or info['ospiti']!=info.get('cicli')):
             failed.append('Verifica la prova di Live Guest in ogni ciclo.')
         if not gpu:
             warns.append('Carico GPU non disponibile. Controlla la GPU in Gestione attività durante la prova.')

@@ -97,13 +97,13 @@ window.createLogoEditor = ({eventName, yearSuffix, cookie, changed}) => {
   let title=EventTitle.defaults(eventName()), titleArt, photoTitle
   const baseKey=key=>key==='slides'||key==='hall'
   function titlePlacement(key,t){
-    return {enabled:t.visible[key],size:key==='photo'?59:45,x:50,y:97,opacity:100}
+    return {enabled:t.visible[key],size:key==='photo'?59:45,x:50,y:97,opacity:100,...(baseKey(key)?EventTitle.position(t,key):{})}
   }
   function project(key=target){
     target=key
     const base=baseKey(key)
     for(const [id,k] of [['plinth','slides'],['orbBase','hall']])
-      $(id).classList.toggle('noTitle',!base||!title.visible[k])
+      $(id).classList.toggle('noTitle',!base||!title.visible[k]||EventTitle.position(title,k).mode!=='auto')
     const compose=painter(key)
     overlay.hidden=!compose
     if(overlay.hidden)return
@@ -113,7 +113,7 @@ window.createLogoEditor = ({eventName, yearSuffix, cookie, changed}) => {
     overlay.height=innerHeight
     compose(overlay.getContext('2d'))
   }
-  const useCookie=t=>t.name.startsWith('Natale ')&&!t.styles.some(Boolean)
+  const useCookie=t=>t.theme==='cookie'||(!t.theme||t.theme==='custom')&&t.name.startsWith('Natale ')&&!t.styles.some(Boolean)
   function refresh(){
     EventTitle.rename(title,eventName())
     mark=render(state,image)
@@ -124,7 +124,7 @@ window.createLogoEditor = ({eventName, yearSuffix, cookie, changed}) => {
   window.addEventListener('resize',()=>project())
   function painter(key){
     const art=mark,p=state.places[key],t=titlePlacement(key,title)
-    const embedded=key==='slides'||(key==='hall'&&!$('movieOrb').hidden)
+    const embedded=t.mode==='auto'&&((key==='slides'&&$('slideOrb').checked)||(key==='hall'&&!$('movieOrb').hidden))
     const name=t.enabled&&!embedded&&(key==='photo'?photoTitle:titleArt)
     const logo=art&&p.enabled&&p.opacity
     if(!name&&!logo)return null
@@ -166,6 +166,11 @@ window.createLogoEditor = ({eventName, yearSuffix, cookie, changed}) => {
     for(const [x,h] of [[3,'sinistra'],[50,'centro'],[97,'destra']])
       anchor.add(new Option(x===50&&y===50?'Centro':v+' · '+h,x+','+y))
   }
+  EventTitle.options($('titlePlace'),EventTitle.positions)
+  $('titlePlace').onchange=()=>{
+    EventTitle.place(draftTitle,selected,$('titlePlace').value)
+    redraw()
+  }
   function select(key){
     if(selected!==key)sample=null
     selected=key
@@ -175,6 +180,9 @@ window.createLogoEditor = ({eventName, yearSuffix, cookie, changed}) => {
       $('logoOn-'+k).disabled=draft.mode==='none'
       $('logoOn-'+k).checked=draft.mode!=='none'&&draft.places[k].enabled
     }
+    $('titlePlaceRow').hidden=!baseKey(key)
+    $('titlePlace').value=EventTitle.position(draftTitle,key).mode
+    $('titlePlace').disabled=!draftTitle.visible[key]
     $('logoPlace').textContent=labels[key]
     redraw()
   }
@@ -188,6 +196,7 @@ window.createLogoEditor = ({eventName, yearSuffix, cookie, changed}) => {
       draw(ctx,sample,t)
     }
     rect=draw(ctx,draftArt,p)
+    if(baseKey(selected)&&t.enabled&&t.mode==='free')$('logoPlace').textContent=labels[selected]+' · posizione libera in Regia'
     anchor.value=p.x+','+p.y
     if(anchor.selectedIndex<0)anchor.value=''
     for(const key of ['Size','Opacity']){

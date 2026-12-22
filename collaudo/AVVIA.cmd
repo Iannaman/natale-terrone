@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 pushd "%~dp0" || exit /b 1
-title StageBrio - Collaudo Alpha 7
+title StageBrio - Collaudo Alpha 7.1
 set "PYTHONUTF8=1"
 set "PYTHONPATH="
 set "PYTHONHOME="
@@ -11,7 +11,7 @@ if not exist "dist\index.html" goto :estrai
 if not exist "avvia.py" goto :estrai
 if not exist "tests\test_browser.py" goto :estrai
 echo.
-echo   STAGEBRIO   /   11.0 ALPHA 7
+echo   STAGEBRIO   /   11.0 ALPHA 7.1
 echo   Collaudo locale di Regia e proiezione
 echo.
 if /i "%~1"=="STAGEBRIO" goto :app
@@ -19,14 +19,14 @@ if /i "%~1"=="OSPITE" goto :guest
 if /i "%~1"=="AVVII" goto :avvii
 if /i "%~1"=="RAPIDO" goto :quick
 if /i "%~1"=="NOTTE" goto :overnight
-echo   1   Rapido       40 test + ZIP +  2 minuti di serata
-echo   2   Standard     40 test + ZIP + 30 minuti di serata
-echo   3   Resistenza   40 test + ZIP +  8 ore di serata
-echo   4   Solo i 40 test funzionali
+echo   1   Rapido       45 test + ZIP +  2 minuti di serata
+echo   2   Standard     45 test + ZIP + 30 minuti di serata
+echo   3   Resistenza   45 test + ZIP +  8 ore di serata
+echo   4   Solo i 45 test funzionali
 echo   5   Solo serata di 5 minuti con webcam e microfono REALI
 echo   6   Rigenera il rapporto dell'ultima esecuzione
 echo   7   Verifica 20 avvii con regia in profili puliti
-echo   8   Solo Live Guest - 10 prove simulate
+echo   8   Solo Live Guest - 11 prove simulate
 echo   0   Esci
 echo.
 echo   Le prove 1-4 usano dispositivi simulati.

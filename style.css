@@ -332,7 +332,6 @@ to{translate:0 .85vh}
 #allTree:before{content:'';position:absolute;top:-9%;left:34%;width:32%;aspect-ratio:1;background:radial-gradient(#fff8bd,#ffdd7866 22%,transparent 68%);animation:shine 1.6s alternate infinite;mix-blend-mode:screen}
 
 #leavePhoto{position:absolute;bottom:3%;right:2%;background:#031639e8;border:1px solid #ffdc91bb;border-radius:25px;padding:12px 20px;transition:opacity .28s}
-#group.quiet,#group.quiet *{cursor:none!important}
 #group.quiet #leavePhoto{opacity:0}
 
 #previewPhoto{margin:10px auto 0;display:block;color:#ffda8b}
@@ -345,7 +344,6 @@ to{translate:0 .85vh}
 nav{gap:4px}
 }
 
-body.photograph #group.quiet,body.photograph #group.quiet *{cursor:none!important}
 
 @media(min-aspect-ratio:1/1){#bottle{left:10%;width:min(11.6vh,12vw);bottom:13vh}
 body.gunning #weapon{left:87%;width:min(12vh,12vw)}
@@ -514,7 +512,6 @@ body:is(.photograph,.singing,.inSlides,.fest) #slidesOpen,body:has(#stage:not([h
 #slideTools{position:absolute;top:2%;left:2%;right:2%;display:flex;justify-content:center;flex-wrap:wrap;gap:8px;transition:opacity .45s}
 
 #slidesView.quiet #slideTools{opacity:0;pointer-events:none}
-body.inSlides:has(.quiet) *{cursor:none!important}
 
 @media(max-aspect-ratio:1/1){#noiseTitle{font-size:7vw}
 #slidesOpen{top:1vh;padding:8px;font-size:13px}
@@ -1102,7 +1099,6 @@ body:is(.play,.photograph,.singing,.inSlides) #deskHome{display:none}
 #slideTools.expanded{width:min(900px,96%);margin:auto;padding:16px;border:1px solid #ffdb8d7a;border-radius:20px;background:#051631ed;max-height:85dvh;overflow:auto}
 #deskLive{border-color:#ffdb87;color:#ffdf9a}
 .clean :is(nav,#homeModes,#deskHome,#slideTools,#zoomTools,#abortTake,#camStatus,#micNotice,#endFilm,#photoSign,#leavePhoto,#actions,#next,#singNow,#summary footer,#applause,#stage button,#manualDraw){visibility:hidden!important;pointer-events:none!important}
-.clean body,.clean body *:not(dialog,dialog *){cursor:none!important}
 .clean #slidesView:after{display:none}
 #fir .ball b,#allTree .ball b{font-size:clamp(12px,2.18vh,31px);padding:1px 3px;color:#fff8e4;background:#020b20;box-shadow:0 2px 5px #000b;border:1px solid #ffdf944f;line-height:1.04}
 #allTree .ball b{font-size:min(2.3vh,2.8vw)}
@@ -1214,3 +1210,14 @@ body:is(.play,.photograph,.singing,.inSlides,.fest) #archiveOpen{display:none}
 #take.scenic #cue span{background:linear-gradient(125deg,#06112be6,var(--deep));border-color:var(--edge);text-shadow:0 2px 6px #00132e}
 #take.scenic.frozen #cue span{background:#d6fbff;color:#043675;text-shadow:none;box-shadow:0 0 4vh #78ddff}
 #take.scenic.printed #camScene{opacity:.55}
+#prepareHome{position:fixed;bottom:3.5vh;left:calc(2vw + 150px);z-index:8;font:600 14px system-ui}
+body:is(.play,.photograph,.singing,.inSlides,.fest) #prepareHome,.clean #prepareHome,body:has(#stage:not([hidden])) #prepareHome{display:none}
+@media(max-width:700px){#prepareHome{left:2vw;bottom:1vh;font-size:12px;padding:8px}}
+.permissionBox{background:#102444;border:1px solid #395d81;border-radius:12px;padding:10px;font:14px/1.35 system-ui}
+#avStatus{font-size:14px}
+#slidesView.flatSlides:not([data-guest=orb]) #globeStage{container-type:normal;position:absolute;inset:0;width:100%}
+#slidesView.flatSlides:not([data-guest=orb]) :is(#crystal,#memories,#memories img){width:100%;height:100%;inset:0;border-radius:0;box-shadow:none}
+#slidesView.flatSlides:not([data-guest=orb]) #crystal{background:none}
+#slidesView.flatSlides:not([data-guest=orb]) :is(#plinth,#zoomTools,#flurry,#winterVillage),#slidesView.flatSlides:not([data-guest=orb]) #crystal:before,#slidesView.flatSlides:not([data-guest=orb]) #crystal:after{display:none}
+#slidesView.flatSlides #memories.whole img{filter:none;animation:none}
+#slidesView.flatSlides:not([data-guest=orb]) #clockNeon{position:absolute;bottom:3vh;left:0;margin:0}

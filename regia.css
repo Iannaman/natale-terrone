@@ -29,7 +29,9 @@ body>.console .regiaHead{padding:14px 0}
 #settings .special summary{font-family:system-ui;font-weight:600}
 :is(#settings,.console,.finder) :focus-visible,.jumpMark{outline:2px solid #ffce75!important;outline-offset:2px}
 .jumpMark{scroll-margin:20px 0}
-.console button:disabled{opacity:.46}
+.console button:disabled{opacity:.58;filter:grayscale(1);cursor:not-allowed}
+.console .consoleRow button[data-selected]::before{content:"✓ "}
+.console .deskLegend{font:13px/1.45 system-ui;color:#c2d4eb;margin-top:8px}
 .console .regiaHead button[data-act=pop],.console button[data-act=settings]{background:#ffda90;border-color:#ffda90;color:#112039}
 .console .regiaHead button[data-act=pop]:hover,.console button[data-act=settings]:enabled:hover{background:#ffe9bf}
 .console .overview{grid-template-columns:19% minmax(0,1.15fr) minmax(0,1fr);align-items:center;gap:18px;padding:13px 15px;background:linear-gradient(112deg,#183655,#11243d 70%);border:1px solid #3b5676;margin:0}
@@ -112,3 +114,9 @@ body>.console .regiaHead{padding:14px 0}
 .sbStats strong{display:block;color:white}
 .console [data-inspect] small{display:block;font-size:12px;margin-bottom:8px}
 @media(max-width:680px){.console [data-inspect] summary{grid-template-columns:1fr 1fr}.console .sbName{font-size:13px}}
+.scenePanel select{display:block;width:100%;min-width:0;background:#162f4c;color:white;border:1px solid #456080;border-radius:8px;padding:7px 8px;font:14px system-ui}
+.scenePanel label{display:block;color:#d4e5ff;font:550 13px/1.6 system-ui;margin:6px 0}
+.scenePanel .sceneSwitch{display:flex;flex-wrap:wrap;gap:14px}
+.scenePanel .sceneSwitch label,[data-placement] label{display:flex;gap:6px;align-items:center}
+.scenePanel [data-placement] input{min-width:0;flex:1}
+.scenePanel [data-photos]{margin-top:7px;color:#90dcca}
