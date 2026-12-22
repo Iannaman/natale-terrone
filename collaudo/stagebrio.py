@@ -23,6 +23,13 @@ class PublicFiles(SimpleHTTPRequestHandler):
             return None
         return super().send_head()
 
+    def copyfile(self, source, outputfile):
+        # Navigating away can cancel a pending media download.
+        try:
+            super().copyfile(source, outputfile)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
+
     def log_message(self,*args):
         pass
 
