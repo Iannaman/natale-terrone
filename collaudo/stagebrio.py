@@ -3,6 +3,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import webbrowser
+import sys
 
 ADDRESS=('127.0.0.1',8110)
 URL='http://127.0.0.1:8110/'
@@ -22,6 +23,13 @@ class PublicFiles(SimpleHTTPRequestHandler):
             return None
         return super().send_head()
 
+    def copyfile(self, source, outputfile):
+        # Navigating away can cancel a pending media download.
+        try:
+            super().copyfile(source, outputfile)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
+
     def log_message(self,*args):
         pass
 
@@ -34,11 +42,12 @@ def main():
     except OSError:
         print('Porta 8110 non disponibile. Chiudi il precedente server locale e riprova.')
         return 1
+    url=URL+('sala.html' if '--sala' in sys.argv else '')
     with server:
-        print('StageBrio Alpha 7.1 in locale', URL, flush=True)
+        print('StageBrio Alpha 7.1 in locale', url, flush=True)
         print('Apri in Chrome o Edge. Tieni aperta questa finestra. Ctrl+C per fermare.',flush=True)
         try:
-            webbrowser.open_new_tab(URL)
+            webbrowser.open_new_tab(url)
             server.serve_forever()
         except KeyboardInterrupt:
             pass

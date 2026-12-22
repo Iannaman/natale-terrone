@@ -1,6 +1,33 @@
 ﻿STAGEBRIO  •  COLLAUDO AUTOMATICO  •  11.0 ALPHA 7.1
 ========================================================
 
+Kit R2 · Dalla checklist alla sala
+----------------------------------
+
+1. Estrai in una cartella nuova. Chiudi la console del vecchio kit.
+   Esegui COLLAUDO.cmd. Parte RAPIDO (53 test, 3 ZIP, 2 minuti di serata).
+   Se le prove tecniche riescono, si apre la pagina di sala nel browser.
+   Consulta Rapporto.html in Risultati. Se c'è un errore, guarda prima
+   il dettaglio. OSPITE.cmd è un sottoinsieme, non serve ripeterlo.
+2. Usa il profilo abituale su http://127.0.0.1:8110/sala.html e tieni
+   aperta la console. SALA.cmd avvia solo questa fase se il server è fermo.
+   Premi Prova microfono e webcam e parla. La prova verifica gli ingressi
+   predefiniti e li rilascia. Non registra. La pagina si ricarica da sola.
+   Se usi altre periferiche, controllale anche in StageBrio.
+3. Chiudi completamente il browser, riaprilo allo stesso indirizzo e premi
+   Ho riavviato il browser. La pagina legge lo stato dei permessi senza
+   riattivare gli ingressi. Il riavvio è dichiarato da te, non rilevato.
+4. Segui i cinque controlli sullo schermo con un ospite consenziente, in
+   assenza di pubblico. Basta un percorso WhatsApp affidabile. Esporta il
+   TXT della sala dopo lo stop. Le note tecniche e gli esiti manuali sono
+   separati. Non condividere chat, nominativi o immagini degli ospiti.
+   Per ripetere una prova usa Nuova prova. Chiudi con Ctrl+C nella console.
+
+Le 33 righe del rapporto si dividono in 16 verifiche software, 14 assistite
+e 3 osservazioni dal vivo. OK nella colonna software riguarda solo i test
+isolati. Nessun programma approva il selettore del tuo browser al tuo posto.
+Il kit R2 non cambia la versione dell'applicazione.
+
 Per usare StageBrio
 -------------------
 
@@ -15,7 +42,7 @@ Se il browser lo permette, memorizza i permessi per questo sito nel tuo
 profilo abituale. Per condividere una finestra serve ogni volta il consenso.
 In Regia apri Foto e titolo per la cartella, l'ampolla e la posizione.
 
-Per collaudare solo Live Guest, esegui OSPITE.cmd. Le undici prove usano
+Per collaudare solo Live Guest, esegui OSPITE.cmd. Le dodici prove usano
 sorgenti simulate, senza accedere a WhatsApp, Instagram o al desktop.
 Sono incluse anche in RAPIDO e NOTTE. La serata automatica aggiunge
 un ospite con webcam simulata ad ogni ciclo e alterna i cinque formati.
@@ -70,11 +97,11 @@ Per partire
    tramite WinGet per il tuo utente. In alternativa installa Python 3.12
    da https://www.python.org/downloads/windows/ e riapri RAPIDO.cmd.
    Playwright e psutil si installano nell'ambiente locale tramite pip.
-3. I 45 test funzionali e le prove ZIP girano senza finestre visibili.
+3. I 53 test funzionali e le prove ZIP girano senza finestre visibili.
    Può trascorrere qualche minuto prima che si apra la simulazione.
    La finestra dei comandi mostra l'avanzamento circa ogni 15 secondi.
    Aspetta l'apertura del rapporto. Leggi eventuali avvisi e controlla
-   che tutti e 45 i test siano riusciti e sia stato eseguito almeno un ciclo.
+   che tutti e 53 i test siano riusciti e sia stato eseguito almeno un ciclo.
 4. Per il collaudo lungo fai doppio clic su NOTTE.cmd. Dopo la prima
    configurazione la prova può girare senza interventi. Con l'ambiente
    pronto il kit usa i file della distribuzione inclusa anche offline.
@@ -83,9 +110,9 @@ Per partire
 Durate e profili
 ----------------
 
-RAPIDO.cmd   45 verifiche, tre ZIP da 64 MiB e 2 minuti di serata a 30 fps.
+RAPIDO.cmd   53 verifiche, tre ZIP da 64 MiB e 2 minuti di serata a 30 fps.
 NOTTE.cmd    Stesse verifiche e 8 ore di serata a 30 fps.
-OSPITE.cmd   11 controlli della funzione Live Guest.
+OSPITE.cmd   12 controlli della funzione Live Guest.
 AVVIA.cmd    Menu per scegliere anche 30 minuti, test funzionali soltanto,
              prova con webcam e microfono reali, ripristino del rapporto.
              Puoi scegliere 24, 30 o 60 fps per la simulazione.

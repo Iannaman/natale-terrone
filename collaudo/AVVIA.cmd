@@ -14,19 +14,25 @@ echo.
 echo   STAGEBRIO   /   11.0 ALPHA 7.1
 echo   Collaudo locale di Regia e proiezione
 echo.
+set "SALA="
+set "COMPLETO="
+if /i "%~1"=="SALA" set "SALA=--sala"
+if /i "%~1"=="SALA" goto :app
+if /i "%~1"=="COLLAUDO" set "COMPLETO=1"
+if /i "%~1"=="COLLAUDO" goto :quick
 if /i "%~1"=="STAGEBRIO" goto :app
 if /i "%~1"=="OSPITE" goto :guest
 if /i "%~1"=="AVVII" goto :avvii
 if /i "%~1"=="RAPIDO" goto :quick
 if /i "%~1"=="NOTTE" goto :overnight
-echo   1   Rapido       45 test + ZIP +  2 minuti di serata
-echo   2   Standard     45 test + ZIP + 30 minuti di serata
-echo   3   Resistenza   45 test + ZIP +  8 ore di serata
-echo   4   Solo i 45 test funzionali
+echo   1   Rapido       53 test + ZIP +  2 minuti di serata
+echo   2   Standard     53 test + ZIP + 30 minuti di serata
+echo   3   Resistenza   53 test + ZIP +  8 ore di serata
+echo   4   Solo i 53 test funzionali
 echo   5   Solo serata di 5 minuti con webcam e microfono REALI
 echo   6   Rigenera il rapporto dell'ultima esecuzione
 echo   7   Verifica 20 avvii con regia in profili puliti
-echo   8   Solo Live Guest - 11 prove simulate
+echo   8   Solo Live Guest - 12 prove simulate
 echo   0   Esci
 echo.
 echo   Le prove 1-4 usano dispositivi simulati.
@@ -119,10 +125,12 @@ if errorlevel 1 goto :depsHelp
 echo Inizio. Mantieni aperte le finestre fino al rapporto. Ctrl+C per fermare.
 "%P%" avvia.py %OPTIONS% --profilo %FPS%
 if errorlevel 1 goto :fail
+if defined COMPLETO set "SALA=--sala"
+if defined COMPLETO goto :serve
 echo Prove completate. Leggi anche gli eventuali avvisi nel rapporto.
 goto :pause
 :serve
-"%P%" stagebrio.py
+"%P%" stagebrio.py %SALA%
 if errorlevel 1 goto :pause
 goto :fine
 :report

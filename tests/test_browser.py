@@ -1379,3 +1379,203 @@ class BrowserTests(unittest.TestCase):
         p.evaluate("()=>{navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('No','NotAllowedError'))}")
         p.click('#allowAV')
         p.locator('#avStatus').filter(has_text='Verifica i permessi').wait_for()
+
+    def wait_saved(self,predicate):
+        # Wait for the actual IndexedDB commit, including the debounce interval.
+        import time
+        end=time.monotonic()+8
+        while not self.p.evaluate(predicate):
+            if time.monotonic()>end:
+                self.fail('Salvataggio non confermato in IndexedDB')
+            self.p.wait_for_timeout(80)
+
+    def test_sala_device_cycle(self):
+        p=self.p
+        for turn in range(2):
+            if turn:
+                p.reload()
+            p.wait_for_function("document.documentElement.dataset.stage==='ready'")
+            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.0-alpha.7.1'))"))
+            p.evaluate("""()=>{
+              const md=navigator.mediaDevices, get=md.getUserMedia.bind(md)
+              window.captured=[]
+              md.getUserMedia=async o=>{const s=await get(o);captured.push(s);return s}
+            }""")
+            p.click('#prepareHome')
+            self.assertEqual(p.evaluate('captured.length'),0)
+            for cycle in range(2):
+                p.click('#tryCam')
+                p.wait_for_function("document.getElementById('monitor').videoWidth>0")
+                p.click('#haltTest')
+                self.assertTrue(p.is_hidden('#monitor'))
+                p.click('#tryMic')
+                p.wait_for_function("document.getElementById('meterTest').value>0")
+                p.click('#haltTest')
+                self.assertTrue(p.evaluate("captured.every(s=>s.getTracks().every(t=>t.readyState==='ended'))"))
+            self.assertEqual(p.evaluate('captured.length'),4)
+            p.keyboard.press('Escape')
+
+    def test_sala_denied_restore(self):
+        p=self.p
+        p.click('#prepareHome')
+        p.evaluate("""()=>{
+          const md=navigator.mediaDevices, get=md.getUserMedia.bind(md)
+          let denied=true
+          md.getUserMedia=o=>{if(denied){denied=false;return Promise.reject(new DOMException('Denied','NotAllowedError'))}return get(o)}
+        }""")
+        p.click('#tryMic')
+        p.locator('#peripheralState').filter(has_text='Segnale assente').wait_for()
+        p.click('#tryMic')
+        p.wait_for_function("document.getElementById('meterTest').value>0")
+        p.keyboard.press('Escape')
+        p.wait_for_function("document.getElementById('meterTest').value===0")
+
+    def test_sala_source_swap(self):
+        import tempfile,shutil
+        p=self.p
+        p.click('#slidesOpen')
+        p.click('#runSlides')
+        p.keyboard.press('r')
+        base=Path(__file__).resolve().parents[1]/'dist'/'assets'
+        with tempfile.TemporaryDirectory() as d:
+            for file in ('albero.png','slitta.png'):
+                shutil.copyfile(base/file,Path(d)/file)
+            with p.expect_file_chooser() as picker:
+                p.click('#desk [data-pick=folder]')
+            picker.value.set_files(d)
+            status=p.locator('#desk [data-photos]')
+            status.filter(has_text='2 foto').wait_for()
+            p.wait_for_selector('#memories img.lit')
+            old=p.locator('#memories img.lit').first.get_attribute('src')
+            with p.expect_file_chooser() as picker:
+                p.click('#desk [data-pick=files]')
+            picker.value.set_files([base/f for f in ('personaggi.png','titolo.png','villaggio.png')])
+            status.filter(has_text='3 foto').wait_for()
+            p.wait_for_function("url=>Array.from(document.querySelectorAll('#memories img.lit')).some(e=>e.naturalWidth&&e.src!==url)",arg=old)
+            self.assertTrue(p.is_visible('#desk'))
+
+    def test_sala_scene_persistence(self):
+        p=self.p
+        p.keyboard.press('r')
+        mode='#desk [data-scene-target]'
+        orb='#desk [data-display-orb]'
+        position='#desk [data-position]'
+        p.select_option(mode,'slides')
+        p.uncheck(orb)
+        for pos,y in [('top',3),('center',50),('bottom',97)]:
+            p.select_option(position,pos)
+            self.assertEqual(p.input_value('#desk [data-shift=y]'),str(y))
+        for key,val in [('x',21),('y',31),('size',36)]:
+            p.eval_on_selector('#desk [data-shift='+key+']',"(e,v)=>{e.value=v;e.dispatchEvent(new Event('input'))}",val)
+        p.select_option(mode,'hall')
+        p.check(orb)
+        p.select_option(position,'top')
+        self.wait_saved("""async()=>{const s=(await Nights.list())[0]?.settings
+          return s?.titleStyle?.layout?.hall?.mode==='top' && !s.values.slideOrb}""")
+        p.reload()
+        p.wait_for_function("document.documentElement.dataset.stage==='ready'")
+        p.keyboard.press('r')
+        p.wait_for_selector(mode)
+        p.select_option(mode,'slides')
+        self.assertFalse(p.is_checked(orb))
+        self.assertEqual(p.input_value(position),'free')
+        self.assertEqual([p.input_value('#desk [data-shift='+k+']') for k in ('x','y','size')],['21','31','36'])
+        p.select_option(mode,'hall')
+        self.assertTrue(p.is_checked(orb))
+        self.assertEqual(p.input_value(position),'top')
+
+    def test_sala_custom_roundtrip(self):
+        p=self.p
+        self.open_logo()
+        for a,b,font in [(0,6,'bold'),(7,14,'mono')]:
+            p.eval_on_selector('#titleSelection','(el,r)=>{el.focus();el.setSelectionRange(...r)}',[a,b])
+            p.select_option('#titleFont',font)
+        p.click('#logoApply')
+        self.wait_saved("async()=> (await Nights.list())[0]?.settings?.titleStyle?.styles?.[7]?.font==='mono'")
+        before=p.inner_html('#head h1')
+        p.click('#runSlides')
+        p.keyboard.press('r')
+        for theme in ['cookie','gold','ice','laser','sun','custom']:
+            p.select_option('#desk [data-theme]',theme)
+            self.assertEqual(p.inner_html('#head h1')==before,theme=='custom')
+        self.wait_saved("async()=> (await Nights.list())[0].settings.titleStyle.theme==='custom'")
+        p.reload()
+        p.wait_for_selector('#head h1 span')
+        self.assertEqual(p.inner_html('#head h1'),before)
+
+    def test_sala_fullscreen_idle(self):
+        p=self.p
+        p.click('#slidesOpen')
+        p.click('#runSlides')
+        p.keyboard.press('f')
+        p.wait_for_function('!!document.fullscreenElement')
+        p.mouse.move(640,350)
+        p.wait_for_selector('#slidesView.quiet',timeout=15000)
+        self.assertTrue(p.evaluate("""()=>[[80,120],[640,350],[1130,600]].every(([x,y])=>
+          getComputedStyle(document.elementFromPoint(x,y)).cursor!=='none')"""))
+        p.evaluate('document.exitFullscreen()')
+        p.keyboard.press('r')
+        self.assertTrue(p.is_visible('#desk .deskLegend'))
+        self.assertEqual(p.get_attribute('#desk [data-act=slides]','aria-pressed'),'true')
+        self.assertTrue(p.is_disabled('#desk [data-act=stop]'))
+
+    def test_guest_window_retry_hall(self):
+        p=self.p
+        r=self.guest_desk('hall')
+        r.select_option('[data-lg=source]','window')
+        r.evaluate("window.surface='window'")
+        for attempt in range(2):
+            self.guest_pick(r)
+            self.assertEqual(r.evaluate('requested.video.displaySurface'),'window')
+            self.assertFalse(r.is_checked('[data-lg=checked]'))
+            self.guest_air(r)
+            p.wait_for_selector('#orbPane [data-guest-output]')
+            p.wait_for_function("document.querySelector('[data-guest-output] video').currentTime>0.3")
+            if attempt:
+                r.click('[data-guest-kill]')
+            else:
+                r.keyboard.press('Alt+x')
+            p.wait_for_selector('[data-guest-output]',state='detached')
+            self.assertEqual(r.evaluate('source.readyState'),'ended')
+            self.assertTrue(r.is_enabled('[data-act=cam-kiss]'))
+
+    def test_sala_assistant(self):
+        p=self.p
+        root=Path(__file__).resolve().parents[1]
+        if (root/'collaudo'/'sala.html').is_file():
+            p.route('**/sala.html',lambda route:route.fulfill(path=root/'collaudo'/'sala.html',content_type='text/html; charset=utf-8'))
+        p.add_init_script("""(()=>{
+          const md=navigator.mediaDevices,get=md.getUserMedia.bind(md)
+          md.getUserMedia=async o=>{
+            sessionStorage.calls=String(1+Number(sessionStorage.calls||0))
+            const s=await get(o)
+            for(const t of s.getTracks()){
+              const stop=t.stop.bind(t)
+              t.stop=()=>{stop();sessionStorage[t.kind]=t.readyState}
+            }
+            return s
+          }
+        })()""")
+        p.goto(self.base+'sala.html')
+        p.wait_for_selector('#go')
+        self.assertIsNone(p.evaluate('sessionStorage.calls'))
+        self.assertEqual(p.locator('select').count(),5)
+        p.click('#go')
+        p.wait_for_selector('video:visible')
+        p.locator('#status').filter(has_text='Dopo ricarica').wait_for(timeout=20000)
+        self.assertIn('fotogrammi',p.inner_text('#status'))
+        self.assertIn('segnale audio rilevato',p.inner_text('#status'))
+        p.click('#restart')
+        p.locator('#status').filter(has_text='Riavvio dichiarato').wait_for()
+        self.assertEqual(p.evaluate('[sessionStorage.calls,sessionStorage.audio,sessionStorage.video]'),['1','ended','ended'])
+        p.locator('select').nth(1).select_option('Nera')
+        p.reload()
+        self.assertEqual(p.locator('select').nth(1).input_value(),'Nera')
+        with p.expect_download() as save:
+            p.click('#save')
+        self.assertIn('Nera',save.value.path().read_text(encoding='utf-8'))
+        p.click('#go')
+        p.wait_for_selector('video:visible')
+        p.click('#stop')
+        self.assertTrue(p.is_hidden('video'))
+        self.assertIn('Interrotta',p.inner_text('#status'))
