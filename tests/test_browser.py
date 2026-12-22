@@ -1361,6 +1361,15 @@ class BrowserTests(unittest.TestCase):
            return checkStream
           }
         }""")
+        for w,h in [(390,820),(580,720),(800,600),(1366,768)]:
+            p.set_viewport_size(dict(width=w,height=h))
+            p.wait_for_function("""()=>{
+              const r=document.getElementById('prepareHome').getBoundingClientRect()
+              return r.width>0 && [...document.querySelectorAll('#deskHome,#join,#tryIt')].every(x=>{
+                const b=x.getBoundingClientRect()
+                return b.right<=r.left||b.left>=r.right||b.bottom<=r.top||b.top>=r.bottom
+              })
+            }""")
         p.click('#prepareHome')
         self.assertEqual(p.evaluate('startupRequests.length'),0)
         p.click('#allowAV')

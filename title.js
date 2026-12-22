@@ -31,10 +31,10 @@ window.EventTitle = (() => {
   })
   function validate(v){
     if(v===undefined)return
-    if(v?.theme!==undefined&&!Object.hasOwn(themes,v.theme))throw Error('Tema non valido.')
+    if(v?.theme!==undefined&&(typeof v.theme!=='string'||!Object.hasOwn(themes,v.theme)))throw Error('Tema non valido.')
     if(v?.layout!==undefined){
       if(!v.layout||typeof v.layout!=='object'||Array.isArray(v.layout))throw Error('Posizione non valida.')
-      for(const [key,p] of Object.entries(v.layout))if(!['slides','hall'].includes(key)||!p||!Object.hasOwn(positions,p.mode)||
+      for(const [key,p] of Object.entries(v.layout))if(!['slides','hall'].includes(key)||!p||typeof p.mode!=='string'||!Object.hasOwn(positions,p.mode)||
         ![p.x,p.y,p.size].every(x=>Number.isFinite(x)&&x>=0&&x<=100)||p.size<5||p.size>90)throw Error('Posizione non valida.')
     }
     if(!v || typeof v.name!=='string' || v.name.length>80 ||

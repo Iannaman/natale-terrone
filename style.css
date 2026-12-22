@@ -1212,7 +1212,8 @@ body:is(.play,.photograph,.singing,.inSlides,.fest) #archiveOpen{display:none}
 #take.scenic.printed #camScene{opacity:.55}
 #prepareHome{position:fixed;bottom:3.5vh;left:calc(2vw + 150px);z-index:8;font:600 14px system-ui}
 body:is(.play,.photograph,.singing,.inSlides,.fest) #prepareHome,.clean #prepareHome,body:has(#stage:not([hidden])) #prepareHome{display:none}
-@media(max-width:700px){#prepareHome{left:2vw;bottom:1vh;font-size:12px;padding:8px}}
+@media(max-width:1100px){#prepareHome{left:2vw;bottom:calc(3.5vh + 54px);font-size:12px;padding:8px}}
+@media(max-width:700px){#prepareHome{top:max(155px,23vh);bottom:auto}}
 .permissionBox{background:#102444;border:1px solid #395d81;border-radius:12px;padding:10px;font:14px/1.35 system-ui}
 #avStatus{font-size:14px}
 #slidesView.flatSlides:not([data-guest=orb]) #globeStage{container-type:normal;position:absolute;inset:0;width:100%}
