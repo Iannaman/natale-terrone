@@ -1,0 +1,202 @@
+"""Simulazione ripetibile su una sola scheda della build 11.0-alpha.6."""
+import csv
+import json
+import os
+import sys
+import time
+from functools import partial
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / 'tests'))
+from test_browser import QuietHandler, BrowserTests
+
+# Misura la pagina senza cambiare timer, animazioni o fotogrammi dell'app.
+PROBE = r"""() => {
+ let frames=0, start=performance.now(), prev=start, max=0, tick=start, late=0, hidden=0;
+ function step(t){
+    frames++; max=Math.max(max,t-prev);prev=t;requestAnimationFrame(step)
+ }
+ requestAnimationFrame(step)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)hidden++})
+ setInterval(()=>{
+    let now=performance.now();late=Math.max(late,now-tick-100);tick=now
+ },100)
+ setInterval(()=>{
+    let t=performance.now(), $=id=>document.getElementById(id)
+    let scene=!$('timeUp').hidden?'Sbusto':!$('take').hidden?'Video':
+      !$('hall').hidden?'Giostra':!$('slidesView').hidden?'Slideshow':'Albero'
+    const v=document.querySelector('#take video')
+    const rate=scene==='Giostra'?(document.querySelector('#desk[open] [data-rate]')?.textContent||window.ntRate||'').match(/(\d+) fps.*?(\d+)%/):null
+    window.ntSample([scene,Math.round(10000*frames/(t-start))/10,Math.round(max),
+     Math.round(late),hidden,document.hidden?1:0,innerWidth,innerHeight,
+     v?.videoWidth||'',v?.videoHeight||'',document.querySelector('#fps').value,rate?.[1]||'',rate?.[2]||''])
+    frames=max=late=0; start=t
+ },2000)
+}"""
+
+def run(out, seconds, real, fps, headless):
+    errors=[]
+    def check():
+        if errors:
+            raise RuntimeError(errors[0])
+    def accept_local(dialog):
+        if dialog.type=='confirm' and dialog.message.startswith('Rimuovere ') and 'dal recupero' in dialog.message:
+            dialog.accept()
+        else:
+            errors.append('Dialogo inatteso '+dialog.type)
+            dialog.dismiss()
+    with ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory=str(ROOT/'dist'))) as server, \
+         sync_playwright() as pw, (out/'scene.csv').open('w',newline='',encoding='utf-8') as file:
+        Thread(target=server.serve_forever,daemon=True).start()
+        base=f'http://127.0.0.1:{server.server_port}/'
+        flags=['--start-maximized','--mute-audio']
+        if not real:
+            flags+=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']
+        b=pw.chromium.launch(executable_path=os.environ.get('TEST_CHROMIUM'),headless=headless,args=flags)
+        try:
+            ctx=b.new_context(no_viewport=True,accept_downloads=True,reduced_motion='no-preference')
+            if real:
+                ctx.grant_permissions(['camera','microphone'],origin=base.rstrip('/'))
+            p=ctx.new_page()
+            p.set_default_timeout(20000)
+            p.on('dialog',accept_local)
+            p.on('pageerror',lambda e: errors.append(str(e)))
+            p.on('crash',lambda _: errors.append('Scheda arrestata'))
+            p.goto(base, wait_until='domcontentloaded')
+            p.wait_for_function("document.documentElement.dataset.stage==='ready'",timeout=30000)
+            p.wait_for_selector('#join')
+            w=csv.writer(file)
+            w.writerow(['timestamp','scena','fps_pagina','pausa_frame_ms','ritardo_timer_ms','nascosta_volte',
+                        'nascosta','larghezza','altezza','video_x','video_y','limite','fps_effetti','scala_percento'])
+            output={'browser':b.version,'fps':fps,'reale':real,'durata_s':seconds,'cicli':0,'video':0}
+            try:
+                info=b.new_browser_cdp_session().send('SystemInfo.getInfo')['gpu']
+                output['gpu']=[d.get('deviceString','') or d.get('vendorString','') for d in info['devices']]
+                output['accelerazione']={k:v for k,v in info.get('featureStatus',{}).items() if k in
+                    ('gpu_compositing','video_encode','canvas','webgl','rasterization')}
+            except Exception:
+                output['gpu']=[]
+            def save():
+                (out/'sessione.json').write_text(json.dumps(output,indent=2),encoding='utf-8')
+            save()
+            print('Browser',b.version,' | ',output.get('gpu'),flush=True)
+            def sample(data):
+                w.writerow([round(time.time(),3),*data]);file.flush()
+            p.expose_function('ntSample',sample)
+            p.evaluate(PROBE)
+            helper=BrowserTests()
+            helper.p=p
+            helper.open_logo()
+            helper.upload_logo()
+            p.check('#logoOn-video')
+            p.select_option('#logoAnchor','50,50')
+            p.click('#logoApply')
+            p.set_input_files('#filesPick',[ROOT/'dist'/'assets'/f for f in ('albero.png','villaggio.png','slitta.png')])
+            p.evaluate("""fps=>{
+             for(const [id,val] of Object.entries({fps,videoSec:1,duration:10,every:3})){
+               const el=document.getElementById(id);el.value=val;el.dispatchEvent(new Event('change'))
+             }
+            }""",fps)
+            if p.input_value('#fps')!=str(fps):
+                raise RuntimeError('Profilo grafico non applicato')
+            start=time.monotonic()
+            end=start+seconds
+            def dwell(n):
+                check()
+                p.wait_for_timeout(max(0,min(n,end-time.monotonic()))*1000)
+                check()
+            def home():
+                p.keyboard.press('Escape')
+                p.locator('#slidesView').wait_for(state='hidden')
+                p.locator('#join').wait_for()
+            long=seconds>=600
+            while True:
+                print('Ciclo',output['cicli']+1,'| Slideshow e video',flush=True)
+                if output['cicli']:
+                    p.click('#slidesOpen')
+                p.click('#runSlides')
+                p.wait_for_selector('#memories img',state='attached')
+                dwell(20 if long else 5)
+                with p.expect_download(timeout=55000) as clip:
+                    p.keyboard.press('v')
+                    p.wait_for_selector('#take.red',timeout=40000)
+                download=clip.value
+                if download.path().stat().st_size<1000:
+                    raise RuntimeError('Ripresa vuota')
+                p.locator('#take').wait_for(state='hidden')
+                output['video']+=1
+                save()
+                download.delete()
+                home()
+                p.keyboard.press('r')
+                p.click('#desk [data-act=media]')
+                p.click('#clearMediaLog')
+                p.wait_for_selector('#savedTakes a',state='detached')
+                p.click('#mediaLog .close')
+                print('Giostra e regia separata',flush=True)
+                p.evaluate("window.ntRate=''")
+                p.click('#hallOpen')
+                p.click('#startHall')
+                p.wait_for_selector('#hall:visible')
+                p.keyboard.press('r')
+                with p.expect_popup() as popup:
+                    p.click('#desk [data-act="pop"]')
+                remote=popup.value
+                remote.set_default_timeout(20000)
+                remote.on('pageerror',lambda e: errors.append('Regia '+str(e)))
+                remote.locator('[data-mic]').filter(has_text='Attivo').wait_for()
+                remote.locator('[data-rate]').filter(has_text='%').wait_for()
+                remote.evaluate(r"""()=>{
+                  const source=document.querySelector('[data-rate]')
+                  const update=()=>{window.opener.ntRate=source.textContent}
+                  new MutationObserver(update).observe(source,{childList:true,subtree:true,characterData:true})
+                  update()
+                }""")
+                remote.click('[data-act="visual"]')
+                dwell(60 if long else 7)
+                remote.click('[data-act="visual"]')
+                dwell(60 if long else 6)
+                remote.click('[data-act="backTree"]')
+                p.locator('#slidesView').wait_for(state='hidden')
+                remote.close()
+                p.bring_to_front()
+                p.evaluate("window.ntRate=''")
+                print('Countdown e sbusto',flush=True)
+                p.click('#slidesOpen')
+                p.click('#demoDance')
+                p.wait_for_selector('#timeUp:visible')
+                dwell(35 if long else 7)
+                home()
+                check()
+                output['cicli']+=1
+                output['trascorsi_s']=round(time.monotonic()-start,1)
+                save()
+                left=end-time.monotonic()
+                print('Ciclo concluso. Secondi residui',round(max(0,left)),flush=True)
+                if left<=0:
+                    break
+                if left<(225 if long else 60):
+                    p.click('#hallOpen')
+                    p.click('#startHall')
+                    p.wait_for_selector('#hall:visible')
+                    p.keyboard.press('r')
+                    p.locator('#desk [data-mic]').filter(has_text='Attivo').wait_for()
+                    p.locator('#desk [data-rate]').filter(has_text='%').wait_for()
+                    dwell(left)
+                    p.keyboard.press('r')
+                    home()
+                    break
+            check()
+            output['trascorsi_s']=round(time.monotonic()-start,1)
+            output['completato']=True
+            save()
+        finally:
+            b.close()
+            server.shutdown()
+
+if __name__=='__main__':
+    run(Path(sys.argv[1]),int(sys.argv[2]),'--reale' in sys.argv,int(sys.argv[3]),'--headless' in sys.argv)

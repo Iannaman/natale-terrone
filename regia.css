@@ -102,3 +102,13 @@ body>.console .regiaHead{padding:14px 0}
  #desk>.close,#settings>.close{position:sticky;top:10px;float:right;right:auto}
  .console .regiaHead .finder,.settingsHead .finder{flex:1 0 100%}
 }
+.console .sbName{display:block;color:#f1f7ff;font:750 16px/1.35 system-ui;letter-spacing:-.4px}
+.sbName b,.console [data-inspect] summary span:first-child{color:#65dfce}
+.console [data-inspect]{border:1px solid #324c69;border-radius:12px;padding:8px 12px;margin:9px 0;background:#0f2239;color:#b9cde3;font:13px/1.45 system-ui}
+.console [data-inspect] summary{cursor:pointer;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;font-weight:600}
+[data-inspect] summary span:first-child:before{content:'▸  '}
+[data-inspect][open] summary span:first-child:before{content:'▾  '}
+.sbStats{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));padding:12px 0}
+.sbStats strong{display:block;color:white}
+.console [data-inspect] small{display:block;font-size:12px;margin-bottom:8px}
+@media(max-width:680px){.console [data-inspect] summary{grid-template-columns:1fr 1fr}.console .sbName{font-size:13px}}

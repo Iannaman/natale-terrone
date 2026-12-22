@@ -8,6 +8,9 @@ from threading import Thread
 from playwright.sync_api import sync_playwright
 
 class QuietHandler(SimpleHTTPRequestHandler):
+    # Windows può associare file JS a un tipo MIME non eseguibile dal browser.
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, '.js':'text/javascript', '.css':'text/css', '.json':'application/json'}
+
     def copyfile(self, source, outputfile):
         # Navigating away cancels any in-flight image and audio preloads.
         try:
@@ -43,11 +46,47 @@ class BrowserTests(unittest.TestCase):
         self.p = self.context.new_page()
         self.p.on('pageerror', lambda e: self.errors.append(str(e)))
         self.p.set_default_timeout(8000)
-        self.p.goto(self.base)
+        self.p.set_default_navigation_timeout(30000)
+        self.addCleanup(self.context.close)
+        self.p.goto(self.base, wait_until='domcontentloaded')
+        self.p.wait_for_function("['ready','error'].includes(document.documentElement.dataset.stage)",timeout=30000)
+        self.assertEqual(self.p.locator('html').get_attribute('data-stage'),'ready',self.p.locator('#boot').text_content())
 
     def tearDown(self):
-        self.context.close()
         self.assertEqual(self.errors, [])
+
+    def test_stagebrio_diagnostics(self):
+        import json
+        p=self.p
+        self.assertIn('StageBrio',p.title())
+        p.keyboard.press('r')
+        p.click('#desk [data-inspect] summary')
+        p.locator('#desk [data-health=time]').filter(has_text='avvio').wait_for()
+        with p.expect_download() as save:
+            p.click('#desk [data-report]')
+        data=json.loads(save.value.path().read_bytes())
+        self.assertGreater(data['startupMs'],0)
+        self.assertNotIn('Natale Terrone',str(data))
+        self.assertEqual(data['version'],'11.0-alpha.6')
+        self.assertEqual(data['errors'],0)
+        with p.expect_popup() as popup:
+            p.click('#desk [data-act="pop"]')
+        remote=popup.value
+        remote.select_option('[data-fast=every]','3')
+        remote.uncheck('[data-fast=roll]')
+        self.assertEqual(p.input_value('#every'),'3')
+        self.assertFalse(p.is_checked('#roll'))
+        self.assertEqual(remote.locator('[data-fast]').count(),17)
+        remote.close()
+
+    def test_stagebrio_startup_error(self):
+        p=self.p
+        p.route('**/event-store.js*',lambda route:route.fulfill(content_type='application/javascript',
+            body="window.Nights={session:async()=>{throw Error('Archivio in prova')}}"))
+        p.reload(wait_until='domcontentloaded')
+        p.locator('html[data-stage="error"]').wait_for(state='attached')
+        p.locator('#boot').filter(has_text='Avvio non riuscito').wait_for()
+        self.assertEqual(p.locator('#join').count(),0)
 
     def test_home_and_archive(self):
         p = self.p

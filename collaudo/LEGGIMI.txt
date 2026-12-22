@@ -1,0 +1,161 @@
+﻿STAGEBRIO  •  COLLAUDO AUTOMATICO  •  11.0 ALPHA 6
+========================================================
+
+Primo controllo consigliato
+----------------------------
+
+Estrai tutto e apri AVVII.cmd. Verifica venti volte l'apertura della serata
+e della regia in profili isolati nella stessa istanza del browser. Al primo
+uso segui la procedura di installazione descritta sotto. Anche la voce 7
+del menu AVVIA.cmd avvia questa verifica. Consulta avvii.csv per i tempi.
+
+Per partire
+-----------
+
+1. Estrai l'intero ZIP in una cartella locale scrivibile, per esempio
+   Documenti\NT-Test. Lascia insieme tutti i file. Serve Windows 10/11
+   a 64 bit con Edge o Chrome e almeno 1,2 GiB liberi sul disco del kit
+   e dei temporanei. Consigliati 3 GiB liberi.
+2. Fai doppio clic su RAPIDO.cmd. Se Windows nasconde le estensioni
+   vedrai semplicemente RAPIDO. La prima esecuzione richiede Internet.
+   Il kit cerca Python 3.10–3.13, preferisce Python 3.12 e crea un ambiente
+   nella sottocartella .ambiente. Se manca Python, propone di installarlo
+   tramite WinGet per il tuo utente. In alternativa installa Python 3.12
+   da https://www.python.org/downloads/windows/ e riapri RAPIDO.cmd.
+   Playwright e psutil si installano nell'ambiente locale tramite pip.
+3. I 30 test funzionali e le prove ZIP girano senza finestre visibili.
+   Può trascorrere qualche minuto prima che si apra la simulazione.
+   La finestra dei comandi mostra l'avanzamento circa ogni 15 secondi.
+   Aspetta l'apertura del rapporto. Leggi eventuali avvisi e controlla
+   che tutti e 30 i test siano riusciti e sia stato eseguito almeno un ciclo.
+4. Per il collaudo lungo fai doppio clic su NOTTE.cmd. Dopo la prima
+   configurazione la prova può girare senza interventi. Con l'ambiente
+   pronto il kit usa i file della distribuzione inclusa anche offline.
+   Non modifica la versione pubblicata e non usa le serate del tuo profilo.
+
+Durate e profili
+----------------
+
+RAPIDO.cmd   30 verifiche, tre ZIP da 64 MiB e 2 minuti di serata a 30 fps.
+NOTTE.cmd    Stesse verifiche e 8 ore di serata a 30 fps.
+AVVIA.cmd    Menu per scegliere anche 30 minuti, test funzionali soltanto,
+             prova con webcam e microfono reali, ripristino del rapporto.
+             Puoi scegliere 24, 30 o 60 fps per la simulazione.
+
+Le durate indicano la simulazione. Si aggiungono preparazione, controlli
+funzionali, benchmark e chiusura dell'ultima operazione in corso.
+In caso di errore nella suite il programma tenta comunque le altre fasi
+e segnala gli errori nel rapporto. Una simulazione con un errore bloccante
+si ferma. Per interrompere usa Ctrl+C nella finestra dei comandi.
+
+Il percorso consigliato
+-----------------------
+
+A. RAPIDO. Se qualcosa non funziona, consulta il rapporto prima di proseguire.
+B. AVVIA, voce 2, profilo 30. Collega l'alimentatore. Appoggia il portatile
+   su una superficie rigida ventilata. Lascia il coperchio aperto. Chiudi
+   i programmi che non usi durante la festa. Per riprodurre le condizioni
+   della sala collega il proiettore, estendi il desktop e posiziona la
+   finestra principale sul proiettore. Il kit non sceglie il monitor.
+   Lascia visibili entrambe le finestre, non minimizzarle, non cambiare
+   scheda, non bloccare il PC. La regia si apre e si chiude da sola.
+C. AVVIA, voce 5, per provare le periferiche reali in un ambiente privato.
+   Imposta prima i dispositivi predefiniti e chiudi programmi che li usano.
+   L'audio in uscita del browser di prova è silenziato. Controlla a parte
+   la qualità del suono e l'immagine in sala.
+D. NOTTE, solo dopo aver verificato che il PC lavori correttamente.
+   Il programma chiede a Windows di tenere attivi schermo e sistema
+   durante il test. Restano valide le regole aziendali, il blocco
+   automatico, le azioni alla chiusura del coperchio e gli aggiornamenti.
+   Se il PC si blocca già durante l'uso normale, evita la prova incustodita.
+
+Che cosa succede
+----------------
+
+Ogni prova usa un browser e un archivio temporanei. Il server ascolta
+solo su 127.0.0.1 e serve la cartella dist. Non richiede un account
+GitHub. Non viene effettuato alcun invio automatico dei risultati.
+
+La suite verifica sorteggio, recupero, backup, titoli, loghi, registrazione
+e gestione delle periferiche simulate, scorciatoie, ricerca, regia separata,
+impaginazione mobile e percorso ZIP con e senza Web Worker.
+Il benchmark crea tre ZIP con dati sintetici e ne verifica l'integrità.
+
+La simulazione mantiene la stessa pagina aperta. Ripete slideshow con tre
+immagini incluse, registrazione di un video di 10 s con logo, pulizia della
+ripresa di prova, Giostra con microfono, regia separata, cambio effetti,
+countdown e sbusto. Per il tempo residuo può rimanere in Giostra.
+Il ciclo libera le clip per evitare di riempire il disco. La capacità di
+conservare tutte le registrazioni di una serata va verificata a parte.
+
+Privacy
+-------
+
+RAPIDO e NOTTE, come le voci 1–4, usano webcam e microfono simulati.
+La voce 5 richiede una conferma esplicita, usa le periferiche predefinite
+per 5 minuti e registra anche l'audio. Usala solo quando puoi farlo senza
+riprendere terzi. Il kit elimina i download di prova e pulisce l'album
+isolato a ogni ciclo. Se il programma o il PC si interrompono bruscamente
+possono restare dati nei temporanei. I filmati non sono nel rapporto.
+La prova con i dispositivi reali può richiedere permessi di Windows.
+
+Interpretare i risultati
+------------------------
+
+In Risultati trovi una cartella distinta per data e ora. Contiene
+
+  Rapporto.html    Riepilogo, esiti, avvisi, grafici e dettaglio dei test.
+  Diagnostica.zip  Solo il rapporto e i CSV disponibili. Puoi inviarlo
+                   per analisi dopo averne controllato il contenuto.
+  risorse.csv      CPU e RAM del PC, processo browser e GPU ogni 2 s circa.
+  scene.csv        Frequenze, pause e ritardi della pagina durante la serata.
+  esiti.json       Fasi e configurazione del PC.
+  sessione.json    Versione del browser, GPU rilevata, cicli e numero di video.
+  *.log            Dettaglio delle fasi eseguite. Può includere percorsi locali.
+
+La misurazione hardware è esterna al browser. Se la pagina non risponde
+per oltre 95 s, dopo un margine iniziale il controllore arresta il processo
+di prova e produce un rapporto parziale. Se il PC si arresta, riapri AVVIA e
+seleziona 6 prima di avviare una nuova prova. Verranno letti i CSV rimasti.
+Un arresto completo del sistema può impedire il salvataggio degli ultimi dati.
+
+La GPU viene letta tramite i contatori GPU Engine di Windows. Si considera
+il motore più impegnato tra quelli usati dal browser di prova. n/d indica
+che il dato manca. Può dipendere dal driver o dai permessi. Verifica in
+Gestione attività, Prestazioni, GPU. Il valore non rappresenta l'intera
+scheda video. La CPU del browser è stimata su tutti i processori logici.
+La RAM aggregata può contare più volte memoria condivisa. La percentuale
+di CPU a pieno carico non è un obiettivo. Verifica fluidità e stabilità.
+La frequenza della pagina descrive le callback di animazione. Confronta il
+profilo scelto con FPS effetti nella riga Giostra. La scala percentuale
+degli effetti in scene.csv indica quando la risoluzione si è ridotta.
+Se ci sono ritardi persistenti ripeti a 24 fps con gli stessi monitor.
+Per valutare 60 fps confronta due prove da 30 minuti a 30 e 60 fps.
+Gli avvisi sono orientativi. Un esito positivo non certifica l'hardware.
+
+Uso da terminale, dopo aver eseguito RAPIDO
+------------------------------------------
+
+Dalla cartella estratta, con il Prompt dei comandi di Windows
+
+  .ambiente\Scripts\python.exe avvia.py --minuti 480 --profilo 30 --no-apri
+  .ambiente\Scripts\python.exe avvia.py --solo serata --minuti 30 --profilo 60
+  .ambiente\Scripts\python.exe avvia.py --solo zip
+  .ambiente\Scripts\python.exe rapporto.py
+
+Per forzare Chrome anziché Edge, imposta TEST_CHROMIUM con il percorso
+completo di chrome.exe prima di avviare il programma nel medesimo terminale.
+Se sposti la cartella dopo l'installazione, estrai lo ZIP in una nuova
+directory per ricreare l'ambiente. Se i download Python sono bloccati
+da regole aziendali, usa un PC autorizzato. Non disattivare le protezioni.
+
+Novità Alpha 6
+--------------
+
+Ogni test funzionale parte dopo il segnale di disponibilità dell'app.
+In caso di errore il kit ripete una volta le prove fallite, mantenendo
+visibile il primo esito. Le schermate dei test simulati, i dettagli degli
+errori e replica.log restano nella cartella locale. Diagnostica.zip include
+anche i tempi degli avvii se eseguiti e, se disponibili, le sintesi tecniche
+anomalie.jsonl e replica.json. Esclude percorsi utente, log grezzi, immagini
+e filmati. Il kit non aggiorna automaticamente l'applicazione.
