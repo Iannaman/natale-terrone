@@ -6,9 +6,10 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 subprocess.run([sys.executable, str(root/'scripts/build.py')], check=True)
-dest = root/'StageBrio-Collaudo-Alpha7.1.zip'
+dest = root/'StageBrio-Alpha7.1-Collaudo-R2.zip'
 with zipfile.ZipFile(dest, 'w', compression=zipfile.ZIP_DEFLATED) as z:
-    for name in ('AVVIA.cmd','STAGEBRIO.cmd','stagebrio.py','OSPITE.cmd','AVVII.cmd','NOTTE.cmd','RAPIDO.cmd','LEGGIMI.txt',
+    z.write(root/'collaudo'/'sala.html','dist/sala.html')
+    for name in ('SALA.cmd','COLLAUDO.cmd','copertura.py','AVVIA.cmd','STAGEBRIO.cmd','stagebrio.py','OSPITE.cmd','AVVII.cmd','NOTTE.cmd','RAPIDO.cmd','LEGGIMI.txt',
                  'avvia.py','rapporto.py','risorse.py','serata.py','verifica.py','requirements.txt'):
         data = (root/'collaudo'/name).read_bytes()
         if name.endswith('.cmd'):

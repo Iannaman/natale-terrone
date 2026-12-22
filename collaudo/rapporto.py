@@ -43,6 +43,7 @@ def genera(out):
     tests=read(out/('guest.log' if guest else 'suite.log'))
     expected=10 if guest else 40 if state.get('version')=='11.0-alpha.7' else 30
     if state.get('version')=='11.0-alpha.7.1':expected=11 if guest else 45
+    if state.get('kit')=='R2':expected=12 if guest else 53
     cases=re.findall(r'^(test_\w+) .*?\.\.\. (ok|FAIL|ERROR|skipped.*)$',tests,re.M)
     passed=sum(1 for _,v in cases if v=='ok')
     bench=read(out/'zip.log')
@@ -107,6 +108,15 @@ def genera(out):
                  'serata':f"{info.get('cicli',0)} cicli · {info.get('video',0)} video · {info.get('trascorsi_s',0)} s"}
         results.append([name,res,details[name]])
     parts.append(table(['Fase','Processo','Verifiche'],results))
+    if state.get('kit')=='R2' and ('suite' in logs or guest):
+        from copertura import riepilogo
+        checklist=riepilogo(cases)
+        auto=sum(r[2]=='Automatica' and r[3]=='OK' for r in checklist)
+        parts.append(f'<h2>Checklist Alpha 7.1 · {auto} / 16 prove automatiche confermate</h2>')
+        parts.append('<p>14 prove assistite e 3 osservazioni reali restano da completare con SALA.cmd. I risultati qui sotto riguardano il software in ambiente isolato. Nessuna chiamata WhatsApp o periferica personale è stata verificata da questi test.</p>')
+        if guest:
+            parts.append('<p>OSPITE controlla solo Live Guest. Per la copertura completa esegui RAPIDO.</p>')
+        parts.append('<details><summary>Vedi le 33 prove e la parte eseguita dal software</summary>'+table(['ID','Prova','Modalità','Test software'],checklist)+'</details>')
     if zips:
         parts.append('<p>ZIP da 64 MiB · mediana di preparazione <b>'+fmt(med([int(z) for z,_ in zips]))+' ms</b> · intervallo massimo timer '+str(max(int(t) for _,t in zips))+' ms.</p>')
     if 'serata' in logs:
@@ -135,6 +145,19 @@ def genera(out):
         parts.append(f"<p>Collegamenti con webcam simulata completati · {int(info['ospiti'])}</p>")
     if cases:
         descrizioni={
+            'guest_private_region':'Isolamento della regione e blocco durante il ritaglio',
+            'guest_window_retry_hall':'Finestra simulata, riselezione in Giostra e doppio stop',
+            'stage_flat_slides_and_title':'Slideshow rettangolare e visibilità dei titoli',
+            'stage_themes_and_upgrade':'Temi e migrazione',
+            'stage_director_photo_source_and_pointer':'Sorgente foto, colori e cursore in regia separata',
+            'stage_permission_check_and_release':'Accesso congiunto, rifiuto e rilascio',
+            'sala_assistant':'Pagina di sala con dispositivi simulati, ricarica ed esportazione',
+            'sala_device_cycle':'Video e livello audio simulati dopo stop e ricarica',
+            'sala_denied_restore':'Microfono negato e recupero',
+            'sala_source_swap':'Cambio da cartella a file singoli',
+            'sala_scene_persistence':'Posizione e ampolla indipendenti dopo riapertura',
+            'sala_custom_roundtrip':'Ripristino dei caratteri dopo i temi',
+            'sala_fullscreen_idle':'Cursore a schermo intero, stato e legenda',
             'guest_private_and_formats':'Anteprima privata e cinque formati di proiezione',
             'guest_screen_refusal_and_cancel':'Rifiuto del desktop, schermata StageBrio e permesso negato',
             'guest_late_stream_released':'Annullamento con autorizzazione tardiva',
