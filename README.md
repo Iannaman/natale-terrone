@@ -1,6 +1,38 @@
-# StageBrio · 11.0-alpha.6
+# StageBrio · 11.0-alpha.7
 
 **Ramo di sviluppo `develop`**. La versione per le prove viene consegnata come ZIP in GitHub Actions. Il sito pubblico continua a usare `main`.
+
+## Alpha 7 · Live Guest
+
+Live Guest permette di proiettare una scheda, una finestra o una webcam, anche virtuale, durante Slideshow e Giostra. Puoi mostrare una chiamata già aperta in WhatsApp Web o Desktop oppure una diretta che riesci a vedere su Instagram.com. Chiamata, accesso e microfono restano nell’app di origine. StageBrio non richiede credenziali social. Una finestra protetta potrebbe apparire nera. Per la prima prova usa Chrome o Edge aggiornato su PC, con due schermi **estesi**.
+
+**Prima della diretta** verifica cosa vede il pubblico. La regia è una finestra separata, non può riconoscere fisicamente il proiettore. Se duplichi il monitor, il pubblico può vedere la regia. Tieni il selettore del browser e la finestra della chiamata sul portatile. Usa un profilo dedicato, disattiva le notifiche e ottieni il consenso dell’ospite. Usa soltanto contenuti che puoi proiettare.
+
+1. Nel kit Windows estrai tutto e apri `STAGEBRIO.cmd`. Se usi la distribuzione web segui [le istruzioni per la copia locale](#provare-il-pacchetto-sul-pc). Con lo stesso browser e indirizzo puoi ritrovare serate già salvate. Prima delle prove esporta un backup.
+2. Avvia Slideshow o Giostra. Con **R → Separa regia** porta la regia sul portatile e la scena sul secondo display. Apri **Live Guest** nella regia separata. In alternativa usa **Alt + L** nella finestra principale e seleziona **Apri regia con Live Guest**. Consenti il popup per questo sito se necessario.
+3. Per WhatsApp o Instagram usa **Scheda o finestra → Seleziona sorgente** e scegli nel browser solo la chiamata o la diretta. Usa una finestra dedicata senza altre schede. Evita la proiezione e la regia. Per una webcam scegli prima l’ingresso in **Webcam e microfono**, poi usa **Webcam / OBS virtuale**. Il profilo iniziale richiede 720p a 30 fps. Il browser e il dispositivo determinano il risultato effettivo.
+4. Regola il formato, lo zoom, la posizione e i quattro bordi nell’anteprima. Consigliamo l’ampolla per una persona, il 16:9 per un gruppo, il 9:16 per una diretta verticale. Per mantenere lo slideshow a vista scegli **Piccolo in basso**. Il formato **Schermo intero** occupa l’area della scena. Puoi aggiungere un nome temporaneo. **Immagine intera** mantiene il rettangolo ritagliato al 100% di zoom. La maschera circolare taglia sempre gli angoli.
+5. Verifica anteprima e consenso, spunta la conferma e premi **Vai in onda**. Per cambiare l’inquadratura torna prima fuori onda e verifica di nuovo l’anteprima. La regia non registra il flusso ospite e non lo inserisce nell’album o nei backup.
+6. **Prima di chiudere una chiamata o di cambiare il contenuto della scheda, disconnetti l’ospite**. Una chat, una schermata di fine chiamata o un commento possono prendere il posto del video senza interrompere la condivisione. Non è possibile riconoscere sempre questo passaggio. Il ritaglio da solo non tutela la riservatezza.
+
+### Comandi Live Guest
+
+| Tasto | Effetto |
+| --- | --- |
+| Alt + L | Apre il percorso Live Guest o torna al pannello della regia separata |
+| Alt + Invio | Manda in onda dalla regia dopo la conferma |
+| Esc | Toglie il video dalla sala e mantiene la sorgente in anteprima |
+| Alt + X | Scollega la sorgente, libera le tracce e riattiva le riprese programmate |
+| Alt + O | Cambia formato in anteprima |
+| Alt + M | Commuta l’audio acquisito della scheda durante la diretta |
+
+I comandi richiedono il focus su StageBrio. Il pulsante rosso **Stop** resta nella barra della regia mentre la sorgente è collegata. **Esc** e **Alt + X** non interrompono la chiamata esterna o l’audio riprodotto dall’app di origine.
+
+**Audio.** Per impostazione iniziale la voce passa dalla chiamata. Se la scheda supporta l’audio condiviso, puoi richiederlo prima della selezione, autorizzarlo nel browser e abilitare **Riproduci audio in sala**. Evita di sommare le uscite. Prova prima il ritorno audio perché il browser può mantenere o sospendere la riproduzione locale. StageBrio scarta l’audio di finestre e webcam. L’opzione di sottofondo riduce la musica di StageBrio al 18% del volume impostato durante la diretta. La Giostra usa il suo ingresso microfonico per gli effetti.
+
+**Interruzioni.** Riprese e cambio scena dalla regia sono sospesi dalla selezione fino alla disconnessione. Il countdown continua e lo sbusto ha la precedenza. Se la sorgente viene persa, ridimensionata o smette di produrre fotogrammi, il collegamento può interrompersi. Vale anche per una sorgente totalmente statica. Mantieni entrambe le finestre di StageBrio visibili. Dopo un'interruzione verifica la sorgente, selezionala di nuovo e ripeti il controllo privato.
+
+**Collaudo.** Nel kit, `OSPITE.cmd` esegue dieci controlli con sorgenti simulate. `RAPIDO.cmd` include tutti e 40 i test, tre esportazioni ZIP e una serata breve. `NOTTE.cmd` esegue il percorso di otto ore. Prima della festa ripeti anche una chiamata e una diretta di prova con i dispositivi della sala.
 
 ## Alpha 6
 

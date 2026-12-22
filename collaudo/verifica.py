@@ -35,7 +35,12 @@ class Esiti(unittest.TextTestResult):
 
 def suite():
     runner=unittest.TextTestRunner(verbosity=2,resultclass=Esiti)
-    result=runner.run(unittest.defaultTestLoader.loadTestsFromTestCase(BrowserTests))
+    names=unittest.defaultTestLoader.getTestCaseNames(BrowserTests)
+    if '--guest' in sys.argv:
+        names=[n for n in names if n.startswith('test_guest_')]
+    if not names:
+        raise RuntimeError('Nessuna prova individuata.')
+    result=runner.run(unittest.TestSuite(BrowserTests(n) for n in names))
     names=sorted({t._testMethodName for t,_ in result.errors+result.failures if isinstance(t,BrowserTests)})
     if names:
         Esiti.replica=True

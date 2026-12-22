@@ -1,5 +1,43 @@
-﻿STAGEBRIO  •  COLLAUDO AUTOMATICO  •  11.0 ALPHA 6
+﻿STAGEBRIO  •  COLLAUDO AUTOMATICO  •  11.0 ALPHA 7
 ========================================================
+
+Per usare StageBrio
+-------------------
+
+Estrai tutto in una cartella nuova. Apri STAGEBRIO.cmd e lascia aperta
+la finestra dei comandi. Usa Chrome o Edge su http://127.0.0.1:8110/.
+Ctrl+C ferma il server locale. Il profilo del browser può contenere serate
+di una versione precedente usata allo stesso indirizzo. Esporta un backup
+prima di provare l'Alpha. Usa un profilo dedicato per le prove.
+
+Per collaudare solo Live Guest, esegui OSPITE.cmd. Le dieci prove usano
+sorgenti simulate, senza accedere a WhatsApp, Instagram o al desktop.
+Sono incluse anche in RAPIDO e NOTTE. La serata automatica aggiunge
+un ospite con webcam simulata ad ogni ciclo e alterna i cinque formati.
+La voce 5 del menu usa periferiche reali e salta il collegamento simulato.
+
+Prova manuale di Live Guest
+---------------------------
+
+1. Imposta Win + P, Estendi. Evita la duplicazione. Disattiva le notifiche.
+   Apri la chiamata o la diretta in una finestra o scheda dedicata.
+2. Avvia Giostra o Slideshow. Premi R e Separa regia. Metti la regia sul
+   portatile e la proiezione sul secondo display. Verifica gli schermi.
+3. In regia apri Live Guest (Alt + L). Seleziona sorgente. Per la webcam
+   usa quella configurata in Dispositivi, anche virtuale. L'audio rimane
+   nella chiamata, salvo richiesta esplicita per l'audio della scheda.
+4. Controlla l'anteprima privata. Imposta nome, formato, zoom e ritaglio.
+   Conferma di aver verificato gli schermi e il consenso dell'ospite.
+   Premi Vai in onda o Alt + Invio nella regia separata.
+5. Esc nasconde l'ospite e mantiene il collegamento in anteprima.
+   Alt + X interrompe la condivisione e riattiva le riprese automatiche.
+   Usa i tasti con una finestra StageBrio attiva. Le scorciatoie non sono
+   globali. Interrompi PRIMA di chiudere la chiamata o cambiare scheda.
+   Una chat o notifica può sostituire il video in una finestra ancora aperta.
+   StageBrio non chiude o silenzia una chiamata esterna.
+6. Verifica dal vivo il comportamento con audio, periferiche e rete della
+   sala. Usa un ospite informato e contenuti di prova. Il kit non verifica
+   l'interfaccia dei servizi esterni.
 
 Primo controllo consigliato
 ----------------------------
@@ -23,11 +61,11 @@ Per partire
    tramite WinGet per il tuo utente. In alternativa installa Python 3.12
    da https://www.python.org/downloads/windows/ e riapri RAPIDO.cmd.
    Playwright e psutil si installano nell'ambiente locale tramite pip.
-3. I 30 test funzionali e le prove ZIP girano senza finestre visibili.
+3. I 40 test funzionali e le prove ZIP girano senza finestre visibili.
    Può trascorrere qualche minuto prima che si apra la simulazione.
    La finestra dei comandi mostra l'avanzamento circa ogni 15 secondi.
    Aspetta l'apertura del rapporto. Leggi eventuali avvisi e controlla
-   che tutti e 30 i test siano riusciti e sia stato eseguito almeno un ciclo.
+   che tutti e 40 i test siano riusciti e sia stato eseguito almeno un ciclo.
 4. Per il collaudo lungo fai doppio clic su NOTTE.cmd. Dopo la prima
    configurazione la prova può girare senza interventi. Con l'ambiente
    pronto il kit usa i file della distribuzione inclusa anche offline.
@@ -36,8 +74,9 @@ Per partire
 Durate e profili
 ----------------
 
-RAPIDO.cmd   30 verifiche, tre ZIP da 64 MiB e 2 minuti di serata a 30 fps.
+RAPIDO.cmd   40 verifiche, tre ZIP da 64 MiB e 2 minuti di serata a 30 fps.
 NOTTE.cmd    Stesse verifiche e 8 ore di serata a 30 fps.
+OSPITE.cmd   10 controlli della funzione Live Guest.
 AVVIA.cmd    Menu per scegliere anche 30 minuti, test funzionali soltanto,
              prova con webcam e microfono reali, ripristino del rapporto.
              Puoi scegliere 24, 30 o 60 fps per la simulazione.
@@ -149,7 +188,7 @@ Se sposti la cartella dopo l'installazione, estrai lo ZIP in una nuova
 directory per ricreare l'ambiente. Se i download Python sono bloccati
 da regole aziendali, usa un PC autorizzato. Non disattivare le protezioni.
 
-Novità Alpha 6
+Diagnostica locale
 --------------
 
 Ogni test funzionale parte dopo il segnale di disponibilità dell'app.

@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 pushd "%~dp0" || exit /b 1
-title StageBrio - Collaudo Alpha 6
+title StageBrio - Collaudo Alpha 7
 set "PYTHONUTF8=1"
 set "PYTHONPATH="
 set "PYTHONHOME="
@@ -11,27 +11,31 @@ if not exist "dist\index.html" goto :estrai
 if not exist "avvia.py" goto :estrai
 if not exist "tests\test_browser.py" goto :estrai
 echo.
-echo   STAGEBRIO   /   11.0 ALPHA 6
+echo   STAGEBRIO   /   11.0 ALPHA 7
 echo   Collaudo locale di Regia e proiezione
 echo.
+if /i "%~1"=="STAGEBRIO" goto :app
+if /i "%~1"=="OSPITE" goto :guest
 if /i "%~1"=="AVVII" goto :avvii
 if /i "%~1"=="RAPIDO" goto :quick
 if /i "%~1"=="NOTTE" goto :overnight
-echo   1   Rapido       30 test + ZIP +  2 minuti di serata
-echo   2   Standard     30 test + ZIP + 30 minuti di serata
-echo   3   Resistenza   30 test + ZIP +  8 ore di serata
-echo   4   Solo i 30 test funzionali
+echo   1   Rapido       40 test + ZIP +  2 minuti di serata
+echo   2   Standard     40 test + ZIP + 30 minuti di serata
+echo   3   Resistenza   40 test + ZIP +  8 ore di serata
+echo   4   Solo i 40 test funzionali
 echo   5   Solo serata di 5 minuti con webcam e microfono REALI
 echo   6   Rigenera il rapporto dell'ultima esecuzione
 echo   7   Verifica 20 avvii con regia in profili puliti
+echo   8   Solo Live Guest - 10 prove simulate
 echo   0   Esci
 echo.
 echo   Le prove 1-4 usano dispositivi simulati.
 echo   Per le prove lunghe usa l'alimentatore e lascia aperto il coperchio.
 echo.
-choice /C 12345670 /N /M "Scegli una voce [1-7, 0] "
+choice /C 123456780 /N /M "Scegli una voce [1-8, 0] "
 set "M=%errorlevel%"
-if %M% GEQ 8 goto :fine
+if %M% GEQ 9 goto :fine
+if "%M%"=="8" goto :guest
 if %M% LEQ 0 goto :fine
 set "OPTIONS=--minuti 2"
 if "%M%"=="2" set "OPTIONS=--minuti 30"
@@ -47,6 +51,14 @@ choice /C 123 /N /M "Grafica   [1] 24 fps   [2] 30 fps consigliato   [3] 60 fps 
 if errorlevel 4 goto :fine
 if errorlevel 3 set "FPS=60"
 if not errorlevel 2 set "FPS=24"
+goto :prepare
+:app
+set "M=app"
+goto :prepare
+:guest
+set "M=8"
+set "FPS=30"
+set "OPTIONS=--solo guest"
 goto :prepare
 :avvii
 set "M=7"
@@ -96,6 +108,7 @@ goto :deps
 py -3 -m venv .ambiente
 if errorlevel 1 goto :pythonHelp
 :deps
+if "%M%"=="app" goto :serve
 if "%M%"=="6" goto :report
 "%P%" -c "import importlib.metadata as m,psutil,playwright.sync_api,sys;sys.exit(m.version('playwright')!='1.56.0' or m.version('psutil')!='7.0.0')" >nul 2>nul
 if not errorlevel 1 goto :start
@@ -108,6 +121,10 @@ echo Inizio. Mantieni aperte le finestre fino al rapporto. Ctrl+C per fermare.
 if errorlevel 1 goto :fail
 echo Prove completate. Leggi anche gli eventuali avvisi nel rapporto.
 goto :pause
+:serve
+"%P%" stagebrio.py
+if errorlevel 1 goto :pause
+goto :fine
 :report
 if not exist "Risultati\" goto :fail
 "%P%" rapporto.py

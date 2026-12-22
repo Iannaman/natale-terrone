@@ -1,4 +1,4 @@
-"""Simulazione ripetibile su una sola scheda della build 11.0-alpha.6."""
+"""Simulazione ripetibile su una sola scheda della build 11.0-alpha.7."""
 import csv
 import json
 import os
@@ -27,9 +27,9 @@ PROBE = r"""() => {
  },100)
  setInterval(()=>{
     let t=performance.now(), $=id=>document.getElementById(id)
-    let scene=!$('timeUp').hidden?'Sbusto':!$('take').hidden?'Video':
+    let scene=$('slidesView').dataset.guest?'Live Guest':!$('timeUp').hidden?'Sbusto':!$('take').hidden?'Video':
       !$('hall').hidden?'Giostra':!$('slidesView').hidden?'Slideshow':'Albero'
-    const v=document.querySelector('#take video')
+    const v=document.querySelector('[data-guest-output] video, #take video')
     const rate=scene==='Giostra'?(document.querySelector('#desk[open] [data-rate]')?.textContent||window.ntRate||'').match(/(\d+) fps.*?(\d+)%/):null
     window.ntSample([scene,Math.round(10000*frames/(t-start))/10,Math.round(max),
      Math.round(late),hidden,document.hidden?1:0,innerWidth,innerHeight,
@@ -72,7 +72,7 @@ def run(out, seconds, real, fps, headless):
             w=csv.writer(file)
             w.writerow(['timestamp','scena','fps_pagina','pausa_frame_ms','ritardo_timer_ms','nascosta_volte',
                         'nascosta','larghezza','altezza','video_x','video_y','limite','fps_effetti','scala_percento'])
-            output={'browser':b.version,'fps':fps,'reale':real,'durata_s':seconds,'cicli':0,'video':0}
+            output={'browser':b.version,'fps':fps,'reale':real,'durata_s':seconds,'cicli':0,'video':0,'ospiti':0}
             try:
                 info=b.new_browser_cdp_session().send('SystemInfo.getInfo')['gpu']
                 output['gpu']=[d.get('deviceString','') or d.get('vendorString','') for d in info['devices']]
@@ -157,6 +157,20 @@ def run(out, seconds, real, fps, headless):
                   update()
                 }""")
                 remote.click('[data-act="visual"]')
+                if not real:
+                    print('Live Guest con webcam simulata',flush=True)
+                    remote.click('[data-guest-open]')
+                    remote.select_option('[data-lg=source]','camera')
+                    helper.guest_pick(remote)
+                    remote.select_option('[data-lg=format]',('orb','wide','tall','pip','full')[output['cicli']%5])
+                    helper.guest_air(remote)
+                    dwell(24 if long else 5)
+                    if not p.is_visible('[data-guest-output]'):
+                        raise RuntimeError('Ospite interrotto prima dello stop')
+                    remote.keyboard.press('Alt+x')
+                    p.wait_for_selector('[data-guest-output]',state='detached')
+                    output['ospiti']+=1
+                    save()
                 dwell(60 if long else 7)
                 remote.click('[data-act="visual"]')
                 dwell(60 if long else 6)

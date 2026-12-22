@@ -2,11 +2,12 @@
 window.DirectorUI=(()=>{
  const $=id=>document.getElementById(id)
  const sections={
-  settings:'Impostazioni',devices:'Dispositivi',intervals:'Foto e video',slides:'Slideshow',
+  guest:'Regia separata',settings:'Impostazioni',devices:'Dispositivi',intervals:'Foto e video',slides:'Slideshow',
   hall:'Giostra',timer:'Countdown',logo:'Grafica',nights:'Serate',album:'Album',roster:'Sorteggio'
  }
  // key, label, panel, exact target, synonyms
  const entries=[
+ ['guest','Live Guest · Ospite in diretta','guest','guest','whatsapp instagram meet zoom teams chiamata videochiamata scheda finestra ritaglio obs ospite remoto'],
  ['name','Nome della serata','settings','eventSuffix','rinomina evento titolo'],
  ['logo','Titolo e logo','logo','titleSelection','colore font immagine png marchio filigrana watermark carattere stile'],
  ['wishes','Auguri finali','settings','wishes','messaggio gran finale'],
@@ -69,7 +70,7 @@ window.DirectorUI=(()=>{
  ['style','Visualizzatore della Giostra','hall','hallStyle','musica effetti luci colori'],
  ['orb','Ampolla al centro','hall','orbEnabled','giostra mostra nascondi']
  ]
- const shortcuts=[['R','Regia'],['/','Cerca opzioni'],['?','Guida tasti'],['H','Nascondi comandi'],['F','Schermo intero'],['M','Musica'],['S','Slideshow'],['G','Giostra'],['C','Kiss Cam'],['V','Video'],['D','Dance Cam'],['+ / −','Dimensione ampolla'],['Spazio','Avanza nel gioco'],['Esc','Chiudi o interrompi']]
+ const shortcuts=[['R','Regia'],['Alt + L','Live Guest'],['Alt + Invio','Vai in onda dalla regia'],['Esc','Fuori onda'],['Alt + X','Disconnetti ospite'],['Alt + O','Formato in anteprima'],['Alt + M','Audio ospite acquisito'],['/','Cerca opzioni'],['?','Guida tasti'],['H','Nascondi comandi'],['F','Schermo intero'],['M','Musica'],['S','Slideshow'],['G','Giostra'],['C','Kiss Cam'],['V','Video'],['D','Dance Cam'],['+ / −','Dimensione ampolla'],['Spazio','Avanza nel gioco'],['Esc','Chiudi o interrompi']]
  const clean=s=>s.toLocaleLowerCase('it').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()
  const directory=()=>[...entries,...Array.from($('opts').querySelectorAll('input'),el=>[el.id,el.parentElement.textContent,'settings',el.id,'sorteggio effetti'])].map(([key,title,panel,target,hints])=>({
   key,title,panel,target,area:sections[panel],terms:clean([title,sections[panel],hints].join(' '))

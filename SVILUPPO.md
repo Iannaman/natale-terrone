@@ -72,3 +72,23 @@ Il database separato `nt-pending-captures` contiene le copie in sospeso per sera
 Con Python e Node.js esegui `python scripts/kit.py` dalla radice. Il pacchetto contiene solo la distribuzione verificata, le prove e i file espliciti di `collaudo`. La pipeline web continua a pubblicare solo la cartella dist. Apri AVVII.cmd per le 20 prove di apertura o RAPIDO.cmd per l'intero percorso breve. Ogni avvio usa un nuovo contesto nella stessa istanza del browser.
 
 Le prove attendono lo stato `data-stage="ready"` della pagina principale, con limite di 30 secondi e segnalazione separata dello stato di errore. L'avvio comprende il ripristino della serata e il collegamento dei comandi. Immagini, album e recupero dei media possono completarsi in seguito. Il log iniziale resta disponibile anche se il secondo tentativo riesce.
+
+## StageBrio Alpha 7
+
+Il modulo `live-guest.js` vive nella sessione della regia separata. `app.js` collega lo stato alle scene, alla musica, alla pianificazione delle riprese e al countdown. `live-guest.css` usa lo stesso ritaglio in anteprima e in sala. Il modulo non richiede migrazioni e non scrive nella serata. Il progetto mantiene il formato dei backup di Alpha 6.
+
+- Stato iniziale → richiesta → anteprima → in onda. Fuori onda conserva l’anteprima e revoca la conferma. La disconnessione rimuove il video, arresta anche le tracce audio e libera i timer. Una risposta tardiva del selettore viene scartata. Il browser può mantenere aperto il proprio selettore fino alla scelta o all’annullamento.
+- L’anteprima e il monitor audio restano nella regia. Il video di sala viene creato da una traccia video senza audio. Lo stesso rettangolo di ritaglio limita le due immagini anche durante zoom e spostamento. Le modifiche all’inquadratura invalidano la conferma.
+- La richiesta esclude desktop e audio di sistema. Una verifica successiva ammette solo superfici identificate come scheda o finestra. Capture Handle permette di rifiutare le schede StageBrio riconoscibili nello stesso ambiente. Non consente di riconoscere tutte le finestre o i cambi di contenuto. Nessuna analisi di account, titoli o messaggi.
+- Le riprese rimangono escluse anche durante l’attesa del permesso e l’anteprima. Alla chiusura del collegamento il programma ricalcola la prossima scadenza. La soglia di video fermo è di 6,5 secondi, controllata ogni 750 ms. Un video scuro che continua a produrre fotogrammi può passare il controllo. L’operatore resta responsabile della messa in onda.
+
+Dopo la build, per i soli test locali della funzione esegui `python -m unittest discover -s tests -k test_guest -v`. Per il kit esegui `python scripts/kit.py`. Il launcher `STAGEBRIO.cmd` serve solo `dist` su loopback, senza avviare le prove. `OSPITE.cmd` usa lo stesso esecutore di RAPIDO con il filtro per Live Guest. I test sintetici usano un video generato in memoria o la webcam fittizia di Chromium. La serata automatica alterna i formati a ogni ciclo con periferiche simulate. La modalità con dispositivi reali evita di creare un ospite aggiuntivo.
+
+La prova aggiuntiva `tests/test_chromium_tab.py` è riservata al runner Linux di GitHub. Usa un desktop virtuale dedicato e un profilo Chromium temporaneo. L’unica scheda bersaglio è un segnale locale dal titolo casuale. Il test controlla la ricezione di fotogrammi tramite il browser e la rimozione dell’ospite quando la scheda viene chiusa.
+
+### Verifica manuale prima di un evento
+
+1. Con Windows e schermo esteso prova una chiamata dedicata, una diretta verticale e l’eventuale webcam virtuale. Usa contenuti di prova e verifica il proiettore dalla sala. Nessuna anteprima o finestra di selezione deve apparire sul secondo display.
+2. Controlla l’uscita audio e il ritorno all’ospite con musica attiva. Prova con e senza audio di scheda. Interrompi da StageBrio prima di terminare la chiamata.
+3. Prova Esc e Alt + X, revoca dal browser, finestra ridotta a icona, cambio risoluzione e distacco webcam. Controlla la ripresa degli automatismi e del volume, la continuità del countdown e l’assenza di fotogrammi ospite nell’album.
+4. Esegui il collaudo di otto ore sul portatile di riferimento. Se un servizio cambia il proprio layout, ripeti il controllo dei bordi e della privacy prima dell’uso in sala.

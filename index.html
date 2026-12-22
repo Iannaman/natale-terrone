@@ -1,8 +1,9 @@
 <!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StageBrio</title>
-<link rel="stylesheet" href="style.css?v=11.0-alpha.6">
-<link rel="stylesheet" href="logo.css?v=11.0-alpha.6">
+<link rel="stylesheet" href="style.css?v=11.0-alpha.7">
+<link rel="stylesheet" id="guestCSS" href="live-guest.css?v=11.0-alpha.7">
+<link rel="stylesheet" href="logo.css?v=11.0-alpha.7">
 
-<link rel="stylesheet" href="serate.css?v=11.0-alpha.6">
+<link rel="stylesheet" href="serate.css?v=11.0-alpha.7">
 <div id="homeModes"><button id="nightHome" class="glassBtn" aria-label="Gestisci serate"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffe0a0" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h3m3 0h2"/></svg> Serate</button><button id="slidesOpen" aria-label="Slideshow" class="glassBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg> Slideshow</button>
 <button id="hallOpen" class="glassBtn" aria-label="Giostra musicale" title="Giostra musicale (G)"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 42 42" stroke-linecap="round" stroke-linejoin="round">
 <path fill="#f54242" d="M21 1v6l10-3z"/><path stroke="#ffdb85" stroke-width="1.8" d="M21 2v34M7 16v20M35 16v20"/>
@@ -157,7 +158,7 @@ Che bella famiglia disfunzionale!</textarea>
 <div id="rosterViews"><button class="link" id="previewPhoto">Foto di gruppo</button><button class="link" id="fromSetup">Slideshow</button></div>
 </dialog>
 
-<dialog id="intervals"><button class="close" aria-label="Chiudi intervalli" onclick="this.parentNode.close()">×</button><h2>Foto e video</h2><button class="glassBtn editLogo">Titolo e logo</button><div id="liveSlot"></div><button class="primary" onclick="this.closest('dialog').close()">Fatto</button></dialog><dialog id="info"><button class="close" aria-label="Chiudi guida" onclick="info.close()">×</button><h2>Come si gioca</h2><p class="gold">Versione 11.0-alpha.6</p><p>Da Modalità demo scegli 3 o 20 amici. Per fare una pausa premi G e conferma. Torna all’albero per riprendere dallo stesso punto. In Regia puoi uscire dalla demo o azzerare il sorteggio con due conferme.</p><p>Il conto alla rovescia per lo sbusto è comune a Giostra e Slideshow. Imposta data e ora in una delle due modalità. Durante la proiezione puoi modificarle da Altri comandi → Opzioni.</p><p>R apre la regia, F lo schermo intero e H nasconde i comandi. S e G aprono Slideshow e Giostra. Durante lo spettacolo usa C per Kiss Cam, D per Dance Cam, V per il video, M per la musica, + e − per lo zoom, Esc per annullare.</p><p>Ognuno porta un regalo con il proprio nome. Il primo sorteggio decide chi comincia.</p><p>Scegli una modalità in basso a sinistra o nelle impostazioni. Scuoti l’albero, spara con la doppietta quando passa il mirino, agita la bottiglia trascinandola o premendo più volte, lancia la palla di neve, attiva il microfono per gli applausi oppure esibisciti sotto i riflettori. Ogni nome ha la stessa probabilità. La pallina che cade indica chi riceve il tuo regalo e scuote l’albero al turno successivo.</p><p>Premi «Regalo aperto!» per festeggiare. Puoi regolare l’avvio automatico nelle impostazioni. L’ultimo regala al primo. Segui le frecce rosse per rivedere tutti gli scambi.</p><p class="gold">Puoi anche premere Spazio o usare il pulsante sotto l’albero.</p><button class="link" id="restart">Torna all’inizio</button></dialog>
+<dialog id="intervals"><button class="close" aria-label="Chiudi intervalli" onclick="this.parentNode.close()">×</button><h2>Foto e video</h2><button class="glassBtn editLogo">Titolo e logo</button><div id="liveSlot"></div><button class="primary" onclick="this.closest('dialog').close()">Fatto</button></dialog><dialog id="info"><button class="close" aria-label="Chiudi guida" onclick="info.close()">×</button><h2>Come si gioca</h2><p class="gold">Versione 11.0-alpha.7</p><p>Da Modalità demo scegli 3 o 20 amici. Per fare una pausa premi G e conferma. Torna all’albero per riprendere dallo stesso punto. In Regia puoi uscire dalla demo o azzerare il sorteggio con due conferme.</p><p>Il conto alla rovescia per lo sbusto è comune a Giostra e Slideshow. Imposta data e ora in una delle due modalità. Durante la proiezione puoi modificarle da Altri comandi → Opzioni.</p><p>R apre la regia, F lo schermo intero e H nasconde i comandi. S e G aprono Slideshow e Giostra. Durante lo spettacolo usa C per Kiss Cam, D per Dance Cam, V per il video, M per la musica, + e − per lo zoom, Esc per annullare.</p><p>Ognuno porta un regalo con il proprio nome. Il primo sorteggio decide chi comincia.</p><p>Scegli una modalità in basso a sinistra o nelle impostazioni. Scuoti l’albero, spara con la doppietta quando passa il mirino, agita la bottiglia trascinandola o premendo più volte, lancia la palla di neve, attiva il microfono per gli applausi oppure esibisciti sotto i riflettori. Ogni nome ha la stessa probabilità. La pallina che cade indica chi riceve il tuo regalo e scuote l’albero al turno successivo.</p><p>Premi «Regalo aperto!» per festeggiare. Puoi regolare l’avvio automatico nelle impostazioni. L’ultimo regala al primo. Segui le frecce rosse per rivedere tutti gli scambi.</p><p class="gold">Puoi anche premere Spazio o usare il pulsante sotto l’albero.</p><button class="link" id="restart">Torna all’inizio</button></dialog>
 <div id="town" hidden></div><div id="show" hidden><div id="neon">E' BELLISSIMO!</div><div id="guest"><div id="bubble"></div><div id="actor"></div></div></div><canvas id="spark" hidden></canvas>
 <dialog id="settings"><button class="close" aria-label="Chiudi impostazioni" onclick="settings.close()">×</button><div class="settingsHead"><h2>Impostazioni</h2><div class="finder" data-find></div></div>
 <div class="settingsNav" aria-label="Vai alla sezione">
@@ -271,7 +272,7 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 .console summary{color:#ffdf95;cursor:pointer;margin-top:12px}
 .console [data-tip]{margin-top:16px}
 @media(max-width:470px){.console button{font-size:13px;padding:8px}.console .overview{grid-template-columns:1fr}.console .mini{display:none}}
-</style><link id="regiaCSS" rel="stylesheet" href="regia.css?v=11.0-alpha.6"><button class="glassBtn" id="deskHome" title="Regia (R)">Regia <kbd>R</kbd></button>
+</style><link id="regiaCSS" rel="stylesheet" href="regia.css?v=11.0-alpha.7"><button class="glassBtn" id="deskHome" title="Regia (R)">Regia <kbd>R</kbd></button>
 <dialog id="devices" class="studio">
 <button class="close" aria-label="Chiudi" onclick="this.parentNode.close()">×</button>
 <h2>Prova in sala</h2>
@@ -292,7 +293,8 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 <dialog id="desk" class="studio" aria-label="Regia">
 <button class="close" aria-label="Chiudi regia" onclick="this.parentNode.close()">×</button>
 <div class="console">
-<div class="regiaHead"><h2><span class="sbName">Stage<b>Brio</b></span>Regia</h2><div class="finder" data-find></div><button data-keys aria-expanded="false">Tasti <kbd>?</kbd></button><button data-act="pop">Separa regia</button></div>
+<div class="regiaHead"><h2><span class="sbName">Stage<b>Brio</b></span>Regia</h2><div class="finder" data-find></div><button data-guest-open aria-expanded="false" title="Ospite in diretta · Alt + L">Live Guest</button><button data-guest-kill hidden>Stop · Alt + X</button><button data-keys aria-expanded="false">Tasti <kbd>?</kbd></button><button data-act="pop">Separa regia</button></div>
+<p data-local data-guest-intro hidden>Per l’anteprima privata apri la regia separata sul portatile. Usa schermi estesi e avvia Slideshow o Giostra. <button data-guest-pop>Apri regia con Live Guest</button></p>
 <div data-cheats hidden></div>
 <div class="overview">
  <div class="mini"><video muted playsinline autoplay hidden></video><img hidden alt="Foto corrente"><canvas hidden width="280" height="158"></canvas><span>Anteprima</span></div>
@@ -369,13 +371,13 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  <div id="nightList"></div>
  <p class="nightNote">Il backup contiene la rubrica con foto profilo, le impostazioni, il sorteggio e l’elenco delle riprese. Conserva a parte la cartella live, lo slideshow e i brani. I dati del browser possono essere cancellati.</p>
 </dialog>
-<script src="stagebrio.js?v=11.0-alpha.6"></script>
-<script src="event-store.js?v=11.0-alpha.6"></script>
-<script src="regia.js?v=11.0-alpha.6"></script>
-<script src="media-jobs.js?v=11.0-alpha.6"></script>
-<script src="recovery.js?v=11.0-alpha.6"></script>
-<script src="serate.js?v=11.0-alpha.6"></script>
-<script src="cam-scene.js?v=11.0-alpha.6"></script>
+<script src="stagebrio.js?v=11.0-alpha.7"></script>
+<script src="event-store.js?v=11.0-alpha.7"></script>
+<script src="regia.js?v=11.0-alpha.7"></script>
+<script src="media-jobs.js?v=11.0-alpha.7"></script>
+<script src="recovery.js?v=11.0-alpha.7"></script>
+<script src="serate.js?v=11.0-alpha.7"></script>
+<script src="cam-scene.js?v=11.0-alpha.7"></script>
 <dialog id="logoEditor" aria-labelledby="logoHeading">
  <button class="close" id="logoClose" aria-label="Annulla modifiche">×</button>
  <h2 id="logoHeading">Titolo e logo</h2>
@@ -431,6 +433,52 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  <div id="logoError" role="alert"></div>
  <footer><button class="link" id="logoCancel">Annulla</button><button class="primary" id="logoApply">Applica</button></footer>
 </dialog>
-<script src="title.js?v=11.0-alpha.6"></script>
-<script src="logo.js?v=11.0-alpha.6"></script>
-<script src="app.js?v=11.0-alpha.6"></script></html>
+<script src="title.js?v=11.0-alpha.7"></script>
+<script src="logo.js?v=11.0-alpha.7"></script>
+<template id="liveGuestPanel">
+<section class="lgPanel" hidden aria-label="Ospite in diretta">
+ <div class="lgBar"><h3>Ospite in diretta</h3><span data-lg="state" role="status">Fuori onda</span><button data-lg="close" aria-label="Chiudi Live Guest">Chiudi</button></div>
+ <p data-lg="message" aria-live="polite"></p>
+ <div data-lg="setup">
+  <p>Usa due schermi estesi. Tieni qui la regia e verifica che la sala veda solo la proiezione. Scegli una scheda dedicata a WhatsApp Web o Instagram Live, la finestra della chiamata oppure una webcam.</p>
+  <div class="lgInputs">
+   <label>Sorgente<select data-lg="source"><option value="display">Scheda o finestra</option><option value="camera">Webcam / OBS virtuale</option></select></label>
+   <label>Profilo richiesto<select data-lg="profile"><option value="360">360p · 24 fps</option><option selected value="720">720p · 30 fps</option><option value="1080">1080p · 30 fps</option><option value="smooth">1080p · 60 fps</option></select></label>
+   <button data-lg="pick">Seleziona sorgente</button>
+  </div>
+  <label class="lgCheck"><input data-lg="audio" type="checkbox"> Richiedi audio della scheda (facoltativo)</label>
+  <p data-lg="audioHelp">Di norma lascia l’audio alla chiamata. Se lo richiedi, verifica l’uscita per evitare echi o silenzio. StageBrio non gestisce il microfono della chiamata.</p>
+ </div>
+ <div data-lg="studio" hidden>
+  <div class="lgMonitor">
+   <div>
+    <div class="lgMat"><div class="lgFrame" data-lg="preview"><div class="lgCut"><video muted playsinline disablepictureinpicture></video></div><b dir="auto"></b></div></div>
+    <p data-lg="size"></p>
+    <label class="lgCheck"><input type="checkbox" checked data-lg="duck"> Abbassa il sottofondo in onda</label>
+    <div data-lg="sound" hidden><label class="lgCheck"><input type="checkbox" data-lg="listen"> Riproduci audio in sala</label>
+    <label>Volume ospite <input type="range" min="0" max="100" value="65" data-lg="volume"><output>65%</output></label></div>
+    <p data-lg="audioState"></p>
+   </div>
+   <fieldset data-lg="edit">
+    <div class="lgPair">
+     <label>Formato<select data-lg="format"><option value="orb">Ampolla</option><option value="wide">Riquadro 16:9</option><option value="tall">Verticale 9:16</option><option value="full">Schermo intero</option><option value="pip">Piccolo in basso</option></select></label>
+     <label>Inquadratura<select data-lg="fit"><option value="fill">Riempi</option><option value="fit">Immagine intera</option></select></label>
+    </div>
+    <label>Nome in sala (facoltativo)<input data-lg="name" type="text" autocomplete="off" maxlength="42" placeholder="Nome ospite"></label>
+    <div class="lgSliders" data-lg="pan"></div>
+    <details><summary>Ritaglia i bordi</summary><div class="lgSliders" data-lg="trim"></div></details>
+    <button data-lg="reset">Ripristina inquadratura</button>
+   </fieldset>
+  </div>
+  <p class="lgWarning">Vai fuori onda prima di chiudere la chiamata. Se la finestra resta aperta, in sala potrebbero apparire chat o notifiche. Il ritaglio da solo non le blocca.</p>
+  <label class="lgCheck" data-lg="review"><input type="checkbox" data-lg="checked"> Ho verificato anteprima, schermi e consenso dell’ospite</label>
+ </div>
+ <div class="lgActions">
+  <button data-lg="go" hidden>Vai in onda · Alt + Invio</button>
+  <button data-lg="cut" hidden>Fuori onda · Esc</button>
+  <button data-lg="stop" hidden>Disconnetti · Alt + X</button>
+ </div>
+</section>
+</template>
+<script src="live-guest.js?v=11.0-alpha.7"></script>
+<script src="app.js?v=11.0-alpha.7"></script></html>
