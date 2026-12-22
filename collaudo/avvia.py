@@ -90,10 +90,10 @@ def main():
     parser.add_argument('--profilo',type=int,default=30,choices=[24,30,60])
     parser.add_argument('--reale',action='store_true',help='Usa webcam e microfono predefiniti durante la simulazione')
     parser.add_argument('--headless',action='store_true',help='Solo collaudo tecnico, senza finestra visibile')
-    parser.add_argument('--solo',choices=['suite','zip','serata','avvii'])
+    parser.add_argument('--solo',choices=['suite','zip','serata','avvii','guest'])
     parser.add_argument('--no-apri',action='store_true')
     a=parser.parse_args()
-    if a.reale and (a.headless or a.solo in ('suite','zip','avvii')):
+    if a.reale and (a.headless or a.solo in ('suite','zip','avvii','guest')):
         parser.error('Le periferiche reali richiedono la serata con finestra visibile')
     if a.reale and input('Attivero webcam e microfono reali con registrazioni temporanee. Scrivi SI per continuare: ').strip().upper()!='SI':
         print('Prova annullata.')
@@ -102,7 +102,7 @@ def main():
     out=ROOT/'Risultati'/stamp
     out.mkdir(parents=True)
     print('Risultati:',out)
-    status={'data':stamp,'piattaforma':platform.system()+' '+platform.release(),'cpu':platform.processor(),
+    status={'version':'11.0-alpha.7','data':stamp,'piattaforma':platform.system()+' '+platform.release(),'cpu':platform.processor(),
             'thread':psutil.cpu_count(),'ram':round(psutil.virtual_memory().total/1024**3,1),
             'minuti':a.minuti,'profilo':a.profilo,'reale':a.reale,'headless':a.headless,
             'esiti':{},'solo':a.solo,'completo':False}
@@ -122,6 +122,7 @@ def main():
         monitor=Monitor()
         secs=a.minuti*60
         commands=[('avvii',['verifica.py',str(out),'--avvii'],1800),
+                  ('guest',['verifica.py',str(out),'--guest'],600),
                   ('suite',['verifica.py',str(out)],1800),
                   ('zip',['scripts/bench_regia.py'],300),
                   ('serata',['serata.py',str(out),str(secs),str(a.profilo)]
@@ -131,7 +132,7 @@ def main():
             writer.writerow(['timestamp','fase','secondi','cpu_pc','cpu_core_max','ram_pc','ram_libera_mib',
                              'cpu_browser','rss_browser_mib','gpu_browser','processi_browser'])
             for name,cmd,limit in commands:
-                if (name=='avvii' and a.solo!='avvii') or (a.solo and a.solo!=name):
+                if (name in ('avvii','guest') and a.solo!=name) or (a.solo and a.solo!=name):
                     continue
                 status['esiti'][name]='Interrotto'
                 dump()

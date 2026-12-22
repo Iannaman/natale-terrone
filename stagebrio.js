@@ -27,7 +27,7 @@ window.StageBrio=(()=>{
   peak=Math.max(peak,lag)
  },1000)
  function metrics(){
-  return {version:'11.0-alpha.6',startupMs:ready,uptimeSeconds:Math.floor(now()/1000),
+  return {version:'11.0-alpha.7',startupMs:ready,uptimeSeconds:Math.floor(now()/1000),
    logicalProcessors:navigator.hardwareConcurrency||null,width:innerWidth,height:innerHeight,
    pixelRatio:devicePixelRatio,visible:!document.hidden,timerPeakMs:peak,delaysOver200ms:slow,errors}
  }

@@ -39,7 +39,9 @@ def genera(out):
     hw=rows(out/'risorse.csv')
     samples=rows(out/'scene.csv')
     soak=[r for r in hw if r.get('fase')=='serata']
-    tests=read(out/'suite.log')
+    guest='guest' in logs
+    tests=read(out/('guest.log' if guest else 'suite.log'))
+    expected=10 if guest else 40 if state.get('version')=='11.0-alpha.7' else 30
     cases=re.findall(r'^(test_\w+) .*?\.\.\. (ok|FAIL|ERROR|skipped.*)$',tests,re.M)
     passed=sum(1 for _,v in cases if v=='ok')
     bench=read(out/'zip.log')
@@ -58,8 +60,8 @@ def genera(out):
     for name,result in logs.items():
         if result!='OK':
             failed.append(name+' · '+result+'. Consulta '+name+'.log.')
-    if 'suite' in logs and passed!=30:
-        failed.append(f'{passed} test riusciti su 30. Verifica suite.log.')
+    if ('suite' in logs or guest) and (passed!=expected or len(cases)!=expected):
+        failed.append(f'{passed} test riusciti su {expected}. Consulta il log della prova.')
     if 'zip' in logs and len(zips)!=3:
         failed.append('Benchmark ZIP incompleto.')
     gpu=values(soak,'gpu_browser')
@@ -70,6 +72,8 @@ def genera(out):
     if 'serata' in logs:
         if not info.get('completato') or not info.get('cicli') or not info.get('video'):
             failed.append('Simulazione o ripresa incompleta.')
+        if state.get('version')=='11.0-alpha.7' and not state.get('reale') and (not info.get('ospiti') or info['ospiti']!=info.get('cicli')):
+            failed.append('Verifica la prova di Live Guest in ogni ciclo.')
         if not gpu:
             warns.append('Carico GPU non disponibile. Controlla la GPU in Gestione attività durante la prova.')
         if not fps:
@@ -91,14 +95,14 @@ def genera(out):
     title='Prova incompleta o con errori' if failed else ('Prove completate con avvisi' if warns else 'Prove selezionate superate')
     color='#ae3221' if failed else '#8a5200' if warns else '#006956'
     parts=['''<!doctype html><html lang="it"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rapporto di collaudo</title>
-<style>body{margin:0;background:#f3f6f7;color:#182f40;font:16px/1.5 system-ui}main{max-width:970px;margin:26px auto;padding:16px}header{background:#112e41;color:white;padding:25px;border-radius:15px}header b{color:#8fe5d6;letter-spacing:2px;font-size:13px}h1{font-size:clamp(22px,4vw,36px);margin:5px 0}h2{font-size:21px;margin:26px 0 10px}section,.scroll,article{background:white;border:1px solid #dce5eb;border-radius:12px;padding:15px;margin-top:12px;break-inside:avoid}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}td,th{border-bottom:1px solid #e6eaed;padding:8px;text-align:right}td:first-child,th:first-child{text-align:left}th,small{color:#506478}small{font-size:13px}svg{display:block;width:100%;margin-top:10px}li{margin-bottom:5px}details{margin-top:17px}p{overflow-wrap:anywhere}summary{cursor:pointer}article{border-left:5px solid var(--t)}@media print{body{background:white}main{margin:0}header{background:white;color:#112e41}}</style><main><header><b>STAGEBRIO  /  11.0 ALPHA 6</b>''',
+<style>body{margin:0;background:#f3f6f7;color:#182f40;font:16px/1.5 system-ui}main{max-width:970px;margin:26px auto;padding:16px}header{background:#112e41;color:white;padding:25px;border-radius:15px}header b{color:#8fe5d6;letter-spacing:2px;font-size:13px}h1{font-size:clamp(22px,4vw,36px);margin:5px 0}h2{font-size:21px;margin:26px 0 10px}section,.scroll,article{background:white;border:1px solid #dce5eb;border-radius:12px;padding:15px;margin-top:12px;break-inside:avoid}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}td,th{border-bottom:1px solid #e6eaed;padding:8px;text-align:right}td:first-child,th:first-child{text-align:left}th,small{color:#506478}small{font-size:13px}svg{display:block;width:100%;margin-top:10px}li{margin-bottom:5px}details{margin-top:17px}p{overflow-wrap:anywhere}summary{cursor:pointer}article{border-left:5px solid var(--t)}@media print{body{background:white}main{margin:0}header{background:white;color:#112e41}}</style><main><header><b>STAGEBRIO  /  '''+escape(state.get('version','11.0-alpha.6'))+'''</b>''',
     f'<h1>{title}</h1>{escape(out.name)} · {escape(state.get("piattaforma",""))} · {escape(state.get("browser",""))}</header>']
     if failed or warns:
         parts.append(f'<article style="--t:{color}"><b>Da controllare</b><ul>'+''.join('<li>'+escape(x)+'</li>' for x in failed+warns)+'</ul></article>')
     parts.append('<h2>Prove eseguite</h2>')
     results=[]
     for name,res in logs.items():
-        details={'avvii':f'{successful} / 20 avvii · mediana {fmt(med(values(starts,"ms")))} ms','suite':f'{passed} / 30 riusciti','zip':f'{len(zips)} / 3 archivi verificati',
+        details={'avvii':f'{successful} / 20 avvii · mediana {fmt(med(values(starts,"ms")))} ms','suite':f'{passed} / {expected} riusciti','guest':f'{passed} / {expected} ospite simulato','zip':f'{len(zips)} / 3 archivi verificati',
                  'serata':f"{info.get('cicli',0)} cicli · {info.get('video',0)} video · {info.get('trascorsi_s',0)} s"}
         results.append([name,res,details[name]])
     parts.append(table(['Fase','Processo','Verifiche'],results))
@@ -107,7 +111,7 @@ def genera(out):
     if 'serata' in logs:
         parts.append('<h2>Serata simulata</h2><p>'+str(state.get('minuti'))+' min previsti · '+str(target)+' fps · '+('webcam e microfono reali' if state.get('reale') else 'periferiche simulate')+' · '+('senza finestra' if state.get('headless') else 'con finestra')+'</p>')
         dat=[]
-        for scene in ['Albero','Slideshow','Video','Giostra','Sbusto']:
+        for scene in ['Albero','Slideshow','Video','Giostra','Live Guest','Sbusto']:
             sub=[r for r in samples if r.get('scena')==scene]
             dat.append([scene,len(sub),fmt(med(values(sub,'fps_pagina'))),fmt(med(values(sub,'fps_effetti'))),fmt(perc(values(sub,'ritardo_timer_ms'),.95)),fmt(perc(values(sub,'pausa_frame_ms'),1))])
         parts.append(table(['Scena','Campioni','FPS pagina¹','FPS effetti¹','Ritardo P95 ms','Pausa max ms'],dat))
@@ -126,8 +130,20 @@ def genera(out):
         parts.append('<p>Area della pagina in pixel CSS · '+escape(', '.join(dimensioni) or 'n/d')+'<br>Ingresso video in pixel · '+escape(', '.join(sensori) or 'n/d')+'</p>')
         parts.append('<h2>Configurazione</h2><p>'+escape(str(state.get('cpu','')))+f" · {state.get('thread')} processori logici · {state.get('ram')} GiB RAM · browser "+escape(info.get('browser','n/d'))+'</p><p>'+escape(' / '.join(info.get('gpu',[])) or 'GPU n/d')+'</p><p>'+escape(' · '.join(k+' = '+str(v) for k,v in info.get('accelerazione',{}).items()))+'</p>')
         parts.append('<small>Le capacità dichiarate dal browser non dimostrano l’uso della GPU per ogni fotogramma. Le soglie sono indicative. La qualità ottica della proiezione e l’ascolto richiedono una verifica in sala.</small>')
+    if info.get('ospiti'):
+        parts.append(f"<p>Collegamenti con webcam simulata completati · {int(info['ospiti'])}</p>")
     if cases:
         descrizioni={
+            'guest_private_and_formats':'Anteprima privata e cinque formati di proiezione',
+            'guest_screen_refusal_and_cancel':'Rifiuto del desktop, schermata StageBrio e permesso negato',
+            'guest_late_stream_released':'Annullamento con autorizzazione tardiva',
+            'guest_crop_and_controls':'Ritaglio e tasti rapidi con finestra stretta',
+            'guest_audio_and_report':'Audio facoltativo, sottofondo e dati esclusi dalla diagnostica',
+            'guest_loss_and_reconnect':'Perdita segnale, variazioni del formato, regia nascosta e riconnessione',
+            'guest_camera_and_director_close':'Webcam simulata e chiusura della regia',
+            'guest_search_and_interlocks':'Ricerca, blocco delle riprese e ripristino degli automatismi',
+            'guest_countdown_priority':'Priorità dello sbusto sulla diretta',
+            'guest_stalled_signal':'Arresto protettivo a video fermo',
             'stagebrio_diagnostics':'Diagnostica, esportazione e regia separata',
             'stagebrio_startup_error':'Segnalazione di avvio non riuscito',
             'home_and_archive':'Avvio e archivio',
