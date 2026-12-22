@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob: 'self'; base-uri 'none'; form-action 'none'">
-<title>StageBrio · Prova in sala 7.1</title>
+<title>StageBrio · Prova in sala 8</title>
 <style>
 *{box-sizing:border-box}body{margin:0 auto;padding:24px;max-width:920px;color:#18324a;background:#edf3f7;font:16px/1.44 system-ui}
 header,section{padding:18px 22px;margin-bottom:14px;background:white;border-radius:14px}header{color:white;background:#102942}
@@ -14,7 +14,7 @@ video{width:min(100%,320px);background:#102942}output{display:block;font-weight:
 [hidden]{display:none}aside{background:#fff0cd;padding:13px;border-radius:8px}article p{margin-bottom:0}
 @media(max-width:620px){body{padding:9px}article{display:block}}
 </style>
-<header><strong>StageBrio　/　Alpha 7.1</strong><h1>Prova in sala</h1>
+<header><strong>StageBrio　/　Alpha 8</strong><h1>Prova in sala</h1>
 <p>Usa il profilo abituale di Chrome o Edge. RAPIDO verifica il programma con dispositivi simulati. Qui controlli il portatile e la chiamata reale.</p></header>
 <section>
 <h2>1　Microfono e webcam · circa 5 secondi</h2>
@@ -43,10 +43,12 @@ const tasks=[
  ['WhatsApp · finestra staccata','Chiama una persona consenziente, stacca il video e lascialo visibile. Live Guest → Finestra separata · WhatsApp → Seleziona sorgente. Verifica il movimento, scollega con Alt + X e riseleziona. Se fallisce passa al ritaglio.'],
  ['WhatsApp · ritaglio','Scollega, riaggancia il video, scegli Scheda o finestra e poi Isola video. Trascina sul solo video. Verifica che in anteprima non compaiano chat o nomi. Se userai solo la finestra separata già verificata puoi saltare questo percorso.'],
  ['Diretta e audio','Usa una sorgente verificata. Conferma e vai in onda per un minuto. Controlla movimento, bordi ed eco da entrambi i lati. Con Esc il video sparisce dalla sala, WhatsApp può continuare a riprodurre audio.'],
- ['Interruzione e Giostra','A sala vuota torna in onda e interrompi la condivisione dal browser. Controlla che la scena resti pulita. In Giostra ricollega, verifica e manda in onda. Prova Stop. Solo dopo lo stop chiudi WhatsApp.']
+ ['Interruzione e Giostra','A sala vuota torna in onda e interrompi la condivisione dal browser. Controlla che la scena resti pulita. In Giostra ricollega, verifica e manda in onda. Prova Stop. Solo dopo lo stop chiudi WhatsApp.'],
+ ['Mixer e casse','A volume basso prova il cambio tra due brani. Registra una breve clip con audio e ascolta il replay. Verifica che il suo volume sia indipendente dalla musica.'],
+ ['Proiezione ed emergenza','Nella regia separata prova una tendina fra Slideshow e Giostra. Premi Alt + U due volte per silenziare e riattivare StageBrio. Con Alt + B verifica il buio e il silenzio, poi premi di nuovo per tornare alla scena. L’audio esterno va gestito a parte.']
 ]
 let data={},running=false,serial=0,stream,ac,timer
-const key='stagebrio-sala-71-v1'
+const key='stagebrio-sala-8-v1'
 try{data=JSON.parse(localStorage.getItem(key))||{}}catch{}
 const labels={granted:'consentito',denied:'bloccato',prompt:'da autorizzare'}
 async function state(){
@@ -67,7 +69,7 @@ const controls=tasks.map(([name,help],i)=>{
 const lines=()=>[['Prima',data.before],['Segnale',data.signal],['Dopo la prova',data.after],['Dopo ricarica',data.reload],['Riavvio dichiarato',data.restart],['Ora',data.now]].filter(x=>x[1]).map(x=>x.join(' · ')).join('\n')
 function draw(){
  $('status').textContent=lines()||'In attesa della verifica'
- $('summary').textContent=controls.filter(s=>s.value==='OK').length+' su 5 confermati in sala · '+controls.filter(s=>s.value==='Da fare').length+' da fare'
+ $('summary').textContent=controls.filter(s=>s.value==='OK').length+' su '+controls.length+' confermati in sala · '+controls.filter(s=>s.value==='Da fare').length+' da fare'
  $('restart').disabled=!data.reload||running
  try{localStorage.setItem(key,JSON.stringify(data))}catch{$('storage').textContent='Salvataggio locale non disponibile. Esporta prima di chiudere.';return false}
  return true
@@ -146,7 +148,7 @@ $('reset').onclick=()=>{if(confirm('Azzerare solo gli esiti della sala?')){seria
 $('save').onclick=()=>{
  const a=document.createElement('a')
  a.download='StageBrio-Esiti-Sala.txt'
- a.href=URL.createObjectURL(new Blob(['\ufeffStageBrio 7.1 · Verifiche in sala\n'+lines()+'\n'+tasks.map(([name],i)=>name+' · '+controls[i].value).join('\n')],{type:'text/plain;charset=utf-8'}))
+ a.href=URL.createObjectURL(new Blob(['\ufeffStageBrio 8 · Verifiche in sala\n'+lines()+'\n'+tasks.map(([name],i)=>name+' · '+controls[i].value).join('\n')],{type:'text/plain;charset=utf-8'}))
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
 state().then(s=>{

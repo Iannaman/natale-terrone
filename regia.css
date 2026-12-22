@@ -120,3 +120,37 @@ body>.console .regiaHead{padding:14px 0}
 .scenePanel .sceneSwitch label,[data-placement] label{display:flex;gap:6px;align-items:center}
 .scenePanel [data-placement] input{min-width:0;flex:1}
 .scenePanel [data-photos]{margin-top:7px;color:#90dcca}
+
+/* Mixer and standby scene, in the main dialog and detached desk. */
+.console .studioTools{margin:10px 0;background:#10243e;border:1px solid #33506f;border-radius:14px;padding:10px;font:13px/1.35 system-ui;color:#dcecff;min-width:0}
+.console :is(.studioBar,.mixOptions){display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.console .studioBar button,.console .mixOptions button{flex:0 1 auto;font-size:13px;padding:8px 11px}
+.console .studioBar button[aria-expanded=true],.console [data-cue-go]:enabled{background:#75e4c4;color:#082135;border-color:#96fad9}
+.console [data-mix-state],.console [data-song-name]{color:#a7d6e8;flex:1;min-width:80px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.console :is([data-quiet],[data-black]){background:#292c45;border-color:#916078;color:#ffc9c6}
+.console .studioTools button[aria-pressed=true]{background:#ab2847;border-color:#fa94a6;color:#fff}
+.console [data-pane]{border-top:1px solid #364e69;margin-top:10px;padding:12px 2px 0}
+.console [data-channels]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px;margin-bottom:12px}
+.console [data-channels]>div{padding:10px;background:#0a1a2e;border-radius:9px;min-width:0;border:1px solid #243b55}
+.console [data-channels] label{display:grid;grid-template-columns:1fr auto;gap:7px;margin:0;font:600 13px system-ui;color:#fff}
+.console [data-channels] input{grid-column:1/-1;width:100%;margin:1px 0;accent-color:#69e0c3;min-width:0;cursor:pointer}
+.console [data-channels] output{grid-area:1/2;color:#86e7cf;font:600 13px system-ui;font-variant-numeric:tabular-nums}
+.console [data-channels] button{width:100%;padding:5px;margin-top:8px;font-size:12px}
+.console .mixOptions label{font:13px system-ui;color:#c6d6ee;gap:6px;margin:0;flex-wrap:wrap}
+.console .mixOptions select{font:600 13px system-ui;color:white;background:#193756;padding:7px;border-radius:8px;border:1px solid #466480;max-width:100%}
+.console .studioTools p{font:13px/1.45 system-ui;color:#b9cee8;margin:9px 0 2px;flex-basis:100%}
+.console [data-pane=scene]{display:grid;grid-template-columns:min(24%,210px) 1fr;gap:16px;align-items:center}
+.console [data-cue-view]{width:100%;min-width:0;position:relative;display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;border-radius:8px;background:#122751 url(assets/villaggio.png) center/cover}
+.console [data-cue-view][data-mode=hall]{background:radial-gradient(circle,#285d7d,#201341 50%,#081030)}
+.console [data-cue-view][data-mode=guest]{background:#07162a}
+.console [data-cue-view] img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;margin:auto}
+.console [data-cue-view].cueOrb img{width:auto;height:82%;aspect-ratio:1;object-fit:cover;border-radius:50%;border:2px solid #bcf7ff}
+.console [data-cue-view] b{position:absolute;z-index:1;background:#061430d9;max-width:100%;padding:3px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;align-self:start;color:#ffdd93}
+.console [data-cue-view] b:empty{display:none}
+@media(max-width:700px){
+ .console [data-pane=scene]{grid-template-columns:1fr}
+ .console [data-cue-view]{width:min(230px,100%);margin:auto}
+ .console .studioBar button{flex:1 1 43%}
+ .console [data-mix-state],.console [data-song-name]{flex-basis:100%}
+ .console [data-channels]{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

@@ -1,11 +1,72 @@
-﻿STAGEBRIO  •  COLLAUDO AUTOMATICO  •  11.0 ALPHA 7.1
-========================================================
+﻿STAGEBRIO   /   11.0 ALPHA 8
+Mixer audio, anteprima e transizioni
+====================================
 
-Kit R2 · Dalla checklist alla sala
-----------------------------------
+Apri ESITI-ALPHA8.html per il riepilogo delle prove di sviluppo.
+
+Avvio su Windows
+----------------
+Chiudi la console del kit precedente ed estrai tutto in una cartella nuova.
+Prima di provare la nuova versione esporta il backup della serata. Il browser
+può ritrovare le serate precedenti sullo stesso indirizzo locale.
+
+• STAGEBRIO.cmd apre l’app. Premi R e scegli Mixer audio oppure Anteprima
+  e transizioni. Con due schermi usa Win + P, Estendi e Separa regia.
+• COLLAUDO.cmd esegue i controlli automatici e apre la prova di sala in caso
+  di esito positivo. La procedura riunisce i controlli della 7.1 e della 8.
+• SALA.cmd apre direttamente le verifiche di sala. Se il server è già aperto
+  vai su http://127.0.0.1:8110/sala.html nello stesso profilo.
+
+Come usare il mixer
+-------------------
+Musica controlla sottofondo, karaoke, base del finale e brano dello sbusto.
+Effetti regola suoni del gioco, segnali, doppietta e audio del regalo.
+Replay regola il video riprodotto senza modificare la musica.
+Ospite regola solo l’audio della scheda acquisita e autorizzata in diretta.
+Le chiamate riprodotte da WhatsApp e le casse esterne restano indipendenti.
+Mic · video regola la voce registrata nei filmati con audio attivo. Non invia
+il microfono alle casse e non cambia la sensibilità degli effetti. Per escludere
+la traccia audio disattiva “Includi l’audio della sala nei video”.
+
+Scegli Cambia brano mentre il sottofondo è attivo. La seconda traccia entra
+quando il browser riesce a riprodurla. Puoi regolare il passaggio da 0 a 5 s.
+La riduzione automatica si applica al volume corrente del sottofondo durante
+lo show, il regalo e la diretta con riduzione attiva. In Giostra il sottofondo
+resta in pausa per lasciare spazio alla musica della sala.
+Livelli, tempi, tipo di ingresso e riduzione sono salvati per serata.
+I comandi Muto, Silenzio e Buio sono temporanei. Dopo la riapertura, scegli
+di nuovo eventuali file audio personali.
+
+Scena successiva
+----------------
+Scegli la prossima scena per vederne una miniatura indicativa con il titolo
+e una foto di riferimento, se disponibile. Le animazioni e l’esatto ordine
+casuale delle foto si vedono in proiezione. Scegli Taglio, Dissolvenza o
+Tendina, quindi Apri scena. Restano le conferme già previste. Con movimento
+ridotto attivo nel sistema, il cambio è immediato. Per Live Guest si apre
+l’anteprima privata. Verifica consenso, ritaglio e schermi prima della messa
+in onda. L’uscita dell’ospite è sempre immediata.
+
+Comandi di emergenza
+--------------------
+Alt + U   Silenzia le uscite di StageBrio. Ripeti per ripristinarle.
+Alt + B   Oscura la proiezione, silenzia StageBrio, disconnette Live Guest
+          e sospende le riprese automatiche. Ripeti per tornare alla scena.
+          La sorgente dell’ospite resta scollegata. Un silenzio attivato
+          prima del buio resta attivo. Con regia separata puoi anche usare
+          Ripristina. Nella sola finestra locale vale anche il doppio clic.
+Alt + X   Interrompe solo la condivisione dell’ospite.
+
+Le scorciatoie richiedono il focus su una finestra di StageBrio.
+Buio e Silenzio non chiudono WhatsApp, non fermano il countdown e non
+interrompono una registrazione già iniziata. Usa Annulla per fermare la
+ripresa. Gestisci l’audio esterno dalla sorgente o dal mixer fisico.
+
+Collaudo in un’unica sessione
+------------------------------
 
 1. Estrai in una cartella nuova. Chiudi la console del vecchio kit.
-   Esegui COLLAUDO.cmd. Parte RAPIDO (53 test, 3 ZIP, 2 minuti di serata).
+   Esegui COLLAUDO.cmd. Parte RAPIDO (61 test, 3 ZIP, 2 minuti di serata).
    Se le prove tecniche riescono, si apre la pagina di sala nel browser.
    Consulta Rapporto.html in Risultati. Se c'è un errore, guarda prima
    il dettaglio. OSPITE.cmd è un sottoinsieme, non serve ripeterlo.
@@ -17,16 +78,16 @@ Kit R2 · Dalla checklist alla sala
 3. Chiudi completamente il browser, riaprilo allo stesso indirizzo e premi
    Ho riavviato il browser. La pagina legge lo stato dei permessi senza
    riattivare gli ingressi. Il riavvio è dichiarato da te, non rilevato.
-4. Segui i cinque controlli sullo schermo con un ospite consenziente, in
+4. Segui i sette controlli sullo schermo con un ospite consenziente, in
    assenza di pubblico. Basta un percorso WhatsApp affidabile. Esporta il
    TXT della sala dopo lo stop. Le note tecniche e gli esiti manuali sono
    separati. Non condividere chat, nominativi o immagini degli ospiti.
    Per ripetere una prova usa Nuova prova. Chiudi con Ctrl+C nella console.
 
-Le 33 righe del rapporto si dividono in 16 verifiche software, 14 assistite
+Le 33 righe della checklist 7.1 si dividono in 16 verifiche software, 14 assistite
 e 3 osservazioni dal vivo. OK nella colonna software riguarda solo i test
 isolati. Nessun programma approva il selettore del tuo browser al tuo posto.
-Il kit R2 non cambia la versione dell'applicazione.
+L’Alpha 8 aggiunge otto test automatici e due controlli di sala su audio e proiezione.
 
 Per usare StageBrio
 -------------------
@@ -97,11 +158,11 @@ Per partire
    tramite WinGet per il tuo utente. In alternativa installa Python 3.12
    da https://www.python.org/downloads/windows/ e riapri RAPIDO.cmd.
    Playwright e psutil si installano nell'ambiente locale tramite pip.
-3. I 53 test funzionali e le prove ZIP girano senza finestre visibili.
+3. I 61 test funzionali e le prove ZIP girano senza finestre visibili.
    Può trascorrere qualche minuto prima che si apra la simulazione.
    La finestra dei comandi mostra l'avanzamento circa ogni 15 secondi.
    Aspetta l'apertura del rapporto. Leggi eventuali avvisi e controlla
-   che tutti e 53 i test siano riusciti e sia stato eseguito almeno un ciclo.
+   che tutti e 61 i test siano riusciti e sia stato eseguito almeno un ciclo.
 4. Per il collaudo lungo fai doppio clic su NOTTE.cmd. Dopo la prima
    configurazione la prova può girare senza interventi. Con l'ambiente
    pronto il kit usa i file della distribuzione inclusa anche offline.
@@ -110,7 +171,7 @@ Per partire
 Durate e profili
 ----------------
 
-RAPIDO.cmd   53 verifiche, tre ZIP da 64 MiB e 2 minuti di serata a 30 fps.
+RAPIDO.cmd   61 verifiche, tre ZIP da 64 MiB e 2 minuti di serata a 30 fps.
 NOTTE.cmd    Stesse verifiche e 8 ore di serata a 30 fps.
 OSPITE.cmd   12 controlli della funzione Live Guest.
 AVVIA.cmd    Menu per scegliere anche 30 minuti, test funzionali soltanto,

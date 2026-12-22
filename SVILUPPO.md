@@ -27,6 +27,7 @@ Per usare un eseguibile Chromium già presente imposta `TEST_CHROMIUM` al suo pe
 | File | Responsabilità |
 | --- | --- |
 | event-store.js | Archivio IndexedDB, versioni, gestione conflitti, serializzazione, migrazione iniziale |
+| mixer.js | Livelli di uscita, riduzione automatica del sottofondo, microfono delle registrazioni e transizioni |
 | regia.js e regia.css | Ricerca condivisa, tasti rapidi e disposizione della console |
 | media-jobs.js | Calcoli ZIP e confronto riprese in Web Worker, con alternativa a blocchi |
 | scripts/bench_regia.py | Prova ripetibile del pannello e dello ZIP con dati sintetici, descritta in [REGIA.md](REGIA.md) |

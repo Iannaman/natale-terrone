@@ -1,14 +1,24 @@
-# StageBrio · 11.0-alpha.7.1
+# StageBrio · 11.0-alpha.8
 
 **Ramo di sviluppo `develop`**. La versione per le prove viene consegnata come ZIP in GitHub Actions. Il sito pubblico continua a usare `main`.
 
-## Alpha 7.1 · Collaudo R2
+## Alpha 8 · Mixer e regia
 
-Esegui `python scripts/kit.py` per creare `StageBrio-Alpha7.1-Collaudo-R2.zip`. In Windows estrai tutto e avvia `COLLAUDO.cmd`. Se RAPIDO riesce, si apre la prova guidata nello stesso sito locale di StageBrio. `SALA.cmd` avvia soltanto la seconda fase a server spento. La pagina di prova è inclusa solo nel kit.
+Premi **R → Mixer audio** per regolare musica, effetti, replay, ospite e microfono delle registrazioni. Puoi cambiare brano con una dissolvenza fino a 5 secondi. Il volume ospite controlla solo l’audio acquisito dalla scheda. Il microfono dei video resta separato dalle casse.
 
-Il rapporto associa i test ai 33 codici della checklist. 16 verifiche riguardano il software, 14 richiedono anche l'ambiente reale e 3 sono osservazioni umane. Le 12 prove di OSPITE sono incluse nelle 53 di RAPIDO. I test sintetici usano un profilo isolato e non certificano la finestra WhatsApp, l'acustica o i permessi del profilo abituale.
+In **Anteprima e transizioni** scegli la scena e l’ingresso con taglio, dissolvenza o tendina. La miniatura è indicativa. Per Live Guest verifica la sorgente e il consenso nella regia separata prima di andare in onda.
 
-In sala autorizza gli ingressi predefiniti e parla per 5 secondi. Nessuna registrazione. Dopo la ricarica automatica chiudi il browser, riapri http://127.0.0.1:8110/sala.html nello stesso profilo e conferma il riavvio per rileggere i permessi. Completa i cinque controlli con una chiamata di prova e scarica il TXT separato. Gli esiti restano nel browser fino alla cancellazione. Per proteggere la privacy interrompi la sorgente prima di chiudere WhatsApp.
+- **Alt + U** silenzia le uscite di StageBrio. Ripeti per ripristinarle.
+- **Alt + B** oscura la proiezione, silenzia StageBrio e scollega l’ospite. Ripeti per ripristinare la scena. L’ospite resta scollegato.
+- I comandi agiscono nella finestra attiva di StageBrio. Una chiamata esterna o una ripresa già iniziata può continuare.
+
+## Kit di collaudo
+
+Esegui `python scripts/kit.py` per creare `StageBrio-Alpha8-Collaudo.zip`. In Windows estrai tutto e avvia `COLLAUDO.cmd`. Se RAPIDO riesce, si apre la prova guidata nello stesso sito locale di StageBrio. `SALA.cmd` avvia soltanto la seconda fase a server spento. La pagina di prova è inclusa solo nel kit.
+
+Il rapporto associa i test ai 33 codici della checklist. 16 verifiche riguardano il software, 14 richiedono anche l'ambiente reale e 3 sono osservazioni umane. Le 12 prove di OSPITE sono incluse nelle 61 di RAPIDO, che comprendono anche otto verifiche del mixer e della regia. I test sintetici usano un profilo isolato e non certificano la finestra WhatsApp, l'acustica o i permessi del profilo abituale.
+
+In sala autorizza gli ingressi predefiniti e parla per 5 secondi. Nessuna registrazione. Dopo la ricarica automatica chiudi il browser, riapri http://127.0.0.1:8110/sala.html nello stesso profilo e conferma il riavvio per rileggere i permessi. Completa i sette controlli con una chiamata di prova, le casse e il proiettore e scarica il TXT separato. Gli esiti restano nel browser fino alla cancellazione. Per proteggere la privacy interrompi la sorgente prima di chiudere WhatsApp.
 
 ## Alpha 7.1 · Regia e proiezione
 
@@ -48,7 +58,7 @@ I comandi richiedono il focus su StageBrio. Il pulsante rosso **Stop** resta nel
 
 **Interruzioni.** Riprese e cambio scena dalla regia sono sospesi dalla selezione fino alla disconnessione. Il countdown continua e lo sbusto ha la precedenza. Se la sorgente viene persa, ridimensionata o smette di produrre fotogrammi, il collegamento può interrompersi. Vale anche per una sorgente totalmente statica. Mantieni entrambe le finestre di StageBrio visibili. Dopo un'interruzione verifica la sorgente, selezionala di nuovo e ripeti il controllo privato.
 
-**Collaudo.** Nel kit, `OSPITE.cmd` esegue dodici controlli con sorgenti simulate. `RAPIDO.cmd` include tutti e 53 i test, tre esportazioni ZIP e una serata breve. `NOTTE.cmd` esegue il percorso di otto ore. Prima della festa ripeti anche una chiamata e una diretta di prova con i dispositivi della sala.
+**Collaudo.** Nel kit, `OSPITE.cmd` esegue dodici controlli con sorgenti simulate. `RAPIDO.cmd` include tutti e 61 i test, tre esportazioni ZIP e una serata breve. `NOTTE.cmd` esegue il percorso di otto ore. Prima della festa ripeti anche una chiamata e una diretta di prova con i dispositivi della sala.
 
 ## Alpha 6
 
@@ -215,4 +225,3 @@ Gioco per il sorteggio dei regali da 2 a 24 partecipanti. HTML, CSS e JavaScript
 ## Dati e file personali
 
 I file personali vengono elaborati nel browser. Evita di aggiungerli al repository. Dopo il riavvio controlla cartella delle riprese, musica, webcam, microfono, slideshow e ospiti personalizzati. Prima di ogni aggiornamento salva il backup JSON e verifica i file su disco.
-
