@@ -1,0 +1,171 @@
+"""Rigenera il rapporto da dati completi o parziali anche senza Playwright."""
+import csv, json, statistics, re, sys, math, zipfile
+from html import escape
+from pathlib import Path
+
+def read(f):
+    return f.read_text(encoding='utf-8',errors='replace') if f.exists() else ''
+def obj(f):
+    try:
+        return json.loads(read(f))
+    except ValueError:
+        return {}
+def rows(f):
+    return list(csv.DictReader(read(f).splitlines()))
+def values(rows,key):
+    return [float(r[key]) for r in rows if r.get(key) and re.fullmatch(r'\d+(?:\.\d+)?',r[key])]
+def fmt(x):
+    return 'n/d' if x is None else f'{x:.1f}'.replace('.',',')
+def perc(a,r):
+    return sorted(a)[max(0,math.ceil(r*len(a))-1)] if a else None
+def med(a):
+    return statistics.median(a) if a else None
+def table(headers,data):
+    return '<div class="scroll"><table><thead><tr>'+''.join('<th>'+escape(str(x))+'</th>' for x in headers)+'</tr></thead><tbody>'+''.join('<tr>'+''.join('<td>'+escape(str(x))+'</td>' for x in row)+'</tr>' for row in data)+'</tbody></table></div>'
+def grafico(label,rows,key,top,color):
+    v=[(float(i['secondi']),float(i[key])) for i in rows if i.get(key) and i.get('secondi')]
+    if len(v)<2:
+        return ''
+    high=top or max(y for _,y in v)*1.1 or 1
+    step=max(1,len(v)//550)
+    peaks=[max(v[i:i+step],key=lambda t:t[1]) for i in range(0,len(v),step)]
+    line=' '.join(f'{t/max(1,v[-1][0])*800:.1f},{100-100*y/high:.1f}' for t,y in peaks)
+    return f'<section><b>{label}</b> <small>0 – {high:.0f}</small><svg viewBox="0 0 800 106" role="img" aria-label="{label}"><path stroke="#d4dfe8" d="M0 1H800M0 50H800M0 100H800"/><polyline fill="none" stroke="{color}" stroke-width="2" points="{line}"/></svg><small>Inizio · {v[-1][0]/60:.1f} minuti</small></section>'
+
+def genera(out):
+    state=obj(out/'esiti.json')
+    info=obj(out/'sessione.json')
+    logs=state.get('esiti',{})
+    hw=rows(out/'risorse.csv')
+    samples=rows(out/'scene.csv')
+    soak=[r for r in hw if r.get('fase')=='serata']
+    tests=read(out/'suite.log')
+    cases=re.findall(r'^(test_\w+) .*?\.\.\. (ok|FAIL|ERROR|skipped.*)$',tests,re.M)
+    passed=sum(1 for _,v in cases if v=='ok')
+    bench=read(out/'zip.log')
+    zips=re.findall(r'^(\d+) (\d+)$',bench,re.M)
+    failed=[]
+    warns=[]
+    starts=rows(out/'avvii.csv')
+    successful=sum(r.get('esito')=='OK' for r in starts)
+    if 'avvii' in logs and successful!=20:
+        failed.append('Avvii incompleti. Consulta avvii.csv.')
+    retry=obj(out/'replica.json')
+    if retry:
+        warns.append('Ripetizione dei test falliti · '+('superata, resta da verificare la prima anomalia' if retry.get('ok') else 'errore confermato'))
+    if not state.get('completo') or not logs:
+        failed.append(state.get('errore','Prova incompleta. I dati disponibili sono parziali.'))
+    for name,result in logs.items():
+        if result!='OK':
+            failed.append(name+' · '+result+'. Consulta '+name+'.log.')
+    if 'suite' in logs and passed!=30:
+        failed.append(f'{passed} test riusciti su 30. Verifica suite.log.')
+    if 'zip' in logs and len(zips)!=3:
+        failed.append('Benchmark ZIP incompleto.')
+    gpu=values(soak,'gpu_browser')
+    fps=values(samples,'fps_effetti')
+    timers=values(samples,'ritardo_timer_ms')
+    rss=values(soak,'rss_browser_mib')
+    target=state.get('profilo',30)
+    if 'serata' in logs:
+        if not info.get('completato') or not info.get('cicli') or not info.get('video'):
+            failed.append('Simulazione o ripresa incompleta.')
+        if not gpu:
+            warns.append('Carico GPU non disponibile. Controlla la GPU in Gestione attività durante la prova.')
+        if not fps:
+            warns.append('Dati sugli effetti insufficienti.')
+        elif med(fps)<.8*target:
+            warns.append('Giostra sotto l’80% del profilo scelto come valore mediano. Prova il profilo inferiore e confronta i risultati.')
+        if max(values(samples,'nascosta_volte') or [0]):
+            warns.append('Scheda nascosta durante la prova. Ripeti lasciando entrambe le finestre visibili.')
+        if not timers or not rss:
+            warns.append('Campioni incompleti della pagina o del processo browser.')
+        if timers and perc(timers,.95)>200:
+            warns.append('Ritardi frequenti superiori a 200 ms. Controlla le scene più lente.')
+        if max(values(soak,'ram_pc') or [0])>90:
+            warns.append('Memoria del PC oltre il 90% in almeno un campione.')
+        if len(rss)>120 and med(rss[-30:])-med(rss[:30])>500:
+            warns.append('Memoria aggregata cresciuta di oltre 500 MiB tra il primo e l’ultimo minuto. Confronta cicli simili prima di attribuirla a una perdita.')
+        if any(b-a>15 for a,b in zip(values(samples,'timestamp'),values(samples,'timestamp')[1:])):
+            warns.append('Rilevata una pausa di oltre 15 secondi nella raccolta della pagina.')
+    title='Prova incompleta o con errori' if failed else ('Prove completate con avvisi' if warns else 'Prove selezionate superate')
+    color='#ae3221' if failed else '#8a5200' if warns else '#006956'
+    parts=['''<!doctype html><html lang="it"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rapporto di collaudo</title>
+<style>body{margin:0;background:#f3f6f7;color:#182f40;font:16px/1.5 system-ui}main{max-width:970px;margin:26px auto;padding:16px}header{background:#112e41;color:white;padding:25px;border-radius:15px}header b{color:#8fe5d6;letter-spacing:2px;font-size:13px}h1{font-size:clamp(22px,4vw,36px);margin:5px 0}h2{font-size:21px;margin:26px 0 10px}section,.scroll,article{background:white;border:1px solid #dce5eb;border-radius:12px;padding:15px;margin-top:12px;break-inside:avoid}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}td,th{border-bottom:1px solid #e6eaed;padding:8px;text-align:right}td:first-child,th:first-child{text-align:left}th,small{color:#506478}small{font-size:13px}svg{display:block;width:100%;margin-top:10px}li{margin-bottom:5px}details{margin-top:17px}p{overflow-wrap:anywhere}summary{cursor:pointer}article{border-left:5px solid var(--t)}@media print{body{background:white}main{margin:0}header{background:white;color:#112e41}}</style><main><header><b>STAGEBRIO  /  11.0 ALPHA 6</b>''',
+    f'<h1>{title}</h1>{escape(out.name)} · {escape(state.get("piattaforma",""))} · {escape(state.get("browser",""))}</header>']
+    if failed or warns:
+        parts.append(f'<article style="--t:{color}"><b>Da controllare</b><ul>'+''.join('<li>'+escape(x)+'</li>' for x in failed+warns)+'</ul></article>')
+    parts.append('<h2>Prove eseguite</h2>')
+    results=[]
+    for name,res in logs.items():
+        details={'avvii':f'{successful} / 20 avvii · mediana {fmt(med(values(starts,"ms")))} ms','suite':f'{passed} / 30 riusciti','zip':f'{len(zips)} / 3 archivi verificati',
+                 'serata':f"{info.get('cicli',0)} cicli · {info.get('video',0)} video · {info.get('trascorsi_s',0)} s"}
+        results.append([name,res,details[name]])
+    parts.append(table(['Fase','Processo','Verifiche'],results))
+    if zips:
+        parts.append('<p>ZIP da 64 MiB · mediana di preparazione <b>'+fmt(med([int(z) for z,_ in zips]))+' ms</b> · intervallo massimo timer '+str(max(int(t) for _,t in zips))+' ms.</p>')
+    if 'serata' in logs:
+        parts.append('<h2>Serata simulata</h2><p>'+str(state.get('minuti'))+' min previsti · '+str(target)+' fps · '+('webcam e microfono reali' if state.get('reale') else 'periferiche simulate')+' · '+('senza finestra' if state.get('headless') else 'con finestra')+'</p>')
+        dat=[]
+        for scene in ['Albero','Slideshow','Video','Giostra','Sbusto']:
+            sub=[r for r in samples if r.get('scena')==scene]
+            dat.append([scene,len(sub),fmt(med(values(sub,'fps_pagina'))),fmt(med(values(sub,'fps_effetti'))),fmt(perc(values(sub,'ritardo_timer_ms'),.95)),fmt(perc(values(sub,'pausa_frame_ms'),1))])
+        parts.append(table(['Scena','Campioni','FPS pagina¹','FPS effetti¹','Ritardo P95 ms','Pausa max ms'],dat))
+        parts.append('<p><small>¹ Mediane. FPS pagina misura le callback di animazione, FPS effetti la frequenza indicata dalla regia per la Giostra. Il ritardo è il massimo scostamento del timer da 100 ms in ogni finestra di circa 2 s. P95 indica il 95° percentile. Le pause includono i cambi scena.</small></p>')
+        parts.append('<h2>Risorse durante la simulazione</h2>')
+        dat=[]
+        for k,label in [('cpu_pc','CPU PC %'),('cpu_core_max','Core più occupato %'),('ram_pc','RAM PC %'),('cpu_browser','CPU browser %'),('rss_browser_mib','RAM browser aggregata MiB'),('gpu_browser','GPU browser %')]:
+            v=values(soak,k)
+            dat.append([label,len(v),fmt(med(v)),fmt(perc(v,.95)),fmt(perc(v,1))])
+        parts.append(table(['Risorsa','Campioni','Mediana','P95','Picco'],dat))
+        for name,k,top,c in [('CPU del PC (%)','cpu_pc',100,'#1761a1'),('RAM del browser (MiB)','rss_browser_mib',None,'#0b8476'),('GPU del browser (%)','gpu_browser',100,'#884bae')]:
+            parts.append(grafico(name,soak,k,top,c))
+        parts.append('<p><small>Grafici per intervalli con conservazione dei picchi. RAM aggregata dei processi browser, con possibili pagine condivise conteggiate più volte. CPU browser sul totale dei processori logici, stima sui processi presenti in campioni consecutivi. GPU Windows relativa al motore più occupato attribuibile al browser di test. n/d indica misura assente.</small></p>')
+        dimensioni=sorted({r['larghezza']+' × '+r['altezza'] for r in samples if r.get('larghezza') and r.get('altezza')})
+        sensori=sorted({r['video_x']+' × '+r['video_y'] for r in samples if r.get('video_x') and r.get('video_y')})
+        parts.append('<p>Area della pagina in pixel CSS · '+escape(', '.join(dimensioni) or 'n/d')+'<br>Ingresso video in pixel · '+escape(', '.join(sensori) or 'n/d')+'</p>')
+        parts.append('<h2>Configurazione</h2><p>'+escape(str(state.get('cpu','')))+f" · {state.get('thread')} processori logici · {state.get('ram')} GiB RAM · browser "+escape(info.get('browser','n/d'))+'</p><p>'+escape(' / '.join(info.get('gpu',[])) or 'GPU n/d')+'</p><p>'+escape(' · '.join(k+' = '+str(v) for k,v in info.get('accelerazione',{}).items()))+'</p>')
+        parts.append('<small>Le capacità dichiarate dal browser non dimostrano l’uso della GPU per ogni fotogramma. Le soglie sono indicative. La qualità ottica della proiezione e l’ascolto richiedono una verifica in sala.</small>')
+    if cases:
+        descrizioni={
+            'stagebrio_diagnostics':'Diagnostica, esportazione e regia separata',
+            'stagebrio_startup_error':'Segnalazione di avvio non riuscito',
+            'home_and_archive':'Avvio e archivio',
+            'create_duplicate_and_restore':'Creazione, copia e ripristino di una serata',
+            'bad_backup_and_stale_writes':'Backup errato e modifiche concorrenti',
+            'midnight_and_import':'Importazione a cavallo della mezzanotte',
+            'capture_is_indexed_and_released':'Salvataggio e rilascio della webcam',
+            'reload_and_legacy_migration':'Migrazione dei dati e ricarica',
+            'midnight_cutoff_and_dedicated_folder':'Cambio data e cartella dedicata',
+            'closed_chain_and_recap_recovery':'Chiusura sorteggio e recupero riepilogo',
+            'logo_editor_text_drag_and_cancel':'Logo testuale, trascinamento e annullamento',
+            'logo_backup_validation_and_legacy_name':'Controlli sul backup e nome precedente',
+            'logo_transparent_png_and_restore':'Ripristino del logo PNG trasparente',
+            'logo_jpeg_and_kiss_independent':'Logo in foto e Kiss Cam',
+            'logo_recording_audio_and_cleanup':'Registrazione, audio e logo sul file',
+            'logo_dance_projection_without_video_watermark':'Dance Cam con logo solo in proiezione',
+            'title_format_image_and_rename':'Titolo, immagine e modifica del nome',
+            'title_hall_and_slides_independent':'Titolo in Giostra e Slideshow',
+            'title_legacy_and_invalid_style':'Titoli precedenti e stili non validi',
+            'recovery_draw_commit_before_reveal':'Salvataggio prima del risultato',
+            'recovery_denied_folder_and_retry_after_restart':'Accesso negato e recupero al riavvio',
+            'recovery_disk_full_collision_and_content_check':'Disco pieno simulato, omonimie e integrità',
+            'recovery_isolation_and_explicit_cleanup':'Recupero separato per serata',
+            'recovery_webcam_disconnect':'Scollegamento simulato della webcam',
+            'recovery_backup_on_clean_profile':'Backup su un profilo vuoto',
+            'director_search_from_both_panels_and_shortcuts':'Ricerca e scorciatoie nei due pannelli',
+            'director_detached_controls_and_projection':'Regia separata e proiezione',
+            'director_mobile_and_persistence':'Layout mobile e mantenimento impostazioni',
+            'director_zip_workers_and_fallback':'ZIP con e senza Web Worker',
+            'director_effects_and_timer_guard':'Effetti, frequenza e protezione timer'}
+        cases=[(descrizioni.get(n[5:],n),v) for n,v in cases]
+        parts.append('<details><summary>Dettaglio dei test funzionali</summary>'+table(['Prova','Esito'],cases)+'</details>')
+    (out/'Rapporto.html').write_text(''.join(parts)+'</main></html>',encoding='utf-8')
+    with zipfile.ZipFile(out/'Diagnostica.zip','w',zipfile.ZIP_DEFLATED) as z:
+        for name in ('Rapporto.html','risorse.csv','scene.csv','anomalie.jsonl','replica.json','avvii.csv'):
+            if (out/name).is_file():
+                z.write(out/name,name)
+    return not failed
+
+if __name__=='__main__':
+    genera(Path(sys.argv[1]) if len(sys.argv)>1 else max((Path(__file__).parent/'Risultati').iterdir()))

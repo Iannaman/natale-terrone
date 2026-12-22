@@ -66,3 +66,9 @@ Il database separato `nt-pending-captures` contiene le copie in sospeso per sera
 4. Su dati di prova scollega la webcam, revoca accesso alla cartella e riavvia il programma dopo un abbinamento. Controlla che la regia segnali il problema, che la copia salvata resti disponibile e che il gioco riprenda senza ripetere turni.
 5. Concludi la catena, controlla il riepilogo, genera il Gran finale e verifica il backup in un profilo pulito. Riassocia una copia della cartella live e verifica il numero di file leggibili.
 6. Registra l’esito di ogni passaggio. Per qualunque errore che causa perdita di dati mantieni la build in prova fino alla correzione e aggiungi un test di regressione.
+
+## StageBrio Alpha 6
+
+Con Python e Node.js esegui `python scripts/kit.py` dalla radice. Il pacchetto contiene solo la distribuzione verificata, le prove e i file espliciti di `collaudo`. La pipeline web continua a pubblicare solo la cartella dist. Apri AVVII.cmd per le 20 prove di apertura o RAPIDO.cmd per l'intero percorso breve. Ogni avvio usa un nuovo contesto nella stessa istanza del browser.
+
+Le prove attendono lo stato `data-stage="ready"` della pagina principale, con limite di 30 secondi e segnalazione separata dello stato di errore. L'avvio comprende il ripristino della serata e il collegamento dei comandi. Immagini, album e recupero dei media possono completarsi in seguito. Il log iniziale resta disponibile anche se il secondo tentativo riesce.

@@ -1,4 +1,5 @@
 ;(async function launch(){
+document.documentElement.dataset.launch='started'
 const nt = await Nights.session()
 let loadFailure=false
 function downloadBlob(url,name){
@@ -59,7 +60,7 @@ function showBrand(){
  const title=$('cookieTitle'),base=eventName==='Natale Terrone'&&eventYear()==='2026',christmas=eventName.startsWith('Natale ')
  const stamp=nt.row.day.split('-').reverse().join(' · ')
  document.documentElement.style.setProperty('--night-stamp','"✦  '+stamp+'  ✦"')
- document.title=eventName+(christmas?' · Torroni Fuori Sede':'')
+ document.title=eventName+' · StageBrio'
  fileLabel=eventName.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')||'Evento'
  const style=branding.title()
  EventTitle.rename(style,eventName)
@@ -2266,17 +2267,17 @@ for(const [id,value] of [['ride',135],['orb',145]]){
 }
 window.addEventListener('beforeunload',event=>{if(!nt.leaving){event.preventDefault();event.returnValue=true}})
 async function warmImages(urls,show=false){
- let cursor=0,done=0
+ let cursor=0
  async function worker(){
   while(cursor<urls.length){
    const img=new Image();img.src=urls[cursor++]
    if(show)warmCache.push(img)
    try{await img.decode()}catch{}
-   if(show)$('boot').textContent='Preparazione del villaggio · '+(++done)+' / '+urls.length
+
   }
  }
  await Promise.all(Array.from({length:4},worker))
- if(show)$('boot').hidden=true
+
 }
 const sceneUrls=new Set(location.protocol==='file:'&&document.querySelector('style:not(#deskStyle)')?[]:['villaggio','albero','scoiattolo','personaggi','titolo','slitta'].map(n=>'assets/'+n+'.png'))
 for(const sheet of document.styleSheets){
@@ -2616,7 +2617,7 @@ function detach(){
  const win=window.open('','_blank','popup,width=1020,height=820')
  if(!win){board.querySelector('[data-status]').textContent='Consenti i popup e riprova.';return}
  remote=win
- const doc=win.document;doc.documentElement.lang='it';doc.title='Regia · '+eventName
+ const doc=win.document;doc.documentElement.lang='it';doc.title='StageBrio · Regia · '+eventName
  const style=doc.createElement('style');style.textContent=$('deskStyle').textContent;doc.head.append(style)
  const css=doc.createElement('link');css.rel='stylesheet';css.href=$('regiaCSS').href;doc.head.append(css)
  remoteBoard=doc.importNode(board,true);doc.body.append(remoteBoard)
@@ -2627,7 +2628,9 @@ function detach(){
  win.addEventListener('pagehide',()=>{pendingChoice?.cancel();remote=remoteBoard=null;hideCommands(false)},{once:true})
  desk.close();hideCommands(true);refreshDesk(remoteBoard)
 }
-const quickFields={duration:'Durata video (s)',fps:'Profilo grafico',quality:'Qualità webcam',hallDelay:'Intervallo Kiss Cam',movieDelay:'Intervallo video',gamesDelay:'Intervallo sfide',clipAudio:'Audio nei video',mirror:'Specchio',beeps:'Suono countdown',snapLight:'Lampo foto'}
+const quickFields={duration:'Durata video (s)',fps:'Profilo grafico',quality:'Qualità webcam',hallDelay:'Intervallo Kiss Cam',movieDelay:'Intervallo video',gamesDelay:'Intervallo sfide',clipAudio:'Audio nei video',mirror:'Specchio',beeps:'Suono countdown',snapLight:'Lampo foto',
+ holdPhoto:'Anteprima foto',every:'Cambio foto',roll:'Scorrimento automatico',wholePicture:'Foto senza ritaglio',
+ addAlbum:'Aggiungi scatti',camDecor:'Scenografie webcam',awake:'Schermo attivo'}
 function unavailable(item,root){
  if(currentTake||film||busy||activeAlarm||priorTimer)return 'Attendi la fine dell’attività'
  const live=!view.hidden
@@ -2693,6 +2696,8 @@ function fastControls(box){
    if(field.type==='checkbox')source.checked=field.checked
    else source.value=field.value
    source.dispatchEvent(new Event('change',{bubbles:true}))
+   if(id==='wholePicture')album.classList.toggle('whole',source.checked)
+   if(['every','roll'].includes(id)&&!desk.open)resumeAlbum()
    nt.dirty()
    if(!view.hidden)initCameraMode()
    nt.flush().catch(()=>{})
@@ -2707,7 +2712,16 @@ function setText(el,text){
 function reflect(el,prop,value){
  if(el[prop]!==value)el[prop]=value
 }
+function diagnostics(){
+ const track=currentTake?.stream?.getVideoTracks()[0]?.getSettings()
+ const measured=(inHall||activeAlarm)&&performance.now()-frameStats.last<1600&&frameStats.rate
+ return {pending:savedMedia.filter(m=>!m.verified).length,source:track?.width?track.width+' × '+track.height:null,
+   profileFps:Number($('fps').value),effectFps:measured||null,scale:measured?frameStats.scale:null,
+   folderSelected:!!saveDir,storageWarning:$('nightStatus').dataset.error==='true'||!!recoveryError,
+   scene:activeAlarm?'sbusto':currentTake?'ripresa':inHall?'giostra':view.hidden?'albero':'slideshow'}
+}
 function refreshDesk(box){
+ StageBrio.update(box,diagnostics())
  const q=s=>box.querySelector(s),live=!view.hidden,normal=live&&!activeAlarm&&!priorTimer
  const dialog=document.querySelector('dialog[open]:not(#desk)'),locked=!!dialog||!!currentTake||!!film
  const put=(s,v)=>setText(q(s),v)
@@ -2808,6 +2822,9 @@ function switchScene(mode,instant){
 }
 function wireDesk(box){
  fastControls(box)
+ const panel=box.querySelector('[data-inspect]')
+ panel.ontoggle=()=>{if(panel.open)StageBrio.update(box,diagnostics())}
+ box.querySelector('[data-report]').onclick=()=>downloadTemp(new Blob([JSON.stringify({...StageBrio.metrics(),...diagnostics()},null,2)],{type:'application/json'}),'StageBrio-diagnostica.json')
  DirectorUI.bind(box,navigation)
 
  const choose=box.querySelector('[data-act=folder]'),host=box.ownerDocument.defaultView
@@ -2955,9 +2972,11 @@ window.bindNights(nt,{
  }
 })
 loadFolder()
+StageBrio.finish(true)
 })()
 
 })().catch(error=>{
+ window.StageBrio?.finish(false)
  const notice=document.getElementById('boot')
  notice.hidden=false
  notice.textContent='Avvio non riuscito. Riprova in Chrome o Edge. '+error.message

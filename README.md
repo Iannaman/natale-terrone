@@ -1,6 +1,14 @@
-# Natale Terrone · 11.0-alpha.5
+# StageBrio · 11.0-alpha.6
 
 **Ramo di sviluppo `develop`**. La versione per le prove viene consegnata come ZIP in GitHub Actions. Il sito pubblico continua a usare `main`.
+
+## Alpha 6
+
+StageBrio identifica il programma nella scheda, nella regia e nell’archivio. Il titolo proiettato, il logo e i nomi dei file continuano a dipendere dalla serata. Le chiavi di salvataggio rimangono invariate.
+
+Apri **Regia → Diagnostica** per vedere il tempo di avvio, le dimensioni della pagina, la risoluzione della webcam durante la ripresa, i ritardi del timer e gli errori JavaScript. **Scarica diagnostica JSON** esporta misure e stati tecnici senza nomi, percorsi o immagini. Il numero di processori logici indica la capacità dichiarata dal browser. Il kit Windows misura il carico durante il collaudo.
+
+Le 17 regolazioni rapide includono intervallo e scorrimento delle foto, inquadratura senza ritaglio, anteprima dello scatto, aggiunta all’album, scenografie webcam e schermo attivo. Sono disponibili anche nella finestra separata.
 
 ## Regia e ricerca delle opzioni
 
