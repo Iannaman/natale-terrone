@@ -1,6 +1,14 @@
-# StageBrio · 11.0-alpha.7
+# StageBrio · 11.0-alpha.7.1
 
 **Ramo di sviluppo `develop`**. La versione per le prove viene consegnata come ZIP in GitHub Actions. Il sito pubblico continua a usare `main`.
+
+## Alpha 7.1 · Regia e proiezione
+
+- Premi **R → Foto e titolo**. Scegli la cartella o le singole foto della sessione. Puoi anche cercare “sorgente foto”. Slideshow e Giostra condividono l’album e ricordano separatamente visibilità dell’ampolla, titolo e posizione. Durante la proiezione modifichi la scena attiva. In Slideshow senza ampolla le foto sono rettangolari a tutto schermo.
+- Il tema del titolo vale per la serata. **Personalizzato** ripristina gli stili dei singoli segmenti. Sono disponibili anche Biscotto, Ghiaccio, Oro da gala, Neon rosa e Tramonto.
+- Il puntatore resta visibile. La spunta indica la scena attiva, il punto rosso una ripresa o diretta. I comandi rossi interrompono o azzerano. I comandi grigi sono indisponibili.
+- All’avvio apri **Microfono e webcam → Autorizza microfono e webcam**. La verifica libera subito le tracce. Per ricordare la scelta, se disponibile, consenti l’accesso per il sito in un profilo normale, usando sempre lo stesso indirizzo locale. La condivisione richiede una nuova selezione per ogni collegamento.
+- **Live Guest → Finestra separata · WhatsApp** suggerisce al browser di mostrare le finestre. Se la finestra staccata non compare o è nera, riaggancia la chiamata nella scheda. Scegli **Scheda o finestra**, poi **Isola video** e trascina sull’anteprima privata per escludere le chat. Se il contenuto cambia, il ritaglio resta fisso. Scollega con **Alt + X** prima di chiudere la chiamata.
 
 ## Alpha 7 · Live Guest
 
@@ -32,7 +40,7 @@ I comandi richiedono il focus su StageBrio. Il pulsante rosso **Stop** resta nel
 
 **Interruzioni.** Riprese e cambio scena dalla regia sono sospesi dalla selezione fino alla disconnessione. Il countdown continua e lo sbusto ha la precedenza. Se la sorgente viene persa, ridimensionata o smette di produrre fotogrammi, il collegamento può interrompersi. Vale anche per una sorgente totalmente statica. Mantieni entrambe le finestre di StageBrio visibili. Dopo un'interruzione verifica la sorgente, selezionala di nuovo e ripeti il controllo privato.
 
-**Collaudo.** Nel kit, `OSPITE.cmd` esegue dieci controlli con sorgenti simulate. `RAPIDO.cmd` include tutti e 40 i test, tre esportazioni ZIP e una serata breve. `NOTTE.cmd` esegue il percorso di otto ore. Prima della festa ripeti anche una chiamata e una diretta di prova con i dispositivi della sala.
+**Collaudo.** Nel kit, `OSPITE.cmd` esegue undici controlli con sorgenti simulate. `RAPIDO.cmd` include tutti e 45 i test, tre esportazioni ZIP e una serata breve. `NOTTE.cmd` esegue il percorso di otto ore. Prima della festa ripeti anche una chiamata e una diretta di prova con i dispositivi della sala.
 
 ## Alpha 6
 

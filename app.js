@@ -74,7 +74,7 @@ function showBrand(){
  logoCanvas=base?null:sweetMark(eventName)
  title.replaceChildren()
  title.style.backgroundImage=base?'':'none'
- if(!christmas||style.styles.some(Boolean)){
+ if(style.theme!=='cookie'&&(!christmas||style.styles.some(Boolean)||style.theme&&style.theme!=='custom')){
   title.style.backgroundImage='none'
   const art=EventTitle.art(style,yearSuffix())
   art.className='styledTitle'
@@ -1128,14 +1128,18 @@ function changeAlbum(urls,source){
  resumeAlbum()
 }
 const photoExt=/\.(jpe?g|png|gif|webp|avif|bmp)$/i
+function selectPhotos(source){
+ const pics=Array.from(source).filter(f=>photoExt.test(f.name)&&!f.name.startsWith('.'))
+ if(!pics.length)return false
+ local=true
+ changeAlbum(pics.map(f=>URL.createObjectURL(f)),'da questo dispositivo')
+ return true
+}
 for(const [btn,input] of [['folderBtn','folderPick'],['filesBtn','filesPick']]){
  $(btn).onclick=()=>$(input).click()
  $(input).onchange=()=>{
-  const pics=Array.from($(input).files).filter(f=>photoExt.test(f.name)&&!f.name.startsWith('.'))
+  if(!selectPhotos($(input).files))$('albumError').textContent='Nessuna foto compatibile. Prova con JPG, PNG o WebP.'
   $(input).value=''
-  if(!pics.length){$('albumError').textContent='Nessuna foto compatibile. Prova con JPG, PNG o WebP.';return}
-  if(hallSetup.open)$('orbEnabled').checked=true
-  local=true;changeAlbum(pics.map(f=>URL.createObjectURL(f)),'da questo dispositivo')
  }
 }
 async function loadFolder(){
@@ -1495,7 +1499,23 @@ function showGlobe(show){
  if(inHall&&!currentTake)branding.project('hall')
  if(show)resumeAlbum()
 }
-$('showOrb').onclick=()=>{if(!currentTake){$('orbEnabled').checked=$('movieOrb').hidden;nt.dirty();showGlobe(check('orbEnabled'))}}
+function updateOrb(){
+ nt.dirty()
+ if(view.hidden||currentTake||activeAlarm)return
+ view.classList.toggle('flatSlides',!inHall&&!check('slideOrb'))
+ $('showOrb').hidden=false
+ if(inHall)showGlobe(check('orbEnabled'))
+ else{
+  $('showOrb').setAttribute('aria-pressed',String(check('slideOrb')))
+  branding.project('slides')
+ }
+}
+$('showOrb').onclick=()=>{
+ if(!currentTake&&!activeAlarm&&!guest?.active){
+  const el=$(inHall?'orbEnabled':'slideOrb')
+  el.checked=!el.checked;updateOrb()
+ }
+}
 $('orbVillage').style.backgroundImage=getComputedStyle(document.body).backgroundImage
 $('startHall').onclick=()=>startProjection(true)
 function openHall(){
@@ -1543,6 +1563,7 @@ for(const id of ['slideSize','videoSize']){
 function resizeOrb(sign){
  if(view.hidden||activeAlarm||config.open||$('intervals').open||takesDialog.open||(!takeBox.hidden&&!inHall))return
  const id=activeScale(),el=$(id)
+ if(!inHall&&!check('slideOrb'))return
  if(inHall&&$('movieOrb').hidden){$('orbEnabled').checked=true;showGlobe(true)}
  el.value=Number(el.value)+sign*Number(el.step)
  el.oninput();controls()
@@ -2240,6 +2261,7 @@ function startProjection(hallMode,preview=false){
   $('flurry').hidden=!check('winter')
   resumeAlbum()
  }
+ updateOrb()
  const neon=$('clockNeon')
  $(hallMode?'hall':'globeStage').append(neon)
  neon.hidden=!finish
@@ -2355,7 +2377,10 @@ $('gain').oninput=()=>$('gainText').textContent=$('gain').value+'%'
 $('mirror').onchange=()=>$('monitor').classList.toggle('mirror',check('mirror'))
 $('tryCam').onclick=()=>probe(true);$('tryMic').onclick=()=>probe(false);$('haltTest').onclick=stopProbe
 for(const id of ['quality','cameraChoice','micChoice'])$(id).onchange=stopProbe
+const refreshAccess=PresentationControls.permissions(devicesList)
+$('prepareHome').onclick=openDevices
 function openDevices(){
+ refreshAccess()
  if(currentTake||film)return
  if(hearing)stopListening()
  clearTimeout(autoJob);if(inHall)stopHallMic()
@@ -2539,6 +2564,7 @@ function packSettings(){
 function validateSettings(data){
   if(data.format!=='nt-serata-10.6'||!data.values||!Object.hasOwn(pointerDesigns,data.pointer))throw Error()
   const guests=parseBook(JSON.stringify({format:'natale-terrone-1',guests:data.guests}))
+  if(!Object.hasOwn(data.values,'slideOrb'))data.values.slideOrb=true
   if(!Object.hasOwn(data.values,'camDecor'))data.values.camDecor=true
   branding.validate(data.logo)
   EventTitle.validate(data.titleStyle)
@@ -2683,6 +2709,7 @@ const quickFields={duration:'Durata video (s)',fps:'Profilo grafico',quality:'Qu
  addAlbum:'Aggiungi scatti',camDecor:'Scenografie webcam',awake:'Schermo attivo'}
 function unavailable(item,root){
  if(item.panel==='guest')return ''
+ if(['photos','orb','slideOrb','placement','theme'].includes(item.key)&&root!==settings)return currentTake||film||activeAlarm||guest?.active?'Attendi la fine dell’attività':''
  if(guest?.active&&!quickFields[item.target])return 'Disconnetti l’ospite'
  if(currentTake||film||busy||activeAlarm||priorTimer)return 'Attendi la fine dell’attività'
  const live=!view.hidden
@@ -2699,6 +2726,14 @@ function unavailable(item,root){
 function goOption(item,root){
  const {panel,target}=item
  if(panel==='guest')return openGuest()
+ const localTarget={photos:'pick="folder"',orb:'display-orb',slideOrb:'display-orb',placement:'position',theme:'theme'}[item.key]
+ if(localTarget&&root!==settings){
+  if(view.hidden&&['orb','slideOrb'].includes(item.key)){
+   const mode=root.querySelector('[data-scene-target]')
+   mode.value=item.key==='orb'?'hall':'slides';mode.onchange()
+  }
+  DirectorUI.focus(root.querySelector('[data-'+localTarget+']'));return
+ }
  if(root===remoteBoard){
   DirectorUI.focus(root.querySelector('[data-fast="'+target+'"],[data-auto-id="'+target+'"]'))
   return
@@ -2775,6 +2810,7 @@ function diagnostics(){
 }
 function refreshDesk(box){
  StageBrio.update(box,diagnostics())
+ box.syncPresentation?.()
  if(box===remoteBoard)guest?.refresh()
  const q=s=>box.querySelector(s),live=!view.hidden,normal=live&&!activeAlarm&&!priorTimer
  const dialog=document.querySelector('dialog[open]:not(#desk)'),locked=!!dialog||!!currentTake||!!film
@@ -2832,7 +2868,9 @@ function refreshDesk(box){
  reflect(q('[data-live-tools]'),'hidden',!live)
  reflect(q('[data-act=manualDraw]'),'hidden',live||method!=='beat'||phase!=='ready')
  for(const [name,selected] of [['slides',live&&!inHall],['hall',inHall],['backTree',!live]]){
-  q('[data-act='+name+']').toggleAttribute('data-selected',!!selected)
+  const sceneButton=q('[data-act='+name+']')
+  sceneButton.toggleAttribute('data-selected',!!selected)
+  if(sceneButton.getAttribute('aria-pressed')!==String(!!selected))sceneButton.setAttribute('aria-pressed',String(!!selected))
  }
  const video=q('.mini video'),img=q('.mini img'),canvas=q('.mini canvas')
  if(video.srcObject!==(src||null)){video.srcObject=src||null;if(src){video.muted=true;video.play().catch(()=>{})}}
@@ -2854,7 +2892,13 @@ function refreshDesk(box){
   else if(a==='hall')disabled||=!canProject()||inHall
   else if(a==='resetGame'||a==='demoMenu')disabled||=busy||live
   else if(a==='backTree')disabled||=!live
-  else if(a==='showOrb'||a==='retryHall')disabled||=!inHall
+  else if(a==='showOrb'){
+   disabled||=!normal
+   const pressed=String(check(inHall?'orbEnabled':'slideOrb'))
+   if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed)
+   setText(b,check(inHall?'orbEnabled':'slideOrb')?'Nascondi ampolla':'Mostra ampolla')
+  }
+  else if(a==='retryHall')disabled||=!inHall
   else if(a==='visual')disabled||=!inHall&&!activeAlarm
   else if(a==='nextTurn')disabled||=live||busy||(phase==='home'?!canStart:!['ready','stage','reveal','pair','celebrate'].includes(phase))
   else if(a==='manualDraw')disabled||=live||busy||phase!=='ready'||method!=='beat'
@@ -2864,7 +2908,7 @@ function refreshDesk(box){
   else if(a==='skipSlide')disabled||=!normal||files.length<2
   else if(a==='toggleAuto')disabled||=!normal||!autoEnabled()
   else if(a==='musicQuick')disabled||=inHall||activeAlarm
-  else if(a==='largerOrb'||a==='smallerOrb')disabled||=!normal
+  else if(a==='largerOrb'||a==='smallerOrb')disabled||=!normal||!inHall&&!check('slideOrb')
   else if(a==='finale'||a==='devices'||a==='media')disabled||=activeAlarm||busy
   if(guest?.active&&!['full','musicQuick','visual','largerOrb','smallerOrb','skipSlide'].includes(a))disabled=true
   reflect(b,'disabled',disabled)
@@ -2884,6 +2928,16 @@ function wireDesk(box){
   }
   intro.querySelector('button').onclick=()=>detach(true)
  }
+ box.syncPresentation=PresentationControls.bind(box,{
+  active:()=>view.hidden?'':inHall?'hall':'slides',
+  locked:()=>!!(guest?.active||currentTake||film||busy||activeAlarm||priorTimer||pendingChoice||document.querySelector('dialog[open]:not(#desk)')),
+  title:branding.title,updateOrb,accept:selectPhotos,
+  commit:theme=>{
+   if(theme)showBrand()
+   else if(!view.hidden)branding.project(inHall?'hall':'slides')
+   nt.dirty()
+  }
+ })
  fastControls(box)
  const panel=box.querySelector('[data-inspect]')
  panel.ontoggle=()=>{if(panel.open)StageBrio.update(box,diagnostics())}
@@ -2918,6 +2972,7 @@ function wireDesk(box){
   if(a==='timingBtn')return goOption({panel:'intervals',target:'duration'},box)
   if(a==='devices')return goOption({panel:'devices',target:'cameraChoice'},box)
   if(a==='pop')return detach()
+  if(a==='showOrb'){$('showOrb').click();refreshDesk(box);return}
   if(a==='hide'){hideCommands(!manualHide);if(desk.open)desk.close();return}
   if(a==='stop'){if(film)endFilm();else cancelTake();return}
   if(currentTake||film||document.querySelector('dialog[open]:not(#desk)'))return

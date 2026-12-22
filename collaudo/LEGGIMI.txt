@@ -1,4 +1,4 @@
-﻿STAGEBRIO  •  COLLAUDO AUTOMATICO  •  11.0 ALPHA 7
+﻿STAGEBRIO  •  COLLAUDO AUTOMATICO  •  11.0 ALPHA 7.1
 ========================================================
 
 Per usare StageBrio
@@ -10,7 +10,12 @@ Ctrl+C ferma il server locale. Il profilo del browser può contenere serate
 di una versione precedente usata allo stesso indirizzo. Esporta un backup
 prima di provare l'Alpha. Usa un profilo dedicato per le prove.
 
-Per collaudare solo Live Guest, esegui OSPITE.cmd. Le dieci prove usano
+Nella schermata iniziale scegli Microfono e webcam e autorizza entrambi.
+Se il browser lo permette, memorizza i permessi per questo sito nel tuo
+profilo abituale. Per condividere una finestra serve ogni volta il consenso.
+In Regia apri Foto e titolo per la cartella, l'ampolla e la posizione.
+
+Per collaudare solo Live Guest, esegui OSPITE.cmd. Le undici prove usano
 sorgenti simulate, senza accedere a WhatsApp, Instagram o al desktop.
 Sono incluse anche in RAPIDO e NOTTE. La serata automatica aggiunge
 un ospite con webcam simulata ad ogni ciclo e alterna i cinque formati.
@@ -26,6 +31,10 @@ Prova manuale di Live Guest
 3. In regia apri Live Guest (Alt + L). Seleziona sorgente. Per la webcam
    usa quella configurata in Dispositivi, anche virtuale. L'audio rimane
    nella chiamata, salvo richiesta esplicita per l'audio della scheda.
+   Per WhatsApp prova Finestra separata. Se la finestra non compare o
+   risulta nera, riaggancia la chiamata e seleziona la scheda. Usa Isola
+   video e trascina un rettangolo sul video. Controlla che le chat restino
+   escluse. Scollega con Alt + X prima di chiudere la chiamata.
 4. Controlla l'anteprima privata. Imposta nome, formato, zoom e ritaglio.
    Conferma di aver verificato gli schermi e il consenso dell'ospite.
    Premi Vai in onda o Alt + Invio nella regia separata.
@@ -61,11 +70,11 @@ Per partire
    tramite WinGet per il tuo utente. In alternativa installa Python 3.12
    da https://www.python.org/downloads/windows/ e riapri RAPIDO.cmd.
    Playwright e psutil si installano nell'ambiente locale tramite pip.
-3. I 40 test funzionali e le prove ZIP girano senza finestre visibili.
+3. I 45 test funzionali e le prove ZIP girano senza finestre visibili.
    Può trascorrere qualche minuto prima che si apra la simulazione.
    La finestra dei comandi mostra l'avanzamento circa ogni 15 secondi.
    Aspetta l'apertura del rapporto. Leggi eventuali avvisi e controlla
-   che tutti e 40 i test siano riusciti e sia stato eseguito almeno un ciclo.
+   che tutti e 45 i test siano riusciti e sia stato eseguito almeno un ciclo.
 4. Per il collaudo lungo fai doppio clic su NOTTE.cmd. Dopo la prima
    configurazione la prova può girare senza interventi. Con l'ambiente
    pronto il kit usa i file della distribuzione inclusa anche offline.
@@ -74,9 +83,9 @@ Per partire
 Durate e profili
 ----------------
 
-RAPIDO.cmd   40 verifiche, tre ZIP da 64 MiB e 2 minuti di serata a 30 fps.
+RAPIDO.cmd   45 verifiche, tre ZIP da 64 MiB e 2 minuti di serata a 30 fps.
 NOTTE.cmd    Stesse verifiche e 8 ore di serata a 30 fps.
-OSPITE.cmd   10 controlli della funzione Live Guest.
+OSPITE.cmd   11 controlli della funzione Live Guest.
 AVVIA.cmd    Menu per scegliere anche 30 minuti, test funzionali soltanto,
              prova con webcam e microfono reali, ripristino del rapporto.
              Puoi scegliere 24, 30 o 60 fps per la simulazione.

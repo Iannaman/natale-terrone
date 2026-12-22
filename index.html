@@ -1,9 +1,9 @@
 <!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StageBrio</title>
-<link rel="stylesheet" href="style.css?v=11.0-alpha.7">
-<link rel="stylesheet" id="guestCSS" href="live-guest.css?v=11.0-alpha.7">
-<link rel="stylesheet" href="logo.css?v=11.0-alpha.7">
+<link rel="stylesheet" href="style.css?v=11.0-alpha.7.1">
+<link rel="stylesheet" id="guestCSS" href="live-guest.css?v=11.0-alpha.7.1">
+<link rel="stylesheet" href="logo.css?v=11.0-alpha.7.1">
 
-<link rel="stylesheet" href="serate.css?v=11.0-alpha.7">
+<link rel="stylesheet" href="serate.css?v=11.0-alpha.7.1">
 <div id="homeModes"><button id="nightHome" class="glassBtn" aria-label="Gestisci serate"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffe0a0" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h3m3 0h2"/></svg> Serate</button><button id="slidesOpen" aria-label="Slideshow" class="glassBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg> Slideshow</button>
 <button id="hallOpen" class="glassBtn" aria-label="Giostra musicale" title="Giostra musicale (G)"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 42 42" stroke-linecap="round" stroke-linejoin="round">
 <path fill="#f54242" d="M21 1v6l10-3z"/><path stroke="#ffdb85" stroke-width="1.8" d="M21 2v34M7 16v20M35 16v20"/>
@@ -73,6 +73,7 @@ Che bella famiglia disfunzionale!</textarea>
 <p>Le foto selezionate restano sul dispositivo. Senza foto vedrai il villaggio.</p>
 <label><input id="wholePicture" type="checkbox"> Mostra foto intere senza ritagli</label>
 <label>Cambio foto <select id="every"><option value="3">3 secondi</option><option value="6" selected>6 secondi</option><option value="10">10 secondi</option><option value="20">20 secondi</option></select></label><p id="albumError" role="alert"></p></div></div>
+<label><input id="slideOrb" type="checkbox" checked> Ampolla nello slideshow</label>
 <label class="sizeSetting" for="slideSize">Ampolla foto<input type="range" min="45" max="100" step="5" value="90" id="slideSize" aria-label="Ampolla foto"><output id="slideSizeOut" for="slideSize">90%</output></label>
 
 <details class="cameraSetup">
@@ -158,7 +159,7 @@ Che bella famiglia disfunzionale!</textarea>
 <div id="rosterViews"><button class="link" id="previewPhoto">Foto di gruppo</button><button class="link" id="fromSetup">Slideshow</button></div>
 </dialog>
 
-<dialog id="intervals"><button class="close" aria-label="Chiudi intervalli" onclick="this.parentNode.close()">×</button><h2>Foto e video</h2><button class="glassBtn editLogo">Titolo e logo</button><div id="liveSlot"></div><button class="primary" onclick="this.closest('dialog').close()">Fatto</button></dialog><dialog id="info"><button class="close" aria-label="Chiudi guida" onclick="info.close()">×</button><h2>Come si gioca</h2><p class="gold">Versione 11.0-alpha.7</p><p>Da Modalità demo scegli 3 o 20 amici. Per fare una pausa premi G e conferma. Torna all’albero per riprendere dallo stesso punto. In Regia puoi uscire dalla demo o azzerare il sorteggio con due conferme.</p><p>Il conto alla rovescia per lo sbusto è comune a Giostra e Slideshow. Imposta data e ora in una delle due modalità. Durante la proiezione puoi modificarle da Altri comandi → Opzioni.</p><p>R apre la regia, F lo schermo intero e H nasconde i comandi. S e G aprono Slideshow e Giostra. Durante lo spettacolo usa C per Kiss Cam, D per Dance Cam, V per il video, M per la musica, + e − per lo zoom, Esc per annullare.</p><p>Ognuno porta un regalo con il proprio nome. Il primo sorteggio decide chi comincia.</p><p>Scegli una modalità in basso a sinistra o nelle impostazioni. Scuoti l’albero, spara con la doppietta quando passa il mirino, agita la bottiglia trascinandola o premendo più volte, lancia la palla di neve, attiva il microfono per gli applausi oppure esibisciti sotto i riflettori. Ogni nome ha la stessa probabilità. La pallina che cade indica chi riceve il tuo regalo e scuote l’albero al turno successivo.</p><p>Premi «Regalo aperto!» per festeggiare. Puoi regolare l’avvio automatico nelle impostazioni. L’ultimo regala al primo. Segui le frecce rosse per rivedere tutti gli scambi.</p><p class="gold">Puoi anche premere Spazio o usare il pulsante sotto l’albero.</p><button class="link" id="restart">Torna all’inizio</button></dialog>
+<dialog id="intervals"><button class="close" aria-label="Chiudi intervalli" onclick="this.parentNode.close()">×</button><h2>Foto e video</h2><button class="glassBtn editLogo">Titolo e logo</button><div id="liveSlot"></div><button class="primary" onclick="this.closest('dialog').close()">Fatto</button></dialog><dialog id="info"><button class="close" aria-label="Chiudi guida" onclick="info.close()">×</button><h2>Come si gioca</h2><p class="gold">Versione 11.0-alpha.7.1</p><p>Da Modalità demo scegli 3 o 20 amici. Per fare una pausa premi G e conferma. Torna all’albero per riprendere dallo stesso punto. In Regia puoi uscire dalla demo o azzerare il sorteggio con due conferme.</p><p>Il conto alla rovescia per lo sbusto è comune a Giostra e Slideshow. Imposta data e ora in una delle due modalità. Durante la proiezione puoi modificarle da Altri comandi → Opzioni.</p><p>R apre la regia, F lo schermo intero e H nasconde i comandi. S e G aprono Slideshow e Giostra. Durante lo spettacolo usa C per Kiss Cam, D per Dance Cam, V per il video, M per la musica, + e − per lo zoom, Esc per annullare.</p><p>Ognuno porta un regalo con il proprio nome. Il primo sorteggio decide chi comincia.</p><p>Scegli una modalità in basso a sinistra o nelle impostazioni. Scuoti l’albero, spara con la doppietta quando passa il mirino, agita la bottiglia trascinandola o premendo più volte, lancia la palla di neve, attiva il microfono per gli applausi oppure esibisciti sotto i riflettori. Ogni nome ha la stessa probabilità. La pallina che cade indica chi riceve il tuo regalo e scuote l’albero al turno successivo.</p><p>Premi «Regalo aperto!» per festeggiare. Puoi regolare l’avvio automatico nelle impostazioni. L’ultimo regala al primo. Segui le frecce rosse per rivedere tutti gli scambi.</p><p class="gold">Puoi anche premere Spazio o usare il pulsante sotto l’albero.</p><button class="link" id="restart">Torna all’inizio</button></dialog>
 <div id="town" hidden></div><div id="show" hidden><div id="neon">E' BELLISSIMO!</div><div id="guest"><div id="bubble"></div><div id="actor"></div></div></div><canvas id="spark" hidden></canvas>
 <dialog id="settings"><button class="close" aria-label="Chiudi impostazioni" onclick="settings.close()">×</button><div class="settingsHead"><h2>Impostazioni</h2><div class="finder" data-find></div></div>
 <div class="settingsNav" aria-label="Vai alla sezione">
@@ -259,8 +260,7 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 .console button{cursor:pointer;border:1px solid #ffffff36;background:#193761;color:inherit;font:600 14px/1.25 system-ui;padding:10px 13px;border-radius:12px;flex:auto}
 .console button:hover:enabled{background:#26558e}
 .console button:disabled{opacity:.42;cursor:default}
-.console button:is([data-act=pop],[data-act=cam-dance],[data-act=cam-kiss]){background:#9e1d40;border-color:#ffbe90}
-.console button.stop{color:#ffb0ac;border-color:#ec6581}
+.console button.stop:enabled{color:#ffb0ac;border-color:#ec6581}
 .console .overview{display:grid;grid-template-columns:1fr 36%;gap:10px;background:#030d20b0;padding:14px;border:1px solid #ffffff1f;border-radius:16px;margin:12px 0;align-items:center}
 .console .mini{display:grid;place-items:center;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#162944;color:#b9c9df}
 .console .mini :is(video,img,canvas){position:static;width:100%;height:auto;max-height:160px;object-fit:contain}
@@ -272,10 +272,13 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 .console summary{color:#ffdf95;cursor:pointer;margin-top:12px}
 .console [data-tip]{margin-top:16px}
 @media(max-width:470px){.console button{font-size:13px;padding:8px}.console .overview{grid-template-columns:1fr}.console .mini{display:none}}
-</style><link id="regiaCSS" rel="stylesheet" href="regia.css?v=11.0-alpha.7"><button class="glassBtn" id="deskHome" title="Regia (R)">Regia <kbd>R</kbd></button>
+</style><link id="regiaCSS" rel="stylesheet" href="regia.css?v=11.0-alpha.7.1"><button class="glassBtn" id="deskHome" title="Regia (R)">Regia <kbd>R</kbd></button>
+<button id="prepareHome" class="glassBtn">Microfono e webcam</button>
 <dialog id="devices" class="studio">
 <button class="close" aria-label="Chiudi" onclick="this.parentNode.close()">×</button>
 <h2>Prova in sala</h2>
+<div class="permissionBox"><button type="button" class="glassBtn" id="allowAV">Autorizza microfono e webcam</button>
+<p id="avStatus" role="status"></p><small>La verifica chiude subito le tracce. Scegli il consenso permanente nel browser, se disponibile. Le condivisioni di schermo richiedono un’autorizzazione separata.</small></div>
 <p>La prova usa le periferiche scelte senza registrare. Chiudi il pannello per interromperla.</p>
 <video id="monitor" muted playsinline autoplay hidden></video>
 <label>Webcam <select id="cameraChoice"></select></label>
@@ -304,6 +307,7 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
   <div>Webcam<b data-cam></b></div><div>Effetti<b data-rate></b></div>
  </div>
 </div>
+<div class="deskLegend">✓ Scena attiva · Rosso per interrompere o azzerare · Grigio se non disponibile · Punto rosso durante riprese o diretta</div>
 <details data-inspect>
 <summary><span>Diagnostica</span><span data-health="size"></span><span data-health="source" title="Ingresso webcam"></span><span data-health="clips"></span></summary>
 <div class="sbStats">
@@ -318,6 +322,16 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 <div class="consoleRow"><button data-act="slides">Slideshow · S</button><button data-act="hall">Giostra · G</button><button data-act="backTree">Albero</button></div>
 <div class="consoleRow" data-live-tools><button data-act="showOrb">Ampolla</button><button data-act="skipSlide">Foto successiva</button><button data-act="visual">Cambia effetto</button><button data-act="retryHall">Riprova microfono</button></div>
 <div class="consoleRow"><button data-act="hide">Nascondi comandi · H</button><button data-act="full">Schermo intero · F</button></div></section>
+<section class="scenePanel"><h3>Foto e titolo</h3>
+<div class="consoleRow"><button data-pick="folder">Cartella foto</button><button data-pick="files">Scegli foto</button></div>
+<input type="file" webkitdirectory multiple hidden data-images="folder"><input type="file" multiple accept="image/*" hidden data-images="files">
+<p data-photos role="status"></p>
+<label>Scena <select data-scene-target><option value="slides">Slideshow</option><option value="hall">Giostra</option></select></label>
+<div class="sceneSwitch"><label><input type="checkbox" data-display-orb> Ampolla</label><label><input type="checkbox" data-display-name> Titolo</label></div>
+<label>Posizione titolo <select data-position></select></label>
+<div data-placement hidden><label>Orizzontale<input data-shift="x" type="range" min="0" max="100"></label><label>Verticale<input data-shift="y" type="range" min="0" max="100"></label><label>Dimensione<input data-shift="size" type="range" min="5" max="90"></label></div>
+<label>Tema del titolo <select data-theme></select></label>
+</section>
 <section><h3>Foto e video</h3><div class="consoleRow" data-games></div>
 <div class="consoleRow"><button data-act="stop" class="stop">Annulla · Esc</button><button data-act="replay">Instant Replay</button><button data-act="finale">Gran finale</button></div>
 <div class="autoRow"><label><input data-auto-id="hallKiss" type="checkbox"> Kiss Cam</label><label><input data-auto-id="autoMovie" type="checkbox"> Video</label><label><input data-auto-id="autoGames" type="checkbox"> Sfide</label><button data-act="toggleAuto">Ferma automatismi</button></div>
@@ -371,17 +385,18 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  <div id="nightList"></div>
  <p class="nightNote">Il backup contiene la rubrica con foto profilo, le impostazioni, il sorteggio e l’elenco delle riprese. Conserva a parte la cartella live, lo slideshow e i brani. I dati del browser possono essere cancellati.</p>
 </dialog>
-<script src="stagebrio.js?v=11.0-alpha.7"></script>
-<script src="event-store.js?v=11.0-alpha.7"></script>
-<script src="regia.js?v=11.0-alpha.7"></script>
-<script src="media-jobs.js?v=11.0-alpha.7"></script>
-<script src="recovery.js?v=11.0-alpha.7"></script>
-<script src="serate.js?v=11.0-alpha.7"></script>
-<script src="cam-scene.js?v=11.0-alpha.7"></script>
+<script src="stagebrio.js?v=11.0-alpha.7.1"></script>
+<script src="event-store.js?v=11.0-alpha.7.1"></script>
+<script src="regia.js?v=11.0-alpha.7.1"></script>
+<script src="media-jobs.js?v=11.0-alpha.7.1"></script>
+<script src="recovery.js?v=11.0-alpha.7.1"></script>
+<script src="serate.js?v=11.0-alpha.7.1"></script>
+<script src="cam-scene.js?v=11.0-alpha.7.1"></script>
 <dialog id="logoEditor" aria-labelledby="logoHeading">
  <button class="close" id="logoClose" aria-label="Annulla modifiche">×</button>
  <h2 id="logoHeading">Titolo e logo</h2>
  <section id="titleStudio">
+  <label>Tema del titolo <select id="themeChoice"></select></label>
   <div id="titleSample" aria-label="Anteprima titolo"></div>
   <div class="titleTools">
    <input id="titleSelection" aria-label="Seleziona una parte del nome" readonly>
@@ -421,6 +436,7 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
   </div>
   <div>
    <h3 id="logoPlace"></h3>
+   <label id="titlePlaceRow">Posizione del titolo <select id="titlePlace"></select></label>
    <canvas id="logoPreview" width="960" height="540" tabindex="0" aria-label="Trascina il logo o usa i tasti freccia"></canvas>
    <p id="logoHint" role="status"></p>
    <div id="logoAdjust">
@@ -433,16 +449,17 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  <div id="logoError" role="alert"></div>
  <footer><button class="link" id="logoCancel">Annulla</button><button class="primary" id="logoApply">Applica</button></footer>
 </dialog>
-<script src="title.js?v=11.0-alpha.7"></script>
-<script src="logo.js?v=11.0-alpha.7"></script>
+<script src="title.js?v=11.0-alpha.7.1"></script>
+<script src="logo.js?v=11.0-alpha.7.1"></script>
 <template id="liveGuestPanel">
 <section class="lgPanel" hidden aria-label="Ospite in diretta">
  <div class="lgBar"><h3>Ospite in diretta</h3><span data-lg="state" role="status">Fuori onda</span><button data-lg="close" aria-label="Chiudi Live Guest">Chiudi</button></div>
  <p data-lg="message" aria-live="polite"></p>
  <div data-lg="setup">
   <p>Usa due schermi estesi. Tieni qui la regia e verifica che la sala veda solo la proiezione. Scegli una scheda dedicata a WhatsApp Web o Instagram Live, la finestra della chiamata oppure una webcam.</p>
+  <p data-lg="windowHint" hidden>Stacca la chiamata e lasciala aperta sul portatile. Se manca nell’elenco, torna alla scheda con la chiamata e usa “Isola video” in anteprima.</p>
   <div class="lgInputs">
-   <label>Sorgente<select data-lg="source"><option value="display">Scheda o finestra</option><option value="camera">Webcam / OBS virtuale</option></select></label>
+   <label>Sorgente<select data-lg="source"><option value="display">Scheda o finestra</option><option value="window">Finestra separata · WhatsApp</option><option value="camera">Webcam / OBS virtuale</option></select></label>
    <label>Profilo richiesto<select data-lg="profile"><option value="360">360p · 24 fps</option><option selected value="720">720p · 30 fps</option><option value="1080">1080p · 30 fps</option><option value="smooth">1080p · 60 fps</option></select></label>
    <button data-lg="pick">Seleziona sorgente</button>
   </div>
@@ -467,6 +484,7 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
     <label>Nome in sala (facoltativo)<input data-lg="name" type="text" autocomplete="off" maxlength="42" placeholder="Nome ospite"></label>
     <div class="lgSliders" data-lg="pan"></div>
     <details><summary>Ritaglia i bordi</summary><div class="lgSliders" data-lg="trim"></div></details>
+    <button type="button" data-lg="region">Isola video</button>
     <button data-lg="reset">Ripristina inquadratura</button>
    </fieldset>
   </div>
@@ -480,5 +498,6 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  </div>
 </section>
 </template>
-<script src="live-guest.js?v=11.0-alpha.7"></script>
-<script src="app.js?v=11.0-alpha.7"></script></html>
+<script src="live-guest.js?v=11.0-alpha.7.1"></script>
+<script src="presentation.js?v=11.0-alpha.7.1"></script>
+<script src="app.js?v=11.0-alpha.7.1"></script></html>

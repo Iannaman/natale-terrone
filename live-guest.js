@@ -53,7 +53,55 @@ window.LiveGuest=(()=>{
   slider('pan','zoom','Zoom',100,300,100)
   slider('pan','x','Orizzontale',0,100,50)
   slider('pan','y','Verticale',0,100,50)
-  for(const [key,label] of Object.entries({left:'Sinistra',right:'Destra',top:'Alto',bottom:'Basso'}))slider('trim',key,label,0,85,0)
+  for(const [key,label] of Object.entries({left:'Sinistra',right:'Destra',top:'Alto',bottom:'Basso'}))slider('trim',key,label,0,90,0)
+  // Only the private monitor can ever display the full source during a crop.
+  let selecting=false,drag=null
+  const outline=doc.createElement('i')
+  outline.className='lgRegion';outline.hidden=true;preview.append(outline)
+  function region(on,message){
+   selecting=on;drag=null;outline.hidden=true
+   panel.classList.toggle('lgSelecting',on)
+   q('region').textContent=on?'Annulla ritaglio':'Isola video'
+   q('checked').disabled=on
+   adjust()
+   tell(message)
+  }
+  q('region').onclick=()=>{
+   if(!session?.ready||session.air)return
+   region(!selecting,selecting?'Controlla l’anteprima.':'Solo in regia vedi la sorgente intera. Trascina un rettangolo intorno al video, escludendo chat e comandi.')
+  }
+  function point(e){
+   const b=preview.getBoundingClientRect()
+   const pct=v=>Math.min(100,Math.max(0,100*v))
+   return [pct((e.clientX-b.left)/b.width),pct((e.clientY-b.top)/b.height)]
+  }
+  preview.onpointerdown=e=>{
+   if(!selecting||!e.isPrimary||e.button!==0)return
+   e.preventDefault()
+   drag=point(e);preview.setPointerCapture(e.pointerId)
+  }
+  function rect(e){
+   const [x,y]=point(e)
+   return [Math.min(x,drag[0]),Math.min(y,drag[1]),Math.abs(x-drag[0]),Math.abs(y-drag[1])]
+  }
+  preview.onpointermove=e=>{
+   if(!drag||!e.isPrimary)return
+   position(outline,...rect(e).map(n=>n/100));outline.hidden=false
+  }
+  preview.onlostpointercapture=()=>{drag=null;outline.hidden=true}
+  preview.onpointerup=e=>{
+   if(!drag||!e.isPrimary||!selecting)return
+   const [x,y,w,h]=rect(e)
+   drag=null;outline.hidden=true
+   const edges={left:Math.ceil(x),top:Math.ceil(y),right:Math.ceil(100-x-w),bottom:Math.ceil(100-y-h)}
+   if(edges.left+edges.right>90||edges.top+edges.bottom>90){
+    tell('Area troppo piccola. Allarga il riquadro e riprova.');return
+   }
+   for(const [key,n] of Object.entries(edges))ranges[key].value=n
+   ranges.x.value=ranges.y.value=50;ranges.zoom.value=100
+   q('fit').value='fit'
+   region(false,'Ritaglio applicato. Verifica che il video sia ben inquadrato e le chat siano escluse.')
+  }
   function reset(){
    for(const input of Object.values(ranges))input.value=input.defaultValue
    q('fit').value=q('format').value==='orb'?'fill':'fit'
@@ -76,6 +124,13 @@ window.LiveGuest=(()=>{
   function layout(){
    if(!session?.ready)return
    const opts=settings(),mat=preview.parentElement
+   if(selecting){
+    const ratio=session.width/session.height
+    const width=Math.min(mat.clientWidth,mat.clientHeight*ratio)
+    preview.style.width=width+'px';preview.style.height=width/ratio+'px'
+    compose(preview,{format:'raw',fit:'fit',name:'',x:0,y:0,left:0,right:0,top:0,bottom:0,zoom:1},ratio,ratio)
+    return
+   }
    const a={full:view.clientWidth/(view.clientHeight||1),orb:1,tall:9/16,wide:16/9,pip:16/9}[opts.format]||1
    if(opts.format==='full'&&session.aspect&&Math.abs(session.aspect-a)>.01){
     cut('Formato dello schermo cambiato. Controlla la nuova anteprima.')
@@ -93,7 +148,7 @@ window.LiveGuest=(()=>{
   function visible(){return !document.hidden&&!doc.hidden&&!host.closed&&!destroyed}
   function usable(){
    const s=session
-   return !!s?.ready&&visible()&&s.track.readyState==='live'&&!s.track.muted&&!monitor.paused&&
+   return !selecting&&!!s?.ready&&visible()&&s.track.readyState==='live'&&!s.track.muted&&!monitor.paused&&
     monitor.readyState>=2&&s.width===monitor.videoWidth&&s.height===monitor.videoHeight&&!available()
   }
   function tell(message){q('message').textContent=message}
@@ -116,6 +171,8 @@ window.LiveGuest=(()=>{
     q('go').hidden=!ready||live;q('cut').hidden=!live
     q('edit').disabled=live;q('review').hidden=live
    }
+   const hideHint=q('source').value!=='window'
+   if(q('windowHint').hidden!==hideHint)q('windowHint').hidden=hideHint
    if(q('audio').parentElement.hidden!==cam){
     q('audio').parentElement.hidden=cam
     q('audioHelp').textContent=cam?'Verrà usata la webcam selezionata in Webcam e microfono o quella predefinita. Il microfono dell’ospite non viene acquisito.':audioHint
@@ -155,6 +212,7 @@ window.LiveGuest=(()=>{
    if(!old)return
    clearOutput()
    session=null
+   if(selecting)region(false,'')
    old.events.abort()
    clearTimeout(old.timeout)
    clearInterval(old.watch)
@@ -208,6 +266,7 @@ window.LiveGuest=(()=>{
    tell(camera?'Consenti l’uso della webcam scelta in Dispositivi.':'Seleziona solo la scheda o la finestra dell’ospite. Evita la regia e la proiezione.')
    render();changed()
    try{
+    if(q('source').value==='window')video.displaySurface='window'
     const controller=!camera&&host.CaptureController?new host.CaptureController():null
     try{controller?.setFocusBehavior?.('no-focus-change')}catch{}
     const stream=camera?
@@ -275,12 +334,13 @@ window.LiveGuest=(()=>{
    const here=e.currentTarget===host
    let action
    if(session&&alt&&key==='x')action=()=>stop()
+   else if(selecting&&key==='escape')action=()=>region(false,'Ritaglio annullato.')
    else if(session?.air&&key==='escape')action=()=>cut()
    else if(alt&&key==='l')action=()=>{host.focus();show()}
    else if(session?.ready&&alt&&here){
     if(key==='enter')action=go
     if(key==='m'&&session.audio&&session.air)action=()=>q('listen').click()
-    if(key==='o'&&!session.air)action=()=>{
+    if(key==='o'&&!session.air&&!selecting)action=()=>{
      const f=q('format')
      f.selectedIndex=(f.selectedIndex+1)%f.options.length
      f.onchange()

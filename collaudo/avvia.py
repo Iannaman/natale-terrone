@@ -102,7 +102,7 @@ def main():
     out=ROOT/'Risultati'/stamp
     out.mkdir(parents=True)
     print('Risultati:',out)
-    status={'version':'11.0-alpha.7','data':stamp,'piattaforma':platform.system()+' '+platform.release(),'cpu':platform.processor(),
+    status={'version':'11.0-alpha.7.1','data':stamp,'piattaforma':platform.system()+' '+platform.release(),'cpu':platform.processor(),
             'thread':psutil.cpu_count(),'ram':round(psutil.virtual_memory().total/1024**3,1),
             'minuti':a.minuti,'profilo':a.profilo,'reale':a.reale,'headless':a.headless,
             'esiti':{},'solo':a.solo,'completo':False}

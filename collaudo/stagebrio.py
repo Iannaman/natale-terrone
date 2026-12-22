@@ -35,7 +35,7 @@ def main():
         print('Porta 8110 non disponibile. Chiudi il precedente server locale e riprova.')
         return 1
     with server:
-        print('StageBrio Alpha 7 in locale', URL, flush=True)
+        print('StageBrio Alpha 7.1 in locale', URL, flush=True)
         print('Apri in Chrome o Edge. Tieni aperta questa finestra. Ctrl+C per fermare.',flush=True)
         try:
             webbrowser.open_new_tab(URL)
