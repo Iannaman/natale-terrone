@@ -1,0 +1,71 @@
+/* Shared photo/video viewport. Live Guest's circular preview keeps its own geometry. */
+#slidesView[data-frame]{
+ --ratio:1;--radius:1.6vmin;--edge:#e1ebff;
+ --rim:0 0 0 2px var(--edge),0 1.8vmin 5vmin #03061499;
+ --back:radial-gradient(ellipse at 18% 12%,#253b56,transparent 62%),linear-gradient(140deg,#172339,#070c18);
+ --limit:78dvh
+}
+#slidesView.timed[data-frame]{--limit:59dvh}
+#slidesView[data-frame=cinema]{
+ --ratio:calc(16 / 9);--radius:.45vmin;--edge:#b5c3d6;
+ --rim:0 0 0 .45vmin #0d1119,0 0 0 .55vmin #738096,0 1.5vmin 5vmin #0009;
+ --back:radial-gradient(ellipse at 50% 0,#48383d,#120f19 68%)
+}
+#slidesView[data-frame=instant]{
+ --radius:.25vmin;--edge:#fff9eb;
+ --rim:0 0 0 1.45vmin var(--edge),0 3.2vmin 0 1.45vmin var(--edge),0 4vmin 6vmin #0009;
+ --back:radial-gradient(ellipse at bottom left,#734457,transparent 68%),linear-gradient(140deg,#301e3f,#1c2034)
+}
+#slidesView[data-frame=gala]{
+ --ratio:.8;--radius:50% 50% .55vmin .55vmin / 40% 40% .55vmin .55vmin;
+ --edge:#f4d293;--rim:0 0 0 .27vmin #ffe6ae,0 0 0 .85vmin #392a22,0 0 0 1vmin #ebbd71,0 0 5vmin #efbb6c45;
+ --back:radial-gradient(ellipse at 50% 120%,#3e5a50,#102422 62%,#091718)
+}
+#slidesView[data-frame=neon]{
+ --ratio:calc(16 / 9);--radius:3vmin;--edge:#a9ffff;
+ --rim:0 0 0 .28vmin #f7ffff,-.52vmin -.34vmin 0 .32vmin #27efff,.52vmin .34vmin 0 .32vmin #ff4bd7,-1vmin -1vmin 4vmin #00ceff9e,1vmin 1vmin 4vmin #f900eb9e;
+ --back:radial-gradient(ellipse at 0 0,#103651,transparent 55%),radial-gradient(ellipse at bottom right,#541354,#0b0b27 65%)
+}
+#slidesView[data-frame=portrait]{
+ --ratio:.5625;--radius:4vmin;--edge:#eae5ff;
+ --rim:0 0 0 .55vmin #10121e,0 0 0 .75vmin #a7aec1,0 2vmin 5vmin #030614a8
+}
+#slidesView[data-frame=minimal]{--ratio:calc(4 / 3);--radius:1vmin}
+#slidesView[data-frame]:not([data-guest=orb]){background:var(--back)}
+#slidesView[data-frame]:not([data-guest=orb]) #globeStage{
+ width:calc(min(91vw,var(--limit) * var(--ratio)) * var(--slideSize,.9))
+}
+#slidesView[data-frame]:not([data-guest=orb]) #movieOrb{
+ width:calc(min(90vw,var(--limit) * var(--ratio)) * var(--videoSize,.65))
+}
+#slidesView[data-frame]:has(#take.movie:not([hidden])) #movieOrb{
+ width:calc(min(80vw,54dvh * var(--ratio)) * var(--videoSize,.65))
+}
+#slidesView[data-frame]:not([data-guest=orb]) :is(#crystal,#orbPane){
+ width:100%;height:auto;aspect-ratio:var(--ratio);border-radius:var(--radius);
+ border:0;box-shadow:var(--rim);background:var(--back);isolation:isolate
+}
+#slidesView[data-frame]:not([data-guest=orb]) :is(#crystal,#orbPane)::after,
+#slidesView[data-frame]:not([data-guest=orb]) #crystal::before,
+#slidesView[data-frame]:not([data-guest=orb]) :is(#winterVillage,#orbVillage,#flurry){display:none}
+#slidesView[data-frame]:not([data-guest=orb]) :is(#memories,#memories img){
+ border-radius:0;inset:0;width:100%;height:100%
+}
+#slidesView[data-frame] #memories.whole img{animation:none;filter:none;object-fit:contain}
+#slidesView[data-frame=gala]:not([data-guest=orb]) #memories.whole img{inset:18% 9% 3%;width:82%;height:79%}
+#slidesView[data-frame=portrait]:not([data-guest=orb]) #memories.whole img{inset:6%;width:88%;height:88%}
+#slidesView[data-frame]:not([data-guest=orb]) :is(#plinth,#orbBase){
+ margin:2vmin auto 0;padding:.35em .6em;width:92%;border:0;border-radius:.28em;
+ background:#080e1cce;box-shadow:none;text-shadow:0 2px 6px #000;
+ font-size:min(var(--plinthTitle,var(--orbTitle,7cqw)),5dvh)
+}
+#slidesView[data-frame]:not([data-guest=orb]) :is(#plinth,#orbBase).noTitle{display:none}
+#slidesView[data-frame=instant]:not([data-guest=orb]) :is(#plinth,#orbBase){margin-top:5.5vmin}
+#slidesView[data-frame=cinema]:not([data-guest=orb]) :is(#crystal,#orbPane)::after{
+ content:'';display:block;position:absolute;inset:0;pointer-events:none;border-radius:0;
+ background:repeating-linear-gradient(90deg,#eef2fa 0 1.2vmin,transparent 1.2vmin 2.4vmin) center .48vmin / 100% .6vmin no-repeat,
+ repeating-linear-gradient(90deg,#eef2fa 0 1.2vmin,transparent 1.2vmin 2.4vmin) center calc(100% - .48vmin) / 100% .6vmin no-repeat;
+ box-shadow:inset 0 1.6vmin #0d1119,inset 0 -1.6vmin #0d1119
+}
+#slidesView[data-frame=cinema]:not([data-guest=orb]) #memories.whole img{padding:1.7vmin 0}
+#slidesView[data-frame] #movieOrb.onAir #orbPane{outline:.55vmin solid #ff435d;outline-offset:.25vmin}

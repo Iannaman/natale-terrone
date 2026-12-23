@@ -1,6 +1,17 @@
-# StageBrio · 11.0-alpha.8.1
+# StageBrio · 11.0-alpha.8.2
 
 **Ramo di sviluppo `develop`**. La versione per le prove viene consegnata come ZIP in GitHub Actions. Il sito pubblico continua a usare `main`.
+
+## Alpha 8.2 · Cornici per Slideshow e Giostra
+
+Apri **R → Foto, cornice e titolo**. Seleziona la scena prima della proiezione o cambia cornice sulla scena attiva con un clic. Le miniature sono disponibili anche nella regia separata. Il menu **Stile cornice** è presente nelle opzioni di ciascuna scena. La scelta riattiva la cornice e si salva per serata.
+
+- **Cinema** per filmati e foto di gruppo in 16:9, **Neon** per serate DJ.
+- **Istantanea** quadrata per feste, **Arco dorato** in 4:5 per cerimonie.
+- **Verticale** in 9:16 per ritratti, **Minimal** in 4:3 per eventi aziendali.
+- **Ampolla** resta la scelta iniziale e conserva il villaggio originale.
+
+Usa **+ / −** per le dimensioni. Disattiva Cornice per la foto a schermo intero nello Slideshow o per il solo visualizzatore in Giostra. Il titolo resta indipendente. Live Guest conserva il formato scelto nella sua anteprima privata. Le cornici modificano la proiezione, senza essere impresse nei file acquisiti.
 
 ## Alpha 8 · Mixer e regia
 
@@ -14,11 +25,11 @@ In **Anteprima e transizioni** scegli la scena e l’ingresso con taglio, dissol
 
 ## Kit di collaudo
 
-**Alpha 8.1 — avvio da sorgenti e kit.** Puoi scaricare il ramo develop con Code → Download ZIP, estrarre l'intero archivio e aprire `collaudo/COLLAUDO.cmd`. La distribuzione viene generata automaticamente; sul portatile serve Python 3.10–3.13 (consigliato 3.12), non Node.js né Git. In alternativa scarica l'artefatto `StageBrio-Alpha8.1-Collaudo` da GitHub Actions, estrai lo ZIP interno, quindi avvia `COLLAUDO.cmd` nella radice del kit. Per generarlo come sviluppatore: `python scripts/kit.py` (richiede Node.js).
+**Alpha 8.1 — avvio da sorgenti e kit.** Puoi scaricare il ramo develop con Code → Download ZIP, estrarre l'intero archivio e aprire `collaudo/COLLAUDO.cmd`. La distribuzione viene generata automaticamente; sul portatile serve Python 3.10–3.13 (consigliato 3.12), non Node.js né Git. In alternativa scarica l'artefatto `StageBrio-Alpha8.2-Collaudo` da GitHub Actions, estrai lo ZIP interno, quindi avvia `COLLAUDO.cmd` nella radice del kit. Per generarlo come sviluppatore: `python scripts/kit.py` (richiede Node.js).
 
 Prima di eseguire le prove puoi aprire `DIAGNOSTICA.cmd`: verifica struttura, build, integrità e disponibilità del browser senza installare pacchetti pip o aprire il browser. Consulta `Avvio.log` nella stessa directory. I codici di uscita sono 0 (preparazione OK), 2 (file/build), 3 (Python), 4 (dipendenze), 5 (prova/server). Su OneDrive seleziona **Conserva sempre su questo dispositivo** e attendi la sincronizzazione; ove necessario copia tutto in una cartella locale corta. I risultati restano accanto al launcher, in `Risultati`. Non inserire risorse personali nella distribuzione generata dai sorgenti; usa il selettore foto. Se RAPIDO riesce, si apre la prova guidata nello stesso sito locale di StageBrio. `SALA.cmd` avvia soltanto la seconda fase a server spento. La pagina di prova è inclusa solo nel kit.
 
-Il rapporto associa i test ai 33 codici della checklist. 16 verifiche riguardano il software, 14 richiedono anche l'ambiente reale e 3 sono osservazioni umane. Le 12 prove di OSPITE sono incluse nelle 61 di RAPIDO, che comprendono anche otto verifiche del mixer e della regia. I test sintetici usano un profilo isolato e non certificano la finestra WhatsApp, l'acustica o i permessi del profilo abituale.
+Il rapporto associa i test ai 33 codici della checklist. 16 verifiche riguardano il software, 14 richiedono anche l'ambiente reale e 3 sono osservazioni umane. Le 12 prove di OSPITE sono incluse nelle 65 di RAPIDO, che comprendono anche otto verifiche del mixer e della regia. I test sintetici usano un profilo isolato e non certificano la finestra WhatsApp, l'acustica o i permessi del profilo abituale.
 
 In sala autorizza gli ingressi predefiniti e parla per 5 secondi. Nessuna registrazione. Dopo la ricarica automatica chiudi il browser, riapri http://127.0.0.1:8110/sala.html nello stesso profilo e conferma il riavvio per rileggere i permessi. Completa i sette controlli con una chiamata di prova, le casse e il proiettore e scarica il TXT separato. Gli esiti restano nel browser fino alla cancellazione. Per proteggere la privacy interrompi la sorgente prima di chiudere WhatsApp.
 
@@ -60,7 +71,7 @@ I comandi richiedono il focus su StageBrio. Il pulsante rosso **Stop** resta nel
 
 **Interruzioni.** Riprese e cambio scena dalla regia sono sospesi dalla selezione fino alla disconnessione. Il countdown continua e lo sbusto ha la precedenza. Se la sorgente viene persa, ridimensionata o smette di produrre fotogrammi, il collegamento può interrompersi. Vale anche per una sorgente totalmente statica. Mantieni entrambe le finestre di StageBrio visibili. Dopo un'interruzione verifica la sorgente, selezionala di nuovo e ripeti il controllo privato.
 
-**Collaudo.** Nel kit, `OSPITE.cmd` esegue dodici controlli con sorgenti simulate. `RAPIDO.cmd` include tutti e 61 i test, tre esportazioni ZIP e una serata breve. `NOTTE.cmd` esegue il percorso di otto ore. Prima della festa ripeti anche una chiamata e una diretta di prova con i dispositivi della sala.
+**Collaudo.** Nel kit, `OSPITE.cmd` esegue dodici controlli con sorgenti simulate. `RAPIDO.cmd` include tutti e 65 i test, tre esportazioni ZIP e una serata breve. `NOTTE.cmd` esegue il percorso di otto ore. Prima della festa ripeti anche una chiamata e una diretta di prova con i dispositivi della sala.
 
 ## Alpha 6
 

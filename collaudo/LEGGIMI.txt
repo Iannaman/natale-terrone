@@ -1,5 +1,5 @@
-﻿STAGEBRIO   /   11.0 ALPHA 8.1
-Mixer audio, anteprima e transizioni
+﻿STAGEBRIO   /   11.0 ALPHA 8.2
+Cornici per Slideshow e Giostra
 ====================================
 
 Apri ESITI-ALPHA8.html per il riepilogo delle prove di sviluppo.
@@ -16,7 +16,7 @@ disponibili offline oppure sposta il sorgente/kit in C:/StageBrio.
 I percorsi con spazi sono supportati. Non usare la vista interna allo ZIP.
 La build sorgente genera dist, scripts e tests dentro collaudo; non inserire
 file personali in dist. Risultati e Avvio.log restano accanto al launcher.
-Il vecchio ESITI-ALPHA8.html documenta la baseline, non i test Alpha 8.1.
+Il vecchio ESITI-ALPHA8.html documenta la baseline, non i test Alpha 8.2.
 
 Chiudi la console del kit precedente ed estrai tutto in una cartella nuova.
 Prima di provare la nuova versione esporta il backup della serata. Il browser
@@ -28,6 +28,14 @@ può ritrovare le serate precedenti sullo stesso indirizzo locale.
   di esito positivo. La procedura riunisce i controlli della 7.1 e della 8.
 • SALA.cmd apre direttamente le verifiche di sala. Se il server è già aperto
   vai su http://127.0.0.1:8110/sala.html nello stesso profilo.
+
+Cornici nella regia
+-------------------
+Premi R, apri Foto, cornice e titolo e scegli la scena. Seleziona Ampolla,
+Cinema, Istantanea, Arco dorato, Neon, Verticale o Minimal. Per nascondere
+la cornice togli la spunta a Cornice. I tasti + e - regolano la dimensione.
+Le impostazioni delle due scene si salvano separatamente per ogni serata.
+Live Guest conserva il formato approvato nella sua anteprima privata.
 
 Come usare il mixer
 -------------------
@@ -78,7 +86,7 @@ Collaudo in un’unica sessione
 ------------------------------
 
 1. Estrai in una cartella nuova. Chiudi la console del vecchio kit.
-   Esegui COLLAUDO.cmd. Parte RAPIDO (61 test, 3 ZIP, 2 minuti di serata).
+   Esegui COLLAUDO.cmd. Parte RAPIDO (65 test, 3 ZIP, 2 minuti di serata).
    Se le prove tecniche riescono, si apre la pagina di sala nel browser.
    Consulta Rapporto.html in Risultati. Se c'è un errore, guarda prima
    il dettaglio. OSPITE.cmd è un sottoinsieme, non serve ripeterlo.
@@ -170,11 +178,11 @@ Per partire
    tramite WinGet per il tuo utente. In alternativa installa Python 3.12
    da https://www.python.org/downloads/windows/ e riapri RAPIDO.cmd.
    Playwright e psutil si installano nell'ambiente locale tramite pip.
-3. I 61 test funzionali e le prove ZIP girano senza finestre visibili.
+3. I 65 test funzionali e le prove ZIP girano senza finestre visibili.
    Può trascorrere qualche minuto prima che si apra la simulazione.
    La finestra dei comandi mostra l'avanzamento circa ogni 15 secondi.
    Aspetta l'apertura del rapporto. Leggi eventuali avvisi e controlla
-   che tutti e 61 i test siano riusciti e sia stato eseguito almeno un ciclo.
+   che tutti e 65 i test siano riusciti e sia stato eseguito almeno un ciclo.
 4. Per il collaudo lungo fai doppio clic su NOTTE.cmd. Dopo la prima
    configurazione la prova può girare senza interventi. Con l'ambiente
    pronto il kit usa i file della distribuzione inclusa anche offline.
@@ -183,7 +191,7 @@ Per partire
 Durate e profili
 ----------------
 
-RAPIDO.cmd   61 verifiche, tre ZIP da 64 MiB e 2 minuti di serata a 30 fps.
+RAPIDO.cmd   65 verifiche, tre ZIP da 64 MiB e 2 minuti di serata a 30 fps.
 NOTTE.cmd    Stesse verifiche e 8 ore di serata a 30 fps.
 OSPITE.cmd   12 controlli della funzione Live Guest.
 AVVIA.cmd    Menu per scegliere anche 30 minuti, test funzionali soltanto,

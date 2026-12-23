@@ -1563,6 +1563,9 @@ function showGlobe(show){
 function updateOrb(){
  nt.dirty()
  if(view.hidden||currentTake||activeAlarm)return
+ const frame=PresentationControls.frame(inHall?'hall':'slides')
+ if(frame==='orb'||!inHall&&!check('slideOrb'))delete view.dataset.frame
+ else view.dataset.frame=frame
  view.classList.toggle('flatSlides',!inHall&&!check('slideOrb'))
  $('showOrb').hidden=false
  if(inHall)showGlobe(check('orbEnabled'))
@@ -1591,7 +1594,7 @@ function openHall(){
 function closeHall(){
  $('globeStage').append($('clockNeon'))
  $('flurry').before(album)
- inHall=false;view.setAttribute('aria-label','Slideshow natalizio');cancelAnimationFrame(hallFrame);stopHallMic()
+ inHall=false;view.setAttribute('aria-label','Slideshow');cancelAnimationFrame(hallFrame);stopHallMic()
  hall.hidden=$('showOrb').hidden=true;playback()
 }
 const savedMedia=[],takesDialog=$('mediaLog'),takeBox=$('take')
@@ -2633,6 +2636,7 @@ function validateSettings(data){
   if(data.format!=='nt-serata-10.6'||!data.values||!Object.hasOwn(pointerDesigns,data.pointer))throw Error()
   const guests=parseBook(JSON.stringify({format:'natale-terrone-1',guests:data.guests}))
   if(!Object.hasOwn(data.values,'slideOrb'))data.values.slideOrb=true
+  for(const key of ['slideFrameStyle','hallFrameStyle'])if(!Object.hasOwn(data.values,key))data.values[key]='orb'
   if(!Object.hasOwn(data.values,'camDecor'))data.values.camDecor=true
   mixer.validate(data.mixer);branding.validate(data.logo)
   EventTitle.validate(data.titleStyle)
@@ -2779,7 +2783,7 @@ const quickFields={duration:'Durata video (s)',fps:'Profilo grafico',quality:'Qu
  addAlbum:'Aggiungi scatti',camDecor:'Scenografie webcam',awake:'Schermo attivo'}
 function unavailable(item,root){
  if(['guest','studio'].includes(item.panel))return ''
- if(['photos','orb','slideOrb','placement','theme'].includes(item.key)&&root!==settings)return currentTake||film||activeAlarm||guest?.active?'Attendi la fine dell’attività':''
+ if(['photos','orb','slideOrb','slideFrameStyle','hallFrameStyle','placement','theme'].includes(item.key)&&root!==settings)return currentTake||film||activeAlarm||guest?.active?'Attendi la fine dell’attività':''
  if(guest?.active&&!quickFields[item.target])return 'Disconnetti l’ospite'
  if(currentTake||film||busy||activeAlarm||priorTimer)return 'Attendi la fine dell’attività'
  const live=!view.hidden
@@ -2804,11 +2808,11 @@ function goOption(item,root){
   DirectorUI.focus(box.querySelector('[data-tab="'+target+'"]'))
   return
  }
- const localTarget={photos:'pick="folder"',orb:'display-orb',slideOrb:'display-orb',placement:'position',theme:'theme'}[item.key]
+ const localTarget={photos:'pick="folder"',orb:'display-orb',slideOrb:'display-orb',slideFrameStyle:'frames',hallFrameStyle:'frames',placement:'position',theme:'theme'}[item.key]
  if(localTarget&&root!==settings){
-  if(view.hidden&&['orb','slideOrb'].includes(item.key)){
+  if(view.hidden&&['orb','slideOrb','hallFrameStyle','slideFrameStyle'].includes(item.key)){
    const mode=root.querySelector('[data-scene-target]')
-   mode.value=item.key==='orb'?'hall':'slides';mode.onchange()
+   mode.value=item.panel==='hall'?'hall':'slides';mode.onchange()
   }
   DirectorUI.focus(root.querySelector('[data-'+localTarget+']'));return
  }
@@ -2974,7 +2978,7 @@ function refreshDesk(box){
    disabled||=!normal
    const pressed=String(check(inHall?'orbEnabled':'slideOrb'))
    if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed)
-   setText(b,check(inHall?'orbEnabled':'slideOrb')?'Nascondi ampolla':'Mostra ampolla')
+   setText(b,check(inHall?'orbEnabled':'slideOrb')?'Nascondi cornice':'Mostra cornice')
   }
   else if(a==='retryHall')disabled||=!inHall
   else if(a==='visual')disabled||=!inHall&&!activeAlarm
@@ -3105,7 +3109,8 @@ function wireStudio(box){
   if(src&&img.getAttribute('src')!==src)img.src=src
   if(!src)img.removeAttribute('src')
   set(img,'hidden',!src);set(preview.dataset,'mode',key)
-  preview.classList.toggle('cueOrb',!!orb&&!tree)
+  preview.classList.toggle('cueOrb',!!orb&&!tree&&!live)
+  set(preview.dataset,'frame',orb&&!tree&&!live?PresentationControls.frame(key):'')
   const style=branding.title()
   const pos=EventTitle.position(style,key)
   const x=live||tree?50:pos.x,y=live?50:tree?5:pos.y
@@ -3116,7 +3121,7 @@ function wireStudio(box){
   const blocked=mixer.black||(!live&&(!canProject()||current))
   set(take,'disabled',blocked)
   set(take,'textContent',live?'Apri anteprima privata':current?'Scena attiva':'Apri scena')
-  const msg=live?'Verifica ritaglio e consenso prima della diretta.':tree?'Il turno resta salvato.':(dance?$('hallStyle').selectedOptions[0].text+' · ':'')+(orb?'Ampolla':dance?'Senza ampolla':'Schermo intero')+' · '+files.length+' foto'
+  const msg=live?'Verifica ritaglio e consenso prima della diretta.':tree?'Il turno resta salvato.':(dance?$('hallStyle').selectedOptions[0].text+' · ':'')+(orb?PresentationControls.frameName(key):dance?'Senza cornice':'Schermo intero')+' · '+files.length+' foto'
   set(q('cue-info'),'textContent',mixer.black?'Prima ripristina la proiezione.':guest?.active&&!live?'Prima disconnetti l’ospite.':msg)
  }
  function mutedSummary(){

@@ -1,12 +1,43 @@
 /* One panel per director window. Only the original scene inputs and title are persisted. */
 window.PresentationControls=(()=>{
  const $=id=>document.getElementById(id)
+ // Scene settings are native selects so they participate in existing backup validation.
+ const styles=[
+  ['orb','Ampolla','Sfera di vetro con base natalizia'],
+  ['cinema','Cinema','Schermo 16:9 con bordo pellicola'],
+  ['instant','Istantanea','Foto quadrata con passe-partout bianco'],
+  ['gala','Arco dorato','Arco 4:5 con doppio filo dorato'],
+  ['neon','Neon','Schermo 16:9 con luce ciano e fucsia'],
+  ['portrait','Verticale','Ritratto 9:16 con angoli arrotondati'],
+  ['minimal','Minimal','Riquadro 4:3 con bordo sottile']
+ ]
+ const field=key=>$(key==='hall'?'hallFrameStyle':'slideFrameStyle')
+ for(const key of ['slides','hall']){
+  const select=field(key)
+  for(const [id,name,tip] of styles)select.add(new Option(name+' · '+tip,id))
+  select.addEventListener('change',()=>{$(key==='hall'?'orbEnabled':'slideOrb').checked=true})
+ }
  function bind(box,{active,locked,title,commit,updateOrb,accept}){
   const q=attr=>box.querySelector('[data-'+attr+']')
   const mode=q('scene-target'),position=q('position'),theme=q('theme')
   const current=()=>active()||mode.value
   const flag=key=>$(key==='hall'?'orbEnabled':'slideOrb')
   const coords=box.querySelectorAll('[data-shift]')
+  const gallery=q('frames')
+  gallery.replaceChildren()
+  const buttons=styles.map(([id,name,tip])=>{
+   const button=box.ownerDocument.createElement('button')
+   button.type='button';button.dataset.frameChoice=id;button.title=tip
+   button.textContent=name
+   button.onclick=()=>{
+    if(locked())return sync()
+    field(current()).value=id
+    flag(current()).checked=true
+    updateOrb();sync()
+   }
+   gallery.append(button)
+   return button
+  })
   EventTitle.options(theme,EventTitle.themes)
   EventTitle.options(position,EventTitle.positions)
   function sync(){
@@ -18,6 +49,10 @@ window.PresentationControls=(()=>{
    }
    if(mode.value!==key)mode.value=key
    q('display-orb').checked=flag(key).checked
+   for(const button of buttons){
+    const value=String(flag(key).checked&&button.dataset.frameChoice===field(key).value)
+    if(button.getAttribute('aria-pressed')!==value)button.setAttribute('aria-pressed',value)
+   }
    q('display-name').checked=style.visible[key]
    if(position.value!==pos.mode)position.value=pos.mode
    if(theme.value!==(style.theme||'custom'))theme.value=style.theme||'custom'
@@ -90,5 +125,5 @@ window.PresentationControls=(()=>{
    if(!pending)status.textContent=state
   }
  }
- return {bind,permissions}
+ return {bind,permissions,frame:key=>field(key).value,frameName:key=>styles.find(s=>s[0]===field(key).value)?.[1]||'Ampolla'}
 })()

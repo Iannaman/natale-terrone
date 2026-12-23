@@ -66,16 +66,18 @@ window.DirectorUI=(()=>{
  ['timer','Countdown per lo sbusto','timer','countEnabled','conto alla rovescia orario data ora scadenza timer musica audio effetto strobo luci'],
  ['placement','Posizione del titolo','logo','titlePlace','sposta titolo nome serata'],
  ['theme','Tema del titolo','logo','themeChoice','biscotto ghiaccio oro neon tramonto'],
- ['slideOrb','Ampolla dello Slideshow','slides','slideOrb','rettangolo nascondi mostra'],
+ ['slideFrameStyle','Stile cornice Slideshow','slides','slideFrameStyle','pip picture in picture ampolla cinema istantanea arco dorato neon verticale minimal'],
+ ['hallFrameStyle','Stile cornice Giostra','hall','hallFrameStyle','pip picture in picture ampolla cinema istantanea arco dorato neon verticale minimal'],
+ ['slideOrb','Cornice dello Slideshow','slides','slideOrb','ampolla rettangolo nascondi mostra'],
  ['photos','Scegli foto dello slideshow','slides','folderBtn','sorgente foto cartella immagini album origine'],
  ['every','Intervallo fra le foto','slides','every','cambio slideshow secondi'],
  ['crop','Foto intere senza ritaglio','slides','wholePicture','zoom slideshow'],
- ['slideSize','Ampolla dello slideshow','slides','slideSize','dimensione foto'],
- ['hallSize','Ampolla della Giostra','hall','videoSize','dimensione video'],
+ ['slideSize','Dimensione cornice Slideshow','slides','slideSize','dimensione foto'],
+ ['hallSize','Dimensione cornice Giostra','hall','videoSize','dimensione video'],
  ['style','Visualizzatore della Giostra','hall','hallStyle','musica effetti luci colori'],
- ['orb','Ampolla al centro','hall','orbEnabled','giostra mostra nascondi']
+ ['orb','Cornice della Giostra','hall','orbEnabled','ampolla giostra mostra nascondi']
  ]
- const shortcuts=[['R','Regia'],['Alt + U','Silenzio StageBrio'],['Alt + B','Buio, silenzio e stop ospite'],['Alt + L','Live Guest'],['Alt + Invio','Vai in onda dalla regia'],['Esc','Fuori onda'],['Alt + X','Disconnetti ospite'],['Alt + O','Formato in anteprima'],['Alt + M','Audio ospite acquisito'],['/','Cerca opzioni'],['?','Guida tasti'],['H','Nascondi comandi'],['F','Schermo intero'],['M','Musica'],['S','Slideshow'],['G','Giostra'],['C','Kiss Cam'],['V','Video'],['D','Dance Cam'],['+ / −','Dimensione ampolla'],['Spazio','Avanza nel gioco'],['Esc','Chiudi o interrompi']]
+ const shortcuts=[['R','Regia'],['Alt + U','Silenzio StageBrio'],['Alt + B','Buio, silenzio e stop ospite'],['Alt + L','Live Guest'],['Alt + Invio','Vai in onda dalla regia'],['Esc','Fuori onda'],['Alt + X','Disconnetti ospite'],['Alt + O','Formato in anteprima'],['Alt + M','Audio ospite acquisito'],['/','Cerca opzioni'],['?','Guida tasti'],['H','Nascondi comandi'],['F','Schermo intero'],['M','Musica'],['S','Slideshow'],['G','Giostra'],['C','Kiss Cam'],['V','Video'],['D','Dance Cam'],['+ / −','Dimensione cornice'],['Spazio','Avanza nel gioco'],['Esc','Chiudi o interrompi']]
  const clean=s=>s.toLocaleLowerCase('it').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()
  const directory=()=>[...entries,...Array.from($('opts').querySelectorAll('input'),el=>[el.id,el.parentElement.textContent,'settings',el.id,'sorteggio effetti'])].map(([key,title,panel,target,hints])=>({
   key,title,panel,target,area:sections[panel],terms:clean([title,sections[panel],hints].join(' '))

@@ -67,7 +67,7 @@ class BrowserTests(unittest.TestCase):
         data=json.loads(save.value.path().read_bytes())
         self.assertGreater(data['startupMs'],0)
         self.assertNotIn('Natale Terrone',str(data))
-        self.assertEqual(data['version'],'11.0-alpha.8.1')
+        self.assertEqual(data['version'],'11.0-alpha.8.2')
         self.assertEqual(data['errors'],0)
         with p.expect_popup() as popup:
             p.click('#desk [data-act="pop"]')
@@ -1283,6 +1283,106 @@ class BrowserTests(unittest.TestCase):
                          self.p.eval_on_selector('[data-guest-output] video','v=>v.style.left'))
         r.keyboard.press('Alt+x')
 
+    def test_frame_gallery_and_slides(self):
+        p=self.p
+        p.click('#slidesOpen')
+        p.set_input_files('#filesPick',Path(__file__).resolve().parents[1]/'dist/assets/villaggio.png')
+        p.check('#wholePicture')
+        p.select_option('#slideFrameStyle','cinema')
+        p.click('#runSlides')
+        p.wait_for_selector('#memories img.lit')
+        p.keyboard.press('r')
+        for style,ratio in [('cinema',16/9),('gala',.8),('neon',16/9),('instant',1),
+                            ('portrait',9/16),('minimal',4/3),('orb',1)]:
+            p.click('#desk [data-frame-choice='+style+']')
+            box=p.locator('#crystal').bounding_box()
+            self.assertAlmostEqual(box['width']/box['height'],ratio,delta=.015)
+            self.assertEqual(p.input_value('#slideFrameStyle'),style)
+            self.assertEqual(p.is_visible('#winterVillage'),style=='orb')
+            self.assertEqual(p.eval_on_selector('#memories img.lit','e=>getComputedStyle(e).objectFit'),'contain')
+        p.uncheck('#desk [data-display-orb]')
+        self.assertEqual(p.locator('#crystal').bounding_box()['width'],1280)
+        p.click('#desk [data-frame-choice=portrait]')
+        self.assertTrue(p.is_checked('#slideOrb'))
+        self.assertFalse(p.is_visible('#winterVillage'))
+
+    def test_frame_scene_save_and_upgrade(self):
+        p=self.p
+        p.wait_for_function('async()=> (await Nights.list())[0]?.settings?.values')
+        p.evaluate("""async()=>{
+          const row=(await Nights.list())[0]
+          delete row.settings.values.slideFrameStyle
+          delete row.settings.values.hallFrameStyle
+          row.settings.values.slideOrb=false
+          await Nights.write(row)
+        }""")
+        p.reload()
+        p.wait_for_function("document.documentElement.dataset.stage==='ready'")
+        self.assertFalse(p.is_checked('#slideOrb'))
+        self.assertEqual(p.input_value('#slideFrameStyle'),'orb')
+        self.assertEqual(p.input_value('#hallFrameStyle'),'orb')
+        p.keyboard.press('r')
+        p.click('#desk [data-frame-choice=gala]')
+        p.select_option('#desk [data-scene-target]','hall')
+        p.click('#desk [data-frame-choice=neon]')
+        self.wait_saved("""async()=>{const v=(await Nights.list())[0].settings.values
+          return v.slideFrameStyle==='gala'&&v.hallFrameStyle==='neon'&&v.slideOrb}""")
+        p.reload()
+        p.wait_for_function("document.documentElement.dataset.stage==='ready'")
+        self.assertEqual(p.input_value('#slideFrameStyle'),'gala')
+        self.assertEqual(p.input_value('#hallFrameStyle'),'neon')
+        p.keyboard.press('r')
+        p.click('#desk [data-tab=scene]')
+        p.select_option('#desk [data-cue-select]','hall')
+        p.locator('#desk [data-cue-view][data-frame=neon]').wait_for()
+        self.assertIn('Neon',p.inner_text('#desk [data-cue-info]'))
+
+    def test_frame_detached_hall_and_movie(self):
+        p=self.p
+        p.click('#hallOpen')
+        p.select_option('#hallFrameStyle','minimal')
+        p.evaluate("document.getElementById('videoSec').value='1'")
+        p.click('#startHall')
+        p.keyboard.press('r')
+        with p.expect_popup() as popup:
+            p.click('#desk [data-act=pop]')
+        r=popup.value
+        r.set_default_timeout(10000)
+        r.on('pageerror',lambda exc:self.errors.append(str(exc)))
+        r.click('[data-frame-choice=neon]')
+        p.wait_for_selector('#slidesView[data-frame=neon]')
+        r.uncheck('[data-display-orb]')
+        self.assertTrue(p.is_hidden('#movieOrb'))
+        r.click('[data-frame-choice=portrait]')
+        p.wait_for_selector('#movieOrb:visible')
+        p.keyboard.press('d')
+        p.wait_for_selector('#movieOrb.onAir #orbPane video',timeout=15000)
+        box=p.locator('#orbPane').bounding_box()
+        self.assertAlmostEqual(box['width']/box['height'],9/16,delta=.02)
+        r.wait_for_selector('[data-frame-choice=neon]:disabled')
+        p.keyboard.press('Escape')
+        p.wait_for_selector('#orbPane video',state='detached')
+        r.wait_for_selector('[data-frame-choice=neon]:enabled')
+        self.assertEqual(p.input_value('#hallFrameStyle'),'portrait')
+
+    def test_frame_guest_and_small_screen(self):
+        p=self.p
+        p.click('#slidesOpen')
+        p.select_option('#slideFrameStyle','cinema')
+        p.click('#runSlides')
+        r=self.guest_desk(None)
+        self.guest_pick(r)
+        self.guest_air(r)
+        box=p.locator('[data-guest-output]').bounding_box()
+        self.assertAlmostEqual(box['width']/box['height'],1,delta=.02)
+        r.keyboard.press('Alt+x')
+        p.wait_for_selector('[data-guest-output]',state='detached')
+        p.set_viewport_size(dict(width=375,height=800))
+        box=p.locator('#crystal').bounding_box()
+        self.assertAlmostEqual(box['width']/box['height'],16/9,delta=.02)
+        self.assertGreaterEqual(box['x'],0)
+        self.assertLessEqual(box['x']+box['width'],375)
+
     def test_stage_flat_slides_and_title(self):
         p=self.p
         p.click('#slidesOpen')
@@ -1397,7 +1497,7 @@ class BrowserTests(unittest.TestCase):
             if turn:
                 p.reload()
             p.wait_for_function("document.documentElement.dataset.stage==='ready'")
-            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.0-alpha.8.1'))"))
+            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.0-alpha.8.2'))"))
             p.evaluate("""()=>{
               const md=navigator.mediaDevices, get=md.getUserMedia.bind(md)
               window.captured=[]

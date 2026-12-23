@@ -154,3 +154,22 @@ body>.console .regiaHead{padding:14px 0}
  .console [data-mix-state],.console [data-song-name]{flex-basis:100%}
  .console [data-channels]{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Cornici PiP, available on both operator screens. */
+.console [data-frames]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(88px,100%),1fr));gap:5px;margin:6px 0 12px}
+.console [data-frames] button{min-width:0;padding:7px 2px;font:550 12px/1.3 system-ui;background:#101f36;color:#d6e5fc;border:1px solid #354c6c;border-radius:8px}
+.console [data-frames] button[aria-pressed=true]{color:#a7f6df;background:#133e43;border-color:#78e6c6;box-shadow:inset 0 0 0 1px #78e6c6}
+.console [data-frames] button:focus-visible{outline:2px solid #ffdc97;outline-offset:1px}
+.console [data-frame-choice]::before{
+ content:'';box-sizing:border-box;display:block;width:auto;height:23px;margin:2px auto 6px;aspect-ratio:1;
+ background:radial-gradient(circle at 68% 28%,#fff5b4 0 9%,transparent 10%),linear-gradient(145deg,transparent 52%,#396891 53%),linear-gradient(35deg,#4e8d99 0 46%,#efb08c 47%,#db91a7);
+ border:1px solid #dde7f7;border-radius:3px
+}
+.console [data-frame-choice=orb]::before{border-radius:50%;box-shadow:0 0 6px #b4eaff,inset 0 0 5px white}
+.console [data-frame-choice=instant]::before,.console [data-cue-view][data-frame=instant].cueOrb img{border:2px solid ivory;border-bottom-width:5px;border-radius:0}
+.console [data-frame-choice=cinema]::before,.console [data-cue-view][data-frame=cinema].cueOrb img{aspect-ratio:16/9;border:1px solid #aeb8cb;border-block:3px dashed #c5c6cb;border-radius:1px}
+.console [data-frame-choice=neon]::before,.console [data-cue-view][data-frame=neon].cueOrb img{aspect-ratio:16/9;border:1px solid white;box-shadow:-1px -1px 5px cyan,1px 1px 5px magenta;border-radius:4px}
+.console [data-frame-choice=gala]::before,.console [data-cue-view][data-frame=gala].cueOrb img{aspect-ratio:4/5;border:2px double #f2c276;border-radius:50% 50% 0 0 / 40% 40% 0 0}
+.console [data-frame-choice=portrait]::before,.console [data-cue-view][data-frame=portrait].cueOrb img{aspect-ratio:9/16;border-radius:4px}
+.console [data-frame-choice=minimal]::before,.console [data-cue-view][data-frame=minimal].cueOrb img{aspect-ratio:4/3;border-radius:2px}
+.console [data-cue-view][data-frame]:not([data-frame=""],[data-frame=orb])[data-mode=slides]{background:linear-gradient(120deg,#223149,#080e19)}
