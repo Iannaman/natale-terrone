@@ -92,5 +92,5 @@ window.CrowdRecorder=function({getVideo,getAudio,compose,save,explain,warn}){
   }
   return sync
  }
- return {start(key){game=key;begin()},stop,reset,bind,get active(){return !!current},get recording(){return !!current?.started}}
+ return {start(key){game=key;begin()},stop,reset,setMode,bind,get active(){return !!current},get recording(){return !!current?.started}}
 }

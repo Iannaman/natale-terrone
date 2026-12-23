@@ -67,7 +67,8 @@ def build(out, local=False, sala=False):
     (out / 'immagini').mkdir()
     (out / 'immagini/index.json').write_text(json.dumps([]))
     if sala:
-        shutil.copyfile(ROOT / 'collaudo/sala.html', out / 'sala.html')
+        for name in ('sala.html', 'sala-media.js'):
+            shutil.copyfile(ROOT / 'collaudo' / name, out / name)
     for page in out.glob('*.html'):
         parser = Page(out, node)
         parser.feed(page.read_text(encoding='utf-8'))

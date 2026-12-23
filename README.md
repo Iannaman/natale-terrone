@@ -2,6 +2,15 @@
 
 **Ramo di sviluppo `develop`**. La versione per le prove viene consegnata come ZIP in GitHub Actions. Il sito pubblico continua a usare `main`.
 
+## Kit Alpha 8.4 R2 · Verifica sul portatile
+
+Estrai il kit e apri **SALA.cmd** per la sola prova fisica. **COLLAUDO.cmd** esegue prima le 83 verifiche simulate e le prove di carico.
+
+- **Prova microfono e webcam** controlla il segnale degli ingressi predefiniti senza creare file.
+- **Scegli cartella e registra la prova** verifica anche la scrittura in una cartella locale. Riprendi solo persone consenzienti. Parla per cinque secondi. StageBrio misura il microfono, scatta una foto e registra una clip senza audio con il passaggio da sfondo a centro. La prova rilegge i file, confronta i byte e controlla la decodifica prima di confermare gli esiti.
+- I file StageBrio-Prova restano nella cartella scelta. Puoi eliminarli dopo la verifica. **Ferma** spegne gli ingressi. Se la scrittura era già iniziata controlla la cartella. Solo i risultati entrano nel TXT della sala.
+- La pagina rilegge i permessi dopo il caricamento. Per verificare la persistenza dopo un vero riavvio del browser segui le indicazioni in pagina.
+
 ## Alpha 8.4 · Riprese, foto e giochi della folla
 
 1. Apri **STAGEBRIO.cmd** dal kit. Usa lo stesso profilo del browser e l’indirizzo locale proposto.

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob: 'self'; base-uri 'none'; form-action 'none'">
-<title>StageBrio · Prova in sala 8</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; worker-src 'self'; img-src 'self'; style-src 'unsafe-inline'; media-src blob: 'self'; base-uri 'none'; form-action 'none'">
+<title>StageBrio · Prova in sala 8.4 R2</title>
 <style>
 *{box-sizing:border-box}body{margin:0 auto;padding:24px;max-width:920px;color:#18324a;background:#edf3f7;font:16px/1.44 system-ui}
 header,section{padding:18px 22px;margin-bottom:14px;background:white;border-radius:14px}header{color:white;background:#102942}
@@ -10,17 +10,30 @@ button,a,select{display:inline-block;background:#09695e;color:white;font:600 15p
 select{background:#e5f1f8;color:#17364e}button:disabled{opacity:.55}button.secondary{color:#16304c;background:#dce7f1}
 article{border-top:1px solid #d4dfeb;padding:12px 0;display:grid;grid-template-columns:1fr 155px;gap:15px;align-items:start}
 video{width:min(100%,320px);background:#102942}output{display:block;font-weight:600;white-space:pre-line}
+#crowdScreen{text-align:center}
+#crowdRec:not([hidden]){display:inline-block;background:#961533;color:white;border-radius:20px;padding:4px 12px}
+#crowdVideo{display:block;margin:10px auto;border-radius:12px}
+video.meterOnly,#crowdScreen[data-cam=background] video{position:absolute;width:2px;height:2px;opacity:0}
+#filesBox{padding:14px;background:#e6f7f3;border-left:4px solid #09695e;border-radius:8px;margin:12px 0}
 #stop{background:#a7213e}#status{background:#edf5fa;padding:12px;margin:12px 0;border-radius:10px}
 [hidden]{display:none}aside{background:#fff0cd;padding:13px;border-radius:8px}article p{margin-bottom:0}
 @media(max-width:620px){body{padding:9px}article{display:block}}
 </style>
-<header><strong>StageBrio　/　Alpha 8.4</strong><h1>Prova in sala</h1>
+<header><strong>StageBrio　/　Alpha 8.4 · R2</strong><h1>Prova in sala</h1>
 <p>Usa il profilo abituale di Chrome o Edge. RAPIDO verifica il programma con dispositivi simulati. Qui controlli il portatile e la chiamata reale.</p></header>
 <section>
 <h2>1　Microfono e webcam · circa 5 secondi</h2>
-<p>Chiudi le altre app che usano gli ingressi. Al clic vedrai la webcam e dovrai parlare. Misuro i fotogrammi e il livello del microfono predefinito. Nessuna registrazione o invio. Dopo lo stop ricarico questa pagina per rileggere i permessi.</p>
+<p>Chiudi le altre app che usano gli ingressi. Nella prova rapida vedrai la webcam e dovrai parlare. Misuro i fotogrammi e il livello del microfono predefinito. La prova rapida non registra nulla. Dopo lo stop ricarico questa pagina per rileggere i permessi.</p>
 <small>Se presente, scegli il consenso per il sito. Il browser può chiedere due autorizzazioni distinte.</small>
-<button id="go">Prova microfono e webcam</button><button id="stop" hidden>Ferma</button>
+<button id="go">Prova microfono e webcam</button>
+<div id="filesBox">
+<b>Prova completa con salvataggio · facoltativa</b>
+<p>Scegli una cartella di prova locale e parla per cinque secondi. Salverò un JPEG con il watermark Biscotto e un video senza audio, prima in background e poi al centro. Il microfono serve solo a misurare il segnale.</p>
+<small>Riprendi solo persone consenzienti. I due file restano nella cartella scelta e puoi eliminarli dopo il controllo. Il rapporto contiene solo gli esiti.</small>
+<button id="files">Scegli cartella e registra la prova</button>
+</div>
+<button id="stop" hidden>Ferma</button>
+<div id="crowdScreen"><strong id="crowdRec" hidden></strong></div>
 <div><video muted playsinline hidden></video></div>
 <output id="status" aria-live="polite"></output>
 <p>Per verificare la persistenza chiudi completamente il browser, lascia aperta la console e riapri <b>http://127.0.0.1:8110/sala.html</b> nello stesso profilo. Premi il pulsante seguente solo dopo il riavvio.</p>
@@ -36,6 +49,12 @@ video{width:min(100%,320px);background:#102942}output{display:block;font-weight:
 <p><button id="save">Esporta esiti sala .txt</button><button id="reset" class="secondary">Nuova prova</button></p>
 <small id="storage">Gli esiti restano in questo browser. Se cambi profilo esportali prima. Nessun dato di WhatsApp viene letto dalla checklist.</small>
 </section>
+<script src="av-session.js"></script>
+<script src="crowd-record.js"></script>
+<script src="gingerbread.js"></script>
+<script src="media-jobs.js"></script>
+<script src="recovery.js"></script>
+<script src="sala-media.js"></script>
 <script>
 const $=id=>document.getElementById(id), v=document.querySelector('video')
 const tasks=[
@@ -47,7 +66,7 @@ const tasks=[
  ['Mixer e casse','A volume basso prova il cambio tra due brani. Registra una breve clip con audio e ascolta il replay. Verifica che il suo volume sia indipendente dalla musica.'],
  ['Proiezione ed emergenza','Nella regia separata prova una tendina fra Slideshow e Giostra. Premi Alt + U due volte per silenziare e riattivare StageBrio. Con Alt + B verifica il buio e il silenzio, poi premi di nuovo per tornare alla scena. L’audio esterno va gestito a parte.']
 ]
-let data={},running=false,serial=0,stream,ac,timer
+let data={},running=false,serial=0,stream,ac,timer,media
 const key='stagebrio-sala-8-v1'
 try{data=JSON.parse(localStorage.getItem(key))||{}}catch{}
 const labels={granted:'consentito',denied:'bloccato',prompt:'da autorizzare'}
@@ -66,7 +85,7 @@ const controls=tasks.map(([name,help],i)=>{
  for(const x of (i===1?[...options,'Assente','Nera','Video fermo','Errore al ritorno']:options))s.add(new Option(x,x))
  s.value=data[i]||options[0];s.onchange=()=>{data[i]=s.value;draw()};return s
 })
-const lines=()=>[['Prima',data.before],['Segnale',data.signal],['Dopo la prova',data.after],['Dopo ricarica',data.reload],['Riavvio dichiarato',data.restart],['Ora',data.now]].filter(x=>x[1]).map(x=>x.join(' · ')).join('\n')
+const lines=()=>[['Prima',data.before],['Segnale',data.signal],['Salvataggio',data.files],['Dopo la prova',data.after],['Dopo ricarica',data.reload],['Riavvio dichiarato',data.restart],['Ora',data.now]].filter(x=>x[1]).map(x=>x.join(' · ')).join('\n')
 function draw(){
  $('status').textContent=lines()||'In attesa della verifica'
  $('summary').textContent=controls.filter(s=>s.value==='OK').length+' su '+controls.length+' confermati in sala · '+controls.filter(s=>s.value==='Da fare').length+' da fare'
@@ -76,6 +95,7 @@ function draw(){
 }
 function release(){
  clearTimeout(timer)
+ media?.close();media=null
  const tracks=stream?.getTracks()||[]
  for(const t of tracks)t.stop()
  stream=null;v.srcObject=null;v.hidden=true
@@ -84,34 +104,43 @@ function release(){
 }
 function lock(on){
  running=on
- for(const id of ['go','save','reset','restart'])$(id).disabled=on
+ for(const id of ['go','files','save','reset','restart'])$(id).disabled=on
  $('stop').hidden=!on
 }
-function cancel(){
+function cancel(reason='Interrotta'){
  if(!running)return
- serial++;release();lock(false);data.signal='Interrotta';draw()
+ serial++;release();lock(false);data.signal=reason;draw()
 }
-$('stop').onclick=cancel
-window.addEventListener('pagehide',cancel)
+$('stop').onclick=()=>cancel()
+window.addEventListener('pagehide',()=>cancel())
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()})
-$('go').onclick=async()=>{
+$('go').onclick=()=>probe(false)
+$('files').onclick=()=>probe(true)
+async function probe(full){
  if(running)return
  lock(true)
  const id=++serial
- delete data.reload;delete data.restart;delete data.after
- data.signal='Attendo consenso. Parla quando vedi la webcam.'
+ delete data.reload;delete data.restart;delete data.after;delete data.before;delete data.files
+ data.signal=full?'Scegli una cartella locale dedicata alla prova.':'Attendo consenso. Parla quando vedi la webcam.'
  draw()
- let good=false
+ let good=false,dir
  try{
   ac=new AudioContext()
   ac.resume().catch(()=>{})
+  if(full){
+   if(!window.showDirectoryPicker)throw Error('Selezione cartella indisponibile. Apri SALA.cmd con Edge o Chrome.')
+   dir=await window.showDirectoryPicker({mode:'readwrite'})
+   if(id!==serial)return
+   data.signal='Attendo il consenso per webcam e microfono.';draw()
+   media=SalaMedia()
+  }
   const before=await state()
   if(serial!==id)return
   data.before=before
-  const s=await navigator.mediaDevices.getUserMedia({video:true,audio:true})
+  const s=full?await media.start():await navigator.mediaDevices.getUserMedia({video:true,audio:true})
   if(id!==serial){s.getTracks().forEach(t=>t.stop());return}
-  stream=s;v.srcObject=s;v.hidden=false
-  timer=setTimeout(cancel,12000)
+  stream=s;v.srcObject=s;v.hidden=false;v.classList.toggle('meterOnly',full)
+  timer=setTimeout(()=>cancel('Tempo scaduto. Verifica gli ingressi.'),15000)
   await v.play()
   if(id!==serial)return
   const analyser=ac.createAnalyser(), buf=new Float32Array(analyser.fftSize)
@@ -123,13 +152,25 @@ $('go').onclick=async()=>{
    if(id!==serial)return
    analyser.getFloatTimeDomainData(buf)
    for(const n of buf)peak=Math.max(peak,Math.abs(n))
-   $('status').textContent='Parla e verifica il movimento · '+Math.ceil((50-i)/10)+' s'
+   media?.step(i,v)
+   $('status').textContent=(full?(i<22?'Parla · Ripresa in background':'Parla · Webcam al centro'):'Parla e verifica il movimento')+' · '+Math.ceil((50-i)/10)+' s'
   }
   const frames=v.getVideoPlaybackQuality().totalVideoFrames-start
-  const closed=release()
+  const test=media,closed=release()
   data.signal=[frames>1?frames+' fotogrammi':'video da verificare',peak>.003?'segnale audio rilevato':'audio da verificare',closed?'tracce chiuse':'rilascio da verificare'].join(' · ')
+  if(test){
+   $('status').textContent='Rileggo foto e video dalla cartella…'
+   timer=setTimeout(()=>cancel('Tempo scaduto. Controlla la cartella di prova.'),25000)
+   await test.verify(dir,()=>serial===id,result=>{data.files=result;draw()})
+  }
   good=true
- }catch(e){if(id===serial)data.signal='Prova non riuscita · '+e.name+' · Verifica i permessi o prova i dispositivi separatamente in StageBrio.'}
+ }catch(e){
+  if(id===serial){
+   if(e.name==='Error')data.signal=e.message
+   else if(full&&!dir)data.signal=e.name==='AbortError'?'Scelta annullata. Ingressi spenti.':'Cartella non disponibile. Controlla i permessi di scrittura.'
+   else data.signal='Prova non riuscita · '+e.name+' · Verifica i permessi o prova i dispositivi separatamente in StageBrio.'
+  }
+ }
  finally{
   if(id===serial){
    release()
@@ -148,7 +189,7 @@ $('reset').onclick=()=>{if(confirm('Azzerare solo gli esiti della sala?')){seria
 $('save').onclick=()=>{
  const a=document.createElement('a')
  a.download='StageBrio-Esiti-Sala.txt'
- a.href=URL.createObjectURL(new Blob(['\ufeffStageBrio 8 · Verifiche in sala\n'+lines()+'\n'+tasks.map(([name],i)=>name+' · '+controls[i].value).join('\n')],{type:'text/plain;charset=utf-8'}))
+ a.href=URL.createObjectURL(new Blob(['\ufeffStageBrio 8.4 R2 · Verifiche in sala\n'+lines()+'\n'+tasks.map(([name],i)=>name+' · '+controls[i].value).join('\n')],{type:'text/plain;charset=utf-8'}))
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
 state().then(s=>{

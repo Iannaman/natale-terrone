@@ -2076,11 +2076,88 @@ class BrowserTests(unittest.TestCase):
             self.assertEqual(r.evaluate('source.readyState'),'ended')
             self.assertTrue(r.is_enabled('[data-act=cam-kiss]'))
 
-    def test_sala_assistant(self):
+    def open_sala(self):
         p=self.p
         root=Path(__file__).resolve().parents[1]
-        if (root/'collaudo'/'sala.html').is_file():
-            p.route('**/sala.html',lambda route:route.fulfill(path=root/'collaudo'/'sala.html',content_type='text/html; charset=utf-8'))
+        for name,mime in [('sala.html','text/html'),('sala-media.js','text/javascript')]:
+            path=root/'collaudo'/name
+            if path.is_file():
+                p.route('**/'+name,lambda route,request=None,path=path,mime=mime:route.fulfill(path=path,content_type=mime+'; charset=utf-8'))
+        p.goto(self.base+'sala.html')
+        p.wait_for_selector('#files')
+
+    def test_sala_assistant_capture(self):
+        p=self.p
+        self.open_sala()
+        p.evaluate("""()=>{
+          window.showDirectoryPicker=()=>navigator.storage.getDirectory()
+          const md=navigator.mediaDevices,get=md.getUserMedia.bind(md)
+          md.getUserMedia=async o=>{
+            sessionStorage.calls=String(1+Number(sessionStorage.calls||0))
+            const s=await get(o)
+            for(const t of s.getTracks()){
+              const stop=t.stop.bind(t)
+              t.stop=()=>{stop();sessionStorage[t.kind]=t.readyState}
+            }
+            return s
+          }
+        }""")
+        p.click('#files')
+        p.locator('#crowdScreen[data-cam=background] #crowdRec').filter(has_text='REC').wait_for()
+        self.assertEqual(p.eval_on_selector('#crowdVideo','v=>v.srcObject.getAudioTracks().length'),0)
+        p.wait_for_selector('#crowdScreen[data-cam=center] #crowdVideo')
+        p.locator('#status').filter(has_text='Dopo ricarica').wait_for(timeout=30000)
+        self.assertEqual(p.evaluate('[sessionStorage.calls,sessionStorage.audio,sessionStorage.video]'),['1','ended','ended'])
+        for result in ('JPEG verificato','Video verificato','tracce chiuse','segnale audio rilevato'):
+            self.assertIn(result,p.inner_text('#status'))
+        files=p.evaluate("""async()=>{
+          const d=await navigator.storage.getDirectory(),names=[]
+          for await(const name of d.keys())names.push(name)
+          return names
+        }""")
+        self.assertEqual(len(files),2)
+        self.assertTrue(any(x.endswith('.jpg') for x in files))
+        self.assertTrue(any(x.endswith(('.webm','.mp4')) for x in files))
+        with p.expect_download() as save:
+            p.click('#save')
+        report=save.value.path().read_text(encoding='utf-8')
+        self.assertIn('Video verificato',report)
+        self.assertNotIn('StageBrio-Prova-',report)
+
+    def test_sala_assistant_cancel(self):
+        p=self.p
+        self.open_sala()
+        p.evaluate("window.showDirectoryPicker=async()=>{throw new DOMException('Cancel','AbortError')}")
+        p.click('#files')
+        p.locator('#status').filter(has_text='Scelta annullata').wait_for()
+        self.assertEqual(p.evaluate('window.testInputs.length'),0)
+        p.evaluate("window.showDirectoryPicker=()=>navigator.storage.getDirectory()")
+        p.click('#files')
+        p.locator('#crowdRec').filter(has_text='REC').wait_for()
+        p.evaluate("window.tracks=document.getElementById('crowdVideo').srcObject.getTracks()")
+        p.click('#stop')
+        self.assertTrue(p.evaluate("tracks.every(t=>t.readyState==='ended')"))
+        self.assertTrue(p.is_hidden('#crowdRec'))
+        self.assertEqual(p.locator('#crowdVideo').count(),0)
+        self.assertIn('Interrotta',p.inner_text('#status'))
+        self.assertTrue(p.evaluate("async()=> (await (await navigator.storage.getDirectory()).keys().next()).done"))
+
+    def test_sala_assistant_disk_failure(self):
+        p=self.p
+        self.open_sala()
+        p.evaluate("""()=>{
+          window.showDirectoryPicker=async()=>({
+            getFileHandle:async()=>{throw new DOMException('No access','NotAllowedError')}
+          })
+        }""")
+        p.click('#files')
+        p.locator('#status').filter(has_text='Dopo ricarica').wait_for(timeout=25000)
+        for msg in ('JPEG da verificare','Video da verificare','Permesso negato','tracce chiuse'):
+            self.assertIn(msg,p.inner_text('#status'))
+        self.assertNotIn('verificato ·',p.inner_text('#status'))
+
+    def test_sala_assistant(self):
+        p=self.p
         p.add_init_script("""(()=>{
           const md=navigator.mediaDevices,get=md.getUserMedia.bind(md)
           md.getUserMedia=async o=>{
@@ -2093,7 +2170,7 @@ class BrowserTests(unittest.TestCase):
             return s
           }
         })()""")
-        p.goto(self.base+'sala.html')
+        self.open_sala()
         p.wait_for_selector('#go')
         self.assertIsNone(p.evaluate('sessionStorage.calls'))
         self.assertEqual(p.locator('select').count(),7)
