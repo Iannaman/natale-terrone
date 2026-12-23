@@ -57,6 +57,8 @@ Che bella famiglia disfunzionale!</textarea>
 </div></div><button class="glassBtn chooseFolder">Cartella di salvataggio</button>
 <p class="whereSave"></p>
 <div id="hallTimer"></div>
+<button class="glassBtn setupAV">Attiva webcam e microfono per la serata</button>
+<p class="setupAVStatus" role="status">Facoltativo. Gli ingressi restano accesi per evitare richieste a ogni ripresa.</p>
 <button class="primary" id="startHall">Attiva microfono e avvia</button>
 </dialog>
 <dialog id="mediaLog" aria-label="Foto e video">
@@ -95,6 +97,8 @@ Che bella famiglia disfunzionale!</textarea>
 <p id="timeFile">music/ora-dello-sbusto.mp3</p>
 <label><input type="checkbox" id="flashDance"> Strobo leggero durante lo sbusto</label></div>
 <button class="link" id="demoDance">Prova sbusto tra 5 secondi</button><p role="alert" id="slideError"></p></section></div>
+<button class="glassBtn setupAV">Attiva webcam e microfono per la serata</button>
+<p class="setupAVStatus" role="status">Facoltativo. Gli ingressi restano accesi per evitare richieste a ogni ripresa.</p>
 <button class="primary" id="runSlides">Avvia slideshow</button>
 </dialog>
 <section id="slidesView" hidden aria-label="Slideshow">
@@ -378,6 +382,7 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
     <option value="off">Disattivata</option><option value="background">Registra in background</option>
     <option value="center">Registra e mostra al centro</option></select></label>
    <label><input type="checkbox" data-crowd-audio disabled> Audio dal microfono della Giostra</label>
+   <button type="button" data-crowd-finish disabled>Ferma e salva la clip</button>
    <strong data-crowd-status role="status"></strong>
   </div>
   <p>Avvisa il pubblico prima di abilitare la ripresa. Ogni gioco, anche casuale, salva una clip dalla webcam. REC resta visibile anche in background. Scegli Disattivata per fermare e salvare senza interrompere il gioco.</p>

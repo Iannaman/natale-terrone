@@ -34,7 +34,7 @@ window.StageInputs=function({constraints,notify,ended}){
    for(const k of kinds)denied.delete(k)
    return stream
   }catch(e){
-   if(ticket===serial&&['NotAllowedError','SecurityError','NotReadableError','NotFoundError'].includes(e.name))
+   if(ticket===serial)
     for(const k of kinds)denied.add(k)
    throw e
   }finally{for(const k of kinds)waiting.delete(k)}
@@ -55,7 +55,13 @@ window.StageInputs=function({constraints,notify,ended}){
     if(source===stream){close();ended();notify('Ingresso scollegato. Riattiva la sessione.')}
    },{once:true})
    notify('Webcam e microfono attivi per la serata.')
-  }catch(e){if(ticket===serial)notify(describe(e))}
+  }catch(e){
+   if(ticket===serial){
+    // A failed combined request must not be followed by an automatic retry.
+    for(const k of devices)denied.add(k)
+    notify(describe(e))
+   }
+  }
   finally{if(ticket===serial){opening=null;notify()}}
  }
  async function get(options,automatic=false){

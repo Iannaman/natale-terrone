@@ -11,6 +11,8 @@ Estrai il kit e apri **SALA.cmd** per la sola prova fisica. **COLLAUDO.cmd** ese
 - I file StageBrio-Prova restano nella cartella scelta. Puoi eliminarli dopo la verifica. **Ferma** spegne gli ingressi. Se la scrittura era già iniziata controlla la cartella. Solo i risultati entrano nel TXT della sala.
 - La pagina rilegge i permessi dopo il caricamento. Per verificare la persistenza dopo un vero riavvio del browser segui le indicazioni in pagina.
 
+La sessione unica si può attivare anche prima di avviare Giostra o Slideshow. Il rifiuto della prova rapida sospende le richieste automatiche. Dopo uno scatto resta valida la cartella selezionata al momento della foto. In Crowd Control **Ferma e salva la clip** lascia proseguire il gioco e disattiva le riprese successive fino a una nuova scelta.
+
 ## Alpha 8.4 · Riprese, foto e giochi della folla
 
 1. Apri **STAGEBRIO.cmd** dal kit. Usa lo stesso profilo del browser e l’indirizzo locale proposto.

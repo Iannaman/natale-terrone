@@ -1357,14 +1357,56 @@ class BrowserTests(unittest.TestCase):
           await Nights.link((await Nights.list())[0].id,dir)
         }""")
         p.reload()
+        p.click('#gear')
+        p.fill('#eventSuffix','Natale Terrone 2026')
+        p.keyboard.press('Escape')
         p.click('#slidesOpen')
         p.wait_for_function("document.querySelector('.whereSave').textContent.includes('Scatti')")
+        p.click('#slidesConfig .editLogo')
+        p.select_option('#themeChoice','cookie')
+        p.check('#titleOn-photo')
+        p.click('#logoApply')
+        p.click('#slidesConfig .setupAV')
+        p.locator('#slidesConfig .setupAVStatus').filter(has_text='attivi per la serata').wait_for()
         p.keyboard.press('Escape')
         p.click('#prepareHome')
         p.click('#tryCam')
+        # Reconstruct the expected 10.x stamp on the exact same raw webcam frame.
+        p.evaluate("""()=>{
+          const original=HTMLCanvasElement.prototype.toBlob
+          HTMLCanvasElement.prototype.toBlob=function(cb,type,...rest){
+            if(type==='image/jpeg'&&!window.expectedStamp){
+              const c=document.createElement('canvas'),p=c.getContext('2d')
+              const w=c.width=this.width,h=c.height=this.height
+              p.drawImage(this,0,0)
+              const width=Math.min(w*.59,h*1.04),height=width/3
+              const g=p.createLinearGradient(0,h-height*.9,0,h)
+              g.addColorStop(0,'#00000000');g.addColorStop(1,'#00112a99')
+              p.fillStyle=g;p.fillRect(0,h-height*.9,w,height)
+              p.shadowColor='#210108';p.shadowBlur=height*.05
+              p.drawImage(Gingerbread.original,(w-width)/2,h-height*.78,width,height)
+              window.expectedStamp=c
+              HTMLCanvasElement.prototype.toBlob=original
+            }
+            return original.call(this,cb,type,...rest)
+          }
+        }""")
         p.click('#testShot')
         p.locator('#peripheralState').filter(has_text='Foto verificata su disco in Scatti').wait_for()
         self.assertIn('KB',p.inner_text('#peripheralState'))
+        self.assertTrue(p.evaluate("""async()=>{
+          const row=(await Nights.list())[0],dir=await Nights.directory(row.id)
+          const file=await (await dir.getFileHandle(row.media[0].name)).getFile()
+          const image=await createImageBitmap(file)
+          const c=expectedStamp,ctx=c.getContext('2d'),y=Math.floor(c.height*.72)
+          const pixels=()=>ctx.getImageData(0,y,c.width,c.height-y).data
+          const a=pixels()
+          ctx.drawImage(image,0,0);image.close()
+          const b=pixels()
+          let diff=0
+          for(let i=0;i<a.length;i++)diff+=Math.abs(a[i]-b[i])
+          return diff/a.length<8
+        }"""))
         self.assertEqual(p.locator('#memories img').count(),0)
         p.keyboard.press('Escape')
         p.click('#slidesOpen')
@@ -1382,6 +1424,7 @@ class BrowserTests(unittest.TestCase):
         p.wait_for_function("window.encoding===true")
         p.keyboard.press('Escape')
         p.wait_for_selector('#take',state='hidden')
+        self.assertEqual(p.evaluate('testInputs.length'),1)
         # Poll the resolved transaction result, not a pending Promise.
         self.wait_saved("async()=> (await Nights.list())[0].media[1]?.verified===true")
         self.assertTrue(p.evaluate("""async()=>{
@@ -1414,6 +1457,10 @@ class BrowserTests(unittest.TestCase):
 
     def test_crowd_background_clip_switch_and_save(self):
         p=self.p
+        p.click('#hallOpen')
+        p.click('#hallConfig .setupAV')
+        p.locator('#hallConfig .setupAVStatus').filter(has_text='attivi per la serata').wait_for()
+        p.keyboard.press('Escape')
         r=self.festival_desk()
         r.click('[data-tab=crowd]')
         self.assertEqual(r.input_value('[data-crowd-mode]'),'off')
@@ -1429,7 +1476,9 @@ class BrowserTests(unittest.TestCase):
         self.assertTrue(p.evaluate("crowdTracks[0]===document.querySelector('#crowdVideo').srcObject.getTracks()[0]"))
         p.wait_for_timeout(1200)
         with p.expect_download(timeout=15000) as result:
-            r.select_option('[data-crowd-mode]','off')
+            r.click('[data-crowd-finish]')
+        self.assertEqual(p.evaluate('testInputs.length'),1)
+        self.assertEqual(r.input_value('[data-crowd-mode]'),'off')
         self.assertIn('Crowd-hands',result.value.suggested_filename)
         self.has_logo(result.value,True)  # decode an actual video frame via Chromium
         self.assertGreater(result.value.path().stat().st_size,1000)
@@ -1916,6 +1965,12 @@ class BrowserTests(unittest.TestCase):
         p.evaluate("()=>{navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('No','NotAllowedError'))}")
         p.click('#allowAV')
         p.locator('#avStatus').filter(has_text='Verifica i permessi').wait_for()
+        p.keyboard.press('Escape')
+        p.evaluate("()=>{window.retries=0;navigator.mediaDevices.getUserMedia=async()=>{retries++;throw new DOMException('No','NotAllowedError')}}")
+        p.click('#hallOpen')
+        p.click('#startHall')
+        p.locator('#micNote').filter(has_text='Microfono in pausa').wait_for()
+        self.assertEqual(p.evaluate('retries'),0)
 
     def wait_saved(self,predicate):
         # Wait for the actual IndexedDB commit, including the debounce interval.

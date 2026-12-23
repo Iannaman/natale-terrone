@@ -59,14 +59,15 @@ window.CrowdRecorder=function({getVideo,getAudio,compose,save,explain,warn}){
    rec.onstop=async()=>{
     clear(t)
     if(!t.started)return
-    if(!chunks.length){report='Clip vuota. Nessun video salvato.';warn(report);return}
-    const mime=rec.mimeType||chunks[0].type
-    writing++
-    try{await save(new Blob(chunks,{type:mime}),'Crowd-'+t.game,mime.includes('mp4')?'mp4':'webm')}
-    catch{report='Salvataggio non riuscito. Controlla Album.';warn(report)}
+    try{
+     if(!chunks.length){report='Clip vuota. Nessun video salvato.';warn(report);return}
+     const mime=rec.mimeType||chunks[0].type
+     const result=await save(new Blob(chunks,{type:mime}),'Crowd-'+t.game,mime.includes('mp4')?'mp4':'webm')
+     if(result&&!current&&!report)report=result
+    }catch{report='Salvataggio non riuscito. Controlla Album.';warn(report)}
     finally{writing--}
    }
-   rec.start(1000);clearTimeout(t.timeout);t.started=true;layout()
+   rec.start(1000);clearTimeout(t.timeout);t.started=true;writing++;layout()
   }catch(e){
    failure(t,t.stream?'Registrazione non disponibile. Il gioco continua.':explain(e)+' Il gioco continua senza ripresa.')
   }
@@ -82,15 +83,18 @@ window.CrowdRecorder=function({getVideo,getAudio,compose,save,explain,warn}){
  function bind(box){
   const select=box.querySelector('[data-crowd-mode]'),audio=box.querySelector('[data-crowd-audio]')
   const status=box.querySelector('[data-crowd-status]')
+  const finishButton=box.querySelector('[data-crowd-finish]')
+  finishButton.onclick=()=>{setMode('off');sync()}
   select.onchange=()=>{setMode(select.value);sync()}
   audio.onchange=()=>{sound=audio.checked}
   function sync(){
    if(select.value!==mode)select.value=mode
+   finishButton.disabled=!current?.started
    audio.checked=sound;audio.disabled=!!current||mode==='off'
    const text=(current?badge.textContent:writing?'Salvataggio…':mode==='off'?'Ripresa disattivata':'Webcam pronta per il prossimo gioco')+(report?' · '+report:'')
    if(status.textContent!==text)status.textContent=text
   }
   return sync
  }
- return {start(key){game=key;begin()},stop,reset,setMode,bind,get active(){return !!current},get recording(){return !!current?.started}}
+ return {start(key){game=key;begin()},stop,reset,setMode,bind,get saving(){return writing>0},get active(){return !!current},get recording(){return !!current?.started}}
 }

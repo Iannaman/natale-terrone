@@ -97,7 +97,7 @@ window.PresentationControls=(()=>{
   }
   return sync
  }
- function permissions(refresh){
+ function permissions(refresh,acquire){
   const status=$('avStatus'),button=$('allowAV')
   const labels={granted:'consentito',denied:'bloccato',prompt:'da autorizzare'}
   async function check(){
@@ -112,7 +112,7 @@ window.PresentationControls=(()=>{
    pending=button.disabled=true
    status.textContent='Attendo l’autorizzazione del browser…'
    try{
-    const stream=await navigator.mediaDevices.getUserMedia({video:true,audio:true})
+    const stream=await acquire({video:true,audio:true})
     stream.getTracks().forEach(t=>t.stop())
     status.textContent='Verifica completata. Tracce chiuse. '+await check()
     refresh()

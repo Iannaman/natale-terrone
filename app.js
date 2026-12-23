@@ -1147,7 +1147,7 @@ function albumSetup(hallMode){
  $('albumError').textContent=''
  $(hallMode?'hallTimer':'slideTimerSlot').append($('sbustoSettings'))
  $('slideError').textContent=''
- $('startHall').textContent=inHall?'Applica modifiche':'Attiva microfono e avvia'
+ hallStartLabel()
  $('runSlides').textContent=!view.hidden&&!inHall?'Applica modifiche':'Avvia slideshow'
 }
 function pauseAlbum(){
@@ -1796,7 +1796,7 @@ async function retryCaptures(){
  }finally{retrying=false;updateMediaLinks();renderTakes()}
 }
 $('retryMedia').onclick=retryCaptures
-async function saveTake(blob,type,ext,clean=null,showInAlbum=true){
+async function saveTake(blob,type,ext,clean=null,showInAlbum=true,dir=saveDir){
  if(!blob?.size)throw Error('Ripresa vuota')
  lastSave=ext==='jpg'?'Salvataggio foto…':'Salvataggio video…'
  const now=new Date(),date=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,23).replace(/[:.T]/g,'-')
@@ -1805,7 +1805,6 @@ async function saveTake(blob,type,ext,clean=null,showInAlbum=true){
  item.slideUrl=item.album&&clean?URL.createObjectURL(clean):url
  savedMedia.unshift(item);updateMediaLinks()
  if(item.album){files.push(item.slideUrl);bag.unshift(item.slideUrl);albumStatus(files.length+' foto · album della serata')}
- const dir=saveDir
  try{
   if(!item.demo&&!loadFailure){
    try{
@@ -2119,7 +2118,11 @@ function recordMovie(take){
   })
  }catch{failedTake(take,'Registrazione video non supportata. Prova Chrome o Edge.')}
 }
+let encodingPhotos=0
 async function encodePhoto(c){
+  if(!cookieArt.naturalWidth){
+   try{await cookieArt.decode()}catch{}
+  }
   const paint=branding.painter('photo'),p=c.getContext('2d')
   const encode=async()=>{
    try{
@@ -2139,6 +2142,8 @@ async function encodePhoto(c){
   return {blob,clean,warning}
 }
 async function snapPhoto(take){
+ const folder=saveDir
+ encodingPhotos++
  try{
   const v=take.video,c=document.createElement('canvas'),w=c.width=v.videoWidth,h=c.height=v.videoHeight
   const p=c.getContext('2d')
@@ -2149,7 +2154,7 @@ async function snapPhoto(take){
   // The frame already exists. Closing the preview must not cancel encoding or saving.
   const type=games[take.kind].name.replaceAll(' ','-')
   const {blob,clean,warning}=await encodePhoto(c)
-  const saving=saveTake(blob,type,'jpg',blob===clean?null:clean)
+  const saving=saveTake(blob,type,'jpg',blob===clean?null:clean,true,folder)
   if(warning)saving.then(()=>{lastSave+=' · '+warning;camNotice(lastSave)},()=>{})
   saving.catch(()=>{lastSave='Errore durante il salvataggio. Verifica Album.';camNotice(lastSave)})
   if(take!==currentTake)return
@@ -2158,6 +2163,7 @@ async function snapPhoto(take){
   $('takeState').textContent=randomLine('afterLines','Buon Natale!');$('abortTake').textContent='Chiudi'
   take.hold=setTimeout(()=>finishTake(take),+$('holdPhoto').value*1000)
  }catch{lastSave='Foto non salvata. Verifica la webcam e lo spazio disponibile.';failedTake(take,lastSave)}
+ finally{encodingPhotos--}
 }
 async function beginTake(movie,kind=movie?'video':'kiss',automatic=false){
  if(mixer.black||guest?.active||film||$('devices').open||$('desk').open)return
@@ -2466,20 +2472,21 @@ $('mirror').onchange=()=>$('monitor').classList.toggle('mirror',check('mirror'))
 $('testShot').onclick=async()=>{
  const v=$('monitor'),btn=$('testShot'),status=$('peripheralState'),ticket=probeTicket
  if(btn.disabled||v.hidden||!v.videoWidth||!v.videoHeight||!testStream?.active)return
- btn.disabled=true;status.textContent='Verifico il salvataggio…'
+ const folder=saveDir
+ encodingPhotos++;btn.disabled=true;status.textContent='Verifico il salvataggio…'
  try{
   const c=document.createElement('canvas')
   c.width=v.videoWidth;c.height=v.videoHeight
   c.getContext('2d').drawImage(v,0,0)
   const {blob,warning}=await encodePhoto(c)
-  const result=await saveTake(blob,'Prova-webcam','jpg',null,false)
+  const result=await saveTake(blob,'Prova-webcam','jpg',null,false,folder)
   if(ticket===probeTicket)status.textContent=result+' · '+Math.round(blob.size/1024)+' KB '+warning
  }catch{if(ticket===probeTicket)status.textContent='Scatto di prova non salvato. Controlla la webcam e lo spazio disponibile.'}
- finally{btn.disabled=false}
+ finally{encodingPhotos--;btn.disabled=false}
 }
 $('tryCam').onclick=()=>probe(true);$('tryMic').onclick=()=>probe(false);$('haltTest').onclick=stopProbe
 for(const id of ['quality','cameraChoice','micChoice'])$(id).onchange=()=>{stopProbe();if(inputs.active||inputs.pending)releaseInputs()}
-const refreshAccess=PresentationControls.permissions(devicesList)
+const refreshAccess=PresentationControls.permissions(devicesList,options=>inputs.get(options))
 function micConstraints(){return {...selectedInput('micChoice'),echoCancellation:false,autoGainControl:false,noiseSuppression:false}}
 let sessionMsg='Sessione disattivata'
 function sessionUI(message){
@@ -2489,6 +2496,14 @@ function sessionUI(message){
  $('endAV').hidden=!(inputs.active||inputs.pending)
  $('allowAV').hidden=inputs.active||inputs.pending
  $('sessionLamp').hidden=!inputs.active
+ for(const button of document.querySelectorAll('.setupAV')){
+  button.textContent=inputs.pending?'Annulla attivazione':inputs.active?'Spegni webcam e microfono':'Attiva webcam e microfono per la serata'
+  button.nextElementSibling.textContent=sessionMsg
+ }
+ hallStartLabel()
+}
+function hallStartLabel(){
+ $('startHall').textContent=inHall?'Applica modifiche':inputs.active?'Avvia Giostra':'Attiva microfono e avvia'
 }
 function endConsumers(){
  stopProbe();stopListening();crowd?.reset()
@@ -2515,6 +2530,7 @@ async function toggleSession(){
  }
 }
 $('startAV').onclick=$('endAV').onclick=$('sessionLamp').onclick=toggleSession
+for(const button of document.querySelectorAll('.setupAV'))button.onclick=toggleSession
 $('prepareHome').onclick=openDevices
 function openDevices(){
  refreshAccess()
@@ -3416,7 +3432,7 @@ window.bindNights(nt,{
  resume:()=>{controls();schedule()},
  rename:title=>{$('resetBrand').disabled=true;suffix.value=title;renameEvent()},brand:showBrand,decodeLogo:branding.decode,download:downloadTemp,validateSettings,validateGame,connect:connectFolder,
  safeToLeave(){
-  if(retrying||packing||savedMedia.some(m=>m.busy))throw Error('Attendi il completamento dei salvataggi.')
+  if(encodingPhotos||crowd?.saving||retrying||packing||savedMedia.some(m=>m.busy))throw Error('Attendi il completamento dei salvataggi.')
   if(savedMedia.some(m=>!m.verified)&&!confirm('Alcune riprese non sono verificate. Verifica le copie sul disco prima di lasciare la serata. Continuare?'))return false
   return true
  }
