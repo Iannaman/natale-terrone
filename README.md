@@ -1,6 +1,19 @@
-# StageBrio · 11.0-alpha.8.2
+# StageBrio · 11.0-alpha.8.3
 
 **Ramo di sviluppo `develop`**. La versione per le prove viene consegnata come ZIP in GitHub Actions. Il sito pubblico continua a usare `main`.
+
+## Alpha 8.3 · Palco PiP e Crowd Control
+
+Premi **R** e apri le schede della regia locale o separata. Puoi preparare le selezioni prima dell’ingresso in Giostra. I comandi vanno in onda solo nella Giostra.
+
+- **Palco PiP → Cartella meme**. Scegli una cartella dedicata, separata da foto e riprese. Metti i contenuti da mostrare al primo livello. Sono ammessi JPG, PNG, GIF animate, WebP, AVIF e video MP4, M4V, WebM e MOV secondo i codec del browser. Puoi anche scegliere singoli file. Per aggiungere file alla selezione rileggi la cartella.
+- **Proietta selezione** mostra il file scelto nella cornice della Giostra. Se era nascosta ricompare solo per la durata del contenuto. **Alt + J** pesca subito un file casuale. Il video termina alla fine del file o alla durata massima. Per ascoltarlo abilita Audio video e regola Replay nel mixer. Un file illeggibile viene escluso dal casuale fino a una nuova selezione o una riproduzione riuscita.
+- **Crowd Control** mostra le indicazioni a tutto schermo. Premi il nome del gioco o **Alt + K** per estrarre uno dei giochi spuntati. Star Mode invita ad alzare le torce, Night Mode a spegnerle. Gli altri giochi sono Mani in alto, Destra e sinistra, Battimani, Ola, Freeze e Cuore. I telefoni restano sotto il controllo degli invitati.
+- Imposta **60–200 BPM** o premi ripetutamente **Batti il tempo**. Destra e sinistra cambia direzione ogni due battiti. L’indicatore a quattro tempi segue il valore impostato anche senza microfono.
+- Attiva **Casuale automatico** separatamente nelle due schede. Scegli durata e pausa per ciascuna. Chiudi la regia locale per lasciare la proiezione libera, oppure usa la finestra separata. Se due attività sono pronte, parte prima quella in attesa da più tempo. Le scelte casuali evitano la ripetizione immediata quando ci sono alternative.
+- **Esc** interrompe il contenuto o il gioco corrente. Un nuovo comando manuale sostituisce quello precedente. Le riprese e Live Guest hanno la precedenza. **Ferma automatismi** disattiva le rotazioni. Uscendo dalla Giostra, oscurando con **Alt + B** o nascondendo la scheda si disattivano entrambi gli automatismi del Palco e del pubblico.
+
+La serata conserva durate, pause, BPM e scelta dei giochi. La cartella è una selezione locale temporanea. Al riavvio ricollegala e riattiva le opzioni audio e casuali desiderate. I file e i loro nomi restano fuori da album, esportazioni e backup di StageBrio. Prima della serata prova i video sul portatile e controlla che i testi siano leggibili dal fondo della sala.
 
 ## Alpha 8.2 · Cornici per Slideshow e Giostra
 
@@ -25,11 +38,11 @@ In **Anteprima e transizioni** scegli la scena e l’ingresso con taglio, dissol
 
 ## Kit di collaudo
 
-**Alpha 8.1 — avvio da sorgenti e kit.** Puoi scaricare il ramo develop con Code → Download ZIP, estrarre l'intero archivio e aprire `collaudo/COLLAUDO.cmd`. La distribuzione viene generata automaticamente; sul portatile serve Python 3.10–3.13 (consigliato 3.12), non Node.js né Git. In alternativa scarica l'artefatto `StageBrio-Alpha8.2-Collaudo` da GitHub Actions, estrai lo ZIP interno, quindi avvia `COLLAUDO.cmd` nella radice del kit. Per generarlo come sviluppatore: `python scripts/kit.py` (richiede Node.js).
+**Alpha 8.1 — avvio da sorgenti e kit.** Puoi scaricare il ramo develop con Code → Download ZIP, estrarre l'intero archivio e aprire `collaudo/COLLAUDO.cmd`. La distribuzione viene generata automaticamente; sul portatile serve Python 3.10–3.13 (consigliato 3.12), non Node.js né Git. In alternativa scarica l'artefatto `StageBrio-Alpha8.3-Collaudo` da GitHub Actions, estrai lo ZIP interno, quindi avvia `COLLAUDO.cmd` nella radice del kit. Per generarlo come sviluppatore: `python scripts/kit.py` (richiede Node.js).
 
 Prima di eseguire le prove puoi aprire `DIAGNOSTICA.cmd`: verifica struttura, build, integrità e disponibilità del browser senza installare pacchetti pip o aprire il browser. Consulta `Avvio.log` nella stessa directory. I codici di uscita sono 0 (preparazione OK), 2 (file/build), 3 (Python), 4 (dipendenze), 5 (prova/server). Su OneDrive seleziona **Conserva sempre su questo dispositivo** e attendi la sincronizzazione; ove necessario copia tutto in una cartella locale corta. I risultati restano accanto al launcher, in `Risultati`. Non inserire risorse personali nella distribuzione generata dai sorgenti; usa il selettore foto. Se RAPIDO riesce, si apre la prova guidata nello stesso sito locale di StageBrio. `SALA.cmd` avvia soltanto la seconda fase a server spento. La pagina di prova è inclusa solo nel kit.
 
-Il rapporto associa i test ai 33 codici della checklist. 16 verifiche riguardano il software, 14 richiedono anche l'ambiente reale e 3 sono osservazioni umane. Le 12 prove di OSPITE sono incluse nelle 65 di RAPIDO, che comprendono anche otto verifiche del mixer e della regia. I test sintetici usano un profilo isolato e non certificano la finestra WhatsApp, l'acustica o i permessi del profilo abituale.
+Il rapporto associa i test ai 33 codici della checklist. 16 verifiche riguardano il software, 14 richiedono anche l'ambiente reale e 3 sono osservazioni umane. Le 12 prove di OSPITE sono incluse nelle 72 di RAPIDO, che comprendono anche otto verifiche del mixer e della regia. I test sintetici usano un profilo isolato e non certificano la finestra WhatsApp, l'acustica o i permessi del profilo abituale.
 
 In sala autorizza gli ingressi predefiniti e parla per 5 secondi. Nessuna registrazione. Dopo la ricarica automatica chiudi il browser, riapri http://127.0.0.1:8110/sala.html nello stesso profilo e conferma il riavvio per rileggere i permessi. Completa i sette controlli con una chiamata di prova, le casse e il proiettore e scarica il TXT separato. Gli esiti restano nel browser fino alla cancellazione. Per proteggere la privacy interrompi la sorgente prima di chiudere WhatsApp.
 
@@ -71,7 +84,7 @@ I comandi richiedono il focus su StageBrio. Il pulsante rosso **Stop** resta nel
 
 **Interruzioni.** Riprese e cambio scena dalla regia sono sospesi dalla selezione fino alla disconnessione. Il countdown continua e lo sbusto ha la precedenza. Se la sorgente viene persa, ridimensionata o smette di produrre fotogrammi, il collegamento può interrompersi. Vale anche per una sorgente totalmente statica. Mantieni entrambe le finestre di StageBrio visibili. Dopo un'interruzione verifica la sorgente, selezionala di nuovo e ripeti il controllo privato.
 
-**Collaudo.** Nel kit, `OSPITE.cmd` esegue dodici controlli con sorgenti simulate. `RAPIDO.cmd` include tutti e 65 i test, tre esportazioni ZIP e una serata breve. `NOTTE.cmd` esegue il percorso di otto ore. Prima della festa ripeti anche una chiamata e una diretta di prova con i dispositivi della sala.
+**Collaudo.** Nel kit, `OSPITE.cmd` esegue dodici controlli con sorgenti simulate. `RAPIDO.cmd` include tutti e 72 i test, tre esportazioni ZIP e una serata breve. `NOTTE.cmd` esegue il percorso di otto ore. Prima della festa ripeti anche una chiamata e una diretta di prova con i dispositivi della sala.
 
 ## Alpha 6
 

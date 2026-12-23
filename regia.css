@@ -173,3 +173,18 @@ body>.console .regiaHead{padding:14px 0}
 .console [data-frame-choice=portrait]::before,.console [data-cue-view][data-frame=portrait].cueOrb img{aspect-ratio:9/16;border-radius:4px}
 .console [data-frame-choice=minimal]::before,.console [data-cue-view][data-frame=minimal].cueOrb img{aspect-ratio:4/3;border-radius:2px}
 .console [data-cue-view][data-frame]:not([data-frame=""],[data-frame=orb])[data-mode=slides]{background:linear-gradient(120deg,#223149,#080e19)}
+
+/* Palco PiP and Crowd Control share the same tools in both director windows. */
+.console .festRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.console .festRow label{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.console .festRow :is(input[type=number],select){min-height:36px;border-radius:8px;padding:5px 8px;color:#eff8ff;background:#0b1930;border:1px solid #53677d;font:inherit}
+.console .festRow [data-fest-list]{flex:1 1 200px;min-width:0;max-width:100%}
+.console .festRow button,.console [data-fest-games] button{font:650 14px/1.3 system-ui;min-height:40px;padding:7px 12px}
+.console [data-fest-games]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr));gap:7px;margin:10px 0}
+.console [data-fest-games]>div{display:flex;align-items:center;gap:8px}
+.console [data-fest-games] button{flex:1;text-align:left}
+.console .studioTools input[type=checkbox]{width:19px;height:19px;accent-color:#77e6ce;flex:none}
+.console .studioTools :is([data-fest-media],[data-fest-crowd],[data-playing]):enabled{background:#75e4c4;color:#082135;border-color:#96fad9}
+.console [data-fest-state],.console [data-fest-count]{color:#8cead8;font-weight:650}
+.console [data-fest-reason]{color:#ffdc93}
+.console .studioBar [data-fest-stop]{background:#61152a;color:white;border:1px solid #ff92a7}

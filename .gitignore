@@ -6,6 +6,7 @@ node_modules/
 live/
 partecipanti/
 slideshow/
+meme/
 *Serata*.json
 *partecipanti*.json
 Indice-*.json

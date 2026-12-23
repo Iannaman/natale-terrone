@@ -67,7 +67,7 @@ class BrowserTests(unittest.TestCase):
         data=json.loads(save.value.path().read_bytes())
         self.assertGreater(data['startupMs'],0)
         self.assertNotIn('Natale Terrone',str(data))
-        self.assertEqual(data['version'],'11.0-alpha.8.2')
+        self.assertEqual(data['version'],'11.0-alpha.8.3')
         self.assertEqual(data['errors'],0)
         with p.expect_popup() as popup:
             p.click('#desk [data-act="pop"]')
@@ -1283,6 +1283,215 @@ class BrowserTests(unittest.TestCase):
                          self.p.eval_on_selector('[data-guest-output] video','v=>v.style.left'))
         r.keyboard.press('Alt+x')
 
+    def festival_desk(self):
+        p=self.p
+        p.click('#hallOpen')
+        p.click('#startHall')
+        p.keyboard.press('r')
+        with p.expect_popup() as popup:
+            p.click('#desk [data-act=pop]')
+        r=popup.value
+        r.set_default_timeout(10000)
+        r.on('pageerror',lambda e:self.errors.append(str(e)))
+        r.click('[data-tab=palco]')
+        return r
+
+    def test_festival_folder_gif_and_restore(self):
+        import base64,tempfile
+        p=self.p
+        p.click('#hallOpen')
+        p.uncheck('#orbEnabled')
+        p.select_option('#hallFrameStyle','cinema')
+        p.click('#startHall')
+        p.keyboard.press('r')
+        p.click('[data-tab=palco]')
+        gif=base64.b64decode('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==')
+        with tempfile.TemporaryDirectory(prefix='Meme città ') as folder:
+            root=Path(folder)
+            (root/'1 prova.gif').write_bytes(gif)
+            (root/'2 altra.GIF').write_bytes(gif)
+            (root/'privato.txt').write_text('test')
+            (root/'esclusa').mkdir()
+            (root/'esclusa/a.gif').write_bytes(gif)
+            p.set_input_files('[data-fest-folder]',root)
+            p.wait_for_function("document.querySelector('[data-fest-list]').options.length===2")
+            self.assertEqual(p.locator('#memories img').count(),0)
+            p.select_option('[data-fest-list]','1')
+            p.click('[data-fest-play]')
+            p.wait_for_function("document.querySelector('#palcoMedia img')?.naturalWidth===1")
+            self.assertTrue(p.is_visible('#movieOrb'))
+            self.assertFalse(p.is_visible('#desk'))
+            self.assertEqual(p.locator('#slidesView').get_attribute('data-frame'),'cinema')
+            self.assertEqual(p.eval_on_selector('#palcoMedia img','e=>getComputedStyle(e).objectFit'),'contain')
+            p.keyboard.press('Escape')
+            self.assertFalse(p.is_visible('#movieOrb'))
+            self.assertTrue(p.is_visible('#hall'))
+            self.assertFalse(p.is_checked('#orbEnabled'))
+            p.keyboard.press('Alt+j')
+            p.wait_for_selector('#palcoMedia img')
+            p.keyboard.press('Escape')
+            self.assertEqual(p.locator('#palcoMedia *').count(),0)
+
+    def test_festival_video_and_cleanup(self):
+        p=self.p
+        r=self.festival_desk()
+        r.evaluate("""async()=>{
+          const c=document.createElement('canvas'),s=c.captureStream(20)
+          const rec=new MediaRecorder(s,{mimeType:'video/webm'}),data=[]
+          rec.ondataavailable=e=>data.push(e.data)
+          const done=new Promise(resolve=>rec.onstop=resolve)
+          rec.start()
+          for(let i=0;i<20;i++){
+            c.getContext('2d').fillRect(0,0,i+1,60)
+            await new Promise(resolve=>setTimeout(resolve,60))
+          }
+          rec.stop();await done;s.getTracks().forEach(t=>t.stop())
+          const files=new DataTransfer(),el=document.querySelector('[data-fest-files]')
+          files.items.add(new File(data,'ballo.webm',{type:'video/webm'}))
+          el.files=files.files;el.dispatchEvent(new Event('change'))
+        }""")
+        p.evaluate("""()=>{const old=URL.revokeObjectURL;window.released=[]
+         URL.revokeObjectURL=u=>{released.push(u);old.call(URL,u)}}""")
+        r.click('[data-fest-play]')
+        p.wait_for_function("document.querySelector('#palcoMedia video')?.currentTime>0")
+        self.assertTrue(p.eval_on_selector('#palcoMedia video','v=>v.muted'))
+        url=p.eval_on_selector('#palcoMedia video','v=>v.src')
+        p.wait_for_selector('#palcoMedia video',state='detached')
+        self.assertTrue(p.evaluate("u=>released.includes(u)",url))
+        r.check('[data-fest-sound]')
+        r.click('[data-fest-play]')
+        p.wait_for_function("document.querySelector('#palcoMedia video')?.muted===false")
+        r.keyboard.press('Alt+b')
+        self.assertEqual(p.locator('#palcoMedia *').count(),0)
+        r.keyboard.press('Alt+b')
+        self.assertTrue(p.is_visible('#hall'))
+
+    def test_festival_corrupt_and_reselect(self):
+        p=self.p
+        r=self.festival_desk()
+        r.set_input_files('[data-fest-files]',dict(name='broken.gif',mimeType='image/gif',buffer=b'bad image'))
+        r.check('[data-fest-media-auto]')
+        r.click('[data-fest-play]')
+        r.locator('[data-fest-count]').filter(has_text='non riproducibile').wait_for()
+        self.assertTrue(r.is_disabled('[data-fest-media]'))
+        self.assertFalse(r.is_checked('[data-fest-media-auto]'))
+        self.assertEqual(p.locator('#palcoMedia *').count(),0)
+        r.set_input_files('[data-fest-files]',Path(__file__).resolve().parents[1]/'dist/assets/villaggio.png')
+        r.click('[data-fest-media]')
+        p.wait_for_function("document.querySelector('#palcoMedia img')?.naturalWidth>0")
+        r.click('[data-fest-clear]')
+        self.assertEqual(p.locator('#palcoMedia *').count(),0)
+        self.assertTrue(r.is_disabled('[data-fest-play]'))
+
+    def test_festival_eight_games_and_tempo(self):
+        p=self.p
+        r=self.festival_desk()
+        r.click('[data-tab=crowd]')
+        for game in ['star','hands','night','clap','wave','freeze','heart','sides']:
+            r.click('[data-fest-games] [data-game='+game+']')
+            p.wait_for_selector('#slidesView[data-crowd='+game+'] #crowdScreen')
+            self.assertTrue(p.inner_text('#crowdScreen span'))
+            self.assertFalse(p.is_visible('#take'))
+        r.fill('[data-fest-bpm]','120')
+        r.press('[data-fest-bpm]','Tab')
+        p.locator('#crowdScreen strong').filter(has_text='Sinistra').wait_for()
+        p.locator('#crowdScreen strong').filter(has_text='Destra').wait_for()
+        r.click('[data-fest-tap]')
+        r.wait_for_timeout(650)
+        r.click('[data-fest-tap]')
+        self.assertLess(int(r.input_value('[data-fest-bpm]')),120)
+        r.click('[data-fest-stop]')
+        self.assertFalse(p.is_visible('#crowdScreen'))
+        r.keyboard.press('Alt+k')
+        p.wait_for_selector('#crowdScreen')
+        r.keyboard.press('Escape')
+        self.assertTrue(p.is_visible('#hall'))
+        self.assertFalse(p.is_visible('#crowdScreen'))
+
+    def test_festival_automatic_queue_and_blackout(self):
+        p=self.p
+        r=self.festival_desk()
+        r.set_input_files('[data-fest-files]',Path(__file__).resolve().parents[1]/'dist/assets/villaggio.png')
+        r.select_option('[data-fest-media-time]','5')
+        r.select_option('[data-fest-media-gap]','5')
+        r.check('[data-fest-media-auto]')
+        r.click('[data-tab=crowd]')
+        r.select_option('[data-fest-crowd-gap]','5')
+        r.check('[data-fest-crowd-auto]')
+        p.wait_for_selector('#palcoMedia img',timeout=12000)
+        self.assertFalse(p.is_visible('#crowdScreen'))
+        p.wait_for_selector('#crowdScreen',timeout=15500)
+        self.assertEqual(p.locator('#palcoMedia *').count(),0)
+        r.keyboard.press('Alt+b')
+        p.wait_for_selector('#crowdScreen',state='hidden')
+        r.wait_for_selector('[data-fest-crowd-auto]:not(:checked)')
+        self.assertFalse(r.is_checked('[data-fest-media-auto]'))
+        r.keyboard.press('Alt+b')
+        self.assertTrue(p.is_visible('#hall'))
+
+    def test_festival_guest_priority_and_exit(self):
+        p=self.p
+        r=self.guest_desk('hall')
+        r.keyboard.press('Alt+k')
+        p.wait_for_selector('#crowdScreen')
+        self.guest_pick(r)
+        p.wait_for_selector('#crowdScreen',state='hidden')
+        self.guest_air(r)
+        p.keyboard.press('Alt+k')
+        self.assertFalse(p.is_visible('#crowdScreen'))
+        self.assertTrue(p.is_visible('[data-guest-output] video'))
+        r.keyboard.press('Alt+x')
+        p.wait_for_selector('[data-guest-output]',state='detached')
+        r.click('[data-tab=crowd]')
+        r.check('[data-fest-crowd-auto]')
+        r.click('[data-game=star]')
+        p.wait_for_selector('#crowdScreen')
+        p.keyboard.press('c')
+        p.wait_for_selector('#take')
+        self.assertFalse(p.is_visible('#crowdScreen'))
+        p.keyboard.press('Escape')
+        p.wait_for_selector('#take',state='hidden')
+        p.keyboard.press('Escape')
+        p.wait_for_selector('#hall',state='hidden')
+        r.wait_for_selector('[data-fest-crowd-auto]:not(:checked)')
+        self.assertTrue(r.is_disabled('[data-fest-crowd]'))
+
+    def test_festival_event_privacy_and_upgrade(self):
+        p=self.p
+        p.wait_for_function('async()=> (await Nights.list())[0]?.settings?.values')
+        p.evaluate("""async()=>{
+          const row=(await Nights.list())[0]
+          delete row.settings.festival
+          await Nights.write(row)
+        }""")
+        p.reload()
+        p.wait_for_function("document.documentElement.dataset.stage==='ready'")
+        p.keyboard.press('r')
+        p.click('[data-tab=palco]')
+        self.assertTrue(p.is_disabled('[data-fest-play]'))
+        p.set_input_files('[data-fest-files]',dict(name='riservato.gif',mimeType='image/gif',buffer=b'not projected'))
+        p.check('[data-fest-sound]')
+        p.check('[data-fest-media-auto]')
+        p.click('[data-tab=crowd]')
+        self.assertEqual(p.input_value('[data-fest-bpm]'),'128')
+        p.fill('[data-fest-bpm]','100')
+        p.press('[data-fest-bpm]','Tab')
+        p.uncheck('[data-pool=star]')
+        p.select_option('[data-fest-crowd-time]','20')
+        self.wait_saved("""async()=>{const f=(await Nights.list())[0].settings.festival
+          return f?.bpm===100&&f.crowdTime===20&&!f.pool.includes('star')}""")
+        self.assertFalse(p.evaluate("async()=>JSON.stringify((await Nights.list())[0].settings).includes('riservato.gif')"))
+        p.reload()
+        p.wait_for_function("document.documentElement.dataset.stage==='ready'")
+        p.keyboard.press('r')
+        p.click('[data-tab=crowd]')
+        self.assertEqual(p.input_value('[data-fest-bpm]'),'100')
+        self.assertFalse(p.is_checked('[data-pool=star]'))
+        self.assertEqual(p.input_value('[data-fest-crowd-time]'),'20')
+        self.assertFalse(p.is_checked('[data-fest-sound]'))
+        self.assertFalse(p.is_checked('[data-fest-media-auto]'))
+        self.assertEqual(p.locator('[data-fest-list] option').count(),0)
+
     def test_frame_gallery_and_slides(self):
         p=self.p
         p.click('#slidesOpen')
@@ -1497,7 +1706,7 @@ class BrowserTests(unittest.TestCase):
             if turn:
                 p.reload()
             p.wait_for_function("document.documentElement.dataset.stage==='ready'")
-            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.0-alpha.8.2'))"))
+            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.0-alpha.8.3'))"))
             p.evaluate("""()=>{
               const md=navigator.mediaDevices, get=md.getUserMedia.bind(md)
               window.captured=[]
