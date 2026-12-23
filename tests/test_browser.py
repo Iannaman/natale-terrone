@@ -297,7 +297,7 @@ class BrowserTests(unittest.TestCase):
         p.locator('#summary:visible').wait_for()
         with p.expect_download() as history:
             p.click('#save')
-        self.assertEqual(history.value.path().read_text().splitlines(),[f'{first} → {second}',f'{second} → {first}'])
+        self.assertEqual(history.value.path().read_text(encoding='utf-8').splitlines(),[f'{first} → {second}',f'{second} → {first}'])
 
     def open_logo(self):
         p = self.p
