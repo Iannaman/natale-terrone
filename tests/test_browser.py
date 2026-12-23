@@ -2127,11 +2127,11 @@ class BrowserTests(unittest.TestCase):
     def test_sala_assistant_cancel(self):
         p=self.p
         self.open_sala()
-        p.evaluate("window.showDirectoryPicker=async()=>{throw new DOMException('Cancel','AbortError')}")
+        p.evaluate("()=>{window.showDirectoryPicker=async()=>{throw new DOMException('Cancel','AbortError')}}")
         p.click('#files')
         p.locator('#status').filter(has_text='Scelta annullata').wait_for()
         self.assertEqual(p.evaluate('window.testInputs.length'),0)
-        p.evaluate("window.showDirectoryPicker=()=>navigator.storage.getDirectory()")
+        p.evaluate("()=>{window.showDirectoryPicker=()=>navigator.storage.getDirectory()}")
         p.click('#files')
         p.locator('#crowdRec').filter(has_text='REC').wait_for()
         p.evaluate("window.tracks=document.getElementById('crowdVideo').srcObject.getTracks()")
