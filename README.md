@@ -1,4 +1,4 @@
-# StageBrio · 11.0-alpha.8
+# StageBrio · 11.0-alpha.8.1
 
 **Ramo di sviluppo `develop`**. La versione per le prove viene consegnata come ZIP in GitHub Actions. Il sito pubblico continua a usare `main`.
 
@@ -14,7 +14,9 @@ In **Anteprima e transizioni** scegli la scena e l’ingresso con taglio, dissol
 
 ## Kit di collaudo
 
-Esegui `python scripts/kit.py` per creare `StageBrio-Alpha8-Collaudo.zip`. In Windows estrai tutto e avvia `COLLAUDO.cmd`. Se RAPIDO riesce, si apre la prova guidata nello stesso sito locale di StageBrio. `SALA.cmd` avvia soltanto la seconda fase a server spento. La pagina di prova è inclusa solo nel kit.
+**Alpha 8.1 — avvio da sorgenti e kit.** Puoi scaricare il ramo develop con Code → Download ZIP, estrarre l'intero archivio e aprire `collaudo/COLLAUDO.cmd`. La distribuzione viene generata automaticamente; sul portatile serve Python 3.10–3.13 (consigliato 3.12), non Node.js né Git. In alternativa scarica l'artefatto `StageBrio-Alpha8.1-Collaudo` da GitHub Actions, estrai lo ZIP interno, quindi avvia `COLLAUDO.cmd` nella radice del kit. Per generarlo come sviluppatore: `python scripts/kit.py` (richiede Node.js).
+
+Prima di eseguire le prove puoi aprire `DIAGNOSTICA.cmd`: verifica struttura, build, integrità e disponibilità del browser senza installare pacchetti pip o aprire il browser. Consulta `Avvio.log` nella stessa directory. I codici di uscita sono 0 (preparazione OK), 2 (file/build), 3 (Python), 4 (dipendenze), 5 (prova/server). Su OneDrive seleziona **Conserva sempre su questo dispositivo** e attendi la sincronizzazione; ove necessario copia tutto in una cartella locale corta. I risultati restano accanto al launcher, in `Risultati`. Non inserire risorse personali nella distribuzione generata dai sorgenti; usa il selettore foto. Se RAPIDO riesce, si apre la prova guidata nello stesso sito locale di StageBrio. `SALA.cmd` avvia soltanto la seconda fase a server spento. La pagina di prova è inclusa solo nel kit.
 
 Il rapporto associa i test ai 33 codici della checklist. 16 verifiche riguardano il software, 14 richiedono anche l'ambiente reale e 3 sono osservazioni umane. Le 12 prove di OSPITE sono incluse nelle 61 di RAPIDO, che comprendono anche otto verifiche del mixer e della regia. I test sintetici usano un profilo isolato e non certificano la finestra WhatsApp, l'acustica o i permessi del profilo abituale.
 

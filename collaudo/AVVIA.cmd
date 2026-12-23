@@ -1,21 +1,23 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-pushd "%~dp0" || exit /b 1
-title StageBrio - Collaudo Alpha 8
+pushd "%~dp0" || (echo CARTELLA_NON_ACCESSIBILE & exit /b 1)
+title StageBrio - Collaudo Alpha 8.1
 set "PYTHONUTF8=1"
 set "PYTHONPATH="
 set "PYTHONHOME="
 set "PYTHONDONTWRITEBYTECODE=1"
 set "P=.ambiente\Scripts\python.exe"
-if not exist "dist\index.html" goto :estrai
-if not exist "avvia.py" goto :estrai
-if not exist "tests\test_browser.py" goto :estrai
+set "RC=0"
+set "DIAG="
+if /i "%~1"=="DIAGNOSTICA" set "DIAG=1"
+if not exist "prepara.py" goto :estrai
 echo.
-echo   STAGEBRIO   /   11.0 ALPHA 8
+echo   STAGEBRIO   /   11.0 ALPHA 8.1
 echo   Collaudo locale di Regia e proiezione
 echo.
 set "SALA="
 set "COMPLETO="
+if defined DIAG goto :diagnostica
 if /i "%~1"=="SALA" set "SALA=--sala"
 if /i "%~1"=="SALA" goto :app
 if /i "%~1"=="COLLAUDO" set "COMPLETO=1"
@@ -80,6 +82,9 @@ goto :prepare
 set "M=3"
 set "OPTIONS=--minuti 480"
 set "FPS=30"
+goto :prepare
+:diagnostica
+set "M=diag"
 :prepare
 if exist "%P%" goto :deps
 echo Preparo un ambiente locale dedicato alle prove.
@@ -95,6 +100,7 @@ python -m venv .ambiente
 if errorlevel 1 goto :pythonHelp
 goto :deps
 :install
+if defined DIAG goto :pythonHelp
 where winget.exe >nul 2>nul
 if errorlevel 1 goto :pythonHelp
 echo Serve Python 3.12. Puoi installarlo per il tuo utente tramite WinGet.
@@ -114,8 +120,13 @@ goto :deps
 py -3 -m venv .ambiente
 if errorlevel 1 goto :pythonHelp
 :deps
-if "%M%"=="app" goto :serve
+"%P%" -c "import sys;sys.exit(not ((3,10) <= sys.version_info[:2] <= (3,13)))" >nul 2>nul
+if errorlevel 1 goto :venvHelp
 if "%M%"=="6" goto :report
+"%P%" prepara.py
+if errorlevel 1 goto :preflightHelp
+if defined DIAG goto :fine
+if "%M%"=="app" goto :serve
 "%P%" -c "import importlib.metadata as m,psutil,playwright.sync_api,sys;sys.exit(m.version('playwright')!='1.56.0' or m.version('psutil')!='7.0.0')" >nul 2>nul
 if not errorlevel 1 goto :start
 echo Al primo uso scarico i pacchetti Python da PyPI nell'ambiente locale.
@@ -131,7 +142,7 @@ echo Prove completate. Leggi anche gli eventuali avvisi nel rapporto.
 goto :pause
 :serve
 "%P%" stagebrio.py %SALA%
-if errorlevel 1 goto :pause
+if errorlevel 1 goto :fail
 goto :fine
 :report
 if not exist "Risultati\" goto :fail
@@ -141,19 +152,35 @@ echo Rapporto rigenerato nella cartella piu recente.
 start "" explorer.exe "%CD%\Risultati"
 goto :pause
 :estrai
-echo Estrai tutto lo ZIP in una cartella locale e riprova.
+set "RC=2"
+echo FILE_MANCANTE: prepara.py nella cartella del launcher.
+echo Estrai tutti i file dello ZIP Alpha 8.1 mantenendo la struttura.
 goto :pause
 :pythonHelp
+set "RC=3"
+echo PYTHON_NON_DISPONIBILE: Python 3.10-3.13 con venv, oppure creazione ambiente fallita.
 echo Installa Python 3.12 per Windows da https://www.python.org/downloads/windows/
 echo Poi riapri AVVIA.cmd. Se hai appena installato Python, prova prima a riaprire AVVIA.cmd.
 goto :pause
+:venvHelp
+set "RC=3"
+echo AMBIENTE_NON_VALIDO: chiudi StageBrio, rinomina .ambiente e riprova.
+goto :pause
+:preflightHelp
+set "RC=2"
+echo PREPARAZIONE_FALLITA: consulta Avvio.log nella cartella del launcher.
+goto :pause
 :depsHelp
+set "RC=4"
+echo DIPENDENZE_NON_INSTALLATE.
 echo Verifica la connessione a PyPI e riprova. Consulta LEGGIMI.txt.
 goto :pause
 :fail
+set "RC=5"
 echo Prova non completata oppure con errori. Controlla i log in Risultati.
 :pause
+if defined DIAG goto :fine
 pause
 :fine
 popd
-endlocal
+endlocal & exit /b %RC%

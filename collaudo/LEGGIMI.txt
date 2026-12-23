@@ -1,4 +1,4 @@
-﻿STAGEBRIO   /   11.0 ALPHA 8
+﻿STAGEBRIO   /   11.0 ALPHA 8.1
 Mixer audio, anteprima e transizioni
 ====================================
 
@@ -6,6 +6,18 @@ Apri ESITI-ALPHA8.html per il riepilogo delle prove di sviluppo.
 
 Avvio su Windows
 ----------------
+Da ZIP sorgenti di develop: estrai tutto, entra in collaudo e apri
+COLLAUDO.cmd. Non serve compilare manualmente o installare Node.js / Git.
+Da kit compilato: apri COLLAUDO.cmd nella radice dello ZIP estratto.
+DIAGNOSTICA.cmd verifica e prepara entrambi i formati senza pip o browser.
+Avvio.log contiene formato, percorso, stato della build e file mancanti.
+Se manca Python installa 3.12; per errori OneDrive rendi tutti i file
+disponibili offline oppure sposta il sorgente/kit in C:/StageBrio.
+I percorsi con spazi sono supportati. Non usare la vista interna allo ZIP.
+La build sorgente genera dist, scripts e tests dentro collaudo; non inserire
+file personali in dist. Risultati e Avvio.log restano accanto al launcher.
+Il vecchio ESITI-ALPHA8.html documenta la baseline, non i test Alpha 8.1.
+
 Chiudi la console del kit precedente ed estrai tutto in una cartella nuova.
 Prima di provare la nuova versione esporta il backup della serata. Il browser
 può ritrovare le serate precedenti sullo stesso indirizzo locale.
