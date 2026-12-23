@@ -1300,9 +1300,12 @@ class BrowserTests(unittest.TestCase):
         import base64,tempfile
         p=self.p
         p.click('#hallOpen')
-        p.uncheck('#orbEnabled')
+        # Selecting a style enables its frame. Hide it after choosing the style.
         p.select_option('#hallFrameStyle','cinema')
+        p.uncheck('#orbEnabled')
         p.click('#startHall')
+        self.assertTrue(p.is_hidden('#movieOrb'))
+        self.assertFalse(p.is_checked('#orbEnabled'))
         p.keyboard.press('r')
         p.click('[data-tab=palco]')
         gif=base64.b64decode('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==')
@@ -1323,6 +1326,8 @@ class BrowserTests(unittest.TestCase):
             self.assertFalse(p.is_visible('#desk'))
             self.assertEqual(p.locator('#slidesView').get_attribute('data-frame'),'cinema')
             self.assertEqual(p.eval_on_selector('#palcoMedia img','e=>getComputedStyle(e).objectFit'),'contain')
+            p.keyboard.press('=')
+            self.assertFalse(p.is_checked('#orbEnabled'))
             p.keyboard.press('Escape')
             self.assertFalse(p.is_visible('#movieOrb'))
             self.assertTrue(p.is_visible('#hall'))

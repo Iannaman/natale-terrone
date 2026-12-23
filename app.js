@@ -1594,7 +1594,7 @@ function openHall(){
  cancelAnimationFrame(hallFrame);hallFrame=requestAnimationFrame(paintHall)
 }
 function closeHall(){
- festival.disarm()
+ festival.disarm(false)
  $('globeStage').append($('clockNeon'))
  $('flurry').before(album)
  inHall=false;view.setAttribute('aria-label','Slideshow');cancelAnimationFrame(hallFrame);stopHallMic()
@@ -1631,7 +1631,7 @@ function resizeOrb(sign){
  if(view.hidden||activeAlarm||config.open||$('intervals').open||takesDialog.open||(!takeBox.hidden&&!inHall))return
  const id=activeScale(),el=$(id)
  if(!inHall&&!check('slideOrb'))return
- if(inHall&&$('movieOrb').hidden){$('orbEnabled').checked=true;showGlobe(true)}
+ if(inHall&&$('movieOrb').hidden&&!festival?.active){$('orbEnabled').checked=true;showGlobe(true)}
  el.value=Number(el.value)+sign*Number(el.step)
  el.oninput();controls()
 }

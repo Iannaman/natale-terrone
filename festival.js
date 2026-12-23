@@ -54,8 +54,8 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
   restUntil=now()+3000
   if(resume)end()
  }
- function disarm(){
-  due.clear();stop();automation()
+ function disarm(resume=true){
+  due.clear();stop(resume);automation()
  }
  function clearMedia(list){
   if(active?.type==='media')stop()
@@ -63,7 +63,8 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
   files=list.filter(f=>f.size>0&&!f.name.startsWith('.')&&
    (f.webkitRelativePath||f.name).split('/').length<=2&&
    /\.(jpe?g|png|gif|webp|avif|mp4|webm|mov|m4v)$/i.test(f.name))
-  files.sort((a,b)=>a.name.localeCompare(b.name,'it',{numeric:true}))
+  const order=new Intl.Collator('it',{numeric:true})
+  files.sort((a,b)=>order.compare(a.name,b.name))
   const skipped=list.length-files.length
   notice=skipped?skipped+' file esclusi (formato, dimensione o sottocartella).':''
   automation()
@@ -82,7 +83,7 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
   function fail(){
    if(item!==active)return
    failed.add(file)
-   notice='File non riproducibile. Escluso dal casuale.'
+   notice='File '+(files.indexOf(file)+1)+' non riproducibile. Escluso dal casuale.'
    if(failed.size===files.length){due.delete('media');automation()}
    stop()
   }
@@ -122,7 +123,7 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
   if(!entry)return
   if(!automatic&&localDesk.open)localDesk.close()
   stop(false)
-  const item=active={type,entry,ms:config[type+'Time']*1000}
+  const item=active={type,entry,index:type==='media'?files.indexOf(entry)+1:0,ms:config[type+'Time']*1000}
   last[type]=entry
   begin()
   if(type==='media'){notice='';showMedia(item);return}
@@ -159,7 +160,7 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
   if(!e.repeat){if(escape)stop();else play(k==='j'?'media':'crowd')}
   return true
  }
- const label=()=>!active?'':active.type==='media'?'Palco PiP':games[active.entry][0]
+ const label=()=>!active?'':active.type==='media'?'Palco PiP · '+active.index:games[active.entry][0]
  function bind(box){
   const q=k=>box.querySelector('[data-fest-'+k+']'),doc=box.ownerDocument
   const set=(el,key,value)=>{if(el[key]!==value)el[key]=value}
@@ -237,7 +238,7 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
     loaded=files;list.replaceChildren()
     const fragment=doc.createDocumentFragment()
     files.forEach((f,i)=>{
-     const option=doc.createElement('option');option.value=i;option.textContent=f.name;fragment.append(option)
+     const option=doc.createElement('option');option.value=i;option.textContent=(i+1)+' · '+f.name;fragment.append(option)
     })
     list.append(fragment)
    }
