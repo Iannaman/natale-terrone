@@ -1359,6 +1359,15 @@ class BrowserTests(unittest.TestCase):
         p.reload()
         p.click('#slidesOpen')
         p.wait_for_function("document.querySelector('.whereSave').textContent.includes('Scatti')")
+        p.keyboard.press('Escape')
+        p.click('#prepareHome')
+        p.click('#tryCam')
+        p.click('#testShot')
+        p.locator('#peripheralState').filter(has_text='Foto verificata su disco in Scatti').wait_for()
+        self.assertIn('KB',p.inner_text('#peripheralState'))
+        self.assertEqual(p.locator('#memories img').count(),0)
+        p.keyboard.press('Escape')
+        p.click('#slidesOpen')
         p.evaluate("""()=>{
           document.getElementById('photoSec').value='1'
           const orig=HTMLCanvasElement.prototype.toBlob
@@ -1373,12 +1382,13 @@ class BrowserTests(unittest.TestCase):
         p.wait_for_function("window.encoding===true")
         p.keyboard.press('Escape')
         p.wait_for_selector('#take',state='hidden')
-        p.wait_for_function("async()=> (await Nights.list())[0].media[0]?.verified")
+        # Poll the resolved transaction result, not a pending Promise.
+        self.wait_saved("async()=> (await Nights.list())[0].media[1]?.verified===true")
         self.assertTrue(p.evaluate("""async()=>{
           const row=(await Nights.list())[0],dir=await Nights.directory(row.id)
-          const file=await (await dir.getFileHandle(row.media[0].name)).getFile()
+          const file=await (await dir.getFileHandle(row.media[1].name)).getFile()
           const image=await createImageBitmap(file)
-          return image.width>0&&image.height>0&&file.size===row.media[0].bytes&&file.size>1000&&file.name.endsWith('.jpg')
+          return image.width>0&&image.height>0&&file.size===row.media[1].bytes&&file.size>1000&&file.name.endsWith('.jpg')
         }"""))
 
     def test_inputs_original_biscotto_pixels(self):
@@ -1421,6 +1431,7 @@ class BrowserTests(unittest.TestCase):
         with p.expect_download(timeout=15000) as result:
             r.select_option('[data-crowd-mode]','off')
         self.assertIn('Crowd-hands',result.value.suggested_filename)
+        self.has_logo(result.value,True)  # decode an actual video frame via Chromium
         self.assertGreater(result.value.path().stat().st_size,1000)
         self.assertTrue(p.is_visible('#crowdScreen'))
         self.assertTrue(p.is_hidden('#crowdRec'))

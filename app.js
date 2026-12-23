@@ -1796,12 +1796,12 @@ async function retryCaptures(){
  }finally{retrying=false;updateMediaLinks();renderTakes()}
 }
 $('retryMedia').onclick=retryCaptures
-async function saveTake(blob,type,ext,clean=null){
+async function saveTake(blob,type,ext,clean=null,showInAlbum=true){
  if(!blob?.size)throw Error('Ripresa vuota')
  lastSave=ext==='jpg'?'Salvataggio foto…':'Salvataggio video…'
  const now=new Date(),date=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,23).replace(/[:.T]/g,'-')
  const name=fileLabel+'-'+type+'-'+date+'.'+ext,url=URL.createObjectURL(blob)
- const item={url,name,blob,demo,movie:ext!=='jpg',state:'In memoria',busy:true,album:ext==='jpg'&&check('addAlbum')}
+ const item={url,name,blob,demo,movie:ext!=='jpg',state:'In memoria',busy:true,album:showInAlbum&&ext==='jpg'&&check('addAlbum')}
  item.slideUrl=item.album&&clean?URL.createObjectURL(clean):url
  savedMedia.unshift(item);updateMediaLinks()
  if(item.album){files.push(item.slideUrl);bag.unshift(item.slideUrl);albumStatus(files.length+' foto · album della serata')}
@@ -1816,9 +1816,9 @@ async function saveTake(blob,type,ext,clean=null){
   if(dir){
    try{
     await commitCapture(item,dir)
-    lastSave=(item.movie?'Video':'Foto')+' · verificato su disco in '+dir.name
+    lastSave=(item.movie?'Video verificato':'Foto verificata')+' su disco in '+dir.name
     camNotice(lastSave)
-    return
+    return lastSave
    }catch(e){
     recoveryError=CaptureRecovery.explain(e)
     if(saveDir===dir)saveDir=null
@@ -1833,8 +1833,10 @@ async function saveTake(blob,type,ext,clean=null){
   item.state=item.staged?'Copia nel browser · verifica Download':'Solo nella scheda · verifica Download'
   try{downloadBlob(url,name)}catch{item.state+=' · download non avviato'}
   lastSave=(item.movie?'Video':'Foto')+(item.staged?' in Album · verifica Download':' in memoria · scarica da Album')
-  camNotice((dir?recoveryError+' ':'')+lastSave)
+  const result=(dir?recoveryError+' ':'')+lastSave
+  camNotice(result)
   await indexCapture(item)
+  return result
  }finally{
   item.busy=false
   planTake()
@@ -2117,16 +2119,8 @@ function recordMovie(take){
   })
  }catch{failedTake(take,'Registrazione video non supportata. Prova Chrome o Edge.')}
 }
-async function snapPhoto(take){
- try{
-  const v=take.video,c=document.createElement('canvas'),w=c.width=v.videoWidth,h=c.height=v.videoHeight
-  const p=c.getContext('2d')
-  if(!w||!h)throw Error()
-  p.drawImage(v,0,0,w,h);stopCamera(take)
-  if(check('snapLight')&&!lowMotion){$('photoFlash').hidden=false;$('photoFlash').animate([{opacity:.8},{opacity:0}],{duration:280,fill:'forwards'})}
-  $('takeState').textContent='Preparazione foto…'
-  // The frame already exists. Closing the preview must not cancel encoding or saving.
-  const paint=branding.painter('photo'),type=games[take.kind].name.replaceAll(' ','-')
+async function encodePhoto(c){
+  const paint=branding.painter('photo'),p=c.getContext('2d')
   const encode=async()=>{
    try{
     const jpeg=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.95))
@@ -2137,12 +2131,26 @@ async function snapPhoto(take){
    return new Blob([Uint8Array.from(raw,x=>x.charCodeAt(0))],{type:'image/jpeg'})
   }
   const clean=await encode()
-  let blob=clean
+  let blob=clean,warning=''
   if(paint){
    try{paint(p);blob=await encode()}
-   catch{camNotice('Impossibile applicare la grafica. Salvo lo scatto originale.')}
+   catch{warning='Grafica non disponibile. Salvato lo scatto originale.'}
   }
-  const saving=saveTake(blob,type,'jpg',paint?clean:null)
+  return {blob,clean,warning}
+}
+async function snapPhoto(take){
+ try{
+  const v=take.video,c=document.createElement('canvas'),w=c.width=v.videoWidth,h=c.height=v.videoHeight
+  const p=c.getContext('2d')
+  if(!w||!h)throw Error()
+  p.drawImage(v,0,0,w,h);stopCamera(take)
+  if(check('snapLight')&&!lowMotion){$('photoFlash').hidden=false;$('photoFlash').animate([{opacity:.8},{opacity:0}],{duration:280,fill:'forwards'})}
+  $('takeState').textContent='Preparazione foto…'
+  // The frame already exists. Closing the preview must not cancel encoding or saving.
+  const type=games[take.kind].name.replaceAll(' ','-')
+  const {blob,clean,warning}=await encodePhoto(c)
+  const saving=saveTake(blob,type,'jpg',blob===clean?null:clean)
+  if(warning)saving.then(()=>{lastSave+=' · '+warning;camNotice(lastSave)},()=>{})
   saving.catch(()=>{lastSave='Errore durante il salvataggio. Verifica Album.';camNotice(lastSave)})
   if(take!==currentTake)return
   const preview=new Image();preview.src=take.preview=URL.createObjectURL(blob)
@@ -2429,7 +2437,7 @@ navigator.mediaDevices?.addEventListener?.('devicechange',devicesList)
 function stopProbe(){
  probeTicket++;testStream?.getTracks().forEach(t=>t.stop());testStream=null
  cancelAnimationFrame(testFrame);testNode?.disconnect();testNode=null
- $('monitor').srcObject=null;$('monitor').hidden=true;$('meterTest').value=0;$('peripheralState').textContent=''
+ $('testShot').hidden=true;$('monitor').srcObject=null;$('monitor').hidden=true;$('meterTest').value=0;$('peripheralState').textContent=''
 }
 async function probe(video){
  stopProbe();const t=probeTicket
@@ -2440,7 +2448,10 @@ async function probe(video){
   testStream=stream;devicesList()
   if(video){
    const v=$('monitor');v.srcObject=stream;v.hidden=false;await v.play()
-   if(probeTicket===t)$('peripheralState').textContent='Segnale · '+v.videoWidth+' × '+v.videoHeight
+   if(probeTicket===t){
+    $('peripheralState').textContent='Segnale · '+v.videoWidth+' × '+v.videoHeight
+    $('testShot').hidden=false
+   }
   }else{
    audio??=new AudioContext();await audio.resume();if(t!==probeTicket)return
    const meter=audio.createAnalyser(),data=new Float32Array(meter.fftSize)
@@ -2452,6 +2463,20 @@ async function probe(video){
 }
 $('gain').oninput=()=>$('gainText').textContent=$('gain').value+'%'
 $('mirror').onchange=()=>$('monitor').classList.toggle('mirror',check('mirror'))
+$('testShot').onclick=async()=>{
+ const v=$('monitor'),btn=$('testShot'),status=$('peripheralState'),ticket=probeTicket
+ if(btn.disabled||v.hidden||!v.videoWidth||!v.videoHeight||!testStream?.active)return
+ btn.disabled=true;status.textContent='Verifico il salvataggio…'
+ try{
+  const c=document.createElement('canvas')
+  c.width=v.videoWidth;c.height=v.videoHeight
+  c.getContext('2d').drawImage(v,0,0)
+  const {blob,warning}=await encodePhoto(c)
+  const result=await saveTake(blob,'Prova-webcam','jpg',null,false)
+  if(ticket===probeTicket)status.textContent=result+' · '+Math.round(blob.size/1024)+' KB '+warning
+ }catch{if(ticket===probeTicket)status.textContent='Scatto di prova non salvato. Controlla la webcam e lo spazio disponibile.'}
+ finally{btn.disabled=false}
+}
 $('tryCam').onclick=()=>probe(true);$('tryMic').onclick=()=>probe(false);$('haltTest').onclick=stopProbe
 for(const id of ['quality','cameraChoice','micChoice'])$(id).onchange=()=>{stopProbe();if(inputs.active||inputs.pending)releaseInputs()}
 const refreshAccess=PresentationControls.permissions(devicesList)
@@ -2536,6 +2561,7 @@ let selectedReel=null
 async function finaleFiles(session){
  const dir=saveDir,items=[]
  function add(source){
+  if(/-Prova-webcam-\d{4}-/.test(source.name))return
   const movie=/\.(webm|mp4|mov|m4v|ogv)$/i.test(source.name)
   if(movie||/\.(jpe?g|png|webp|gif|avif|bmp)$/i.test(source.name))items.push({source,movie})
  }
@@ -2545,7 +2571,7 @@ async function finaleFiles(session){
    if(entry.kind==='file')add(entry)
   }
  }else if(selectedReel)selectedReel.forEach(add)
- else for(const m of savedMedia)if(!m.recovered)items.push({source:m.blob,movie:m.movie})
+ else for(const m of savedMedia)if(!m.recovered&&!/-Prova-webcam-\d{4}-/.test(m.name))items.push({source:m.blob,movie:m.movie})
  return items
 }
 // Prepara una finestra di pochi file, anche per cartelle molto grandi.
@@ -2952,9 +2978,9 @@ function reflect(el,prop,value){
  if(el[prop]!==value)el[prop]=value
 }
 function diagnostics(){
- const track=currentTake?.stream?.getVideoTracks()[0]?.getSettings()
+ const track=(currentTake?.stream||$('crowdVideo')?.srcObject)?.getVideoTracks()[0]?.getSettings()
  const measured=(inHall||activeAlarm)&&performance.now()-frameStats.last<1600&&frameStats.rate
- return {liveGuest:guest?.status()||null,pending:savedMedia.filter(m=>!m.verified).length,source:track?.width?track.width+' × '+track.height:guest?.active?'Live Guest':null,
+ return {avSession:inputs.active,crowdRecording:crowd.recording,liveGuest:guest?.status()||null,pending:savedMedia.filter(m=>!m.verified).length,source:track?.width?track.width+' × '+track.height:guest?.active?'Live Guest':null,
    profileFps:Number($('fps').value),effectFps:measured||null,scale:measured?frameStats.scale:null,
    folderSelected:!!saveDir,storageWarning:$('nightStatus').dataset.error==='true'||!!recoveryError,
    scene:activeAlarm?'sbusto':currentTake?'ripresa':inHall?'giostra':view.hidden?'albero':'slideshow'}

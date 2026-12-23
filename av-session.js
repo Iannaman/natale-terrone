@@ -1,7 +1,7 @@
 /* Explicit, in-memory permission session. Consumers own only their clones. */
 window.StageInputs=function({constraints,notify,ended}){
  let source=null,opening=null,serial=0
- const denied=new Set()
+ const denied=new Set(),waiting=new Set()
  const devices=['video','audio']
  const release=s=>s?.getTracks().forEach(t=>t.stop())
  function close(){
@@ -17,6 +17,7 @@ window.StageInputs=function({constraints,notify,ended}){
    case 'NotFoundError':return 'Ingresso assente. Controlla il collegamento e la scelta in Dispositivi.'
    case 'OverconstrainedError':return 'Ingresso o qualità non disponibili. Prova Predefinito e 720p.'
    case 'NotReadableError':return 'Ingresso occupato o non leggibile. Chiudi le altre app che usano la webcam.'
+   case 'InvalidStateError':return 'Concludi la richiesta di accesso già aperta nel browser.'
    case 'AbortError':return 'Attivazione interrotta. Riprova in Dispositivi.'
    default:return 'Impossibile attivare gli ingressi. Prova webcam e microfono separatamente.'
   }
@@ -24,6 +25,8 @@ window.StageInputs=function({constraints,notify,ended}){
  async function acquire(options,automatic=false){
   const kinds=devices.filter(k=>options[k])
   if(automatic&&kinds.some(k=>denied.has(k)))throw new DOMException('Riprova in Dispositivi','NotAllowedError')
+  if(kinds.some(k=>waiting.has(k)))throw new DOMException('Richiesta già aperta','InvalidStateError')
+  for(const k of kinds)waiting.add(k)
   const ticket=serial
   try{
    const stream=await navigator.mediaDevices.getUserMedia(options)
@@ -34,7 +37,7 @@ window.StageInputs=function({constraints,notify,ended}){
    if(ticket===serial&&['NotAllowedError','SecurityError','NotReadableError','NotFoundError'].includes(e.name))
     for(const k of kinds)denied.add(k)
    throw e
-  }
+  }finally{for(const k of kinds)waiting.delete(k)}
  }
  async function start(){
   if(source||opening)return

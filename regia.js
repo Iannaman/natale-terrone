@@ -33,6 +33,7 @@ window.DirectorUI=(()=>{
  ['extras','Ospiti personali','settings','extras','aggiungi personaggi immagini'],
  ['music','Musica di sottofondo','settings','track','volume mp3 riproduzione traccia audio'],
  ['gift','Audio del regalo','settings','song','musica festa fanfara brano'],
+ ['sessionAV','Sessione webcam e microfono','devices','sessionStatus','autorizza autorizzazione permessi ingressi consenso serata prova salva scatto'],
  ['camera','Scelta e prova webcam','devices','cameraChoice','telecamera videocamera fotocamera dispositivo'],
  ['microphone','Scelta e prova microfono','devices','micChoice','ingresso audio'],
  ['quality','Qualità delle riprese','devices','quality','risoluzione webcam hd 1080p 720p video'],

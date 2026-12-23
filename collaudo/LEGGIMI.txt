@@ -319,7 +319,7 @@ e filmati. Il kit non aggiorna automaticamente l'applicazione.
 PROVA RIPRESE 8.4
 Avvia STAGEBRIO.cmd e usa lo stesso profilo del browser.
 Apri Microfono e webcam. Attiva gli ingressi per la serata.
-Scegli una cartella di salvataggio, poi prova uno scatto e verifica il JPEG.
+Scegli la cartella, premi Prova webcam e Salva scatto di prova. Verifica il JPEG.
 In Giostra apri R e Crowd Control. Seleziona la ripresa in background
 o al centro. REC indica quando registri. Avvisa il pubblico prima di partire.
 Per fermare e salvare premi Esc. Controlla la clip in Album e su disco.
