@@ -45,6 +45,7 @@ def genera(out):
     if state.get('version')=='11.0-alpha.7.1':expected=11 if guest else 45
     if state.get('kit')=='R2':expected=12 if guest else 53
     if state.get('version') in ('11.0-alpha.8','11.0-alpha.8.1'):expected=12 if guest else 61
+    if state.get('version')=='11.0-alpha.8.5':expected=12 if guest else 87
     if state.get('version')=='11.0-alpha.8.4':expected=12 if guest else (83 if state.get('revisione')==2 else 80)
     if state.get('version')=='11.0-alpha.8.3':expected=12 if guest else 72
     if state.get('version')=='11.0-alpha.8.2':expected=12 if guest else 65
@@ -78,7 +79,7 @@ def genera(out):
     if 'serata' in logs:
         if not info.get('completato') or not info.get('cicli') or not info.get('video'):
             failed.append('Simulazione o ripresa incompleta.')
-        if state.get('version') in ('11.0-alpha.7','11.0-alpha.7.1','11.0-alpha.8','11.0-alpha.8.1','11.0-alpha.8.2','11.0-alpha.8.3','11.0-alpha.8.4') and not state.get('reale') and (not info.get('ospiti') or info['ospiti']!=info.get('cicli')):
+        if state.get('version') in ('11.0-alpha.7','11.0-alpha.7.1','11.0-alpha.8','11.0-alpha.8.1','11.0-alpha.8.2','11.0-alpha.8.3','11.0-alpha.8.4','11.0-alpha.8.5') and not state.get('reale') and (not info.get('ospiti') or info['ospiti']!=info.get('cicli')):
             failed.append('Verifica la prova di Live Guest in ogni ciclo.')
         if not gpu:
             warns.append('Carico GPU non disponibile. Controlla la GPU in Gestione attività durante la prova.')
@@ -187,6 +188,10 @@ def genera(out):
             'sala_assistant_capture':'Sala · Foto e video con una sola apertura degli ingressi, salvataggio e rilettura',
             'sala_assistant_cancel':'Sala · Annullamento prima del consenso e durante la registrazione',
             'sala_assistant_disk_failure':'Sala · Scrittura negata e segnalazione separata per foto e video',
+            'inputs_remember_first_use_and_reload':'Ingressi · Preferenza locale, riuso, spegnimento e riavvio',
+            'inputs_remember_hall_crowd_and_blackout':'Ingressi · Giostra e Crowd con una sola apertura per dispositivo',
+            'festival_library_category_fit_and_privacy':'Meme · Categorie, riempimento, scorciatoie e riservatezza',
+            'festival_large_library_and_add':'Meme · Libreria da 3.000 file, ricerca e aggiunte',
             'stagebrio_diagnostics':'Diagnostica, esportazione e regia separata',
             'stagebrio_startup_error':'Segnalazione di avvio non riuscito',
             'home_and_archive':'Avvio e archivio',

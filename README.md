@@ -1,10 +1,20 @@
-# StageBrio · 11.0-alpha.8.4
+# StageBrio · 11.0-alpha.8.5
 
 **Ramo di sviluppo `develop`**. La versione per le prove viene consegnata come ZIP in GitHub Actions. Il sito pubblico continua a usare `main`.
 
-## Kit Alpha 8.4 R2 · Verifica sul portatile
+## Alpha 8.5 · Ingressi e libreria meme
 
-Estrai il kit e apri **SALA.cmd** per la sola prova fisica. **COLLAUDO.cmd** esegue prima le 83 verifiche simulate e le prove di carico.
+Apri **STAGEBRIO.cmd** nello stesso profilo di Edge o Chrome. In **Microfono e webcam** seleziona **Ricorda su questo PC**. Dopo il primo utilizzo ogni ingresso resta acceso e le attività successive riusano il segnale. La scelta vale sul profilo e indirizzo correnti, anche dopo un riavvio. All’apertura nessun ingresso viene attivato. Per aprirli insieme usa **Attiva webcam e microfono per la serata**. La prova rapida dei permessi è temporanea.
+
+- Per spegnere gli ingressi premi **Spegni**. Anche Buio, scheda nascosta e cambio dispositivo li rilasciano. Togli la spunta per dimenticare la preferenza. La condivisione di una finestra rimane separata.
+- Se il consenso viene riproposto usa la pagina aperta dal launcher, http://127.0.0.1:8110/, con un profilo normale. Dal menu a sinistra dell’indirizzo controlla i permessi del sito per entrambi gli ingressi. I consensi temporanei e le regole del PC restano sotto il controllo del browser e di Windows. Nel rapporto della regia avRequests conta le aperture richieste nella pagina, non i popup del sistema.
+- **R → Palco PiP · Meme → Libreria con sottocartelle** carica anche i livelli annidati. Metti i contenuti in cartelle come Applausi, Gaffe e Natale/Regali. I file nella radice vanno in Generale. I pulsanti richiamano le prime otto categorie, il menu le include tutte. La cartella semplice mantiene il comportamento della versione precedente.
+- **Casuale ora**, **Alt + J** e il casuale automatico rispettano la categoria. Cerca per nome per la proiezione manuale. Le pagine contengono fino a 80 risultati. **Aggiungi file a una categoria** crea o amplia un gruppo temporaneo. Per categorie permanenti organizza le cartelle sul disco e ricollega la libreria ad ogni avvio. Il caricamento azzera audio e rotazione meme. File e nomi restano fuori dal backup della serata.
+- **Riempi cornice** ritaglia i bordi senza deformare il contenuto. **Mostra tutto** conserva anche i bordi. La scelta si applica al volo e resta nelle impostazioni della serata.
+
+## Kit Alpha 8.5 · Verifica sul portatile
+
+Estrai il kit e apri **SALA.cmd** per la sola prova fisica. **COLLAUDO.cmd** esegue prima le 87 verifiche simulate e le prove di carico.
 
 - **Prova microfono e webcam** controlla il segnale degli ingressi predefiniti senza creare file.
 - **Scegli cartella e registra la prova** verifica anche la scrittura in una cartella locale. Riprendi solo persone consenzienti. Parla per cinque secondi. StageBrio misura il microfono, scatta una foto e registra una clip senza audio con il passaggio da sfondo a centro. La prova rilegge i file, confronta i byte e controlla la decodifica prima di confermare gli esiti.
@@ -28,7 +38,7 @@ Puoi spegnere la sessione dalla regia. Anche Buio, la scheda nascosta, la chiusu
 
 Premi **R** e apri le schede della regia locale o separata. Puoi preparare le selezioni prima dell’ingresso in Giostra. I comandi vanno in onda solo nella Giostra.
 
-- **Palco PiP → Cartella meme**. Scegli una cartella dedicata, separata da foto e riprese. Metti i contenuti da mostrare al primo livello. Sono ammessi JPG, PNG, GIF animate, WebP, AVIF e video MP4, M4V, WebM e MOV secondo i codec del browser. Puoi anche scegliere singoli file. Per aggiungere file alla selezione rileggi la cartella.
+- **Palco PiP → Cartella semplice**. Scegli una cartella dedicata, separata da foto e riprese. Metti i contenuti da mostrare al primo livello. Sono ammessi JPG, PNG, GIF animate, WebP, AVIF e video MP4, M4V, WebM e MOV secondo i codec del browser. Puoi anche scegliere singoli file. Per aggiungere file alla selezione rileggi la cartella.
 - **Proietta selezione** mostra il file scelto nella cornice della Giostra. Se era nascosta ricompare solo per la durata del contenuto. **Alt + J** pesca subito un file casuale. Il video termina alla fine del file o alla durata massima. Per ascoltarlo abilita Audio video e regola Replay nel mixer. Un file illeggibile viene escluso dal casuale fino a una nuova selezione o una riproduzione riuscita.
 - **Crowd Control** mostra le indicazioni a tutto schermo. Premi il nome del gioco o **Alt + K** per estrarre uno dei giochi spuntati. Star Mode invita ad alzare le torce, Night Mode a spegnerle. Gli altri giochi sono Mani in alto, Destra e sinistra, Battimani, Ola, Freeze e Cuore. I telefoni restano sotto il controllo degli invitati.
 - Imposta **60–200 BPM** o premi ripetutamente **Batti il tempo**. Destra e sinistra cambia direzione ogni due battiti. L’indicatore a quattro tempi segue il valore impostato anche senza microfono.
@@ -60,7 +70,7 @@ In **Anteprima e transizioni** scegli la scena e l’ingresso con taglio, dissol
 
 ## Kit di collaudo
 
-**Alpha 8.1 — avvio da sorgenti e kit.** Puoi scaricare il ramo develop con Code → Download ZIP, estrarre l'intero archivio e aprire `collaudo/COLLAUDO.cmd`. La distribuzione viene generata automaticamente; sul portatile serve Python 3.10–3.13 (consigliato 3.12), non Node.js né Git. In alternativa scarica l'artefatto `StageBrio-Alpha8.4-Collaudo` da GitHub Actions, estrai lo ZIP interno, quindi avvia `COLLAUDO.cmd` nella radice del kit. Per generarlo come sviluppatore: `python scripts/kit.py` (richiede Node.js).
+**Alpha 8.1 — avvio da sorgenti e kit.** Puoi scaricare il ramo develop con Code → Download ZIP, estrarre l'intero archivio e aprire `collaudo/COLLAUDO.cmd`. La distribuzione viene generata automaticamente; sul portatile serve Python 3.10–3.13 (consigliato 3.12), non Node.js né Git. In alternativa scarica l'artefatto `StageBrio-Alpha8.5-Collaudo` da GitHub Actions, estrai lo ZIP interno, quindi avvia `COLLAUDO.cmd` nella radice del kit. Per generarlo come sviluppatore: `python scripts/kit.py` (richiede Node.js).
 
 Prima di eseguire le prove puoi aprire `DIAGNOSTICA.cmd`: verifica struttura, build, integrità e disponibilità del browser senza installare pacchetti pip o aprire il browser. Consulta `Avvio.log` nella stessa directory. I codici di uscita sono 0 (preparazione OK), 2 (file/build), 3 (Python), 4 (dipendenze), 5 (prova/server). Su OneDrive seleziona **Conserva sempre su questo dispositivo** e attendi la sincronizzazione; ove necessario copia tutto in una cartella locale corta. I risultati restano accanto al launcher, in `Risultati`. Non inserire risorse personali nella distribuzione generata dai sorgenti; usa il selettore foto. Se RAPIDO riesce, si apre la prova guidata nello stesso sito locale di StageBrio. `SALA.cmd` avvia soltanto la seconda fase a server spento. La pagina di prova è inclusa solo nel kit.
 
@@ -106,7 +116,7 @@ I comandi richiedono il focus su StageBrio. Il pulsante rosso **Stop** resta nel
 
 **Interruzioni.** Riprese e cambio scena dalla regia sono sospesi dalla selezione fino alla disconnessione. Il countdown continua e lo sbusto ha la precedenza. Se la sorgente viene persa, ridimensionata o smette di produrre fotogrammi, il collegamento può interrompersi. Vale anche per una sorgente totalmente statica. Mantieni entrambe le finestre di StageBrio visibili. Dopo un'interruzione verifica la sorgente, selezionala di nuovo e ripeti il controllo privato.
 
-**Collaudo.** Nel kit, `OSPITE.cmd` esegue dodici controlli con sorgenti simulate. `RAPIDO.cmd` include tutti e 80 i test, tre esportazioni ZIP e una serata breve. `NOTTE.cmd` esegue il percorso di otto ore. Prima della festa ripeti anche una chiamata e una diretta di prova con i dispositivi della sala.
+**Collaudo.** Nel kit, `OSPITE.cmd` esegue dodici controlli con sorgenti simulate. `RAPIDO.cmd` include tutti e 87 i test, tre esportazioni ZIP e una serata breve. `NOTTE.cmd` esegue il percorso di otto ore. Prima della festa ripeti anche una chiamata e una diretta di prova con i dispositivi della sala.
 
 ## Alpha 6
 

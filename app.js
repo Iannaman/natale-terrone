@@ -2486,24 +2486,25 @@ $('testShot').onclick=async()=>{
 }
 $('tryCam').onclick=()=>probe(true);$('tryMic').onclick=()=>probe(false);$('haltTest').onclick=stopProbe
 for(const id of ['quality','cameraChoice','micChoice'])$(id).onchange=()=>{stopProbe();if(inputs.active||inputs.pending)releaseInputs()}
-const refreshAccess=PresentationControls.permissions(devicesList,options=>inputs.get(options))
+const refreshAccess=PresentationControls.permissions(devicesList,options=>inputs.get(options,false,false))
 function micConstraints(){return {...selectedInput('micChoice'),echoCancellation:false,autoGainControl:false,noiseSuppression:false}}
 let sessionMsg='Sessione disattivata'
 function sessionUI(message){
  if(message)sessionMsg=message
+ if($('devices').open)refreshAccess()
  $('sessionStatus').textContent=sessionMsg
  $('startAV').hidden=inputs.active||inputs.pending
  $('endAV').hidden=!(inputs.active||inputs.pending)
  $('allowAV').hidden=inputs.active||inputs.pending
  $('sessionLamp').hidden=!inputs.active
  for(const button of document.querySelectorAll('.setupAV')){
-  button.textContent=inputs.pending?'Annulla attivazione':inputs.active?'Spegni webcam e microfono':'Attiva webcam e microfono per la serata'
+  button.textContent=inputs.pending?'Annulla attivazione':inputs.active?'Spegni ingressi':'Attiva webcam e microfono per la serata'
   button.nextElementSibling.textContent=sessionMsg
  }
  hallStartLabel()
 }
 function hallStartLabel(){
- $('startHall').textContent=inHall?'Applica modifiche':inputs.active?'Avvia Giostra':'Attiva microfono e avvia'
+ $('startHall').textContent=inHall?'Applica modifiche':inputs.held('audio')?'Avvia Giostra':'Attiva microfono e avvia'
 }
 function endConsumers(){
  stopProbe();stopListening();crowd?.reset()
@@ -2516,7 +2517,22 @@ function releaseInputs(){
  inputs.close()
  if(held)endConsumers()
 }
-const inputs=StageInputs({constraints:()=>({video:camConstraints(),audio:micConstraints()}),notify:sessionUI,ended:endConsumers})
+const rememberKey='stagebrio.keepInputs.v1'
+let rememberInputs=false
+try{rememberInputs=localStorage.getItem(rememberKey)==='yes'}catch{}
+function rememberUI(){
+ for(const el of document.querySelectorAll('[data-remember-inputs]'))el.checked=rememberInputs
+ $('rememberStatus').textContent=(rememberInputs?'Riuso attivo':'Riuso su richiesta')+' · '+(location.protocol==='file:'?'Apri STAGEBRIO.cmd per avere un indirizzo stabile.':location.origin)
+}
+rememberUI()
+for(const el of document.querySelectorAll('[data-remember-inputs]'))el.onchange=()=>{
+ rememberInputs=el.checked
+ if(!rememberInputs)releaseInputs()
+ rememberUI()
+ try{localStorage.setItem(rememberKey,rememberInputs?'yes':'no')}
+ catch{$('rememberStatus').textContent='Preferenza valida solo in questa scheda. Controlla la memoria del sito.'}
+}
+const inputs=StageInputs({remember:()=>rememberInputs,constraints:()=>({video:camConstraints(),audio:micConstraints()}),notify:sessionUI,ended:endConsumers})
 async function toggleSession(){
  if(inputs.active||inputs.pending){releaseInputs();return}
  if(mixer.black||currentTake||guest?.active||film||crowd?.active)return
@@ -2996,7 +3012,7 @@ function reflect(el,prop,value){
 function diagnostics(){
  const track=(currentTake?.stream||$('crowdVideo')?.srcObject)?.getVideoTracks()[0]?.getSettings()
  const measured=(inHall||activeAlarm)&&performance.now()-frameStats.last<1600&&frameStats.rate
- return {avSession:inputs.active,crowdRecording:crowd.recording,liveGuest:guest?.status()||null,pending:savedMedia.filter(m=>!m.verified).length,source:track?.width?track.width+' × '+track.height:guest?.active?'Live Guest':null,
+ return {avSession:inputs.active,avRequests:inputs.requests,avRemember:rememberInputs,crowdRecording:crowd.recording,liveGuest:guest?.status()||null,pending:savedMedia.filter(m=>!m.verified).length,source:track?.width?track.width+' × '+track.height:guest?.active?'Live Guest':null,
    profileFps:Number($('fps').value),effectFps:measured||null,scale:measured?frameStats.scale:null,
    folderSelected:!!saveDir,storageWarning:$('nightStatus').dataset.error==='true'||!!recoveryError,
    scene:activeAlarm?'sbusto':currentTake?'ripresa':inHall?'giostra':view.hidden?'albero':'slideshow'}
@@ -3051,8 +3067,8 @@ function refreshDesk(box){
  reflect(toggleSession,'disabled',mixer.black||!inputs.active&&!inputs.pending&&!!(guest?.active||currentTake||film||crowd.active))
  put('[data-session-status]',sessionMsg)
  put('[data-last-save]',lastSave)
- put('[data-mic]',inputs.active||hallStream?.active||micStream?.active||src?.getAudioTracks().some(t=>t.readyState==='live')?'Attivo':inHall?'Assente':'Inattivo')
- put('[data-cam]',crowd.recording?'REC · Folla':guest?.camera?'Live Guest':inputs.active||src?.active?'Attiva':currentTake?'In attesa':'Inattiva')
+ put('[data-mic]',inputs.held('audio')||hallStream?.active||micStream?.active||src?.getAudioTracks().some(t=>t.readyState==='live')?'Attivo':inHall?'Assente':'Inattivo')
+ put('[data-cam]',crowd.recording?'REC · Folla':guest?.camera?'Live Guest':inputs.held('video')||src?.active?'Attiva':currentTake?'In attesa':'Inattiva')
  const f=frameStats
  const measured=(inHall||activeAlarm)&&performance.now()-f.last<1600&&f.rate
  put('[data-rate]',measured?f.rate+' fps · '+Math.round(f.scale*100)+'%':$('fps').value+' fps max')

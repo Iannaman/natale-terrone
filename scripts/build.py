@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'dist'
 FILES = [
-    'index.html', 'archivio.html', 'stagebrio.js', 'presentation.js', 'live-guest.js', 'live-guest.css', 'mixer.js', 'av-session.js', 'crowd-record.js', 'crowd-fx.js', 'gingerbread.js', 'festival.js', 'festival.css', 'app.js', 'style.css', 'frames.css', 'cam-scene.js', 'serate.css', 'serate.js', 'event-store.js', 'recovery.js', 'regia.js', 'regia.css', 'media-jobs.js', 'title.js', 'logo.js', 'logo.css',
+    'index.html', 'archivio.html', 'stagebrio.js', 'presentation.js', 'live-guest.js', 'live-guest.css', 'mixer.js', 'av-session.js', 'crowd-record.js', 'crowd-fx.js', 'gingerbread.js', 'meme-library.js', 'festival.js', 'festival.css', 'app.js', 'style.css', 'frames.css', 'cam-scene.js', 'serate.css', 'serate.js', 'event-store.js', 'recovery.js', 'regia.js', 'regia.css', 'media-jobs.js', 'title.js', 'logo.js', 'logo.css',
     'assets/albero.png', 'assets/doppietta.mp3', 'assets/festa.mp3',
     'assets/personaggi.png', 'assets/ritornello.mp3', 'assets/scoiattolo.png',
     'assets/slitta.png', 'assets/titolo.png', 'assets/villaggio.png',
@@ -78,7 +78,7 @@ def build(out, local=False, sala=False):
             subprocess.run([node, '--check', str(path)], check=True)
     manifest = {p.relative_to(out).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                 for p in sorted(out.rglob('*')) if p.is_file()}
-    (out / 'build-manifest.json').write_text(json.dumps({'version': '11.0-alpha.8.4', 'files': manifest}, indent=2), encoding='utf-8')
+    (out / 'build-manifest.json').write_text(json.dumps({'version': '11.0-alpha.8.5', 'files': manifest}, indent=2), encoding='utf-8')
     print(f'Validated {len(FILES)} release files and an empty slideshow manifest.')
 
 

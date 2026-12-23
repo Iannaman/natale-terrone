@@ -197,3 +197,8 @@ body>.console .regiaHead{padding:14px 0}
 #devices .permissionBox{display:grid;gap:8px}
 #devices .permissionBox p{margin:0}
 #devices .permissionBox button{white-space:normal}
+.console .festRow :is([data-fest-filter],[data-fest-group-name]){min-width:9rem;max-width:100%;flex:1;background:#0b1930;color:#eff8ff;border:1px solid #53677d;border-radius:8px;padding:9px;font:inherit}
+.console .festRow [data-fest-category]{max-width:min(65vw,320px)}
+.console [data-fest-groups] button{max-width:16rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.console [data-fest-groups] button[aria-pressed=true],.console [data-fest-pick-library]{background:#75e4c4;color:#082135}
+.console [data-fest-groups]:empty{display:none}

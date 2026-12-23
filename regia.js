@@ -7,7 +7,7 @@ window.DirectorUI=(()=>{
  }
  // key, label, panel, exact target, synonyms
  const entries=[
- ['palco','Palco PiP · Meme, GIF e video','studio','palco','giostra ampolla cartella contenuti casuale'],
+ ['palco','Palco PiP · Meme, GIF e video','studio','palco','giostra ampolla cartella contenuti casuale libreria categorie riempi ritaglio'],
  ['crowd','Crowd Control · Giochi EDM','studio','crowd','giostra star night mode torce flash mani bpm tempo pubblico casuale'],
  ['mixer','Mixer audio','studio','mixer','volume canali effetti musica replay ospite microfono dissolvenza silenzio'],
  ['scene','Anteprima e transizioni','studio','scene','cambio scena tendina taglio buio proiezione'],

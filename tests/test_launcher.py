@@ -8,7 +8,7 @@ import unittest
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-KIT = ROOT/'StageBrio-Alpha8.4-Collaudo-R2.zip'
+KIT = ROOT/'StageBrio-Alpha8.5-Collaudo.zip'
 
 
 class LauncherTests(unittest.TestCase):
