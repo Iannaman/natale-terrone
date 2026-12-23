@@ -67,7 +67,7 @@ class BrowserTests(unittest.TestCase):
         data=json.loads(save.value.path().read_bytes())
         self.assertGreater(data['startupMs'],0)
         self.assertNotIn('Natale Terrone',str(data))
-        self.assertEqual(data['version'],'11.0-alpha.8')
+        self.assertEqual(data['version'],'11.0-alpha.8.1')
         self.assertEqual(data['errors'],0)
         with p.expect_popup() as popup:
             p.click('#desk [data-act="pop"]')
@@ -297,7 +297,7 @@ class BrowserTests(unittest.TestCase):
         p.locator('#summary:visible').wait_for()
         with p.expect_download() as history:
             p.click('#save')
-        self.assertEqual(history.value.path().read_text().splitlines(),[f'{first} → {second}',f'{second} → {first}'])
+        self.assertEqual(history.value.path().read_text(encoding='utf-8').splitlines(),[f'{first} → {second}',f'{second} → {first}'])
 
     def open_logo(self):
         p = self.p
@@ -1397,7 +1397,7 @@ class BrowserTests(unittest.TestCase):
             if turn:
                 p.reload()
             p.wait_for_function("document.documentElement.dataset.stage==='ready'")
-            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.0-alpha.8'))"))
+            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.0-alpha.8.1'))"))
             p.evaluate("""()=>{
               const md=navigator.mediaDevices, get=md.getUserMedia.bind(md)
               window.captured=[]

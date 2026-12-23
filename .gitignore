@@ -12,3 +12,10 @@ Indice-*.json
 *.webm
 *.mp4
 *.zip
+
+collaudo/.ambiente/
+collaudo/.preflight-*/
+collaudo/Avvio.log
+collaudo/Risultati/
+collaudo/tests/
+collaudo/scripts/

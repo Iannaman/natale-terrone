@@ -44,7 +44,7 @@ def main():
         return 1
     url=URL+('sala.html' if '--sala' in sys.argv else '')
     with server:
-        print('StageBrio Alpha 8 in locale', url, flush=True)
+        print('StageBrio Alpha 8.1 in locale', url, flush=True)
         print('Apri in Chrome o Edge. Tieni aperta questa finestra. Ctrl+C per fermare.',flush=True)
         try:
             webbrowser.open_new_tab(url)

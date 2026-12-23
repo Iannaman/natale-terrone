@@ -1,4 +1,6 @@
 """Build the static site using an explicit list. Never package personal directories."""
+import argparse
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -17,8 +19,10 @@ FILES = [
 ]
 
 class Page(HTMLParser):
-    def __init__(self):
+    def __init__(self, out, node):
         super().__init__()
+        self.out = out
+        self.node = node
         self.ids = set()
         self.inline = False
 
@@ -31,32 +35,60 @@ class Page(HTMLParser):
         if tag in ('link', 'script', 'a'):
             for attr in ('src', 'href'):
                 ref = urlsplit(info.get(attr) or '')
-                if ref.path and not ref.scheme and not (OUT / ref.path).is_file():
+                if ref.path and not ref.scheme and not ref.netloc and not (self.out / (ref.path.lstrip('/') or 'index.html')).is_file():
                     raise ValueError(f'Missing dependency {ref.path}')
         self.inline = tag == 'script' and 'src' not in info
 
     def handle_data(self, text):
-        if self.inline:
-            subprocess.run(['node', '--check'], input=text, text=True, check=True)
+        if self.inline and self.node:
+            subprocess.run([self.node, '--check'], input=text, text=True, encoding="utf-8", check=True)
 
     def handle_endtag(self, tag):
         if tag == 'script':
             self.inline = False
 
-if __name__ == '__main__':
-    if OUT.exists():
-        shutil.rmtree(OUT)
+def build(out, local=False, sala=False):
+    node = shutil.which('node')
+    if not node and not local:
+        raise RuntimeError('Node.js necessario per la validazione completa CI.')
+    if not node:
+        print('Build locale: controllo risorse e HTML; sintassi JS demandata al collaudo browser.')
+    # Check every source before touching the destination.
     for name in FILES:
         src = ROOT / name
         if src.resolve() != src or not src.is_file() or not src.stat().st_size:
-            raise ValueError(f'Missing or invalid resource {name}')
-        dest = OUT / name
+            raise ValueError(f'Risorsa sorgente mancante o vuota: {name}')
+    if out.exists():
+        shutil.rmtree(out)
+    for name in FILES:
+        dest = out / name
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(src, dest)
-    (OUT / 'immagini').mkdir()
-    (OUT / 'immagini/index.json').write_text(json.dumps([]))
-    for page in OUT.glob('*.html'):
-        parser = Page()
+        shutil.copyfile(ROOT / name, dest)
+    (out / 'immagini').mkdir()
+    (out / 'immagini/index.json').write_text(json.dumps([]))
+    if sala:
+        shutil.copyfile(ROOT / 'collaudo/sala.html', out / 'sala.html')
+    for page in out.glob('*.html'):
+        parser = Page(out, node)
         parser.feed(page.read_text(encoding='utf-8'))
         parser.close()
+    if node:
+        for path in out.glob('*.js'):
+            subprocess.run([node, '--check', str(path)], check=True)
+    manifest = {p.relative_to(out).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                for p in sorted(out.rglob('*')) if p.is_file()}
+    (out / 'build-manifest.json').write_text(json.dumps({'version': '11.0-alpha.8.1', 'files': manifest}, indent=2), encoding='utf-8')
     print(f'Validated {len(FILES)} release files and an empty slideshow manifest.')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--local', action='store_true', help='Consente build senza Node.js sul PC di collaudo')
+    parser.add_argument('--sala', action='store_true')
+    parser.add_argument('--output', type=Path, default=OUT)
+    args = parser.parse_args()
+    # Restrict custom output to generated dist directories inside this source tree.
+    out = args.output.resolve()
+    if not out.is_relative_to(ROOT) or out.name != 'dist':
+        parser.error('Output consentito: una directory dist dentro i sorgenti')
+    build(out, args.local, args.sala)
