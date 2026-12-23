@@ -1415,8 +1415,10 @@ class BrowserTests(unittest.TestCase):
           const orig=HTMLCanvasElement.prototype.toBlob
           HTMLCanvasElement.prototype.toBlob=function(cb,type,...rest){
             if(type!=='image/jpeg')return orig.call(this,cb,type,...rest)
-            window.encoding=true
-            setTimeout(()=>cb(null),450)
+            if(!window.encoding){
+              window.encoding=true
+              window.finishJPEG=()=>cb(null)
+            }else setTimeout(()=>cb(null),50)
           }
         }""")
         p.click('#runSlides')
@@ -1425,10 +1427,19 @@ class BrowserTests(unittest.TestCase):
         p.keyboard.press('Escape')
         p.wait_for_selector('#take',state='hidden')
         self.assertEqual(p.evaluate('testInputs.length'),1)
-        # Poll the resolved transaction result, not a pending Promise.
+        # Changing the destination after the shutter cannot redirect this frame.
+        p.evaluate("""async()=>{
+          const root=await navigator.storage.getDirectory()
+          window.showDirectoryPicker=()=>root.getDirectoryHandle('Nuova',{create:true})
+          document.querySelector('#devices .chooseFolder').click()
+        }""")
+        p.wait_for_function("document.querySelector('.whereSave').textContent.includes('Nuova')")
+        p.evaluate("finishJPEG()")
         self.wait_saved("async()=> (await Nights.list())[0].media[1]?.verified===true")
         self.assertTrue(p.evaluate("""async()=>{
-          const row=(await Nights.list())[0],dir=await Nights.directory(row.id)
+          const row=(await Nights.list())[0],root=await navigator.storage.getDirectory()
+          const dir=await root.getDirectoryHandle('Scatti')
+          if(!(await (await root.getDirectoryHandle('Nuova')).keys().next()).done)return false
           const file=await (await dir.getFileHandle(row.media[1].name)).getFile()
           const image=await createImageBitmap(file)
           return image.width>0&&image.height>0&&file.size===row.media[1].bytes&&file.size>1000&&file.name.endsWith('.jpg')
