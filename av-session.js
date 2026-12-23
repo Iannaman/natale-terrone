@@ -1,13 +1,15 @@
 /* Explicit, in-memory permission session. Consumers own only their clones. */
-window.StageInputs=function({constraints,notify,ended}){
- let source=null,opening=null,serial=0
+window.StageInputs=function({constraints,notify,ended,remember=()=>false}){
+ let opening=null,serial=0,requests=0
+ const heldTracks=new Map()
  const denied=new Set(),waiting=new Set()
  const devices=['video','audio']
  const release=s=>s?.getTracks().forEach(t=>t.stop())
  function close(){
   serial++
-  const held=!!source||!!opening
-  release(source);source=opening=null
+  const held=heldTracks.size||opening||waiting.size
+  for(const t of heldTracks.values())t.stop()
+  heldTracks.clear();opening=null
   if(held)for(const kind of devices)denied.add(kind)
   if(held)notify('Sessione terminata.')
  }
@@ -29,6 +31,7 @@ window.StageInputs=function({constraints,notify,ended}){
   for(const k of kinds)waiting.add(k)
   const ticket=serial
   try{
+   requests++
    const stream=await navigator.mediaDevices.getUserMedia(options)
    if(ticket!==serial||document.hidden){release(stream);throw new DOMException('Annullato','AbortError')}
    for(const k of kinds)denied.delete(k)
@@ -39,8 +42,18 @@ window.StageInputs=function({constraints,notify,ended}){
    throw e
   }finally{for(const k of kinds)waiting.delete(k)}
  }
+ function hold(stream){
+  for(const t of stream.getTracks()){
+   heldTracks.set(t.kind,t)
+   t.addEventListener('ended',()=>{
+    if(heldTracks.get(t.kind)===t){close();ended();notify('Ingresso scollegato. Riattiva la sessione.')}
+   },{once:true})
+  }
+  notify(heldTracks.size===2?'Webcam e microfono attivi per la serata.':
+   (heldTracks.has('video')?'Webcam attiva':'Microfono attivo')+' per la serata.')
+ }
  async function start(){
-  if(source||opening)return
+  if(heldTracks.size||opening||waiting.size)return
   const ticket=serial
   opening=acquire(constraints())
   notify('In attesa di webcam e microfono…')
@@ -50,29 +63,34 @@ window.StageInputs=function({constraints,notify,ended}){
    if(!devices.every(k=>stream.getTracks().some(t=>t.kind===k&&t.readyState==='live'))){
     release(stream);throw new DOMException('Tracce mancanti','NotFoundError')
    }
-   source=stream
-   for(const t of stream.getTracks())t.addEventListener('ended',()=>{
-    if(source===stream){close();ended();notify('Ingresso scollegato. Riattiva la sessione.')}
-   },{once:true})
-   notify('Webcam e microfono attivi per la serata.')
+   hold(stream)
   }catch(e){
    if(ticket===serial){
-    // A failed combined request must not be followed by an automatic retry.
     for(const k of devices)denied.add(k)
     notify(describe(e))
    }
-  }
-  finally{if(ticket===serial){opening=null;notify()}}
+  }finally{if(ticket===serial){opening=null;notify()}}
  }
- async function get(options,automatic=false){
+ async function get(options,automatic=false,retain=true){
   const ticket=serial
   if(opening)await opening
-  if(ticket!==serial)throw new DOMException('Sessione chiusa','AbortError')
-  if(!source)return acquire(options,automatic)
-  const tracks=source.getTracks().filter(t=>options[t.kind])
+  if(ticket!==serial||document.hidden)throw new DOMException('Sessione chiusa','AbortError')
+  const kinds=devices.filter(k=>options[k])
+  const missing=kinds.filter(k=>!heldTracks.has(k))
+  if(missing.length){
+   // The quick permission check is always transient. Never start unused inputs.
+   if(!heldTracks.size&&(!retain||!remember()))return acquire(options,automatic)
+   const req=Object.fromEntries(missing.map(k=>[k,options[k]]))
+   const stream=await acquire(req,automatic)
+   if(ticket!==serial||document.hidden||!missing.every(k=>stream.getTracks().some(t=>t.kind===k&&t.readyState==='live'))){
+    release(stream);throw new DOMException('Ingresso mancante','AbortError')
+   }
+   hold(stream)
+  }
+  const tracks=kinds.map(k=>heldTracks.get(k))
   if(tracks.some(t=>t.readyState!=='live'))throw new DOMException('Scollegato','NotReadableError')
   return new MediaStream(tracks.map(t=>t.clone()))
  }
- return {get,start,close,describe,get active(){return !!source},get pending(){return !!opening},
-  blocked:k=>!source&&denied.has(k)}
+ return {get,start,close,describe,get active(){return heldTracks.size>0},get pending(){return !!opening},
+  get requests(){return requests},held:k=>heldTracks.has(k),blocked:k=>!heldTracks.has(k)&&denied.has(k)}
 }

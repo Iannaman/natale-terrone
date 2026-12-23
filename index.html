@@ -1,11 +1,11 @@
 <!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StageBrio</title>
-<link rel="stylesheet" href="style.css?v=11.0-alpha.8.4">
-<link rel="stylesheet" href="festival.css?v=11.0-alpha.8.4">
-<link rel="stylesheet" href="frames.css?v=11.0-alpha.8.4">
-<link rel="stylesheet" id="guestCSS" href="live-guest.css?v=11.0-alpha.8.4">
-<link rel="stylesheet" href="logo.css?v=11.0-alpha.8.4">
+<link rel="stylesheet" href="style.css?v=11.0-alpha.8.5">
+<link rel="stylesheet" href="festival.css?v=11.0-alpha.8.5">
+<link rel="stylesheet" href="frames.css?v=11.0-alpha.8.5">
+<link rel="stylesheet" id="guestCSS" href="live-guest.css?v=11.0-alpha.8.5">
+<link rel="stylesheet" href="logo.css?v=11.0-alpha.8.5">
 
-<link rel="stylesheet" href="serate.css?v=11.0-alpha.8.4">
+<link rel="stylesheet" href="serate.css?v=11.0-alpha.8.5">
 <div id="homeModes"><button id="nightHome" class="glassBtn" aria-label="Gestisci serate"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffe0a0" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h3m3 0h2"/></svg> Serate</button><button id="slidesOpen" aria-label="Slideshow" class="glassBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg> Slideshow</button>
 <button id="hallOpen" class="glassBtn" aria-label="Giostra musicale" title="Giostra musicale (G)"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 42 42" stroke-linecap="round" stroke-linejoin="round">
 <path fill="#f54242" d="M21 1v6l10-3z"/><path stroke="#ffdb85" stroke-width="1.8" d="M21 2v34M7 16v20M35 16v20"/>
@@ -57,6 +57,7 @@ Che bella famiglia disfunzionale!</textarea>
 </div></div><button class="glassBtn chooseFolder">Cartella di salvataggio</button>
 <p class="whereSave"></p>
 <div id="hallTimer"></div>
+<label class="rememberInputs"><input type="checkbox" data-remember-inputs> Ricorda su questo PC · mantieni attivi gli ingressi dal primo utilizzo</label>
 <button class="glassBtn setupAV">Attiva webcam e microfono per la serata</button>
 <p class="setupAVStatus" role="status">Facoltativo. Gli ingressi restano accesi per evitare richieste a ogni ripresa.</p>
 <button class="primary" id="startHall">Attiva microfono e avvia</button>
@@ -97,6 +98,7 @@ Che bella famiglia disfunzionale!</textarea>
 <p id="timeFile">music/ora-dello-sbusto.mp3</p>
 <label><input type="checkbox" id="flashDance"> Strobo leggero durante lo sbusto</label></div>
 <button class="link" id="demoDance">Prova sbusto tra 5 secondi</button><p role="alert" id="slideError"></p></section></div>
+<label class="rememberInputs"><input type="checkbox" data-remember-inputs> Ricorda su questo PC · mantieni attivi gli ingressi dal primo utilizzo</label>
 <button class="glassBtn setupAV">Attiva webcam e microfono per la serata</button>
 <p class="setupAVStatus" role="status">Facoltativo. Gli ingressi restano accesi per evitare richieste a ogni ripresa.</p>
 <button class="primary" id="runSlides">Avvia slideshow</button>
@@ -169,7 +171,7 @@ Che bella famiglia disfunzionale!</textarea>
 <div id="rosterViews"><button class="link" id="previewPhoto">Foto di gruppo</button><button class="link" id="fromSetup">Slideshow</button></div>
 </dialog>
 
-<dialog id="intervals"><button class="close" aria-label="Chiudi intervalli" onclick="this.parentNode.close()">×</button><h2>Foto e video</h2><button class="glassBtn editLogo">Titolo e logo</button><div id="liveSlot"></div><button class="primary" onclick="this.closest('dialog').close()">Fatto</button></dialog><dialog id="info"><button class="close" aria-label="Chiudi guida" onclick="info.close()">×</button><h2>Come si gioca</h2><p class="gold">Versione 11.0-alpha.8.4</p><p>Da Modalità demo scegli 3 o 20 amici. Per fare una pausa premi G e conferma. Torna all’albero per riprendere dallo stesso punto. In Regia puoi uscire dalla demo o azzerare il sorteggio con due conferme.</p><p>Il conto alla rovescia per lo sbusto è comune a Giostra e Slideshow. Imposta data e ora in una delle due modalità. Durante la proiezione puoi modificarle da Altri comandi → Opzioni.</p><p>R apre la regia, F lo schermo intero e H nasconde i comandi. S e G aprono Slideshow e Giostra. Durante lo spettacolo usa C per Kiss Cam, D per Dance Cam, V per il video, M per la musica, + e − per lo zoom, Esc per annullare.</p><p>Ognuno porta un regalo con il proprio nome. Il primo sorteggio decide chi comincia.</p><p>Scegli una modalità in basso a sinistra o nelle impostazioni. Scuoti l’albero, spara con la doppietta quando passa il mirino, agita la bottiglia trascinandola o premendo più volte, lancia la palla di neve, attiva il microfono per gli applausi oppure esibisciti sotto i riflettori. Ogni nome ha la stessa probabilità. La pallina che cade indica chi riceve il tuo regalo e scuote l’albero al turno successivo.</p><p>Premi «Regalo aperto!» per festeggiare. Puoi regolare l’avvio automatico nelle impostazioni. L’ultimo regala al primo. Segui le frecce rosse per rivedere tutti gli scambi.</p><p class="gold">Puoi anche premere Spazio o usare il pulsante sotto l’albero.</p><button class="link" id="restart">Torna all’inizio</button></dialog>
+<dialog id="intervals"><button class="close" aria-label="Chiudi intervalli" onclick="this.parentNode.close()">×</button><h2>Foto e video</h2><button class="glassBtn editLogo">Titolo e logo</button><div id="liveSlot"></div><button class="primary" onclick="this.closest('dialog').close()">Fatto</button></dialog><dialog id="info"><button class="close" aria-label="Chiudi guida" onclick="info.close()">×</button><h2>Come si gioca</h2><p class="gold">Versione 11.0-alpha.8.5</p><p>Da Modalità demo scegli 3 o 20 amici. Per fare una pausa premi G e conferma. Torna all’albero per riprendere dallo stesso punto. In Regia puoi uscire dalla demo o azzerare il sorteggio con due conferme.</p><p>Il conto alla rovescia per lo sbusto è comune a Giostra e Slideshow. Imposta data e ora in una delle due modalità. Durante la proiezione puoi modificarle da Altri comandi → Opzioni.</p><p>R apre la regia, F lo schermo intero e H nasconde i comandi. S e G aprono Slideshow e Giostra. Durante lo spettacolo usa C per Kiss Cam, D per Dance Cam, V per il video, M per la musica, + e − per lo zoom, Esc per annullare.</p><p>Ognuno porta un regalo con il proprio nome. Il primo sorteggio decide chi comincia.</p><p>Scegli una modalità in basso a sinistra o nelle impostazioni. Scuoti l’albero, spara con la doppietta quando passa il mirino, agita la bottiglia trascinandola o premendo più volte, lancia la palla di neve, attiva il microfono per gli applausi oppure esibisciti sotto i riflettori. Ogni nome ha la stessa probabilità. La pallina che cade indica chi riceve il tuo regalo e scuote l’albero al turno successivo.</p><p>Premi «Regalo aperto!» per festeggiare. Puoi regolare l’avvio automatico nelle impostazioni. L’ultimo regala al primo. Segui le frecce rosse per rivedere tutti gli scambi.</p><p class="gold">Puoi anche premere Spazio o usare il pulsante sotto l’albero.</p><button class="link" id="restart">Torna all’inizio</button></dialog>
 <div id="town" hidden></div><div id="show" hidden><div id="neon">E' BELLISSIMO!</div><div id="guest"><div id="bubble"></div><div id="actor"></div></div></div><canvas id="spark" hidden></canvas>
 <dialog id="settings"><button class="close" aria-label="Chiudi impostazioni" onclick="settings.close()">×</button><div class="settingsHead"><h2>Impostazioni</h2><div class="finder" data-find></div></div>
 <div class="settingsNav" aria-label="Vai alla sezione">
@@ -282,21 +284,24 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 .console summary{color:#ffdf95;cursor:pointer;margin-top:12px}
 .console [data-tip]{margin-top:16px}
 @media(max-width:470px){.console button{font-size:13px;padding:8px}.console .overview{grid-template-columns:1fr}.console .mini{display:none}}
-</style><link id="regiaCSS" rel="stylesheet" href="regia.css?v=11.0-alpha.8.4"><button class="glassBtn" id="deskHome" title="Regia (R)">Regia <kbd>R</kbd></button>
+</style><link id="regiaCSS" rel="stylesheet" href="regia.css?v=11.0-alpha.8.5"><button class="glassBtn" id="deskHome" title="Regia (R)">Regia <kbd>R</kbd></button>
 <button id="prepareHome" class="glassBtn">Microfono e webcam</button>
 <button id="sessionLamp" title="Spegni webcam e microfono" hidden>● Ingressi attivi · Spegni</button>
 <dialog id="devices" class="studio">
 <button class="close" aria-label="Chiudi" onclick="this.parentNode.close()">×</button>
 <h2>Prova in sala</h2>
 <div class="permissionBox">
+<label class="rememberInputs"><input type="checkbox" data-remember-inputs> Ricorda su questo PC · mantieni attivi gli ingressi dal primo utilizzo</label>
+<small id="rememberStatus" role="status"></small>
+<small>Al primo uso resta acceso solo il dispositivo richiesto. Per prepararli entrambi premi Attiva. Al riavvio il browser decide se chiedere ancora il consenso.</small>
 <button type="button" class="primary" id="startAV">Attiva webcam e microfono per la serata</button>
 <button type="button" class="glassBtn" id="endAV" hidden>Termina sessione e spegni gli ingressi</button>
 <p id="sessionStatus" role="status">Sessione disattivata</p>
 <small>Gli ingressi restano accesi per riusarli senza nuove richieste. Nessuna registrazione all’attivazione. La sessione termina se nascondi la scheda, attivi Buio o cambi dispositivo. Puoi interromperla anche dalla regia.</small>
 <div class="studioRow"><button class="glassBtn chooseFolder">Cartella di salvataggio</button></div><p class="whereSave"></p>
 <button type="button" class="glassBtn" id="allowAV">Prova rapida dei permessi</button>
-<p id="avStatus" role="status"></p><small>La verifica chiude subito le tracce. Scegli il consenso permanente nel browser, se disponibile. Le condivisioni di schermo richiedono un’autorizzazione separata.</small></div>
-<p>Le prove singole si fermano quando chiudi il pannello. La sessione della serata resta attiva.</p>
+<p id="avStatus" role="status"></p><small>La prova rapida chiude subito gli ingressi. Per il consenso duraturo usa lo stesso profilo e concedi l’accesso per il sito dal menu accanto all’indirizzo. Evita la modalità privata e il consenso una tantum. Le condivisioni di schermo richiedono un’autorizzazione separata.</small></div>
+<p>Ferma chiude l’anteprima. Per spegnere anche gli ingressi mantenuti attivi usa Termina sessione.</p>
 <video id="monitor" muted playsinline autoplay hidden></video>
 <label>Webcam <select id="cameraChoice"></select></label>
 <label>Microfono <select id="micChoice"></select></label>
@@ -342,11 +347,30 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  </div>
  <div data-pane="palco" hidden>
   <div class="festRow">
-   <button data-fest-pick-folder>Cartella meme</button><input data-fest-folder type="file" webkitdirectory multiple hidden>
+   <button data-fest-pick-library>Libreria con sottocartelle</button><input data-fest-library type="file" webkitdirectory multiple hidden>
+   <button data-fest-pick-folder>Cartella semplice</button><input data-fest-folder type="file" webkitdirectory multiple hidden>
    <button data-fest-pick-files>Scegli file</button><input data-fest-files type="file" accept=".jpg,.jpeg,.png,.gif,.webp,.avif,.mp4,.webm,.mov,.m4v" multiple hidden>
    <button data-fest-clear>Scollega</button><span data-fest-count role="status"></span>
   </div>
-  <p>Usa una cartella dedicata con immagini, GIF e video. Solo i file al primo livello. Ogni scelta sostituisce la selezione locale e ferma il casuale del Palco. L’album resta separato.</p>
+  <p>Usa una cartella dedicata. Libreria importa anche le sottocartelle come categorie. Cartella semplice legge solo il primo livello. Questi comandi sostituiscono la selezione e fermano il casuale.</p>
+  <div class="festRow">
+   <label>Categoria <select data-fest-category></select></label>
+   <label>Inquadratura <select data-fest-fit><option value="contain">Mostra tutto</option><option value="cover">Riempi cornice · ritaglia</option></select></label>
+  </div>
+  <div class="festRow" data-fest-groups></div>
+  <details><summary>Aggiungi file a una categoria</summary>
+   <div class="festRow">
+    <input type="text" data-fest-group-name maxlength="60" placeholder="Es. Applausi" aria-label="Categoria nuova o esistente">
+    <button data-fest-pick-add>Aggiungi file</button><input data-fest-add type="file" accept="image/*,video/*" multiple hidden>
+   </div>
+   <p>Scrivi un nome nuovo o esistente. Le aggiunte durano fino allo scollegamento. Per ritrovarle al prossimo avvio organizza le sottocartelle sul PC.</p>
+  </details>
+  <div class="festRow">
+   <input type="search" data-fest-filter placeholder="Cerca per nome" aria-label="Cerca nella categoria">
+   <span data-fest-pages></span>
+   <span data-fest-paging hidden><button data-fest-prev>Indietro</button> <button data-fest-next>Avanti</button></span>
+  </div>
+  <p>Il casuale segue la categoria anche con Alt + J. La ricerca filtra solo la scelta manuale.</p>
   <div class="festRow">
    <select data-fest-list aria-label="Meme, GIF o video"></select>
    <button data-fest-play>Proietta selezione</button>
@@ -488,13 +512,13 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  <div id="nightList"></div>
  <p class="nightNote">Il backup contiene la rubrica con foto profilo, le impostazioni, il sorteggio e l’elenco delle riprese. Conserva a parte la cartella live, lo slideshow e i brani. I dati del browser possono essere cancellati.</p>
 </dialog>
-<script src="stagebrio.js?v=11.0-alpha.8.4"></script>
-<script src="event-store.js?v=11.0-alpha.8.4"></script>
-<script src="regia.js?v=11.0-alpha.8.4"></script>
-<script src="media-jobs.js?v=11.0-alpha.8.4"></script>
-<script src="recovery.js?v=11.0-alpha.8.4"></script>
-<script src="serate.js?v=11.0-alpha.8.4"></script>
-<script src="cam-scene.js?v=11.0-alpha.8.4"></script>
+<script src="stagebrio.js?v=11.0-alpha.8.5"></script>
+<script src="event-store.js?v=11.0-alpha.8.5"></script>
+<script src="regia.js?v=11.0-alpha.8.5"></script>
+<script src="media-jobs.js?v=11.0-alpha.8.5"></script>
+<script src="recovery.js?v=11.0-alpha.8.5"></script>
+<script src="serate.js?v=11.0-alpha.8.5"></script>
+<script src="cam-scene.js?v=11.0-alpha.8.5"></script>
 <dialog id="logoEditor" aria-labelledby="logoHeading">
  <button class="close" id="logoClose" aria-label="Annulla modifiche">×</button>
  <h2 id="logoHeading">Titolo e logo</h2>
@@ -552,9 +576,9 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  <div id="logoError" role="alert"></div>
  <footer><button class="link" id="logoCancel">Annulla</button><button class="primary" id="logoApply">Applica</button></footer>
 </dialog>
-<script src="gingerbread.js?v=11.0-alpha.8.4"></script>
-<script src="title.js?v=11.0-alpha.8.4"></script>
-<script src="logo.js?v=11.0-alpha.8.4"></script>
+<script src="gingerbread.js?v=11.0-alpha.8.5"></script>
+<script src="title.js?v=11.0-alpha.8.5"></script>
+<script src="logo.js?v=11.0-alpha.8.5"></script>
 <template id="liveGuestPanel">
 <section class="lgPanel" hidden aria-label="Ospite in diretta">
  <div class="lgBar"><h3>Ospite in diretta</h3><span data-lg="state" role="status">Fuori onda</span><button data-lg="close" aria-label="Chiudi Live Guest">Chiudi</button></div>
@@ -602,11 +626,12 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  </div>
 </section>
 </template>
-<script src="live-guest.js?v=11.0-alpha.8.4"></script>
-<script src="presentation.js?v=11.0-alpha.8.4"></script>
-<script src="mixer.js?v=11.0-alpha.8.4"></script>
-<script src="av-session.js?v=11.0-alpha.8.4"></script>
-<script src="crowd-record.js?v=11.0-alpha.8.4"></script>
-<script src="crowd-fx.js?v=11.0-alpha.8.4"></script>
-<script src="festival.js?v=11.0-alpha.8.4"></script>
-<script src="app.js?v=11.0-alpha.8.4"></script></html>
+<script src="live-guest.js?v=11.0-alpha.8.5"></script>
+<script src="presentation.js?v=11.0-alpha.8.5"></script>
+<script src="mixer.js?v=11.0-alpha.8.5"></script>
+<script src="av-session.js?v=11.0-alpha.8.5"></script>
+<script src="crowd-record.js?v=11.0-alpha.8.5"></script>
+<script src="crowd-fx.js?v=11.0-alpha.8.5"></script>
+<script src="meme-library.js?v=11.0-alpha.8.5"></script>
+<script src="festival.js?v=11.0-alpha.8.5"></script>
+<script src="app.js?v=11.0-alpha.8.5"></script></html>

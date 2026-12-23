@@ -15,15 +15,20 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
   heart:['Cuore','♡','Fate un cuore con le mani']
  }
  const times=[5,10,15,20,30,45,60],gaps=[5,15,30,60,90,120,180,300,600]
- const defaults={mediaTime:15,mediaGap:60,crowdTime:15,crowdGap:120,bpm:128,pool:Object.keys(games)}
- const types=['media','crowd'],due=new Map(),failed=new Set(),last={},taps=[]
+ const defaults={fit:"contain",mediaTime:15,mediaGap:60,crowdTime:15,crowdGap:120,bpm:128,pool:Object.keys(games)}
+ const types=['media','crowd'],due=new Map(),library=MemeLibrary(),last={},taps=[]
  const now=()=>performance.now()
- let config=validate(),files=[],selected=0,audio=false,notice='',active=null,restUntil=0
+ let config=validate(),audio=false,notice='',active=null,restUntil=0
  function validate(data){
   if(data===undefined)return structuredClone(defaults)
   const out={}
   for(const key of Object.keys(defaults)){
    const v=data?.[key]
+   if(key==='fit'){
+    if(v!==undefined&&!['cover','contain'].includes(v))throw Error('Adattamento non valido')
+    out.fit=v??'contain'
+    continue
+   }
    if(key==='pool'){
     if(!Array.isArray(v)||v.length>Object.keys(games).length||new Set(v).size!==v.length||v.some(x=>typeof x!=='string'||!Object.hasOwn(games,x)))throw Error('Giochi non validi')
     out.pool=v.slice()
@@ -58,22 +63,17 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
  function disarm(resume=true){
   due.clear();stop(resume);crowd.reset();automation()
  }
- function clearMedia(list){
+ function clearMedia(list,tree=false,appendTo=''){
   if(active?.type==='media')stop()
-  due.delete('media');failed.clear();last.media=null;audio=false;selected=0
-  files=list.filter(f=>f.size>0&&!f.name.startsWith('.')&&
-   (f.webkitRelativePath||f.name).split('/').length<=2&&
-   /\.(jpe?g|png|gif|webp|avif|mp4|webm|mov|m4v)$/i.test(f.name))
-  const order=new Intl.Collator('it',{numeric:true})
-  files.sort((a,b)=>order.compare(a.name,b.name))
-  const skipped=list.length-files.length
-  notice=skipped?skipped+' file esclusi (formato, dimensione o sottocartella).':''
+  due.delete('media');last.media=null;audio=false
+  const skipped=library.load(list,tree,appendTo)
+  notice=skipped?skipped+' file esclusi (formato, dimensione o percorso).':''
   automation()
  }
  function ready(item){
   if(item!==active||item.start!==undefined)return
   clearTimeout(item.timer)
-  if(item.type==='media')failed.delete(item.entry)
+  if(item.type==='media')library.playable(item.entry,true)
   item.start=now();item.until=item.start+item.ms
   item.timer=setTimeout(()=>{if(active===item)stop()},item.ms)
  }
@@ -83,9 +83,9 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
   const el=item.el=document.createElement(item.video?'video':'img')
   function fail(){
    if(item!==active)return
-   failed.add(file)
-   notice='File '+(files.indexOf(file)+1)+' non riproducibile. Escluso dal casuale.'
-   if(failed.size===files.length){due.delete('media');automation()}
+   library.playable(file,false)
+   notice='File '+(library.index(file))+' non riproducibile. Escluso dal casuale.'
+   if(!library.eligible.length){due.delete('media');automation()}
    stop()
   }
   item.timer=setTimeout(fail,8000)
@@ -95,7 +95,7 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
    el.onplaying=()=>ready(item)
    el.onended=()=>{if(item===active)stop()}
   }else{el.alt='';el.onload=()=>ready(item)}
-  view.dataset.palco='on';slot.replaceChildren(el)
+  view.dataset.palco='on';slot.dataset.fit=config.fit;slot.replaceChildren(el)
   try{
    el.src=item.url=URL.createObjectURL(file)
    if(item.video)el.play().catch(fail)
@@ -122,11 +122,11 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
  }
  function play(type,entry,automatic=false){
   if(blocked()||automatic&&localDesk.open)return
-  if(entry===undefined)entry=choose(type==='media'?files.filter(f=>!failed.has(f)):config.pool,last[type])
+  if(entry===undefined)entry=choose(type==='media'?library.eligible:config.pool,last[type])
   if(!entry)return
   if(!automatic&&localDesk.open)localDesk.close()
   stop(false)
-  const item=active={type,entry,index:type==='media'?files.indexOf(entry)+1:0,ms:config[type+'Time']*1000}
+  const item=active={type,entry,index:type==='media'?library.index(entry):0,ms:config[type+'Time']*1000}
   last[type]=entry
   begin()
   if(type==='media'){notice='';showMedia(item);return}
@@ -170,19 +170,33 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
   const syncRecording=crowd.bind(box)
   const q=k=>box.querySelector('[data-fest-'+k+']'),doc=box.ownerDocument
   const set=(el,key,value)=>{if(el[key]!==value)el[key]=value}
-  const list=q('list'),tempo=q('bpm'),sound=q('sound'),pool=q('games'),choices=[],clocks=[]
-  let loaded
-  for(const name of ['folder','files']){
+  const tempo=q('bpm'),sound=q('sound'),pool=q('games'),choices=[],clocks=[]
+  const syncLibrary=library.bind(q,doc,sync)
+  q('fit').onchange=()=>{
+   config.fit=q('fit').value
+   slot.dataset.fit=config.fit
+   changed();sync()
+  }
+  for(const name of ['folder','files','library','add']){
+   let group=''
    const picker=q(name)
-   q('pick-'+name).onclick=()=>picker.click()
+   q('pick-'+name).onclick=()=>{
+    if(name==='add'){
+     group=q('group-name').value.trim()
+     if(!group){q('group-name').focus();notice='Indica la categoria da aggiungere.';sync();return}
+    }
+    picker.click()
+   }
    picker.onchange=()=>{
-    if(picker.files.length)clearMedia(Array.from(picker.files))
+    if(picker.files.length&&(name!=='add'||group)){
+     clearMedia(Array.from(picker.files),name==='library',group)
+     q('group-name').value=''
+    }
     picker.value='';sync()
    }
   }
   q('clear').onclick=()=>{clearMedia([]);sync()}
-  list.onchange=()=>{selected=+list.value}
-  q('play').onclick=()=>{play('media',files[selected]);sync()}
+  q('play').onclick=()=>{if(library.selected)play('media',library.selected);sync()}
   q('stop').onclick=()=>{stop();sync()}
   sound.onchange=()=>{
    audio=sound.checked
@@ -212,7 +226,7 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
     clocks.push(()=>set(field,'value',String(config[key])))
    }
    clocks.push(reason=>{
-    const empty=type==='media'?files.length<=failed.size:!config.pool.length
+    const empty=type==='media'?!library.eligible.length:!config.pool.length
     set(random,'disabled',empty||!!reason);set(auto,'disabled',empty||mixer.black)
     set(auto,'checked',due.has(type))
     const s=Math.max(0,Math.ceil((due.get(type)-now())/1000))
@@ -241,19 +255,13 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
   function sync(){
    syncRecording()
    const reason=blocked()
-   if(loaded!==files){
-    loaded=files;list.replaceChildren()
-    const fragment=doc.createDocumentFragment()
-    files.forEach((f,i)=>{
-     const option=doc.createElement('option');option.value=i;option.textContent=(i+1)+' · '+f.name;fragment.append(option)
-    })
-    list.append(fragment)
-   }
-   set(list,'disabled',!files.length)
-   set(list,'value',String(selected));set(sound,'checked',audio)
-   set(q('clear'),'disabled',!files.length)
-   set(q('play'),'disabled',!files.length||!!reason)
-   set(q('count'),'textContent',(files.length?files.length+' file · '+(files.length-failed.size)+' nel casuale':'Nessun file')+' '+notice)
+   syncLibrary()
+   set(q('fit'),'value',config.fit)
+   set(sound,'checked',audio)
+   set(q('clear'),'disabled',!library.count)
+   set(q('play'),'disabled',!library.selected||!!reason)
+   const scope=library.category||'Tutte'
+   set(q('count'),'textContent',(library.count?library.count+' file · '+scope+' · '+library.eligible.length+' nel casuale':'Nessun file')+' '+notice)
    if(doc.activeElement!==tempo)set(tempo,'value',String(config.bpm))
    for(const update of clocks)update(reason)
    for(const update of choices)update(reason)
