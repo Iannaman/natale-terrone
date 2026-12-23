@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 
-VERSION = '11.0-alpha.8.3'
+VERSION = '11.0-alpha.8.4'
 TOOLS = ('avvia.py', 'stagebrio.py', 'rapporto.py', 'risorse.py', 'serata.py',
          'verifica.py', 'copertura.py', 'requirements.txt', 'prepara.py')
 TESTS = ('tests/test_browser.py', 'scripts/bench_regia.py')

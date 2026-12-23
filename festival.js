@@ -1,6 +1,7 @@
 /* One projection, two desks. Only pacing and game choices belong in the event file. */
-window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,changed,automation}){
+window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,changed,automation,crowd}){
  const screen=document.getElementById('crowdScreen'),slot=document.getElementById('palcoMedia')
+ const effects=CrowdFX(document.getElementById('crowdFX'))
  const title=screen.querySelector('strong'),symbol=screen.querySelector('b'),hint=screen.querySelector('span')
  const meter=screen.querySelector('i'),beats=screen.querySelector('div')
  const games={
@@ -48,14 +49,14 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
    el.remove();if(item.url)URL.revokeObjectURL(item.url)
    delete view.dataset.palco
   }else{
-   screen.hidden=true;delete view.dataset.crowd
+   crowd.stop();effects.reset();screen.hidden=true;delete view.dataset.crowd
   }
   if(due.has(item.type))schedule(item.type)
   restUntil=now()+3000
   if(resume)end()
  }
  function disarm(resume=true){
-  due.clear();stop(resume);automation()
+  due.clear();stop(resume);crowd.reset();automation()
  }
  function clearMedia(list){
   if(active?.type==='media')stop()
@@ -106,7 +107,9 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
   if(item?.type!=='crowd')return false
   const elapsed=Math.max(0,time-item.start)
   meter.style.transform='scaleX('+Math.max(0,1-elapsed/item.ms)+')'
-  const beat=Math.floor(Math.max(0,time-item.origin)*config.bpm/60000)
+  const position=Math.max(0,time-item.origin)*config.bpm/60000
+  effects.draw(item.entry,elapsed/1000,position)
+  const beat=Math.floor(position)
   if(beat!==item.beat){
    item.beat=beat
    beats.dataset.beat=beat%4
@@ -131,7 +134,8 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
   const game=games[entry]
   title.textContent=game[0];symbol.textContent=game[1];hint.textContent=game[2]
   beats.hidden=!['clap','sides','wave','hands'].includes(entry)
-  screen.hidden=false
+  screen.style.setProperty('--crowdPeriod',60000/config.bpm+'ms')
+  screen.hidden=false;crowd.start(entry)
   ready(item);item.origin=item.start;paint(item.start)
  }
  function tick(){
@@ -141,6 +145,7 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
  }
  function setTempo(value){
   config.bpm=Math.min(200,Math.max(60,Math.round(Number(value)||config.bpm)))
+  screen.style.setProperty('--crowdPeriod',60000/config.bpm+'ms')
   if(active?.type==='crowd'){active.origin=now();active.beat=-1}
   changed()
  }
@@ -162,6 +167,7 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
  }
  const label=()=>!active?'':active.type==='media'?'Palco PiP · '+active.index:games[active.entry][0]
  function bind(box){
+  const syncRecording=crowd.bind(box)
   const q=k=>box.querySelector('[data-fest-'+k+']'),doc=box.ownerDocument
   const set=(el,key,value)=>{if(el[key]!==value)el[key]=value}
   const list=q('list'),tempo=q('bpm'),sound=q('sound'),pool=q('games'),choices=[],clocks=[]
@@ -233,6 +239,7 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
   tempo.onchange=()=>{taps.length=0;setTempo(tempo.value);tempo.value=config.bpm}
   q('tap').onclick=()=>{tap();sync()}
   function sync(){
+   syncRecording()
    const reason=blocked()
    if(loaded!==files){
     loaded=files;list.replaceChildren()

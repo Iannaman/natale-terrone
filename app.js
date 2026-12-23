@@ -1,7 +1,7 @@
 ;(async function launch(){
 document.documentElement.dataset.launch='started'
 const nt = await Nights.session()
-let loadFailure=false,guest=null,festival
+let loadFailure=false,guest=null,festival,crowd
 function downloadBlob(url,name){
  const link=document.createElement('a');link.download=name;link.href=url
  document.body.append(link);link.click();link.remove()
@@ -21,31 +21,10 @@ const defaultSong='music/A NATALE CON IL MAIALE PUOI.mp3',defaultGift='music/e-b
 let pref={},custom={},clip=defaultGift,voice=null,notes=[],timer,token=0,lastActor=-1,lastLine='',power=0,side=1,lastX=0,lastTime=0
 const check=id=>$(id).checked,configKey='torroni-preferenze'
 try{const v=JSON.parse(nt.memory.getItem(configKey));if(v&&typeof v==='object'&&!Array.isArray(v))pref=v}catch{}
-const eventKey='nt-event-name',suffix=$('eventSuffix'),cookieArt=new Image()
+const eventKey='nt-event-name',suffix=$('eventSuffix'),cookieArt=Gingerbread.original
 let eventName='Natale Terrone',fileLabel='Natale-Terrone',logoCanvas
-cookieArt.src=getComputedStyle($('cookieTitle')).backgroundImage.slice(5,-2)
 function sweetMark(name,withYear=true){
- const canvas=document.createElement('canvas'),c=canvas.getContext('2d')
- canvas.width=1800;canvas.height=600
- const words=withYear?name+yearSuffix():name
- c.font='900 158px Georgia, serif'
- const width=c.measureText(words).width
- c.translate(900,302);c.scale(1490/width,1)
- c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
- c.lineWidth=34;c.strokeStyle='#5e220d';c.strokeText(words,0,9)
- c.lineWidth=27;c.strokeStyle='#cf7628';c.strokeText(words,0,0)
- c.lineWidth=17;c.strokeStyle='#ffe2a5';c.strokeText(words,0,0)
- c.lineWidth=8;c.strokeStyle='#8c3115';c.strokeText(words,0,0)
- const tile=document.createElement('canvas');tile.width=tile.height=54
- const k=tile.getContext('2d');k.fillStyle='#fffae5';k.fillRect(0,0,54,54);k.strokeStyle='#df1525';k.lineWidth=17
- for(const x of [-54,0,54]){k.beginPath();k.moveTo(x,54);k.lineTo(x+54,0);k.stroke()}
- c.fillStyle=c.createPattern(tile,'repeat');c.fillText(words,0,0)
- c.setTransform(1,0,0,1,0,0)
- if(cookieArt.naturalWidth){
-  const w=cookieArt.naturalWidth,h=cookieArt.naturalHeight
-  for(const end of [0,1])c.drawImage(cookieArt,end*w*.917,0,w*.083,h,end*1648,0,152,600)
- }
- return canvas
+ return Gingerbread.art(withYear?name+yearSuffix():name)
 }
 const branding=createLogoEditor({
  eventName:()=>eventName,yearSuffix,
@@ -969,7 +948,7 @@ async function listenCrowd(test=false){
  try{
   audio??=new AudioContext();await audio.resume()
   if(session!==micSession)return
-  let stream=await navigator.mediaDevices.getUserMedia({video:false,audio:{...selectedInput('micChoice'),echoCancellation:true,autoGainControl:false,noiseSuppression:false}})
+  let stream=await inputs.get({video:false,audio:{...selectedInput('micChoice'),echoCancellation:true,autoGainControl:false,noiseSuppression:false}})
   if(session!==micSession){stream.getTracks().forEach(t=>t.stop());return}
   micStream=stream;let meter=audio.createAnalyser();meter.fftSize=2048
   micNode=audio.createMediaStreamSource(stream);micNode.connect(meter)
@@ -1517,25 +1496,27 @@ function stopHallMic(){
 function micProblem(msg){
  $('silentClips').hidden=!check('clipAudio');$('micNotice').hidden=false;$('retryHall').hidden=false;$('micNote').textContent=msg
 }
-async function startHallMic(){
+async function startHallMic(manual=false){
+ if(!inHall||mixer.black||document.hidden)return
+ if(manual!==true&&!inputs.pending&&inputs.blocked('audio')){micProblem('Microfono in pausa. Premi Riprova microfono per riattivarlo.');return}
  stopHallMic()
  const ticket=hallTicket;$('silentClips').hidden=true
  $('micNotice').hidden=false;$('micNote').textContent='Consenti il microfono per seguire la musica.';$('retryHall').hidden=true
  try{
   audio??=new AudioContext();await audio.resume()
   if(ticket!==hallTicket)return
-  const stream=await navigator.mediaDevices.getUserMedia({video:false,audio:{...selectedInput('micChoice'),echoCancellation:false,autoGainControl:false,noiseSuppression:false}})
+  const stream=await inputs.get({video:false,audio:micConstraints()},manual!==true)
   if(!inHall||ticket!==hallTicket){stream.getTracks().forEach(t=>t.stop());return}
   hallStream=stream;hallInput=audio.createMediaStreamSource(stream)
   hallMeter=audio.createAnalyser();hallMeter.fftSize=1024;hallMeter.smoothingTimeConstant=.54;hallMeter.maxDecibels=-16
   hallInput.connect(hallMeter)
   stream.getAudioTracks()[0].onended=()=>{if(inHall&&ticket===hallTicket){stopHallMic();planTake();if(currentTake?.movie&&inHall&&check('clipAudio'))cancelTake();micProblem('Microfono scollegato. Ricollegalo per proseguire.')}}
   $('micNotice').hidden=true;planTake()
- }catch{
-  if(ticket===hallTicket){stopHallMic();planTake();micProblem('Microfono non disponibile. Controlla i permessi e apri il sito in HTTPS.')}
+ }catch(e){
+  if(ticket===hallTicket){stopHallMic();planTake();micProblem(inputs.describe(e))}
  }
 }
-$('retryHall').onclick=startHallMic
+$('retryHall').onclick=()=>startHallMic(true)
 $('silentClips').onclick=()=>{
  $('clipAudio').checked=false;$('silentClips').hidden=true
  $('micNote').textContent='Video senza audio. Riattiva il microfono per gli effetti a ritmo.'
@@ -1642,7 +1623,7 @@ document.addEventListener('keydown',e=>{
  if(['+','=','-','−'].includes(e.key)){e.preventDefault();resizeOrb(e.key==='-'||e.key==='−'?-1:1)}
 })
 
-let currentTake=null,autoJob=0,saveDir=null,noticeJob=0
+let currentTake=null,autoJob=0,saveDir=null,noticeJob=0,lastSave=''
 function camNotice(message){
  clearTimeout(noticeJob);$('camStatus').textContent=message;$('camStatus').hidden=false
  noticeJob=setTimeout(()=>$('camStatus').hidden=true,4800)
@@ -1657,8 +1638,17 @@ async function connectFolder(handle){
  try{await Nights.link(nt.row.id,handle)}
  catch{camNotice('Cartella attiva. Dopo il riavvio dovrai selezionarla di nuovo.')}
 }
+async function restoreFolder(){
+ const handle=await Nights.directory(nt.row.id).catch(()=>null)
+ if(!handle||saveDir)return
+ try{
+  if(await handle.queryPermission({mode:'readwrite'})==='granted'&&!saveDir){
+   saveDir=handle;whereMedia()
+  }
+ }catch{}
+}
 function whereMedia(){
- document.querySelectorAll('.whereSave').forEach(p=>p.textContent=saveDir?'Salvataggio in '+saveDir.name:'Download automatico sul PC. Se richiesto, consenti più download.')
+ document.querySelectorAll('.whereSave').forEach(p=>p.textContent=saveDir?'Salvataggio in '+saveDir.name:'Per salvare direttamente sul PC scegli una cartella dedicata. Altrimenti verifica Download o recupera le copie in Regia → Album della serata.')
  document.querySelectorAll('.chooseFolder').forEach(b=>{b.hidden=!window.showDirectoryPicker;b.textContent=saveDir?'Cambia cartella':'Cartella di salvataggio'})
 }
 for(const btn of document.querySelectorAll('.chooseFolder'))btn.onclick=async()=>{
@@ -1807,6 +1797,8 @@ async function retryCaptures(){
 }
 $('retryMedia').onclick=retryCaptures
 async function saveTake(blob,type,ext,clean=null){
+ if(!blob?.size)throw Error('Ripresa vuota')
+ lastSave=ext==='jpg'?'Salvataggio foto…':'Salvataggio video…'
  const now=new Date(),date=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,23).replace(/[:.T]/g,'-')
  const name=fileLabel+'-'+type+'-'+date+'.'+ext,url=URL.createObjectURL(blob)
  const item={url,name,blob,demo,movie:ext!=='jpg',state:'In memoria',busy:true,album:ext==='jpg'&&check('addAlbum')}
@@ -1824,7 +1816,8 @@ async function saveTake(blob,type,ext,clean=null){
   if(dir){
    try{
     await commitCapture(item,dir)
-    camNotice((item.movie?'Video salvato! ':'Foto salvata! ')+dir.name)
+    lastSave=(item.movie?'Video':'Foto')+' · verificato su disco in '+dir.name
+    camNotice(lastSave)
     return
    }catch(e){
     recoveryError=CaptureRecovery.explain(e)
@@ -1838,8 +1831,9 @@ async function saveTake(blob,type,ext,clean=null){
    clearTimeout(autoJob)
   }
   item.state=item.staged?'Copia nel browser · verifica Download':'Solo nella scheda · verifica Download'
-  downloadBlob(url,name)
-  camNotice((dir?recoveryError+' ':'')+'Download richiesto. Verifica la cartella Download.')
+  try{downloadBlob(url,name)}catch{item.state+=' · download non avviato'}
+  lastSave=(item.movie?'Video':'Foto')+(item.staged?' in Album · verifica Download':' in memoria · scarica da Album')
+  camNotice((dir?recoveryError+' ':'')+lastSave)
   await indexCapture(item)
  }finally{
   item.busy=false
@@ -1987,10 +1981,10 @@ const delays={hallKiss:'hallDelay',autoMovie:'movieDelay',autoGames:'gamesDelay'
 function pool(){
  return variants.filter(k=>check('pool-'+k)&&(!games[k].movie||canFilm()))
 }
-function canFilm(){return !inHall||!check('clipAudio')||hallStream?.active}
+function canFilm(){return !check('clipAudio')||(!inHall?!inputs.blocked('audio'):hallStream?.active)}
 function earliest(){return Math.max(retryAt,lastEnd+Math.max(0,Math.min(3600,+$('rest').value))*1000)}
 function planTake(){
- if(mixer.black||festival?.active){clearTimeout(autoJob);return}
+ if(mixer.black||festival?.active||inputs.blocked('video')||inputs.pending){clearTimeout(autoJob);return}
  clearTimeout(autoJob)
  if(guest?.active)return
  if(retrying||recoveryError||savedMedia.some(m=>m.busy))return
@@ -2012,7 +2006,7 @@ function planTake(){
   // Evita riprese automatiche che verrebbero troncate dall’annuncio.
   const length=games[kind].movie?+$('videoSec').value + +$('duration').value:+$('photoSec').value+2
   if(finish&&finish-Date.now()<=(length+3)*1000)return
-  beginTake(!!games[kind].movie,kind)
+  beginTake(!!games[kind].movie,kind,true)
  },Math.max(1000,Math.max(first[1],earliest())-now))
 }
 
@@ -2048,7 +2042,7 @@ function cancelTake(){
 }
 function failedTake(take,msg){
  if(take!==currentTake)return
- retryAt=Date.now()+60000;cancelTake();camNotice(msg+(autoEnabled()?' Nuovo tentativo tra un minuto.':''))
+ retryAt=Date.now()+60000;cancelTake();camNotice(msg+(inputs.blocked('video')?' Riprese automatiche in pausa.':autoEnabled()?' Nuovo tentativo tra un minuto.':''))
 }
 $('abortTake').onclick=cancelTake
 function stopAllTakes(){
@@ -2131,26 +2125,33 @@ async function snapPhoto(take){
   p.drawImage(v,0,0,w,h);stopCamera(take)
   if(check('snapLight')&&!lowMotion){$('photoFlash').hidden=false;$('photoFlash').animate([{opacity:.8},{opacity:0}],{duration:280,fill:'forwards'})}
   $('takeState').textContent='Preparazione foto…'
-  const encode=()=>new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.95))
+  // The frame already exists. Closing the preview must not cancel encoding or saving.
+  const paint=branding.painter('photo'),type=games[take.kind].name.replaceAll(' ','-')
+  const encode=async()=>{
+   try{
+    const jpeg=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.95))
+    if(jpeg?.size)return jpeg
+   }catch{}
+   const raw=atob(c.toDataURL('image/jpeg',.95).split(',')[1])
+   if(!raw.length)throw Error('JPEG vuoto')
+   return new Blob([Uint8Array.from(raw,x=>x.charCodeAt(0))],{type:'image/jpeg'})
+  }
   const clean=await encode()
-  if(take!==currentTake)return
-  if(!clean)throw Error()
-  const paint=branding.painter('photo')
   let blob=clean
   if(paint){
-   paint(p)
-   blob=await encode()
-   if(take!==currentTake)return
-   if(!blob)throw Error()
+   try{paint(p);blob=await encode()}
+   catch{camNotice('Impossibile applicare la grafica. Salvo lo scatto originale.')}
   }
-  const preview=new Image();preview.src=take.preview=URL.createObjectURL(clean)
+  const saving=saveTake(blob,type,'jpg',paint?clean:null)
+  saving.catch(()=>{lastSave='Errore durante il salvataggio. Verifica Album.';camNotice(lastSave)})
+  if(take!==currentTake)return
+  const preview=new Image();preview.src=take.preview=URL.createObjectURL(blob)
   takeBox.classList.add('printed');$('previewFrame').append(preview)
   $('takeState').textContent=randomLine('afterLines','Buon Natale!');$('abortTake').textContent='Chiudi'
-  saveTake(blob,games[take.kind].name.replaceAll(' ','-'),'jpg',paint?clean:null)
   take.hold=setTimeout(()=>finishTake(take),+$('holdPhoto').value*1000)
- }catch{failedTake(take,'Foto non salvata. Riprova da HTTPS o dal file HTML autonomo.')}
+ }catch{lastSave='Foto non salvata. Verifica la webcam e lo spazio disponibile.';failedTake(take,lastSave)}
 }
-async function beginTake(movie,kind=movie?'video':'kiss'){
+async function beginTake(movie,kind=movie?'video':'kiss',automatic=false){
  if(mixer.black||guest?.active||film||$('devices').open||$('desk').open)return
  if(currentTake||view.hidden||activeAlarm||document.hidden||config.open||hallSetup.open||$('intervals').open||takesDialog.open||priorTimer)return
  festival.stop(false)
@@ -2177,7 +2178,7 @@ async function beginTake(movie,kind=movie?'video':'kiss'){
    await audio.resume()
    if(take!==currentTake)return
   }
-  const stream=await navigator.mediaDevices.getUserMedia({video:camConstraints(),audio:movie&&!inHall&&check('clipAudio')?selectedInput('micChoice'):false})
+  const stream=await inputs.get({video:camConstraints(),audio:movie&&!inHall&&check('clipAudio')?selectedInput('micChoice'):false},automatic)
   if(currentTake!==take){stream.getTracks().forEach(t=>t.stop());return}
   take.stream=stream
   if(movie&&inHall&&check('clipAudio')){
@@ -2204,15 +2205,15 @@ async function beginTake(movie,kind=movie?'video':'kiss'){
     take.startTimer=setTimeout(()=>{if(currentTake===take){cue.hidden=true;snapPhoto(take)}},1200);return}
    cue.hidden=true;$('counter').hidden=true;movie?recordMovie(take):snapPhoto(take)
   })
- }catch{failedTake(take,'Webcam non disponibile. Controlla i permessi e chiudi le altre app che la usano.')}
+ }catch(e){failedTake(take,inputs.describe(e))}
 }
 $('shootNow').onclick=()=>beginTake(false)
 $('manualVideo').onclick=()=>beginTake(true)
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){festival.disarm();stopProbe();endFilm();cancelTake();clearTimeout(autoJob);if(inHall)stopHallMic()}
+ if(document.hidden){releaseInputs();festival.disarm();stopProbe();endFilm();cancelTake();clearTimeout(autoJob);if(inHall)stopHallMic()}
  else if(!view.hidden){updateClock();if(inHall&&!hallStream&&!$('devices').open)startHallMic();planTake()}
 })
-window.addEventListener('pagehide',()=>{stopAllTakes();stopHallMic()})
+window.addEventListener('pagehide',()=>{releaseInputs();stopAllTakes();stopHallMic()})
 function armAudio(){
  if(!window.AudioContext)return
  try{
@@ -2434,7 +2435,7 @@ async function probe(video){
  stopProbe();const t=probeTicket
  $('peripheralState').textContent='In attesa del permesso…'
  try{
-  const stream=await navigator.mediaDevices.getUserMedia({video:video?camConstraints():false,audio:video?false:selectedInput('micChoice')})
+  const stream=await inputs.get({video:video?camConstraints():false,audio:video?false:selectedInput('micChoice')})
   if(probeTicket!==t){stream.getTracks().forEach(tr=>tr.stop());return}
   testStream=stream;devicesList()
   if(video){
@@ -2452,8 +2453,43 @@ async function probe(video){
 $('gain').oninput=()=>$('gainText').textContent=$('gain').value+'%'
 $('mirror').onchange=()=>$('monitor').classList.toggle('mirror',check('mirror'))
 $('tryCam').onclick=()=>probe(true);$('tryMic').onclick=()=>probe(false);$('haltTest').onclick=stopProbe
-for(const id of ['quality','cameraChoice','micChoice'])$(id).onchange=stopProbe
+for(const id of ['quality','cameraChoice','micChoice'])$(id).onchange=()=>{stopProbe();if(inputs.active||inputs.pending)releaseInputs()}
 const refreshAccess=PresentationControls.permissions(devicesList)
+function micConstraints(){return {...selectedInput('micChoice'),echoCancellation:false,autoGainControl:false,noiseSuppression:false}}
+let sessionMsg='Sessione disattivata'
+function sessionUI(message){
+ if(message)sessionMsg=message
+ $('sessionStatus').textContent=sessionMsg
+ $('startAV').hidden=inputs.active||inputs.pending
+ $('endAV').hidden=!(inputs.active||inputs.pending)
+ $('allowAV').hidden=inputs.active||inputs.pending
+ $('sessionLamp').hidden=!inputs.active
+}
+function endConsumers(){
+ stopProbe();stopListening();crowd?.reset()
+ if(currentTake)cancelTake()
+ if(guest?.camera)guest.stop('Webcam disattivata.')
+ if(inHall){stopHallMic();micProblem('Ingressi spenti. Premi Riprova microfono per riattivarlo.')}
+}
+function releaseInputs(){
+ const held=inputs.pending||inputs.active
+ inputs.close()
+ if(held)endConsumers()
+}
+const inputs=StageInputs({constraints:()=>({video:camConstraints(),audio:micConstraints()}),notify:sessionUI,ended:endConsumers})
+async function toggleSession(){
+ if(inputs.active||inputs.pending){releaseInputs();return}
+ if(mixer.black||currentTake||guest?.active||film||crowd?.active)return
+ stopProbe();stopListening()
+ if(inHall)stopHallMic()
+ await inputs.start()
+ if(inputs.active){
+  devicesList()
+  if(inHall&&!$('devices').open)startHallMic()
+  planTake()
+ }
+}
+$('startAV').onclick=$('endAV').onclick=$('sessionLamp').onclick=toggleSession
 $('prepareHome').onclick=openDevices
 function openDevices(){
  refreshAccess()
@@ -2699,7 +2735,14 @@ $('importJSON').onchange=async e=>{
 // La finestra separata controlla la stessa sessione. Nessuna seconda acquisizione.
 const root=document.documentElement,desk=$('desk'),board=desk.querySelector('.console')
 let remote=null,remoteBoard=null,manualHide=false
+crowd=CrowdRecorder({
+ getVideo:()=>inputs.get({video:camConstraints(),audio:false},true),
+ getAudio:()=>hallStream?.getAudioTracks().find(t=>t.readyState==='live'),
+ compose:take=>mixer.record(audio,movieSource(take),take),
+ save:saveTake,explain:inputs.describe,warn:camNotice
+})
 festival=StageFestival({
+ crowd,
  view,mixer,choose,localDesk:desk,
  blocked:()=>{
   if(mixer.black)return 'Ripristina la proiezione.'
@@ -2752,7 +2795,7 @@ function guestChanged(){
  const paused=!!guest?.active
  if(paused!==guestPaused){
   guestPaused=paused
-  if(paused)festival.stop()
+  if(paused){festival.stop();crowd.reset()}
   clearTimeout(autoJob);due.clear()
   if(!paused)planTake()
  }
@@ -2794,7 +2837,7 @@ function detach(withGuest=false){
  wireDesk(remoteBoard);win.addEventListener('keydown',shortcuts,true)
  remoteBoard.querySelector('[data-guest-open]').setAttribute('aria-expanded','false')
  if(window.LiveGuest){
-  guest=LiveGuest.attach(remoteBoard,{available:guestUnavailable,changed:guestChanged,mixer,
+  guest=LiveGuest.attach(remoteBoard,{available:guestUnavailable,changed:guestChanged,mixer,cameraStream:opts=>inputs.get(opts),
    orb:()=>$(inHall?'orbPane':'crystal'),webcam:()=>selectedInput('cameraChoice')})
   if(withGuest)guest.show()
  }else{
@@ -2955,14 +2998,19 @@ function refreshDesk(box){
  }
  const scene=guest?.air?'Live Guest · IN ONDA':film?'Proiezione in corso':currentTake?games[currentTake.kind].name+' · '+$('takeState').textContent:activeAlarm?'Sbusto':inHall?'Giostra':live?'Slideshow':phase==='home'?'Albero · attesa':phase==='end'?'Riepilogo':'Regalo '+order.length+' di '+people.length
  put('[data-scene]',scene+(live&&finish&&!activeAlarm?' · Sbusto tra '+$('remaining').textContent:''))
- q('.onAir').toggleAttribute('data-recording',!!currentTake||!!guest?.air)
+ q('.onAir').toggleAttribute('data-recording',!!currentTake||!!guest?.air||crowd.recording)
  const list=[...due].filter(([k])=>check(k)).sort((a,b)=>a[1]-b[1])
- put('[data-due]',!normal?'':guest?.active?'Riprese sospese fino alla disconnessione':recoveryError?'Automatismi sospesi':currentTake?'Ripresa in corso':desk.open?'Automatismi in pausa con la regia aperta':list.length?list.map(([k,t])=>({hallKiss:'Kiss Cam',autoMovie:'Video',autoGames:'Sfida'})[k]+' tra '+Math.max(0,Math.ceil((Math.max(t,earliest())-Date.now())/1000))+' s').join(' · '):'Nessuna ripresa programmata')
+ put('[data-due]',!normal?'':crowd.recording?'Registrazione della folla in corso':inputs.blocked('video')?'Riprese in pausa · riattiva la webcam':guest?.active?'Riprese sospese fino alla disconnessione':recoveryError?'Automatismi sospesi':currentTake?'Ripresa in corso':desk.open?'Automatismi in pausa con la regia aperta':list.length?list.map(([k,t])=>({hallKiss:'Kiss Cam',autoMovie:'Video',autoGames:'Sfida'})[k]+' tra '+Math.max(0,Math.ceil((Math.max(t,earliest())-Date.now())/1000))+' s').join(' · '):'Nessuna ripresa programmata')
  put('[data-diag]',stats()+' · '+(wake&&!wake.released?'Schermo attivo':'Schermo automatico'))
  put('[data-count]',present.length+' / '+selection.length)
  const src=currentTake?.stream
- put('[data-mic]',hallStream?.active||micStream?.active||src?.getAudioTracks().some(t=>t.readyState==='live')?'Attivo':inHall?'Assente':'Inattivo')
- put('[data-cam]',guest?.camera?'Live Guest':src?.active?'Attiva':currentTake?'In attesa':'Inattiva')
+ const toggleSession=q('[data-session-toggle]')
+ setText(toggleSession,inputs.active||inputs.pending?'Spegni webcam e microfono':'Attiva webcam e microfono per la serata')
+ reflect(toggleSession,'disabled',mixer.black||!inputs.active&&!inputs.pending&&!!(guest?.active||currentTake||film||crowd.active))
+ put('[data-session-status]',sessionMsg)
+ put('[data-last-save]',lastSave)
+ put('[data-mic]',inputs.active||hallStream?.active||micStream?.active||src?.getAudioTracks().some(t=>t.readyState==='live')?'Attivo':inHall?'Assente':'Inattivo')
+ put('[data-cam]',crowd.recording?'REC · Folla':guest?.camera?'Live Guest':inputs.active||src?.active?'Attiva':currentTake?'In attesa':'Inattiva')
  const f=frameStats
  const measured=(inHall||activeAlarm)&&performance.now()-f.last<1600&&f.rate
  put('[data-rate]',measured?f.rate+' fps · '+Math.round(f.scale*100)+'%':$('fps').value+' fps max')
@@ -3055,7 +3103,7 @@ function emergency(key){
    blackout.showPopover?.()
   }else if(blackout.parentElement!==document.body)document.body.append(blackout)
   if(mixer.black){
-   festival.disarm()
+   releaseInputs();festival.disarm()
    guest?.stop('Proiezione oscurata. Sorgente disconnessa.')
    clearTimeout(autoJob)
   }else planTake()
@@ -3159,6 +3207,7 @@ function wireStudio(box){
 
 function wireDesk(box){
  box.syncFestival=festival.bind(box)
+ box.querySelector('[data-session-toggle]').onclick=toggleSession
  wireStudio(box)
  if(box===board){
   const intro=box.querySelector('[data-guest-intro]'),button=box.querySelector('[data-guest-open]')
@@ -3328,7 +3377,7 @@ try{
  home()
  nt.status('Ripristino parziale. Salvataggio sospeso per proteggere i dati. Apri Serate e crea una copia di sicurezza.',true)
 }
-if(!loadFailure){nt.start(snapshot);restoreCaptures()}
+if(!loadFailure){nt.start(snapshot);restoreCaptures();restoreFolder()}
 for(const name of ['change','input'])document.addEventListener(name,e=>{
  if(e.target instanceof Element&&!e.target.closest('#nights,#logoEditor,.finder,.fastFields')&&!demo)nt.dirty()
 })

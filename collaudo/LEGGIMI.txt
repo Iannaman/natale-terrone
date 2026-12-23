@@ -1,4 +1,4 @@
-﻿STAGEBRIO   /   11.0 ALPHA 8.3
+﻿STAGEBRIO   /   11.0 ALPHA 8.4
 Cornici per Slideshow e Giostra
 ====================================
 
@@ -16,7 +16,7 @@ disponibili offline oppure sposta il sorgente/kit in C:/StageBrio.
 I percorsi con spazi sono supportati. Non usare la vista interna allo ZIP.
 La build sorgente genera dist, scripts e tests dentro collaudo; non inserire
 file personali in dist. Risultati e Avvio.log restano accanto al launcher.
-Il vecchio ESITI-ALPHA8.html documenta la baseline, non i test Alpha 8.3.
+Il vecchio ESITI-ALPHA8.html documenta la baseline, non i test Alpha 8.4.
 
 Chiudi la console del kit precedente ed estrai tutto in una cartella nuova.
 Prima di provare la nuova versione esporta il backup della serata. Il browser
@@ -86,7 +86,7 @@ Collaudo in un’unica sessione
 ------------------------------
 
 1. Estrai in una cartella nuova. Chiudi la console del vecchio kit.
-   Esegui COLLAUDO.cmd. Parte RAPIDO (72 test, 3 ZIP, 2 minuti di serata).
+   Esegui COLLAUDO.cmd. Parte RAPIDO (80 test, 3 ZIP, 2 minuti di serata).
    Se le prove tecniche riescono, si apre la pagina di sala nel browser.
    Consulta Rapporto.html in Risultati. Se c'è un errore, guarda prima
    il dettaglio. OSPITE.cmd è un sottoinsieme, non serve ripeterlo.
@@ -178,11 +178,11 @@ Per partire
    tramite WinGet per il tuo utente. In alternativa installa Python 3.12
    da https://www.python.org/downloads/windows/ e riapri RAPIDO.cmd.
    Playwright e psutil si installano nell'ambiente locale tramite pip.
-3. I 72 test funzionali e le prove ZIP girano senza finestre visibili.
+3. I 80 test funzionali e le prove ZIP girano senza finestre visibili.
    Può trascorrere qualche minuto prima che si apra la simulazione.
    La finestra dei comandi mostra l'avanzamento circa ogni 15 secondi.
    Aspetta l'apertura del rapporto. Leggi eventuali avvisi e controlla
-   che tutti e 72 i test siano riusciti e sia stato eseguito almeno un ciclo.
+   che tutti e 80 i test siano riusciti e sia stato eseguito almeno un ciclo.
 4. Per il collaudo lungo fai doppio clic su NOTTE.cmd. Dopo la prima
    configurazione la prova può girare senza interventi. Con l'ambiente
    pronto il kit usa i file della distribuzione inclusa anche offline.
@@ -191,7 +191,7 @@ Per partire
 Durate e profili
 ----------------
 
-RAPIDO.cmd   72 verifiche, tre ZIP da 64 MiB e 2 minuti di serata a 30 fps.
+RAPIDO.cmd   80 verifiche, tre ZIP da 64 MiB e 2 minuti di serata a 30 fps.
 NOTTE.cmd    Stesse verifiche e 8 ore di serata a 30 fps.
 OSPITE.cmd   12 controlli della funzione Live Guest.
 AVVIA.cmd    Menu per scegliere anche 30 minuti, test funzionali soltanto,
@@ -316,7 +316,16 @@ anche i tempi degli avvii se eseguiti e, se disponibili, le sintesi tecniche
 anomalie.jsonl e replica.json. Esclude percorsi utente, log grezzi, immagini
 e filmati. Il kit non aggiorna automaticamente l'applicazione.
 
-PROVA GIOSTRA 8.3
+PROVA RIPRESE 8.4
+Avvia STAGEBRIO.cmd e usa lo stesso profilo del browser.
+Apri Microfono e webcam. Attiva gli ingressi per la serata.
+Scegli una cartella di salvataggio, poi prova uno scatto e verifica il JPEG.
+In Giostra apri R e Crowd Control. Seleziona la ripresa in background
+o al centro. REC indica quando registri. Avvisa il pubblico prima di partire.
+Per fermare e salvare premi Esc. Controlla la clip in Album e su disco.
+Usa il pulsante Spegni in regia a fine serata.
+
+PROVA GIOSTRA 8.4
 Apri STAGEBRIO.cmd e premi R. In Palco PiP seleziona una cartella dedicata
 a meme, GIF e video. In Crowd Control spunta i giochi desiderati.
 Avvia la Giostra. Alt+J mostra un file casuale, Alt+K un gioco, Esc lo ferma.

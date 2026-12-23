@@ -22,6 +22,11 @@ class Esiti(unittest.TextTestResult):
         local={'id':nome,'tentativo':fase,'errore':err[0].__name__,
                'selettore':selector[1] if selector else None,
                'erroriJS':len(getattr(test,'errors',[]))}
+        try:
+            if page and not page.is_closed():
+                local['ingressi']=page.evaluate('()=>window.testInputs?.slice(-5)||[]')
+        except Exception:
+            pass
         with (out/'anomalie.jsonl').open('a',encoding='utf-8') as f:
             print(json.dumps(local),file=f)
         Path(str(file)+'.txt').write_text(str(err[1])+'\n'+'\n'.join(getattr(test,'errors',[])),encoding='utf-8')

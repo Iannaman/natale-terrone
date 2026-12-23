@@ -45,6 +45,7 @@ def genera(out):
     if state.get('version')=='11.0-alpha.7.1':expected=11 if guest else 45
     if state.get('kit')=='R2':expected=12 if guest else 53
     if state.get('version') in ('11.0-alpha.8','11.0-alpha.8.1'):expected=12 if guest else 61
+    if state.get('version')=='11.0-alpha.8.4':expected=12 if guest else 80
     if state.get('version')=='11.0-alpha.8.3':expected=12 if guest else 72
     if state.get('version')=='11.0-alpha.8.2':expected=12 if guest else 65
     cases=re.findall(r'^(test_\w+) .*?\.\.\. (ok|FAIL|ERROR|skipped.*)$',tests,re.M)
@@ -77,7 +78,7 @@ def genera(out):
     if 'serata' in logs:
         if not info.get('completato') or not info.get('cicli') or not info.get('video'):
             failed.append('Simulazione o ripresa incompleta.')
-        if state.get('version') in ('11.0-alpha.7','11.0-alpha.7.1','11.0-alpha.8','11.0-alpha.8.1','11.0-alpha.8.2','11.0-alpha.8.3') and not state.get('reale') and (not info.get('ospiti') or info['ospiti']!=info.get('cicli')):
+        if state.get('version') in ('11.0-alpha.7','11.0-alpha.7.1','11.0-alpha.8','11.0-alpha.8.1','11.0-alpha.8.2','11.0-alpha.8.3','11.0-alpha.8.4') and not state.get('reale') and (not info.get('ospiti') or info['ospiti']!=info.get('cicli')):
             failed.append('Verifica la prova di Live Guest in ogni ciclo.')
         if not gpu:
             warns.append('Carico GPU non disponibile. Controlla la GPU in Gestione attività durante la prova.')

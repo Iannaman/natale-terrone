@@ -1,6 +1,17 @@
-# StageBrio · 11.0-alpha.8.3
+# StageBrio · 11.0-alpha.8.4
 
 **Ramo di sviluppo `develop`**. La versione per le prove viene consegnata come ZIP in GitHub Actions. Il sito pubblico continua a usare `main`.
+
+## Alpha 8.4 · Riprese, foto e giochi della folla
+
+1. Apri **STAGEBRIO.cmd** dal kit. Usa lo stesso profilo del browser e l’indirizzo locale proposto.
+2. In **Microfono e webcam** scegli gli ingressi. Premi **Attiva webcam e microfono per la serata** e concedi l’accesso. La sessione conserva le tracce attive in memoria e le riusa per le riprese, l’applausometro e la Giostra. Il pulsante di prova rapida invece spegne gli ingressi appena finito il controllo.
+3. Premi **Cartella di salvataggio** e scegli una cartella della serata. Se la cartella già associata conserva i permessi di scrittura viene ricollegata all’apertura. La regia mostra l’esito di scrittura e verifica. Se manca la cartella o una scrittura fallisce, controlla Download e **R → Album della serata → Salva riprese in sospeso** nello stesso profilo e nella stessa serata.
+4. Per il watermark apri **Titolo e logo**, scegli **Biscotto natalizio** e attiva **Titolo → Foto salvate**. Con Natale Terrone e anno 2026 viene usata la grafica originale in basso. Gli altri nomi mantengono il proprio testo. Il logo aggiuntivo ha regolazioni indipendenti.
+5. In **Giostra → R → Crowd Control** scegli se registrare in background o mostrare anche la webcam al centro. Avvisa il pubblico. Quando appare **REC** è in corso una ripresa. Ogni gioco salva una clip dalla webcam, con il watermark video se abilitato. Puoi cambiare vista durante la ripresa. Disattiva la ripresa per chiudere la clip senza fermare il gioco, oppure premi Esc per chiudere entrambi. L’audio della Giostra è opzionale. Le scelte di registrazione si azzerano uscendo dalla Giostra.
+6. Gli otto giochi hanno effetti distinti. Se è impostata la riduzione del movimento, gli sfondi restano statici. Le indicazioni ritmiche rimangono attive.
+
+Puoi spegnere la sessione dalla regia. Anche Buio, la scheda nascosta, la chiusura della pagina e il cambio degli ingressi la terminano. La sessione non salva autorizzazioni e non riapre la webcam all’avvio. La condivisione di una finestra di Live Guest richiede sempre una scelta separata.
 
 ## Alpha 8.3 · Palco PiP e Crowd Control
 
@@ -38,11 +49,11 @@ In **Anteprima e transizioni** scegli la scena e l’ingresso con taglio, dissol
 
 ## Kit di collaudo
 
-**Alpha 8.1 — avvio da sorgenti e kit.** Puoi scaricare il ramo develop con Code → Download ZIP, estrarre l'intero archivio e aprire `collaudo/COLLAUDO.cmd`. La distribuzione viene generata automaticamente; sul portatile serve Python 3.10–3.13 (consigliato 3.12), non Node.js né Git. In alternativa scarica l'artefatto `StageBrio-Alpha8.3-Collaudo` da GitHub Actions, estrai lo ZIP interno, quindi avvia `COLLAUDO.cmd` nella radice del kit. Per generarlo come sviluppatore: `python scripts/kit.py` (richiede Node.js).
+**Alpha 8.1 — avvio da sorgenti e kit.** Puoi scaricare il ramo develop con Code → Download ZIP, estrarre l'intero archivio e aprire `collaudo/COLLAUDO.cmd`. La distribuzione viene generata automaticamente; sul portatile serve Python 3.10–3.13 (consigliato 3.12), non Node.js né Git. In alternativa scarica l'artefatto `StageBrio-Alpha8.4-Collaudo` da GitHub Actions, estrai lo ZIP interno, quindi avvia `COLLAUDO.cmd` nella radice del kit. Per generarlo come sviluppatore: `python scripts/kit.py` (richiede Node.js).
 
 Prima di eseguire le prove puoi aprire `DIAGNOSTICA.cmd`: verifica struttura, build, integrità e disponibilità del browser senza installare pacchetti pip o aprire il browser. Consulta `Avvio.log` nella stessa directory. I codici di uscita sono 0 (preparazione OK), 2 (file/build), 3 (Python), 4 (dipendenze), 5 (prova/server). Su OneDrive seleziona **Conserva sempre su questo dispositivo** e attendi la sincronizzazione; ove necessario copia tutto in una cartella locale corta. I risultati restano accanto al launcher, in `Risultati`. Non inserire risorse personali nella distribuzione generata dai sorgenti; usa il selettore foto. Se RAPIDO riesce, si apre la prova guidata nello stesso sito locale di StageBrio. `SALA.cmd` avvia soltanto la seconda fase a server spento. La pagina di prova è inclusa solo nel kit.
 
-Il rapporto associa i test ai 33 codici della checklist. 16 verifiche riguardano il software, 14 richiedono anche l'ambiente reale e 3 sono osservazioni umane. Le 12 prove di OSPITE sono incluse nelle 72 di RAPIDO, che comprendono anche otto verifiche del mixer e della regia. I test sintetici usano un profilo isolato e non certificano la finestra WhatsApp, l'acustica o i permessi del profilo abituale.
+Il rapporto associa i test ai 33 codici della checklist. 16 verifiche riguardano il software, 14 richiedono anche l'ambiente reale e 3 sono osservazioni umane. Le 12 prove di OSPITE sono incluse nelle 80 di RAPIDO, che comprendono anche otto verifiche del mixer e della regia. I test sintetici usano un profilo isolato e non certificano la finestra WhatsApp, l'acustica o i permessi del profilo abituale.
 
 In sala autorizza gli ingressi predefiniti e parla per 5 secondi. Nessuna registrazione. Dopo la ricarica automatica chiudi il browser, riapri http://127.0.0.1:8110/sala.html nello stesso profilo e conferma il riavvio per rileggere i permessi. Completa i sette controlli con una chiamata di prova, le casse e il proiettore e scarica il TXT separato. Gli esiti restano nel browser fino alla cancellazione. Per proteggere la privacy interrompi la sorgente prima di chiudere WhatsApp.
 
@@ -84,7 +95,7 @@ I comandi richiedono il focus su StageBrio. Il pulsante rosso **Stop** resta nel
 
 **Interruzioni.** Riprese e cambio scena dalla regia sono sospesi dalla selezione fino alla disconnessione. Il countdown continua e lo sbusto ha la precedenza. Se la sorgente viene persa, ridimensionata o smette di produrre fotogrammi, il collegamento può interrompersi. Vale anche per una sorgente totalmente statica. Mantieni entrambe le finestre di StageBrio visibili. Dopo un'interruzione verifica la sorgente, selezionala di nuovo e ripeti il controllo privato.
 
-**Collaudo.** Nel kit, `OSPITE.cmd` esegue dodici controlli con sorgenti simulate. `RAPIDO.cmd` include tutti e 72 i test, tre esportazioni ZIP e una serata breve. `NOTTE.cmd` esegue il percorso di otto ore. Prima della festa ripeti anche una chiamata e una diretta di prova con i dispositivi della sala.
+**Collaudo.** Nel kit, `OSPITE.cmd` esegue dodici controlli con sorgenti simulate. `RAPIDO.cmd` include tutti e 80 i test, tre esportazioni ZIP e una serata breve. `NOTTE.cmd` esegue il percorso di otto ore. Prima della festa ripeti anche una chiamata e una diretta di prova con i dispositivi della sala.
 
 ## Alpha 6
 

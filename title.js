@@ -10,7 +10,7 @@ window.EventTitle = (() => {
     mono:['Monospazio','"Courier New", monospace','700']
   }
   const themes={custom:'Personalizzato',cookie:'Biscotto natalizio',ice:'Ghiaccio',gold:'Oro da gala',laser:'Neon rosa',sun:'Tramonto'}
-  const palette={cookie:['#fff4c4','#d82632','#65200b'],ice:['#ffffff','#67ddff','#084c83'],
+  const palette={ice:['#ffffff','#67ddff','#084c83'],
     gold:['#fff6b8','#d58316','#5d2906'],laser:['#ffe6ff','#ff53dd','#8f0a89'],sun:['#ffda78','#ff506a','#611040']}
   const positions={auto:'Base ampolla / sotto',top:'In alto',center:'Al centro',bottom:'In basso',free:'Libera'}
   function position(v,key){return v.layout?.[key]||{mode:'auto',x:50,y:97,size:45}}
@@ -73,13 +73,18 @@ window.EventTitle = (() => {
   }
   function paint(node,v,tail=''){
     node.replaceChildren()
+    if(v.theme==='cookie'){
+      const label=v.name+tail,stamp=Gingerbread.art(label)
+      stamp.className='biscotto';stamp.setAttribute('role','img');stamp.setAttribute('aria-label',label)
+      node.append(stamp);return
+    }
     const colors=palette[v.theme]
     if(colors){
       const [a,b,c]=colors
       const el=document.createElement('span')
       el.textContent=v.name+tail
       el.style.cssText='font:900 1em Georgia,serif;text-shadow:none;background:'+
-       (v.theme==='cookie'?'repeating-linear-gradient(120deg,'+a+' 0 .11em,'+b+' .11em .22em)':'linear-gradient('+a+' 20%,'+b+' 72%,'+a+')')+
+       'linear-gradient('+a+' 20%,'+b+' 72%,'+a+')'+
        ';background-clip:text;color:transparent;-webkit-text-stroke:.035em '+c+';filter:drop-shadow(0 .035em .025em '+c+')'
       node.append(el);return
     }
@@ -106,6 +111,7 @@ window.EventTitle = (() => {
     return {c,ctx,pieces,width}
   }
   function art(v,tail=''){
+    if(v.theme==='cookie')return Gingerbread.art(v.name+tail)
     const {c,ctx,pieces,width}=measure(v,tail)
     const scale=Math.min(1.6,4096/(width+60))
     c.width=Math.ceil((width+60)*scale)
@@ -118,16 +124,8 @@ window.EventTitle = (() => {
     if(palette[v.theme]){
       const [a,b,c]=palette[v.theme]
       ctx.strokeStyle=c
-      if(v.theme==='cookie'){
-        const tile=document.createElement('canvas');tile.width=tile.height=32
-        const pen=tile.getContext('2d');pen.fillStyle=a;pen.fillRect(0,0,32,32)
-        pen.strokeStyle=b;pen.lineWidth=11
-        for(const x of [-32,0,32]){pen.beginPath();pen.moveTo(x,32);pen.lineTo(x+32,0);pen.stroke()}
-        fill=ctx.createPattern(tile,'repeat')
-      }else{
-        fill=ctx.createLinearGradient(0,30,0,130)
-        fill.addColorStop(0,a);fill.addColorStop(.72,b);fill.addColorStop(1,a)
-      }
+      fill=ctx.createLinearGradient(0,30,0,130)
+      fill.addColorStop(0,a);fill.addColorStop(.72,b);fill.addColorStop(1,a)
     }
     for(const stroke of [true,false])for(const part of pieces){
       ctx.font=part.css

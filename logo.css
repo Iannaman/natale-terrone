@@ -64,3 +64,6 @@
  #titleSelection{grid-column:span 2}
  #titleStudio button{font-size:.85em}
 }
+:is(#head,#titleSample,#plinth,#orbBase) canvas.biscotto{position:static;display:block;width:auto;height:2.7em;max-width:100%;margin:-.76em auto;object-fit:contain;filter:drop-shadow(0 2px 3px #1c080b66)}
+#titleSample canvas.biscotto{margin:0 auto;width:100%;height:auto;max-height:160px}
+#head h1 canvas.biscotto{height:clamp(48px,17vh,200px);margin:-3vh auto;width:min(56vw,55vh)}

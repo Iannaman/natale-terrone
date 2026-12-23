@@ -1,4 +1,4 @@
-"""Simulazione ripetibile su una sola scheda della build 11.0-alpha.8.3."""
+"""Simulazione ripetibile su una sola scheda della build 11.0-alpha.8.4."""
 import csv
 import json
 import os
@@ -59,8 +59,7 @@ def run(out, seconds, real, fps, headless):
         b=pw.chromium.launch(executable_path=os.environ.get('TEST_CHROMIUM'),headless=headless,args=flags)
         try:
             ctx=b.new_context(no_viewport=True,accept_downloads=True,reduced_motion='no-preference')
-            if real:
-                ctx.grant_permissions(['camera','microphone'],origin=base.rstrip('/'))
+            ctx.grant_permissions(['camera','microphone'],origin=base.rstrip('/'))
             p=ctx.new_page()
             p.set_default_timeout(20000)
             p.on('dialog',accept_local)

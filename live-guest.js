@@ -26,7 +26,7 @@ window.LiveGuest=(()=>{
   position(frame.querySelector('video'),-left/w,-top/h,1/w,1/h)
  }
  function release(stream){stream?.getTracks().forEach(t=>t.stop())}
- function attach(box,{available,changed,orb,webcam,mixer}){
+ function attach(box,{available,changed,orb,webcam,mixer,cameraStream}){
   const doc=box.ownerDocument,host=doc.defaultView,devices=host.navigator.mediaDevices
   protect(host)
   const openButton=box.querySelector('[data-guest-open]'),kill=box.querySelector('[data-guest-kill]')
@@ -278,7 +278,7 @@ window.LiveGuest=(()=>{
     const controller=!camera&&host.CaptureController?new host.CaptureController():null
     try{controller?.setFocusBehavior?.('no-focus-change')}catch{}
     const stream=camera?
-     await devices.getUserMedia({video:{...video,...webcam()},audio:false}):
+     await cameraStream({video:{...video,...webcam()},audio:false}):
      await devices.getDisplayMedia({video,...(controller?{controller}:{}),audio:audio?{suppressLocalAudioPlayback:true}:false,
       selfBrowserSurface:'exclude',monitorTypeSurfaces:'exclude',surfaceSwitching:'exclude',
       systemAudio:'exclude',windowAudio:'exclude'})

@@ -188,3 +188,12 @@ body>.console .regiaHead{padding:14px 0}
 .console [data-fest-state],.console [data-fest-count]{color:#8cead8;font-weight:650}
 .console [data-fest-reason]{color:#ffdc93}
 .console .studioBar [data-fest-stop]{background:#61152a;color:white;border:1px solid #ff92a7}
+#sessionLamp{position:fixed;left:1vw;bottom:1.6vh;z-index:90;max-width:90vw;background:#163336;color:#c3fff4;border:1px solid #68c5ab;border-radius:20px;padding:7px 12px;font:600 13px/1.2 system-ui}
+.clean #sessionLamp,.inSlides #sessionLamp{display:none}
+.console .sessionBar{padding:0 0 9px;margin-bottom:9px;border-bottom:1px solid #33506f}
+.console [data-last-save],.console [data-crowd-status]{color:#a7f6de}
+.console [data-session-status]{max-width:100%;overflow-wrap:anywhere}
+.console .festRow [data-crowd-mode]{max-width:min(65vw,330px)}
+#devices .permissionBox{display:grid;gap:8px}
+#devices .permissionBox p{margin:0}
+#devices .permissionBox button{white-space:normal}

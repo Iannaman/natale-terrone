@@ -113,7 +113,7 @@ window.createLogoEditor = ({eventName, yearSuffix, cookie, changed}) => {
     overlay.height=innerHeight
     compose(overlay.getContext('2d'))
   }
-  const useCookie=t=>t.theme==='cookie'||(!t.theme||t.theme==='custom')&&t.name.startsWith('Natale ')&&!t.styles.some(Boolean)
+  const useCookie=t=>t.theme==='cookie'||(!t.theme||t.theme==='custom')&&/^Natale\s/i.test(t.name)&&!t.styles.some(Boolean)
   function refresh(){
     EventTitle.rename(title,eventName())
     mark=render(state,image)
@@ -129,7 +129,8 @@ window.createLogoEditor = ({eventName, yearSuffix, cookie, changed}) => {
     const logo=art&&p.enabled&&p.opacity
     if(!name&&!logo)return null
     return ctx=>{
-      if(name)draw(ctx,name,t)
+      if(name&&key==='photo'&&useCookie(title))Gingerbread.stamp(ctx,name)
+      else if(name)draw(ctx,name,t)
       if(logo)draw(ctx,art,p)
     }
   }
@@ -193,7 +194,8 @@ window.createLogoEditor = ({eventName, yearSuffix, cookie, changed}) => {
     if(t.enabled){
       sample??=selected==='photo'&&useCookie(draftTitle)?cookie(eventName(),true):
         EventTitle.art(draftTitle,selected==='hall'?yearSuffix():'')
-      draw(ctx,sample,t)
+      if(selected==='photo'&&useCookie(draftTitle))Gingerbread.stamp(ctx,sample)
+      else draw(ctx,sample,t)
     }
     rect=draw(ctx,draftArt,p)
     if(baseKey(selected)&&t.enabled&&t.mode==='free')$('logoPlace').textContent=labels[selected]+' · posizione libera in Regia'

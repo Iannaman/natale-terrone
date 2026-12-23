@@ -43,6 +43,20 @@ class BrowserTests(unittest.TestCase):
     def setUp(self):
         self.errors = []
         self.context = self.browser.new_context(reduced_motion='reduce', timezone_id='Europe/Rome')
+        # Local fake devices only. Edge may ignore the fake consent UI argument.
+        self.context.grant_permissions(['camera','microphone'],origin=self.base.rstrip('/'))
+        self.context.add_init_script("""(()=>{
+          const md=navigator.mediaDevices
+          if(!md?.getUserMedia)return
+          const acquire=md.getUserMedia.bind(md)
+          window.testInputs=[]
+          md.getUserMedia=async opts=>{
+            const item={camera:!!opts.video,mic:!!opts.audio,result:'pending'}
+            testInputs.push(item)
+            try{const s=await acquire(opts);item.result='ok';return s}
+            catch(err){item.result=err.name;throw err}
+          }
+        })()""")
         self.p = self.context.new_page()
         self.p.on('pageerror', lambda e: self.errors.append(str(e)))
         self.p.set_default_timeout(8000)
@@ -67,7 +81,7 @@ class BrowserTests(unittest.TestCase):
         data=json.loads(save.value.path().read_bytes())
         self.assertGreater(data['startupMs'],0)
         self.assertNotIn('Natale Terrone',str(data))
-        self.assertEqual(data['version'],'11.0-alpha.8.3')
+        self.assertEqual(data['version'],'11.0-alpha.8.4')
         self.assertEqual(data['errors'],0)
         with p.expect_popup() as popup:
             p.click('#desk [data-act="pop"]')
@@ -1283,6 +1297,199 @@ class BrowserTests(unittest.TestCase):
                          self.p.eval_on_selector('[data-guest-output] video','v=>v.style.left'))
         r.keyboard.press('Alt+x')
 
+    def test_inputs_session_shares_and_releases(self):
+        p=self.p
+        p.evaluate("""()=>{
+          const md=navigator.mediaDevices,get=md.getUserMedia.bind(md)
+          window.sources=[]
+          md.getUserMedia=async o=>{const s=await get(o);sources.push(s);return s}
+          document.getElementById('photoSec').value='1'
+        }""")
+        p.click('#prepareHome')
+        self.assertEqual(p.evaluate('sources.length'),0)
+        p.click('#startAV')
+        p.locator('#sessionStatus').filter(has_text='attivi per la serata').wait_for()
+        p.click('#tryCam')
+        p.wait_for_function("document.getElementById('monitor').videoWidth>0")
+        p.click('#haltTest')
+        p.click('#tryMic')
+        p.wait_for_function("document.getElementById('meterTest').value>0")
+        p.keyboard.press('Escape')
+        p.click('#hallOpen')
+        p.click('#startHall')
+        p.wait_for_selector('#micNotice',state='hidden')
+        for _ in range(2):
+            with p.expect_download(timeout=16000) as captured:
+                p.keyboard.press('c')
+            self.assertGreater(captured.value.path().stat().st_size,1000)
+            p.keyboard.press('Escape')
+            p.wait_for_selector('#take',state='hidden')
+        self.assertEqual(p.evaluate('sources.length'),1)
+        self.assertTrue(p.evaluate("sources[0].getTracks().every(t=>t.readyState==='live')"))
+        p.keyboard.press('r')
+        p.click('#desk [data-session-toggle]')
+        p.wait_for_function("sources[0].getTracks().every(t=>t.readyState==='ended')")
+        self.assertEqual(p.evaluate('sources.length'),1)
+
+    def test_inputs_pending_cancel(self):
+        p=self.p
+        p.evaluate("""()=>{
+          const md=navigator.mediaDevices,get=md.getUserMedia.bind(md)
+          md.getUserMedia=async o=>{
+            const s=window.lateStream=await get(o)
+            await new Promise(resolve=>window.unblock=resolve)
+            return s
+          }
+        }""")
+        p.click('#prepareHome')
+        p.click('#startAV')
+        p.wait_for_function('!!window.unblock')
+        p.click('#endAV')
+        p.evaluate('unblock()')
+        p.wait_for_function("lateStream.getTracks().every(t=>t.readyState==='ended')")
+        self.assertTrue(p.is_hidden('#sessionLamp'))
+        self.assertTrue(p.is_visible('#startAV'))
+
+    def test_inputs_jpeg_on_disk_after_preview_close(self):
+        p=self.p
+        p.evaluate("""async()=>{
+          const dir=await (await navigator.storage.getDirectory()).getDirectoryHandle('Scatti',{create:true})
+          await Nights.link((await Nights.list())[0].id,dir)
+        }""")
+        p.reload()
+        p.click('#slidesOpen')
+        p.wait_for_function("document.querySelector('.whereSave').textContent.includes('Scatti')")
+        p.evaluate("""()=>{
+          document.getElementById('photoSec').value='1'
+          const orig=HTMLCanvasElement.prototype.toBlob
+          HTMLCanvasElement.prototype.toBlob=function(cb,type,...rest){
+            if(type!=='image/jpeg')return orig.call(this,cb,type,...rest)
+            window.encoding=true
+            setTimeout(()=>cb(null),450)
+          }
+        }""")
+        p.click('#runSlides')
+        p.keyboard.press('c')
+        p.wait_for_function("window.encoding===true")
+        p.keyboard.press('Escape')
+        p.wait_for_selector('#take',state='hidden')
+        p.wait_for_function("async()=> (await Nights.list())[0].media[0]?.verified")
+        self.assertTrue(p.evaluate("""async()=>{
+          const row=(await Nights.list())[0],dir=await Nights.directory(row.id)
+          const file=await (await dir.getFileHandle(row.media[0].name)).getFile()
+          const image=await createImageBitmap(file)
+          return image.width>0&&image.height>0&&file.size===row.media[0].bytes&&file.size>1000&&file.name.endsWith('.jpg')
+        }"""))
+
+    def test_inputs_original_biscotto_pixels(self):
+        p=self.p
+        self.assertTrue(p.evaluate("""async()=>{
+         const original=new Image();original.src='assets/titolo.png';await original.decode()
+         await Gingerbread.original.decode()
+         const art=Gingerbread.art('Natale Terrone 2026')
+         const make=()=>{const el=document.createElement('canvas');el.width=1920;el.height=1080;return el.getContext('2d')}
+         const a=make(),b=make()
+         Gingerbread.stamp(a,art)
+         const w=1920,h=1080,width=Math.min(w*.59,h*1.04),height=width/3
+         const g=b.createLinearGradient(0,h-height*.9,0,h)
+         g.addColorStop(0,'#00000000');g.addColorStop(1,'#00112a99')
+         b.fillStyle=g;b.fillRect(0,h-height*.9,w,height)
+         b.shadowColor='#210108';b.shadowBlur=height*.05
+         b.drawImage(original,(w-width)/2,h-height*.78,width,height)
+         const data=c=>c.getImageData(0,700,w,380).data,x=data(a),y=data(b)
+         let diff=0
+         for(let i=0;i<x.length;i++)diff+=Math.abs(x[i]-y[i])
+         return diff/x.length<.8&&x.some(v=>v>240)&&Gingerbread.art('Festa d’estate').width===2172
+        }"""))
+
+    def test_crowd_background_clip_switch_and_save(self):
+        p=self.p
+        r=self.festival_desk()
+        r.click('[data-tab=crowd]')
+        self.assertEqual(r.input_value('[data-crowd-mode]'),'off')
+        r.select_option('[data-crowd-mode]','background')
+        r.click('[data-game=hands]')
+        p.locator('#crowdRec').filter(has_text='REC').wait_for()
+        self.assertEqual(p.eval_on_selector('#crowdVideo','v=>getComputedStyle(v).opacity'),'0')
+        p.evaluate("window.crowdTracks=document.querySelector('#crowdVideo').srcObject.getTracks()")
+        self.assertEqual(p.evaluate("crowdTracks.length"),1)
+        r.select_option('[data-crowd-mode]','center')
+        p.wait_for_selector('#crowdScreen[data-cam=center] #crowdVideo')
+        self.assertGreater(p.locator('#crowdVideo').bounding_box()['width'],350)
+        self.assertTrue(p.evaluate("crowdTracks[0]===document.querySelector('#crowdVideo').srcObject.getTracks()[0]"))
+        p.wait_for_timeout(1200)
+        with p.expect_download(timeout=15000) as result:
+            r.select_option('[data-crowd-mode]','off')
+        self.assertIn('Crowd-hands',result.value.suggested_filename)
+        self.assertGreater(result.value.path().stat().st_size,1000)
+        self.assertTrue(p.is_visible('#crowdScreen'))
+        self.assertTrue(p.is_hidden('#crowdRec'))
+        self.assertTrue(p.evaluate("crowdTracks.every(t=>t.readyState==='ended')"))
+        p.wait_for_function('async()=> (await Nights.list())[0].media.length===1')
+        r.keyboard.press('Escape')
+        self.assertTrue(p.is_hidden('#crowdScreen'))
+
+    def test_crowd_automatic_center_audio_and_blackout(self):
+        p=self.p
+        r=self.festival_desk()
+        r.click('[data-tab=crowd]')
+        p.wait_for_selector('#micNotice',state='hidden')
+        r.select_option('[data-crowd-mode]','center')
+        r.check('[data-crowd-audio]')
+        r.select_option('[data-fest-crowd-gap]','5')
+        r.select_option('[data-fest-crowd-time]','5')
+        with p.expect_download(timeout=22000) as result:
+            r.check('[data-fest-crowd-auto]')
+            p.locator('#crowdRec').filter(has_text='Audio e video').wait_for(timeout=13000)
+            self.assertTrue(p.is_visible('#crowdVideo'))
+            self.assertTrue(p.is_visible('#crowdScreen strong'))
+        self.assertGreater(result.value.path().stat().st_size,1000)
+        self.assertTrue(p.is_hidden('#crowdScreen'))
+        self.assertEqual(p.locator('#crowdVideo').count(),0)
+        r.keyboard.press('Alt+b')
+        r.wait_for_function("document.querySelector('[data-crowd-mode]').value==='off'")
+        self.assertFalse(r.is_checked('[data-crowd-audio]'))
+        self.assertFalse(r.is_checked('[data-fest-crowd-auto]'))
+
+    def test_crowd_denied_keeps_game(self):
+        p=self.p
+        r=self.festival_desk()
+        p.evaluate("""()=>{
+          window.denials=0
+          navigator.mediaDevices.getUserMedia=async()=>{denials++;throw new DOMException('Denied','NotAllowedError')}
+        }""")
+        r.click('[data-tab=crowd]')
+        r.select_option('[data-crowd-mode]','center')
+        r.click('[data-game=night]')
+        r.locator('[data-crowd-status]').filter(has_text='Accesso negato').wait_for()
+        self.assertTrue(p.is_visible('#crowdScreen'))
+        self.assertTrue(p.is_hidden('#crowdRec'))
+        self.assertEqual(r.input_value('[data-crowd-mode]'),'off')
+        r.click('[data-game=wave]')
+        self.assertEqual(p.evaluate('denials'),1)
+        self.assertEqual(p.evaluate('async()=> (await Nights.list())[0].media.length'),0)
+        self.assertTrue(p.is_visible('#crowdScreen'))
+
+    def test_crowd_effects_all_and_reduced_motion(self):
+        p=self.p
+        r=self.festival_desk()
+        r.click('[data-tab=crowd]')
+        p.emulate_media(reduced_motion='no-preference')
+        for game in ['hands','star','night','clap','freeze','heart','wave','sides']:
+            r.click('[data-game='+game+']')
+            p.wait_for_selector('#slidesView[data-crowd='+game+'] #crowdFX')
+            p.evaluate("window.lastFrame=document.querySelector('#crowdFX').toDataURL()")
+            p.wait_for_function("document.querySelector('#crowdFX').toDataURL()!==lastFrame")
+            self.assertTrue(p.is_hidden('#crowdRec'))
+        p.emulate_media(reduced_motion='reduce')
+        r.click('[data-game=star]')
+        p.wait_for_timeout(300)
+        frame=p.eval_on_selector('#crowdFX','e=>e.toDataURL()')
+        p.wait_for_timeout(250)
+        self.assertEqual(frame,p.eval_on_selector('#crowdFX','e=>e.toDataURL()'))
+        r.keyboard.press('Escape')
+        self.assertEqual(p.eval_on_selector('#crowdFX','e=>e.width'),1)
+
     def festival_desk(self):
         p=self.p
         p.click('#hallOpen')
@@ -1638,12 +1845,15 @@ class BrowserTests(unittest.TestCase):
         self.assertTrue(p.is_checked('#slideOrb'))
         for theme in ['gold','ice','laser','sun','cookie']:
             p.select_option('#themeChoice',theme)
-            self.assertIn('gradient',p.eval_on_selector('#titleSample span','e=>e.style.backgroundImage'))
+            if theme=='cookie':
+                self.assertTrue(p.is_visible('#titleSample canvas.biscotto'))
+            else:
+                self.assertIn('gradient',p.eval_on_selector('#titleSample span','e=>e.style.backgroundImage'))
         p.click('#logoApply')
         p.wait_for_function("async()=> (await Nights.list())[0].settings.titleStyle.theme==='cookie'")
         p.reload()
-        p.wait_for_selector('#head h1 span')
-        self.assertIn('repeating-linear',p.eval_on_selector('#head h1 span','e=>e.style.backgroundImage'))
+        p.wait_for_selector('#head h1 canvas.biscotto')
+        self.assertEqual(p.get_attribute('#head h1 canvas.biscotto','aria-label'),'Natale Terrone')
 
     def test_stage_director_photo_source_and_pointer(self):
         p=self.p
@@ -1711,7 +1921,7 @@ class BrowserTests(unittest.TestCase):
             if turn:
                 p.reload()
             p.wait_for_function("document.documentElement.dataset.stage==='ready'")
-            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.0-alpha.8.3'))"))
+            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.0-alpha.8.4'))"))
             p.evaluate("""()=>{
               const md=navigator.mediaDevices, get=md.getUserMedia.bind(md)
               window.captured=[]
