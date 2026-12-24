@@ -1,6 +1,10 @@
 /* Local diagnostics. No event names, file paths, device IDs or guest data. */
 window.StageBrio=(()=>{
  const root=document.documentElement, notice=document.getElementById('boot')
+ const version='11.0-alpha.9.1'
+ const label=version.replace('-alpha.',' Alpha ')
+ root.dataset.version=version
+ for(const el of document.querySelectorAll('[data-app-version]'))el.textContent=label
  const now=()=>performance.now()
  let ready=null, slow=0, peak=0, previous=now(), errors=0
  root.dataset.stage='loading'
@@ -27,7 +31,7 @@ window.StageBrio=(()=>{
   peak=Math.max(peak,lag)
  },1000)
  function metrics(){
-  return {version:'11.0-alpha.9',startupMs:ready,uptimeSeconds:Math.floor(now()/1000),
+  return {version,startupMs:ready,uptimeSeconds:Math.floor(now()/1000),
    logicalProcessors:navigator.hardwareConcurrency||null,width:innerWidth,height:innerHeight,
    pixelRatio:devicePixelRatio,visible:!document.hidden,timerPeakMs:peak,delaysOver200ms:slow,errors}
  }
@@ -47,5 +51,5 @@ window.StageBrio=(()=>{
   show('delay',m.delaysOver200ms+' oltre 200 ms · picco '+m.timerPeakMs+' ms')
   show('errors',String(errors))
  }
- return {finish,update,metrics}
+ return {version,label,finish,update,metrics}
 })()

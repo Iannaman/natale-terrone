@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -58,6 +59,12 @@ def build(out, local=False, sala=False):
         src = ROOT / name
         if src.resolve() != src or not src.is_file() or not src.stat().st_size:
             raise ValueError(f'Risorsa sorgente mancante o vuota: {name}')
+    # Diagnostics, operator labels, cached assets and kit must identify the same release.
+    version=re.search(r"const version='([^']+)'",(ROOT/'stagebrio.js').read_text(encoding='utf-8')).group(1)
+    for page in ['index.html','archivio.html']:
+        versions=re.findall(r'\?v=([^"]+)',(ROOT/page).read_text(encoding='utf-8'))
+        if set(versions)!={version}:
+            raise ValueError(f'Versione degli asset incoerente in {page}')
     if out.exists():
         shutil.rmtree(out)
     for name in FILES:
@@ -78,7 +85,7 @@ def build(out, local=False, sala=False):
             subprocess.run([node, '--check', str(path)], check=True)
     manifest = {p.relative_to(out).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                 for p in sorted(out.rglob('*')) if p.is_file()}
-    (out / 'build-manifest.json').write_text(json.dumps({'version': '11.0-alpha.9', 'files': manifest}, indent=2), encoding='utf-8')
+    (out / 'build-manifest.json').write_text(json.dumps({'version': version, 'files': manifest}, indent=2), encoding='utf-8')
     print(f'Validated {len(FILES)} release files and an empty slideshow manifest.')
 
 

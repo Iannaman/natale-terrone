@@ -55,7 +55,9 @@
 #logoEditor #logoFileRow span{margin-left:5px}
 #logoEditor #logoTargets{display:block}
 #logoEditor .logoGrid{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
-#plinth.noTitle span,#orbBase.noTitle span{visibility:hidden}
+#plinth.noTitle > *,#orbBase.noTitle > *{visibility:hidden}
+/* The printed preview already contains exactly the artwork saved to JPEG. */
+#take.printed #projectionLogo{display:none}
 #head h1,#plinth,#orbBase{white-space:pre}
 #cookieTitle canvas.styledTitle{object-fit:contain;max-height:55%;position:absolute;top:22.5%}
 @media(max-width:680px){

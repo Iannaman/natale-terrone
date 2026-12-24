@@ -16,7 +16,7 @@ window.createLogoEditor = ({eventName, yearSuffix, cookie, changed}) => {
   }
   const keys = Object.keys(labels)
   function defaults() {
-    return {mode:'none',font:'cookie',text:'',png:'',places:Object.fromEntries(keys.map(key =>
+    return {mode:'none',font:document.documentElement.dataset.eventTheme==='natale'?'cookie':'bold',text:'',png:'',places:Object.fromEntries(keys.map(key =>
       [key,{enabled:key==='photo',size:25,opacity:100,
         x:97,y:3}]))}
   }
@@ -80,9 +80,9 @@ window.createLogoEditor = ({eventName, yearSuffix, cookie, changed}) => {
     }
     return canvas
   }
-  function draw(ctx,art,p){
+  function draw(ctx,art,p,bottom=ctx.canvas.height){
     if(!art||!p.enabled)return
-    const {width:w,height:h}=ctx.canvas
+    const w=ctx.canvas.width,h=Math.min(ctx.canvas.height,bottom)
     const scale=p.size/100*Math.min(w/art.width,h/art.height)
     const width=scale*art.width,height=scale*art.height
     const x=(w-width)*p.x/100,y=(h-height)*p.y/100
@@ -94,7 +94,8 @@ window.createLogoEditor = ({eventName, yearSuffix, cookie, changed}) => {
   }
 
   let state=defaults(), image=null, mark, target='slides'
-  let title=EventTitle.defaults(eventName()), titleArt, photoTitle
+  let title=EventTitle.defaults(eventName())
+  const artwork=new Map()
   const baseKey=key=>key==='slides'||key==='hall'
   function titlePlacement(key,t){
     return {enabled:t.visible[key],size:key==='photo'?59:45,x:50,y:97,opacity:100,...(baseKey(key)?EventTitle.position(t,key):{})}
@@ -104,7 +105,9 @@ window.createLogoEditor = ({eventName, yearSuffix, cookie, changed}) => {
     const base=baseKey(key)
     for(const [id,k] of [['plinth','slides'],['orbBase','hall']])
       $(id).classList.toggle('noTitle',!base||!title.visible[k]||EventTitle.position(title,k).mode!=='auto')
-    const compose=painter(key)
+    // Reserve room for the live controls without shifting the saved watermark.
+    const bottom=base?innerHeight:$('taking').getBoundingClientRect().top
+    const compose=painter(key,bottom>0?bottom:innerHeight)
     overlay.hidden=!compose
     if(overlay.hidden)return
     const host=base?$('slidesView'):$('take')
@@ -113,30 +116,47 @@ window.createLogoEditor = ({eventName, yearSuffix, cookie, changed}) => {
     overlay.height=innerHeight
     compose(overlay.getContext('2d'))
   }
-  const useCookie=t=>t.theme==='cookie'||document.documentElement.dataset.eventTheme==='natale'&&(!t.theme||t.theme==='custom')&&/^Natale\s/i.test(t.name)&&!t.styles.some(Boolean)
+  // Only legacy, unstyled Christmas photos implicitly use the original stamp.
+  // An explicit choice of Custom must never be replaced by a theme.
+  function titleImage(t,key,cache){
+    const stamp=key==='photo'&&(t.theme==='cookie'||EventTitle.legacy(t))
+    const kind=stamp?'stamp':key==='hall'?'hall':'plain'
+    if(!cache.has(kind)){
+      const art=stamp?cookie(t.name,true):EventTitle.art(t,key==='hall'?yearSuffix():'')
+      cache.set(kind,{art,stamp})
+    }
+    return cache.get(kind)
+  }
+  function drawTitle(ctx,image,placement,bottom){
+    if(image.stamp)Gingerbread.stamp(ctx,image.art)
+    else draw(ctx,image.art,placement,bottom)
+  }
   function refresh(){
     EventTitle.rename(title,eventName())
     mark=render(state,image)
-    titleArt=EventTitle.art(title)
-    photoTitle=useCookie(title)?cookie(eventName(),true):titleArt
+    artwork.clear()
     project()
+    if(dialog.open){samples.clear();update()}
   }
   window.addEventListener('resize',()=>project())
-  function painter(key){
+  new ResizeObserver(()=>{
+    if(!baseKey(target)&&!$('take').hidden&&!$('take').classList.contains('printed'))project()
+  }).observe($('taking'))
+  function painter(key,bottom){
     const art=mark,p=state.places[key],t=titlePlacement(key,title)
     const embedded=t.mode==='auto'&&((key==='slides'&&$('slideOrb').checked)||(key==='hall'&&!$('movieOrb').hidden))
-    const name=t.enabled&&!embedded&&(key==='photo'?photoTitle:titleArt)
+    const name=t.enabled&&!embedded&&titleImage(title,key,artwork)
     const logo=art&&p.enabled&&p.opacity
     if(!name&&!logo)return null
     return ctx=>{
-      if(name&&key==='photo'&&useCookie(title))Gingerbread.stamp(ctx,name)
-      else if(name)draw(ctx,name,t)
+      if(name)drawTitle(ctx,name,t,bottom)
       if(logo)draw(ctx,art,p)
     }
   }
 
-  let draftTitle,sample
-  const editTitle=EventTitle.editor(()=>{sample=null;redraw()})
+  let draftTitle
+  const samples=new Map()
+  const editTitle=EventTitle.editor(()=>{samples.clear();redraw()})
   let draft,draftImage,draftArt,selected,rect,drag,revision=0
   const list=$('logoList'),anchor=$('logoAnchor')
   for(const key of keys){
@@ -173,7 +193,6 @@ window.createLogoEditor = ({eventName, yearSuffix, cookie, changed}) => {
     redraw()
   }
   function select(key){
-    if(selected!==key)sample=null
     selected=key
     for(const k of keys){
       $('logoFor-'+k).setAttribute('aria-pressed',String(k===key))
@@ -191,12 +210,7 @@ window.createLogoEditor = ({eventName, yearSuffix, cookie, changed}) => {
     const p=draft.places[selected],ctx=preview.getContext('2d')
     ctx.clearRect(0,0,preview.width,preview.height)
     const t=titlePlacement(selected,draftTitle)
-    if(t.enabled){
-      sample??=selected==='photo'&&useCookie(draftTitle)?cookie(eventName(),true):
-        EventTitle.art(draftTitle,selected==='hall'?yearSuffix():'')
-      if(selected==='photo'&&useCookie(draftTitle))Gingerbread.stamp(ctx,sample)
-      else draw(ctx,sample,t)
-    }
+    if(t.enabled)drawTitle(ctx,titleImage(draftTitle,selected,samples),t)
     rect=draw(ctx,draftArt,p)
     if(baseKey(selected)&&t.enabled&&t.mode==='free')$('logoPlace').textContent=labels[selected]+' · posizione libera in Regia'
     anchor.value=p.x+','+p.y
@@ -227,7 +241,7 @@ window.createLogoEditor = ({eventName, yearSuffix, cookie, changed}) => {
     draft=structuredClone(state)
     draftImage=image
     draftTitle=structuredClone(title)
-    sample=null
+    samples.clear()
     editTitle(draftTitle)
     $('logoFile').value=''
     for(const field of ['Mode','Text','Font'])$('logo'+field).value=draft[field.toLowerCase()]

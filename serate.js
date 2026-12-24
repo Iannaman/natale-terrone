@@ -143,6 +143,8 @@ window.bindNights = (session, hooks) => {
       if(!hooks.safeToLeave())return
       await session.flush()
       const next=copy?Nights.duplicate(row,title,day):Nights.create(title,day,$('nightTheme').value)
+      // A backup may be requested immediately after opening the duplicate.
+      if(copy&&next.settings?.titleStyle)EventTitle.rename(next.settings.titleStyle,next.title)
       const created=await Nights.write(next)
       session.go(created.id)
     })()

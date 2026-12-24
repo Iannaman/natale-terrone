@@ -55,7 +55,7 @@ window.PresentationControls=(()=>{
    }
    q('display-name').checked=style.visible[key]
    if(position.value!==pos.mode)position.value=pos.mode
-   if(theme.value!==(style.theme||'custom'))theme.value=style.theme||'custom'
+   EventTitle.syncTheme(theme,style)
    const hidden=pos.mode==='auto'||!style.visible[key]
    if(q('placement').hidden!==hidden)q('placement').hidden=hidden
    for(const input of coords)if(+input.value!==pos[input.dataset.shift])input.value=pos[input.dataset.shift]

@@ -36,7 +36,12 @@ function sweetMark(name,withYear=true){
 const branding=createLogoEditor({
  eventName:()=>eventName,yearSuffix,
  changed:()=>{showBrand();nt.dirty();nt.flush().catch(()=>{})},
- cookie:(name,auto)=>auto?(logoCanvas||(cookieArt.naturalWidth?cookieArt:sweetMark(name))):sweetMark(name,false)
+ cookie:(name,auto)=>{
+  if(!auto)return sweetMark(name,false)
+  if(logoCanvas)return logoCanvas
+  if(classic&&name==='Natale Terrone'&&eventYear()==='2026'&&cookieArt.naturalWidth)return cookieArt
+  return sweetMark(name)
+ }
 })
 let storedLogo,logoFailure
 if(nt.row.settings?.logo?.png){
@@ -46,7 +51,7 @@ function showBrand(){
  const title=$('cookieTitle'),base=classic&&eventName==='Natale Terrone'&&eventYear()==='2026',christmas=classic&&eventName.startsWith('Natale ')
  const stamp=nt.row.day.split('-').reverse().join(' · ')
  document.documentElement.style.setProperty('--night-stamp','"✦  '+stamp+'  ✦"')
- document.title=eventName+' · StageBrio'
+ document.title=eventName+' · StageBrio '+StageBrio.label
  fileLabel=eventName.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')||'Evento'
  const style=branding.title()
  EventTitle.rename(style,eventName)
@@ -60,12 +65,12 @@ function showBrand(){
  logoCanvas=base||!classic?null:sweetMark(eventName)
  title.replaceChildren()
  title.style.backgroundImage=base?'':'none'
- if(style.theme!=='cookie'&&(!christmas||style.styles.some(Boolean)||style.theme&&style.theme!=='custom')){
+ if(style.theme!=='cookie'&&!EventTitle.legacy(style)){
   title.style.backgroundImage='none'
   const art=EventTitle.art(style,yearSuffix())
   art.className='styledTitle'
   title.append(art)
- }else if(logoCanvas)title.append(logoCanvas)
+ }else if(!base)title.append(logoCanvas||sweetMark(eventName))
  if(phase==='home'&&head.querySelector('h1')){
   EventTitle.paint(head.querySelector('h1'),style)
   head.querySelector('small').textContent=theme.caption
@@ -87,14 +92,15 @@ function renameEvent(){
 }
 suffix.onfocus=()=>{
  previousName=nt.row.title
- previousStyles=structuredClone(branding.title().styles)
+ const {styles,overrides}=branding.title()
+ previousStyles=structuredClone({styles,overrides})
  $('resetBrand').disabled=false
 }
 suffix.oninput=renameEvent
 suffix.onchange=()=>{renameEvent();suffix.value=eventName}
 $('resetBrand').onclick=()=>{
  suffix.value=previousName
- Object.assign(branding.title(),{name:previousName,styles:previousStyles})
+ Object.assign(branding.title(),{name:previousName,...previousStyles})
  renameEvent()
  $('resetBrand').disabled=true
 }
@@ -2227,13 +2233,13 @@ async function beginTake(movie,kind=movie?'video':'kiss',automatic=false){
  const take=currentTake={movie,kind}
  retryAt=0;$('counter').hidden=true;$('camTitle').textContent=games[kind].name
  takeBox.dataset.kind=kind;expandTools(false)
- branding.project(kind==='kiss'?'kiss':'activities')
  if(check('camDecor'))window.camScene?.start(!classic&&kind==='mistletoe'?'kiss':kind,lowMotion,renderCap())
  pauseAlbum()
  takeBox.hidden=false;takeBox.classList.toggle('movie',movie&&inHall)
  $('kissFrame').hidden=movie&&inHall;$('kissFrame').querySelector('strong').textContent=movie?'Video':'Kiss Cam'
  $('takeState').textContent=games[kind].name+' · Attivazione webcam…'
  $('abortTake').textContent='Annulla'
+ branding.project(kind==='kiss'?'kiss':'activities')
  if(inHall&&movie)showGlobe(true)
  try{
   if(movie&&inHall&&check('clipAudio')&&!hallStream?.getAudioTracks().some(a=>a.readyState==='live')){
@@ -2928,7 +2934,7 @@ function detach(withGuest=false){
  const win=window.open('','_blank','popup,width=1020,height=820')
  if(!win){board.querySelector('[data-status]').textContent='Consenti i popup e riprova.';return}
  remote=win
- const doc=win.document;doc.documentElement.lang='it';doc.title='StageBrio · Regia · '+eventName
+ const doc=win.document;doc.documentElement.lang='it';doc.title='StageBrio '+StageBrio.label+' · Regia · '+eventName
  const style=doc.createElement('style');style.textContent=$('deskStyle').textContent;doc.head.append(style)
  const css=doc.createElement('link');css.rel='stylesheet';css.href=$('regiaCSS').href;doc.head.append(css)
  const guestCSS=doc.createElement('link')

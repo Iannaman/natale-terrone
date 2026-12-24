@@ -81,7 +81,7 @@ class BrowserTests(unittest.TestCase):
         data=json.loads(save.value.path().read_bytes())
         self.assertGreater(data['startupMs'],0)
         self.assertNotIn('Natale Terrone',str(data))
-        self.assertEqual(data['version'],'11.0-alpha.9')
+        self.assertEqual(data['version'],'11.0-alpha.9.1')
         self.assertEqual(data['errors'],0)
         with p.expect_popup() as popup:
             p.click('#desk [data-act="pop"]')
@@ -471,6 +471,224 @@ class BrowserTests(unittest.TestCase):
         p.set_input_files('#logoFile', {'name':'test.png','mimeType':'image/png',
                                          'buffer':base64.b64decode(encoded)})
         p.locator('#logoApply:enabled').wait_for()
+
+    def test_branding_version_visible_and_consistent(self):
+        p=self.p
+        label='11.0 Alpha 9.1'
+        self.assertIn(label,p.title())
+        self.assertEqual(p.evaluate("async()=> (await (await fetch('build-manifest.json')).json()).version"),
+                         p.evaluate("StageBrio.metrics().version"))
+        p.click('#gear')
+        self.assertEqual(p.inner_text('#settings [data-app-version]'),label)
+        p.keyboard.press('Escape')
+        p.keyboard.press('r')
+        p.locator('#desk .regiaHead [data-app-version]').wait_for()
+        self.assertEqual(p.text_content('#desk .regiaHead [data-app-version]'),label)
+        with p.expect_popup() as popup:
+            p.click('#desk [data-act="pop"]')
+        remote=popup.value
+        self.assertEqual(remote.text_content('.regiaHead [data-app-version]'),label)
+        self.assertIn(label,remote.title())
+        self.assertEqual(p.locator('#slidesView [data-app-version]').count(),0)
+        remote.close()
+
+    def test_branding_cookie_event_name_and_hidden_base(self):
+        p=self.open_theme('birthday')
+        self.open_logo()
+        p.evaluate("async()=>{await Gingerbread.original.decode()}")
+        p.select_option('#themeChoice','cookie')
+        p.click('#logoFor-photo')
+        self.assertTrue(p.evaluate("""async()=>{
+          const row=await Nights.get(new URL(location.href).searchParams.get('serata'))
+          const c=document.createElement('canvas'),out=document.getElementById('logoPreview')
+          c.width=out.width;c.height=out.height
+          Gingerbread.stamp(c.getContext('2d'),Gingerbread.art(row.title+' '+row.day.slice(0,4)))
+          return c.toDataURL()===out.toDataURL()
+        }"""))
+        p.uncheck('#titleOn-slides')
+        p.click('#logoApply')
+        p.select_option('#slideFrameStyle','orb')
+        p.click('#runSlides')
+        p.locator('#plinth canvas.biscotto').wait_for(state='attached')
+        self.assertTrue(p.is_hidden('#plinth canvas.biscotto'))
+        self.assertTrue(p.is_hidden('#projectionLogo'))
+
+    def test_branding_custom_after_preset(self):
+        p=self.p
+        self.open_logo()
+        p.click('#logoFor-photo')
+        p.select_option('#themeChoice','cookie')
+        self.assertEqual(p.input_value('#titleFont'),'')
+        self.assertTrue(p.is_disabled('#titleFont'))
+        p.select_option('#themeChoice','custom')
+        p.select_option('#titleFont','elegant')
+        self.assertEqual(p.input_value('#themeChoice'),'custom')
+        p.click('#titleReset')
+        self.assertTrue(p.evaluate("""()=>{
+          const actual=document.getElementById('logoPreview'), expected=document.createElement('canvas')
+          expected.width=actual.width;expected.height=actual.height
+          const t=EventTitle.defaults('Natale Terrone'),art=EventTitle.art(t)
+          const ratio=.59*Math.min(actual.width/art.width,actual.height/art.height)
+          const w=ratio*art.width,h=ratio*art.height
+          expected.getContext('2d').drawImage(art,(actual.width-w)/2,(actual.height-h)*.97,w,h)
+          return actual.toDataURL()===expected.toDataURL()
+        }"""))
+        p.eval_on_selector('#titleSelection','e=>{e.focus();e.setSelectionRange(0,4)}')
+        p.select_option('#titleFont','mono')
+        p.click('#titleAll')
+        self.assertEqual(p.input_value('#titleFont'),'')
+        p.select_option('#titleFont','bold')
+        p.click('#logoApply')
+        p.wait_for_function("async()=> (await Nights.list())[0]?.settings?.titleStyle?.styles.every(s=>s?.font==='bold')")
+
+    def test_branding_preset_roundtrip_and_cancel(self):
+        p=self.p
+        self.open_logo()
+        p.select_option('#themeChoice','gold')
+        p.eval_on_selector('#titleSelection','e=>{e.focus();e.setSelectionRange(0,6)}')
+        p.select_option('#titleFont','mono')
+        p.fill('#titleColor','#ce3af2')
+        self.assertEqual(p.input_value('#themeChoice'),'gold')
+        before=p.inner_html('#titleSample')
+        self.assertIn('Courier New',before)
+        self.assertIn('gradient',before)
+        p.select_option('#themeChoice','ice')
+        p.select_option('#titleFont','round')
+        p.select_option('#themeChoice','gold')
+        self.assertEqual(p.inner_html('#titleSample'),before)
+        self.assertEqual(p.input_value('#titleColor'),'#ce3af2')
+        p.click('#logoApply')
+        self.wait_saved("async()=> (await Nights.list())[0].settings.titleStyle.theme==='gold'")
+        p.reload()
+        self.open_logo()
+        self.assertEqual(p.inner_html('#titleSample'),before)
+        p.click('#titleReset')
+        p.click('#logoCancel')
+        p.click('#runSlides')
+        p.keyboard.press('r')
+        with p.expect_popup() as popup:
+            p.click('#desk [data-act="pop"]')
+        remote=popup.value
+        remote.select_option('[data-theme]','ice')
+        p.wait_for_function("""()=>document.querySelector('#head h1').innerHTML.includes('Trebuchet MS')""")
+        remote.select_option('[data-theme]','gold')
+        p.wait_for_function("s=>document.querySelector('#head h1').innerHTML===s",arg=before)
+        remote.close()
+
+    def test_branding_duplicate_restore_and_validation(self):
+        import json
+        p=self.p
+        p.on('dialog',lambda dialog:dialog.accept())
+        self.open_logo()
+        p.select_option('#themeChoice','laser')
+        p.select_option('#titleFont','mono')
+        p.fill('#titleColor','#41ec98')
+        p.click('#logoApply')
+        p.keyboard.press('Escape')
+        p.click('#nightHome')
+        p.locator('#nights[open]:not([aria-busy])').wait_for()
+        p.click('#copyNight')
+        p.fill('#nightTitle','Festa 🎂 2027')
+        p.click('#nightSubmit')
+        p.wait_for_url('**/*serata=*')
+        p.locator('#join').wait_for()
+        p.click('#nightHome')
+        p.locator('#nights[open]:not([aria-busy])').wait_for()
+        with p.expect_download() as downloaded:
+            p.click('#nightExport')
+        data=json.loads(downloaded.value.path().read_bytes())
+        style=data['settings']['titleStyle']
+        self.assertEqual(style['name'],'Festa 🎂 2027')
+        self.assertEqual(style['theme'],'laser')
+        self.assertEqual(style['overrides']['laser'],[dict(font='mono',color='#41ec98')]*13)
+        old=p.url
+        def upload():
+            p.set_input_files('#nightFile',dict(name='festa.json',mimeType='application/json',buffer=json.dumps(data).encode()))
+        style['overrides']['laser'][0]['color']='invalid'
+        upload()
+        p.locator('#nightMessage').filter(has_text='Backup non valido').wait_for()
+        self.assertEqual(p.url,old)
+        style['overrides']['laser'][0]['color']='#41ec98'
+        upload()
+        p.wait_for_function('previous=>location.href!==previous',arg=old)
+        self.open_logo()
+        self.assertEqual(p.input_value('#titleFont'),'mono')
+        self.assertEqual(p.input_value('#titleColor'),'#41ec98')
+        self.assertEqual(p.input_value('#themeChoice'),'laser')
+
+    def test_branding_live_and_encoded_media(self):
+        import base64
+        p=self.p
+        p.click('#gear')
+        p.fill('#eventSuffix','ABCD')
+        p.click('#settings .editLogo')
+        p.select_option('#themeChoice','laser')
+        for start,font,color in [(0,'mono','#ff00ff'),(2,'bold','#00ffff')]:
+            p.eval_on_selector('#titleSelection','(e,i)=>{e.focus();e.setSelectionRange(i,i+2)}',start)
+            p.select_option('#titleFont',font)
+            p.fill('#titleColor',color)
+        for key in ['kiss','activities','photo','video']:
+            p.check('#titleOn-'+key)
+        p.click('#logoApply')
+        p.keyboard.press('Escape')
+        self.wait_saved("async()=> (await Nights.list())[0].settings.titleStyle.visible.video")
+        p.reload()
+        p.click('#slidesOpen')
+        # A dark video source lets us identify the two colored words after lossy compression.
+        p.evaluate("""()=>{
+          for(const [id,value] of Object.entries({photoSec:2,videoSec:1,duration:10,holdPhoto:10}))
+            document.getElementById(id).value=value
+          document.getElementById('clipAudio').checked=false
+          navigator.mediaDevices.getUserMedia=async()=>{
+            const c=document.createElement('canvas'),ctx=c.getContext('2d')
+            c.width=960;c.height=540
+            const stream=c.captureStream(25)
+            function frame(){
+              if(!stream.active)return
+              ctx.fillStyle='#111';ctx.fillRect(0,0,960,540)
+              requestAnimationFrame(frame)
+            }
+            frame()
+            return stream
+          }
+          window.titlePixels=(c,live)=>{
+            const {width:w,height:h}=c,data=c.getContext('2d').getImageData(0,0,w,h).data
+            let pink=0,cyan=0,last=0
+            for(let i=0;i<data.length;i+=4){
+              if(data[i+3]<180||data[i+2]<160)continue
+              const x=i/4%w
+              if(data[i]>160&&data[i+1]<90&&x<w/2)pink++
+              else if(data[i+1]>160&&data[i]<90&&x>w/2)cyan++
+              else continue
+              last=Math.floor(i/4/w)
+            }
+            return pink>100&&cyan>100&&(!live||last<document.getElementById('taking').getBoundingClientRect().top)
+          }
+        }""")
+        p.click('#runSlides')
+        for movie in [False,True]:
+            with p.expect_download(timeout=27000) as saved:
+                p.click('#manualVideo' if movie else '#shootNow')
+                p.locator('#take.red' if movie else '#take video').wait_for()
+                self.assertTrue(p.eval_on_selector('#projectionLogo','c=>titlePixels(c,true)'))
+            if not movie:
+                p.locator('#take.printed #previewFrame img').wait_for()
+                self.assertTrue(p.is_hidden('#projectionLogo'))
+                p.click('#abortTake')
+            encoded=base64.b64encode(saved.value.path().read_bytes()).decode()
+            self.assertTrue(p.evaluate("""async ([encoded,movie])=>{
+              const el=document.createElement(movie?'video':'img')
+              el.src='data:'+(movie?'video/webm':'image/jpeg')+';base64,'+encoded
+              if(movie){
+                el.muted=true
+                const frame=new Promise(resolve=>el.requestVideoFrameCallback(resolve))
+                await el.play();await frame;el.pause()
+              }else await el.decode()
+              const c=document.createElement('canvas')
+              c.width=960;c.height=540
+              c.getContext('2d').drawImage(el,0,0)
+              return titlePixels(c,false)
+            }""",[encoded,movie]))
 
     def test_logo_editor_text_drag_and_cancel(self):
         p = self.p
@@ -2236,7 +2454,7 @@ class BrowserTests(unittest.TestCase):
             if turn:
                 p.reload()
             p.wait_for_function("document.documentElement.dataset.stage==='ready'")
-            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.0-alpha.9'))"))
+            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.0-alpha.9.1'))"))
             p.evaluate("""()=>{
               const md=navigator.mediaDevices, get=md.getUserMedia.bind(md)
               window.captured=[]

@@ -12,6 +12,21 @@ window.EventTitle = (() => {
   const themes={custom:'Personalizzato',cookie:'Biscotto natalizio',ice:'Ghiaccio',gold:'Oro da gala',laser:'Neon rosa',sun:'Tramonto'}
   const palette={ice:['#ffffff','#67ddff','#084c83'],
     gold:['#fff6b8','#d58316','#5d2906'],laser:['#ffe6ff','#ff53dd','#8f0a89'],sun:['#ffda78','#ff506a','#611040']}
+  // Legacy, unstyled Christmas events use the historic JPEG stamp by default.
+  // Keep that automatic mode distinct from the explicit Custom selection.
+  const legacy=v=>!v.theme&&document.documentElement.dataset.eventTheme==='natale'&&
+    /^Natale\s/i.test(v.name)&&!v.styles.some(Boolean)
+  function syncTheme(select,v){
+    let auto=select.querySelector('option[value="auto"]')
+    if(legacy(v)){
+      if(!auto){auto=new Option('Originale · foto a biscotto','auto');auto.disabled=true;select.add(auto,0)}
+      if(select.value!=='auto')select.value='auto'
+    }else{
+      auto?.remove()
+      const key=v.theme||'custom'
+      if(select.value!==key)select.value=key
+    }
+  }
   const positions={auto:'Base ampolla / sotto',top:'In alto',center:'Al centro',bottom:'In basso',free:'Libera'}
   function position(v,key){return v.layout?.[key]||{mode:'auto',x:50,y:97,size:45}}
   function place(v,key,mode){
@@ -32,6 +47,17 @@ window.EventTitle = (() => {
   function validate(v){
     if(v===undefined)return
     if(v?.theme!==undefined&&(typeof v.theme!=='string'||!Object.hasOwn(themes,v.theme)))throw Error('Tema non valido.')
+    if(v?.overrides!==undefined){
+      if(!v.overrides||typeof v.overrides!=='object'||Array.isArray(v.overrides))throw Error('Stili del tema non validi.')
+      for(const [key,items] of Object.entries(v.overrides)){
+        if(!Object.hasOwn(palette,key)||!Array.isArray(items)||items.length!==v.name?.length||
+          items.some(s=>s!==null&&(!s||typeof s!=='object'||Array.isArray(s)||
+            Object.keys(s).some(k=>k!=='font'&&k!=='color')||
+            (s.font!==undefined&&(typeof s.font!=='string'||!Object.hasOwn(fonts,s.font)))||
+            (s.color!==undefined&&(typeof s.color!=='string'||!/^#[0-9a-f]{6}$/i.test(s.color))))))
+          throw Error('Stili del tema non validi.')
+      }
+    }
     if(v?.layout!==undefined){
       if(!v.layout||typeof v.layout!=='object'||Array.isArray(v.layout))throw Error('Posizione non valida.')
       for(const [key,p] of Object.entries(v.layout))if(!['slides','hall'].includes(key)||!p||typeof p.mode!=='string'||!Object.hasOwn(positions,p.mode)||
@@ -54,11 +80,16 @@ window.EventTitle = (() => {
     const from=a[i]?.index??v.name.length
     const to=a[a.length-j]?.index??v.name.length
     const count=(b[b.length-j]?.index??name.length)-from
-    const inherit=v.styles[from]??v.styles[from-1]??null
-    v.styles.splice(from,to-from,...Array(count).fill(inherit))
+    for(const items of [v.styles,...Object.values(v.overrides||{})]){
+      const inherit=items[from]??items[from-1]??null
+      items.splice(from,to-from,...Array(count).fill(inherit))
+    }
     v.name=name
   }
+  // Each preset owns only the overrides made while editing that preset.
+  // Missing properties inherit the typeface and gradient of the preset.
   function styleAt(v,i){
+    if(palette[v.theme])return v.overrides?.[v.theme]?.[i]||{}
     return v.styles[i]??{font:'elegant',color:v.name.startsWith('Natale ')&&i<7?'#ffffff':'#ffda8b'}
   }
   function runs(v,tail=''){
@@ -68,8 +99,17 @@ window.EventTitle = (() => {
       if(last&&last.font===style.font&&last.color===style.color)last.text+=segment
       else result.push({...style,text:segment})
     }
-    if(tail)result.push({text:tail,font:'elegant',color:'#ffeab3'})
+    if(tail){
+      const last=result.at(-1)
+      if(last&&(palette[v.theme]||v.styles.some(Boolean)))last.text+=tail
+      else result.push({text:tail,font:'elegant',color:'#ffeab3'})
+    }
     return result
+  }
+  function typeface(id,size){
+    if(!id)return '900 '+size+' Georgia,serif'
+    const [,family,weight]=fonts[id]
+    return weight+' '+size+' '+family
   }
   function paint(node,v,tail=''){
     node.replaceChildren()
@@ -79,43 +119,47 @@ window.EventTitle = (() => {
       node.append(stamp);return
     }
     const colors=palette[v.theme]
-    if(colors){
-      const [a,b,c]=colors
-      const el=document.createElement('span')
-      el.textContent=v.name+tail
-      el.style.cssText='font:900 1em Georgia,serif;text-shadow:none;background:'+
-       'linear-gradient('+a+' 20%,'+b+' 72%,'+a+')'+
-       ';background-clip:text;color:transparent;-webkit-text-stroke:.035em '+c+';filter:drop-shadow(0 .035em .025em '+c+')'
-      node.append(el);return
-    }
     for(const run of runs(v,tail)){
       const el=document.createElement('span')
-      const [,family,weight]=fonts[run.font]
-      el.style.font=weight+' 1em '+family
-      el.style.color=run.color
+      el.style.font=typeface(run.font,'1em')
+      if(colors){
+        const [a,b,c]=colors
+        el.style.textShadow='none'
+        el.style.webkitTextStroke='.035em '+c
+        el.style.filter='drop-shadow(0 .035em .025em '+c+')'
+        if(!run.color){
+          el.style.backgroundImage='linear-gradient('+a+' 20%,'+b+' 72%,'+a+')'
+          el.style.backgroundClip='text'
+        }
+      }
+      el.style.color=run.color||'transparent'
       el.textContent=run.text
       node.append(el)
     }
   }
   function measure(v,tail=''){
     const c=document.createElement('canvas'), ctx=c.getContext('2d')
-    const pieces=palette[v.theme]?[{font:'roman',text:v.name+tail}]:runs(v,tail)
-    let width=0
+    const pieces=runs(v,tail)
+    let width=0,left=0,right=0,ascent=87,descent=25
     for(const part of pieces){
-      const [,family,weight]=fonts[part.font]
-      part.css=palette[v.theme]?'900 100px Georgia,serif':weight+' 100px '+family
+      part.css=typeface(part.font,'100px')
       ctx.font=part.css
       part.x=width
-      width+=ctx.measureText(part.text).width
+      const metrics=ctx.measureText(part.text)
+      left=Math.min(left,width-metrics.actualBoundingBoxLeft)
+      right=Math.max(right,width+metrics.actualBoundingBoxRight)
+      ascent=Math.max(ascent,metrics.actualBoundingBoxAscent)
+      descent=Math.max(descent,metrics.actualBoundingBoxDescent)
+      width+=metrics.width
     }
-    return {c,ctx,pieces,width}
+    return {c,ctx,pieces,width:Math.max(right,width)-left,left,ascent,descent}
   }
   function art(v,tail=''){
     if(v.theme==='cookie')return Gingerbread.art(v.name+tail)
-    const {c,ctx,pieces,width}=measure(v,tail)
+    const {c,ctx,pieces,width,left,ascent,descent}=measure(v,tail)
     const scale=Math.min(1.6,4096/(width+60))
     c.width=Math.ceil((width+60)*scale)
-    c.height=Math.ceil(172*scale)
+    c.height=Math.ceil((ascent+descent+60)*scale)
     ctx.scale(scale,scale)
     ctx.lineJoin='round'
     ctx.lineWidth=7
@@ -129,8 +173,8 @@ window.EventTitle = (() => {
     }
     for(const stroke of [true,false])for(const part of pieces){
       ctx.font=part.css
-      ctx.fillStyle=fill||part.color
-      ctx[stroke?'strokeText':'fillText'](part.text,part.x+30,117)
+      ctx.fillStyle=part.color||fill
+      ctx[stroke?'strokeText':'fillText'](part.text,part.x+30-left,ascent+30)
     }
     return c
   }
@@ -140,7 +184,14 @@ window.EventTitle = (() => {
     let draft
     const theme=$('themeChoice')
     options(theme,themes)
-    theme.onchange=()=>{draft.theme=theme.value;paint($('titleSample'),draft);change()}
+    theme.onchange=()=>{
+      draft.theme=theme.value
+      syncTheme(theme,draft)
+      paint($('titleSample'),draft);sync();change()
+    }
+    const placeholder=new Option('Stile del tema','')
+    placeholder.disabled=true
+    font.add(placeholder)
     for(const [id,[label]] of Object.entries(fonts))font.add(new Option(label,id))
     function range(){
       const start=input.selectionStart,end=input.selectionEnd
@@ -151,15 +202,29 @@ window.EventTitle = (() => {
     function sync(){
       if(!draft)return
       const [a,b]=range(),style=styleAt(draft,a)
-      font.value=style.font
-      color.value=style.color
+      const fixed=draft.theme==='cookie'
+      font.disabled=color.disabled=$('titleReset').disabled=fixed
+      const mixed=key=>draft.styles.slice(a,b).some((_,i)=>styleAt(draft,a+i)[key]!==style[key])
+      const mixedFont=mixed('font'),mixedColor=mixed('color')
+      placeholder.textContent=fixed?'Grafica fissa':mixedFont?'Più caratteri':'Stile del tema'
+      font.value=fixed||mixedFont?'':style.font||''
+      color.value=style.color||palette[draft.theme]?.[0]||'#ffffff'
       $('titleScope').textContent=b-a===input.value.length?'Tutto il nome':'«'+input.value.slice(a,b)+'»'
+      $('titleStyleHint').textContent=fixed?'Biscotto è una grafica fissa. Scegli un tema di testo per modificare carattere e colore.':
+        (mixedColor?'Più colori nella selezione. ':!style.color?'Colore del tema. ':'')+
+        (legacy(draft)?'Modifica il testo per sostituire il timbro storico.':'Le modifiche restano associate a questo tema.')
     }
     input.onselect=input.onkeyup=input.onpointerup=sync
     function apply(patch){
-      draft.theme=theme.value='custom'
+      if(draft.theme==='cookie')return
       const [a,b]=range()
-      for(let i=a;i<b;i++)draft.styles[i]=patch?{...styleAt(draft,i),...patch}:null
+      let items=draft.styles
+      if(palette[draft.theme]){
+        draft.overrides??={}
+        items=draft.overrides[draft.theme]??=Array(draft.name.length).fill(null)
+      }else draft.theme='custom'
+      for(let i=a;i<b;i++)items[i]=patch?{...styleAt(draft,i),...patch}:null
+      syncTheme(theme,draft)
       paint($('titleSample'),draft)
       sync()
       change()
@@ -170,12 +235,12 @@ window.EventTitle = (() => {
     $('titleAll').onclick=()=>{input.focus();input.select();sync()}
     return value=>{
       draft=value
-      theme.value=draft.theme||'custom'
+      syncTheme(theme,draft)
       input.value=draft.name
       input.setSelectionRange(0,0)
       paint($('titleSample'),draft)
       sync()
     }
   }
-  return {themes,positions,position,place,options,defaults,validate,rename,paint,measure,art,editor}
+  return {themes,legacy,syncTheme,positions,position,place,options,defaults,validate,rename,paint,measure,art,editor}
 })()
