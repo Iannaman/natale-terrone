@@ -93,3 +93,19 @@ La prova aggiuntiva `tests/test_chromium_tab.py` è riservata al runner Linux di
 2. Controlla l’uscita audio e il ritorno all’ospite con musica attiva. Prova con e senza audio di scheda. Interrompi da StageBrio prima di terminare la chiamata.
 3. Prova Esc e Alt + X, revoca dal browser, finestra ridotta a icona, cambio risoluzione e distacco webcam. Controlla la ripresa degli automatismi e del volume, la continuità del countdown e l’assenza di fotogrammi ospite nell’album.
 4. Esegui il collaudo di otto ore sul portatile di riferimento. Se un servizio cambia il proprio layout, ripeti il controllo dei bordi e della privacy prima dell’uso in sala.
+
+## Alpha 9 · Contratti e limiti
+
+Il commit 468dd98 è il riferimento di Alpha 8.4 R3. I nomi dei file di backup e i formati precedenti restano validi. `eventTheme` identifica il profilo nel record e nelle impostazioni. L’assenza del campo significa `natale`. I profili sono definiti in `stage-themes.js`. L’importazione respinge profili sconosciuti o incoerenti. Il nome della serata e il logo restano indipendenti. La duplicazione mantiene il tema e azzera sorteggio e indice delle riprese.
+
+Il sorteggio storico conclude il giro tra ultimo e primo. Le nuove serate `neutral` e `birthday` usano l’ordine dei presenti, senza abbinamenti. Entrambe le regole registrano il risultato prima di mostrarlo. Il limite di 24 partecipanti riguarda il sorteggio.
+
+### StageBrio Live e Arena
+
+`participation.js` espone `StageParticipation.create(room, now)`. La regia mantiene in memoria un’istanza per apertura, con identificatore effimero distinto dall’ID della serata. Oscuramento e uscita mettono in pausa il turno. Mancano ancora il servizio di rete, l’accesso QR, il salvataggio dei turni attraverso un riavvio e l’interfaccia dei giochi.
+
+- **Arena**, lato regia, registra posti e squadre, apre un turno con opzioni e durata, gestisce pausa, ripresa, scadenza, chiusura e pubblicazione. Con una risposta corretta assegna un punto alla squadra per ogni posto che ha indovinato. Senza risposta corretta pubblica un sondaggio. La classifica resta alla regia.
+- **Live** riceve solo `submit(seat, message)` e `view()`. Un messaggio della versione 1 contiene esclusivamente `version`, `room`, `round`, `type` (answer) e `choice`. La prima risposta valida vale per tutto il turno. Una ritrasmissione uguale è idempotente. Il rientro può usare la vista corrente e lo stesso posto. I totali compaiono solo dopo `reveal`.
+- **Trasporto futuro**. Autenticare la connessione e associare il posto dal lato del servizio. Non accettare identità dichiarate nel messaggio. Prima dell’apertura al pubblico occorrono limiti di frequenza e dimensione, scadenza delle sessioni e prove di rete. Il modulo non richiede microfono, webcam, album o accesso a Live Guest.
+
+Le prove `test_theme_*` esercitano i tre profili, una ripresa di partita senza i campi Alpha 9, 60 posti virtuali, risposte estranee al turno e scadenza con orologio simulato. Actions prova anche il kit estratto con tre ZIP e una simulazione di 120 secondi.

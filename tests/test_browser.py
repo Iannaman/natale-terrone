@@ -81,7 +81,7 @@ class BrowserTests(unittest.TestCase):
         data=json.loads(save.value.path().read_bytes())
         self.assertGreater(data['startupMs'],0)
         self.assertNotIn('Natale Terrone',str(data))
-        self.assertEqual(data['version'],'11.0-alpha.8.4')
+        self.assertEqual(data['version'],'11.0-alpha.9')
         self.assertEqual(data['errors'],0)
         with p.expect_popup() as popup:
             p.click('#desk [data-act="pop"]')
@@ -111,6 +111,144 @@ class BrowserTests(unittest.TestCase):
             p.locator('.archiveDesk').click()
         popup.value.locator('#open').wait_for()
         self.assertEqual(popup.value.url, self.base + 'archivio.html')
+
+    def open_theme(self, theme):
+        p=self.p
+        p.on('dialog',lambda dialog:dialog.accept())
+        p.click('#nightHome')
+        p.click('#newNight')
+        self.assertEqual(p.input_value('#nightTheme'),'neutral')
+        p.select_option('#nightTheme',theme)
+        p.fill('#nightTitle','Serata con amici')
+        p.click('#nightSubmit')
+        p.wait_for_url('**/*serata=*')
+        p.wait_for_function("document.documentElement.dataset.stage==='ready'")
+        self.assertEqual(p.locator('html').get_attribute('data-event-theme'),theme)
+        self.assertFalse(p.is_visible('#nightAlert'))
+        return p
+
+    def test_theme_birthday_countdown(self):
+        p=self.open_theme('birthday')
+        self.assertIn('Buon compleanno',p.text_content('#head'))
+        self.assertEqual(p.input_value('#wishes'),'Tanti auguri!')
+        self.assertEqual(p.input_value('#slideFrameStyle'),'neon')
+        self.assertEqual(p.input_value('#momentText'),'Arriva la torta!')
+        self.assertNotRegex(p.inner_text('body').lower(),r'natale|sbusto|torroni|regalo')
+        p.click('#slidesOpen')
+        p.fill('#momentText','Torta <3')
+        p.click('#demoDance')
+        p.locator('#timeUp:visible').wait_for(timeout=15000)
+        self.assertEqual(p.text_content('#timeUp h2'),'Torta <3')
+        self.assertEqual(p.locator('#timeUp h2 *').count(),0)
+
+    def test_theme_neutral_draw_and_resume(self):
+        p=self.open_theme('neutral')
+        self.assertEqual(p.input_value('#slideFrameStyle'),'cinema')
+        self.assertEqual(p.locator('#fir').evaluate('el=>getComputedStyle(el).backgroundImage'),'none')
+        self.assertFalse(p.is_checked('#winter'))
+        p.click('#join')
+        p.fill('#names','Anna, Bruno')
+        p.click('#add')
+        p.click('#start')
+        self.assertEqual(p.locator('#chooseMode option').count(),4)
+        names=[]
+        for _ in range(2):
+            p.click('#shake')
+            p.locator('#next:enabled').wait_for(timeout=15000)
+            self.assertIn('Estrazione',p.text_content('#result small'))
+            names.append(p.text_content('#result h1'))
+            p.click('#next')
+        self.assertEqual(len(set(names)),2)
+        p.locator('#summary:visible').wait_for()
+        p.wait_for_function("async()=> (await Nights.get(new URL(location.href).searchParams.get('serata'))).game?.finished")
+        p.reload()
+        p.locator('#map.drawList').wait_for()
+        self.assertEqual(p.locator('#map div').count(),2)
+        with p.expect_download() as save:
+            p.click('#save')
+        self.assertEqual(save.value.path().read_text(encoding='utf8').splitlines(),
+                         [str(i+1)+'. '+name for i,name in enumerate(names)])
+
+    def test_theme_legacy_chain_backup(self):
+        import json
+        p=self.p
+        p.on('dialog',lambda dialog:dialog.accept())
+        p.click('#nightHome')
+        p.locator('#nights[open]:not([aria-busy])').wait_for()
+        with p.expect_download() as downloaded:
+            p.click('#nightExport')
+        old=json.loads(downloaded.value.path().read_bytes())
+        del old['eventTheme'], old['settings']['eventTheme'], old['settings']['values']['momentText']
+        guests=[dict(name=n,present=True,pic='') for n in ('Anna','Bruno','Carla')]
+        old['settings']['guests']=guests
+        old['settings']['values']['automatic']=False
+        old['game']=dict(rosterAll=guests,order=[2,0],step='pair',closing=False,finished=False,demo=False,method='shake')
+        p.set_input_files('#nightFile',dict(name='R3.json',mimeType='application/json',buffer=json.dumps(old).encode()))
+        p.wait_for_url('**/*serata=*')
+        p.locator('#next:enabled').wait_for()
+        self.assertEqual(p.locator('html').get_attribute('data-event-theme'),'natale')
+        self.assertIn('Carla regala a',p.text_content('#result small'))
+        self.assertEqual(p.text_content('#result h1'),'Anna')
+        self.assertEqual(p.input_value('#momentText'),'')
+
+    def test_theme_copy_and_unknown_profile(self):
+        p=self.open_theme('birthday')
+        p.click('#nightHome')
+        p.locator('#nights[open]:not([aria-busy])').wait_for()
+        p.click('#copyNight')
+        self.assertTrue(p.is_disabled('#nightTheme'))
+        self.assertEqual(p.input_value('#nightTheme'),'birthday')
+        before=p.url
+        p.click('#nightSubmit')
+        p.wait_for_function('previous=>location.href!==previous',arg=before)
+        p.locator('#join').wait_for()
+        self.assertEqual(p.locator('html').get_attribute('data-event-theme'),'birthday')
+        self.assertEqual(p.input_value('#momentText'),'Arriva la torta!')
+        self.assertTrue(p.evaluate("""()=>{
+          const copy=JSON.parse(Nights.backup(Nights.create('Festa','2027-01-10','neutral')))
+          copy.eventTheme='unknown'
+          try{Nights.unpack(copy);return false}catch{return true}
+        }"""))
+
+    def test_theme_live_message_isolation(self):
+        result=self.p.evaluate("""()=>{
+          const {live,arena}=StageParticipation.create('a')
+          for(let i=0;i<60;i++)arena.register('p'+i,'team')
+          const round=arena.open(['A','B'],60000)
+          const answer={version:1,room:'a',round,type:'answer',choice:'A'}
+          const send=patch=>live.submit('p1',{...answer,...patch})
+          const denied=[send({type:'camera'}),send({room:'b'}),send({round:0}),send({choice:'C'}),
+            send({seat:'p2'}),live.submit('unknown',answer)]
+          const accepted=send({}),duplicate=send({}),replace=send({choice:'B'})
+          const copy=live.view()
+          copy.options.length=0
+          return [Object.keys(live).sort(),denied,accepted,duplicate,replace,arena.status().answered,
+            live.view().options,Object.keys(copy).sort(),StageBrio.participationStatus()]
+        }""")
+        self.assertEqual(result,[['submit','view'],['rejected']*6,'accepted','duplicate','rejected',1,
+            ['A','B'],['options','phase','remainingMs','room','round','version'],dict(version=1,phase='idle')])
+
+    def test_theme_arena_timing_and_score(self):
+        result=self.p.evaluate("""()=>{
+          let t=0
+          const {live,arena}=StageParticipation.create('arena',()=>t)
+          arena.register('a','blue');arena.register('b','red')
+          const round=arena.open(['yes','no'],1000)
+          const message={version:1,room:'arena',round,type:'answer',choice:'yes'}
+          live.submit('a',message);t=400;arena.pause();t=7000
+          const frozen=live.view().remainingMs,paused=live.submit('b',message)
+          arena.resume();t+=600
+          const late=live.submit('b',message),closed=live.view()
+          const counts=arena.reveal('yes').counts
+          let blocked=false
+          try{arena.reveal('yes')}catch{blocked=true}
+          arena.open(['yes','no'],1000)
+          const stale=live.submit('a',message)
+          arena.close();arena.reveal()
+          return [frozen,paused,late,closed.phase,'counts' in closed,counts,blocked,stale,arena.status().scores]
+        }""")
+        self.assertEqual(result,[600,'rejected','rejected','closed',False,{'yes':1,'no':0},True,
+                                 'rejected',dict(blue=1,red=0)])
 
     def test_create_duplicate_and_restore(self):
         p = self.p
@@ -2098,7 +2236,7 @@ class BrowserTests(unittest.TestCase):
             if turn:
                 p.reload()
             p.wait_for_function("document.documentElement.dataset.stage==='ready'")
-            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.0-alpha.8.4-r3'))"))
+            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.0-alpha.9'))"))
             p.evaluate("""()=>{
               const md=navigator.mediaDevices, get=md.getUserMedia.bind(md)
               window.captured=[]

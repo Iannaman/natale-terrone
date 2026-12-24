@@ -113,7 +113,7 @@ window.createLogoEditor = ({eventName, yearSuffix, cookie, changed}) => {
     overlay.height=innerHeight
     compose(overlay.getContext('2d'))
   }
-  const useCookie=t=>t.theme==='cookie'||(!t.theme||t.theme==='custom')&&/^Natale\s/i.test(t.name)&&!t.styles.some(Boolean)
+  const useCookie=t=>t.theme==='cookie'||document.documentElement.dataset.eventTheme==='natale'&&(!t.theme||t.theme==='custom')&&/^Natale\s/i.test(t.name)&&!t.styles.some(Boolean)
   function refresh(){
     EventTitle.rename(title,eventName())
     mark=render(state,image)

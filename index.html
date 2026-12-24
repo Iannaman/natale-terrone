@@ -1,11 +1,12 @@
 <!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StageBrio</title>
-<link rel="stylesheet" href="style.css?v=11.0-alpha.8.4-r3">
-<link rel="stylesheet" href="festival.css?v=11.0-alpha.8.4-r3">
-<link rel="stylesheet" href="frames.css?v=11.0-alpha.8.4-r3">
-<link rel="stylesheet" id="guestCSS" href="live-guest.css?v=11.0-alpha.8.4-r3">
-<link rel="stylesheet" href="logo.css?v=11.0-alpha.8.4-r3">
+<link rel="stylesheet" href="style.css?v=11.0-alpha.9">
+<link rel="stylesheet" href="festival.css?v=11.0-alpha.9">
+<link rel="stylesheet" href="frames.css?v=11.0-alpha.9">
+<link rel="stylesheet" id="guestCSS" href="live-guest.css?v=11.0-alpha.9">
+<link rel="stylesheet" href="logo.css?v=11.0-alpha.9">
 
-<link rel="stylesheet" href="serate.css?v=11.0-alpha.8.4-r3">
+<link rel="stylesheet" href="themes.css?v=11.0-alpha.9">
+<link rel="stylesheet" href="serate.css?v=11.0-alpha.9">
 <div id="homeModes"><button id="nightHome" class="glassBtn" aria-label="Gestisci serate"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffe0a0" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h3m3 0h2"/></svg> Serate</button><button id="slidesOpen" aria-label="Slideshow" class="glassBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg> Slideshow</button>
 <button id="hallOpen" class="glassBtn" aria-label="Giostra musicale" title="Giostra musicale (G)"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 42 42" stroke-linecap="round" stroke-linejoin="round">
 <path fill="#f54242" d="M21 1v6l10-3z"/><path stroke="#ffdb85" stroke-width="1.8" d="M21 2v34M7 16v20M35 16v20"/>
@@ -89,6 +90,7 @@ Che bella famiglia disfunzionale!</textarea>
 </details>
 <div id="slideTimerSlot"><section id="sbustoSettings" class="cameraSetup">
 <label class="gold"><input type="checkbox" id="countEnabled"> Conto alla rovescia per lo sbusto</label>
+<label>Annuncio finale <input id="momentText" maxlength="60" placeholder="Testo predefinito del tema"></label>
 <p class="camNote">Stesso orario per Slideshow e Giostra.</p>
 <div id="countOptions" hidden><label>Data e ora locali <input type="datetime-local" id="deadline" step="1"></label>
 <p>Allo scadere, l’annuncio si ripete fino al ritorno all’albero. Il sorteggio resta manuale.</p>
@@ -169,7 +171,7 @@ Che bella famiglia disfunzionale!</textarea>
 <div id="rosterViews"><button class="link" id="previewPhoto">Foto di gruppo</button><button class="link" id="fromSetup">Slideshow</button></div>
 </dialog>
 
-<dialog id="intervals"><button class="close" aria-label="Chiudi intervalli" onclick="this.parentNode.close()">×</button><h2>Foto e video</h2><button class="glassBtn editLogo">Titolo e logo</button><div id="liveSlot"></div><button class="primary" onclick="this.closest('dialog').close()">Fatto</button></dialog><dialog id="info"><button class="close" aria-label="Chiudi guida" onclick="info.close()">×</button><h2>Come si gioca</h2><p class="gold">Versione 11.0-alpha.8.4</p><p>Da Modalità demo scegli 3 o 20 amici. Per fare una pausa premi G e conferma. Torna all’albero per riprendere dallo stesso punto. In Regia puoi uscire dalla demo o azzerare il sorteggio con due conferme.</p><p>Il conto alla rovescia per lo sbusto è comune a Giostra e Slideshow. Imposta data e ora in una delle due modalità. Durante la proiezione puoi modificarle da Altri comandi → Opzioni.</p><p>R apre la regia, F lo schermo intero e H nasconde i comandi. S e G aprono Slideshow e Giostra. Durante lo spettacolo usa C per Kiss Cam, D per Dance Cam, V per il video, M per la musica, + e − per lo zoom, Esc per annullare.</p><p>Ognuno porta un regalo con il proprio nome. Il primo sorteggio decide chi comincia.</p><p>Scegli una modalità in basso a sinistra o nelle impostazioni. Scuoti l’albero, spara con la doppietta quando passa il mirino, agita la bottiglia trascinandola o premendo più volte, lancia la palla di neve, attiva il microfono per gli applausi oppure esibisciti sotto i riflettori. Ogni nome ha la stessa probabilità. La pallina che cade indica chi riceve il tuo regalo e scuote l’albero al turno successivo.</p><p>Premi «Regalo aperto!» per festeggiare. Puoi regolare l’avvio automatico nelle impostazioni. L’ultimo regala al primo. Segui le frecce rosse per rivedere tutti gli scambi.</p><p class="gold">Puoi anche premere Spazio o usare il pulsante sotto l’albero.</p><button class="link" id="restart">Torna all’inizio</button></dialog>
+<dialog id="intervals"><button class="close" aria-label="Chiudi intervalli" onclick="this.parentNode.close()">×</button><h2>Foto e video</h2><button class="glassBtn editLogo">Titolo e logo</button><div id="liveSlot"></div><button class="primary" onclick="this.closest('dialog').close()">Fatto</button></dialog><dialog id="info"><button class="close" aria-label="Chiudi guida" onclick="info.close()">×</button><h2>Come si gioca</h2><p class="gold">Versione 11.0-alpha.9</p><p>Da Modalità demo scegli 3 o 20 amici. Per fare una pausa premi G e conferma. Torna all’albero per riprendere dallo stesso punto. In Regia puoi uscire dalla demo o azzerare il sorteggio con due conferme.</p><p>Il conto alla rovescia per lo sbusto è comune a Giostra e Slideshow. Imposta data e ora in una delle due modalità. Durante la proiezione puoi modificarle da Altri comandi → Opzioni.</p><p>R apre la regia, F lo schermo intero e H nasconde i comandi. S e G aprono Slideshow e Giostra. Durante lo spettacolo usa C per Kiss Cam, D per Dance Cam, V per il video, M per la musica, + e − per lo zoom, Esc per annullare.</p><p>Ognuno porta un regalo con il proprio nome. Il primo sorteggio decide chi comincia.</p><p>Scegli una modalità in basso a sinistra o nelle impostazioni. Scuoti l’albero, spara con la doppietta quando passa il mirino, agita la bottiglia trascinandola o premendo più volte, lancia la palla di neve, attiva il microfono per gli applausi oppure esibisciti sotto i riflettori. Ogni nome ha la stessa probabilità. La pallina che cade indica chi riceve il tuo regalo e scuote l’albero al turno successivo.</p><p>Premi «Regalo aperto!» per festeggiare. Puoi regolare l’avvio automatico nelle impostazioni. L’ultimo regala al primo. Segui le frecce rosse per rivedere tutti gli scambi.</p><p class="gold">Puoi anche premere Spazio o usare il pulsante sotto l’albero.</p><button class="link" id="restart">Torna all’inizio</button></dialog>
 <div id="town" hidden></div><div id="show" hidden><div id="neon">E' BELLISSIMO!</div><div id="guest"><div id="bubble"></div><div id="actor"></div></div></div><canvas id="spark" hidden></canvas>
 <dialog id="settings"><button class="close" aria-label="Chiudi impostazioni" onclick="settings.close()">×</button><div class="settingsHead"><h2>Impostazioni</h2><div class="finder" data-find></div></div>
 <div class="settingsNav" aria-label="Vai alla sezione">
@@ -282,7 +284,7 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 .console summary{color:#ffdf95;cursor:pointer;margin-top:12px}
 .console [data-tip]{margin-top:16px}
 @media(max-width:470px){.console button{font-size:13px;padding:8px}.console .overview{grid-template-columns:1fr}.console .mini{display:none}}
-</style><link id="regiaCSS" rel="stylesheet" href="regia.css?v=11.0-alpha.8.4-r3"><button class="glassBtn" id="deskHome" title="Regia (R)">Regia <kbd>R</kbd></button>
+</style><link id="regiaCSS" rel="stylesheet" href="regia.css?v=11.0-alpha.9"><button class="glassBtn" id="deskHome" title="Regia (R)">Regia <kbd>R</kbd></button>
 <button id="prepareHome" class="glassBtn">Microfono e webcam</button>
 <button id="sessionLamp" title="Spegni webcam e microfono" hidden>● Ingressi attivi · Spegni</button>
 <dialog id="devices" class="studio">
@@ -483,8 +485,10 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  <input type="file" id="nightFile" accept=".json,application/json" hidden>
  <form id="nightForm" hidden>
   <h3 id="nightFormTitle"></h3>
-  <label>Nome della serata<input id="nightTitle" maxlength="80" required placeholder="Natale alla Tenuta"></label>
+  <label>Nome della serata<input id="nightTitle" maxlength="80" required placeholder="Es. Festa in terrazza"></label>
   <label>Data di inizio<input id="nightDay" type="date" required></label>
+  <div class="themeChoice"><label>Tema della serata<select id="nightTheme" aria-describedby="themeHint"></select></label>
+   <span id="themeHint"></span></div>
   <p id="nightHint"></p>
   <button id="nightSubmit"></button><button type="button" id="nightCancel">Annulla</button>
  </form>
@@ -499,13 +503,15 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  <div id="nightList"></div>
  <p class="nightNote">Il backup contiene la rubrica con foto profilo, le impostazioni, il sorteggio e l’elenco delle riprese. Conserva a parte la cartella live, lo slideshow e i brani. I dati del browser possono essere cancellati.</p>
 </dialog>
-<script src="stagebrio.js?v=11.0-alpha.8.4-r3"></script>
-<script src="event-store.js?v=11.0-alpha.8.4-r3"></script>
-<script src="regia.js?v=11.0-alpha.8.4-r3"></script>
-<script src="media-jobs.js?v=11.0-alpha.8.4-r3"></script>
-<script src="recovery.js?v=11.0-alpha.8.4-r3"></script>
-<script src="serate.js?v=11.0-alpha.8.4-r3"></script>
-<script src="cam-scene.js?v=11.0-alpha.8.4-r3"></script>
+<script src="stagebrio.js?v=11.0-alpha.9"></script>
+<script src="stage-themes.js?v=11.0-alpha.9"></script>
+<script src="participation.js?v=11.0-alpha.9"></script>
+<script src="event-store.js?v=11.0-alpha.9"></script>
+<script src="regia.js?v=11.0-alpha.9"></script>
+<script src="media-jobs.js?v=11.0-alpha.9"></script>
+<script src="recovery.js?v=11.0-alpha.9"></script>
+<script src="serate.js?v=11.0-alpha.9"></script>
+<script src="cam-scene.js?v=11.0-alpha.9"></script>
 <dialog id="logoEditor" aria-labelledby="logoHeading">
  <button class="close" id="logoClose" aria-label="Annulla modifiche">×</button>
  <h2 id="logoHeading">Titolo e logo</h2>
@@ -563,9 +569,9 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  <div id="logoError" role="alert"></div>
  <footer><button class="link" id="logoCancel">Annulla</button><button class="primary" id="logoApply">Applica</button></footer>
 </dialog>
-<script src="gingerbread.js?v=11.0-alpha.8.4-r3"></script>
-<script src="title.js?v=11.0-alpha.8.4-r3"></script>
-<script src="logo.js?v=11.0-alpha.8.4-r3"></script>
+<script src="gingerbread.js?v=11.0-alpha.9"></script>
+<script src="title.js?v=11.0-alpha.9"></script>
+<script src="logo.js?v=11.0-alpha.9"></script>
 <template id="liveGuestPanel">
 <section class="lgPanel" hidden aria-label="Ospite in diretta">
  <div class="lgBar"><h3>Ospite in diretta</h3><span data-lg="state" role="status">Fuori onda</span><button data-lg="close" aria-label="Chiudi Live Guest">Chiudi</button></div>
@@ -613,11 +619,11 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  </div>
 </section>
 </template>
-<script src="live-guest.js?v=11.0-alpha.8.4-r3"></script>
-<script src="presentation.js?v=11.0-alpha.8.4-r3"></script>
-<script src="mixer.js?v=11.0-alpha.8.4-r3"></script>
-<script src="av-session.js?v=11.0-alpha.8.4-r3"></script>
-<script src="crowd-record.js?v=11.0-alpha.8.4-r3"></script>
-<script src="crowd-fx.js?v=11.0-alpha.8.4-r3"></script>
-<script src="festival.js?v=11.0-alpha.8.4-r3"></script>
-<script src="app.js?v=11.0-alpha.8.4-r3"></script></html>
+<script src="live-guest.js?v=11.0-alpha.9"></script>
+<script src="presentation.js?v=11.0-alpha.9"></script>
+<script src="mixer.js?v=11.0-alpha.9"></script>
+<script src="av-session.js?v=11.0-alpha.9"></script>
+<script src="crowd-record.js?v=11.0-alpha.9"></script>
+<script src="crowd-fx.js?v=11.0-alpha.9"></script>
+<script src="festival.js?v=11.0-alpha.9"></script>
+<script src="app.js?v=11.0-alpha.9"></script></html>

@@ -8,12 +8,12 @@ import subprocess
 import sys
 import tempfile
 
-VERSION = '11.0-alpha.8.4'
+VERSION = '11.0-alpha.9'
 TOOLS = ('avvia.py', 'stagebrio.py', 'rapporto.py', 'risorse.py', 'serata.py',
          'verifica.py', 'copertura.py', 'requirements.txt', 'prepara.py')
 TESTS = ('tests/test_browser.py', 'scripts/bench_regia.py')
 # Fixed minimum; the build manifest additionally covers all shipped assets.
-MIN_DIST = ('index.html', 'sala.html', 'sala-media.js', 'app.js', 'stagebrio.js', 'mixer.js',
+MIN_DIST = ('index.html', 'sala.html', 'sala-media.js', 'app.js', 'stagebrio.js', 'stage-themes.js', 'themes.css', 'participation.js', 'mixer.js',
             'style.css', 'immagini/index.json')
 
 

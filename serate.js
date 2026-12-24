@@ -28,7 +28,7 @@ window.bindNights = (session, hooks) => {
     const state=game?.finished?'Sorteggio concluso':game?'Estratti '+game.order.length+' di '+count:'Da iniziare'
     const checked=row.media.filter(m=>m.verified).length
     const media=row.media.length ? row.media.length+' riprese ('+checked+' verificate in scrittura)' : '0 riprese'
-    return count+' presenti · '+media+' · '+state
+    return StageThemes.get(row.eventTheme).label+' · '+count+' presenti · '+media+' · '+state
   }
   function download(row) {
     const blob=new Blob([Nights.backup(row)],{type:'application/json'})
@@ -37,6 +37,10 @@ window.bindNights = (session, hooks) => {
   }
   function edit(row,copy=false) {
     selected={row,copy}
+    const theme=$('nightTheme')
+    theme.disabled=!!row
+    theme.value=row?StageThemes.get(row.eventTheme).id:'neutral'
+    theme.onchange()
     $('nightFormTitle').textContent=copy?'Duplica serata':row?'Modifica serata':'Nuova serata'
     $('nightTitle').value=copy?(row.title.slice(0,70)+' · copia'):row?.title||''
     $('nightDay').value=copy?Nights.today():row?.day||Nights.today()
@@ -138,7 +142,7 @@ window.bindNights = (session, hooks) => {
       }
       if(!hooks.safeToLeave())return
       await session.flush()
-      const next=copy?Nights.duplicate(row,title,day):Nights.create(title,day)
+      const next=copy?Nights.duplicate(row,title,day):Nights.create(title,day,$('nightTheme').value)
       const created=await Nights.write(next)
       session.go(created.id)
     })()

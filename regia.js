@@ -89,7 +89,12 @@ window.DirectorUI=(()=>{
   const doc=root.ownerDocument,host=root.querySelector('[data-find]')
   host.innerHTML='<input type="search" autocomplete="off" aria-label="Cerca opzioni" placeholder="Cerca opzioni  /"><div class="matches" hidden></div>'
   const input=host.firstElementChild,menu=host.lastElementChild
-  const index=directory()
+  const classic=document.documentElement.dataset.eventTheme==='natale'
+  const hidden=['group','karaoke','shot','jokes','phrases','cast','extras','gift',...StageThemes.disabled]
+  const index=classic?directory():directory().filter(item=>!hidden.includes(item.key)).map(item=>({
+   ...item,title:item.title.replaceAll('sbusto','finale').replaceAll('lo finale','il finale'),
+   terms:item.terms.replaceAll('sbusto','finale')
+  }))
   function clear(){menu.hidden=true;input.value='';menu.replaceChildren()}
   function go(item){
    if(!item||reason(item,root))return show()
@@ -132,6 +137,7 @@ window.DirectorUI=(()=>{
   root.closest('dialog')?.addEventListener('close',clear)
   for(const btn of root.querySelectorAll('[data-route]')){
    const item=index.find(i=>i.key===btn.dataset.route)
+   if(!item&&hidden.includes(btn.dataset.route)){btn.hidden=true;continue}
    btn.onclick=()=>go(item)
   }
   const help=root.querySelector('[data-keys]')

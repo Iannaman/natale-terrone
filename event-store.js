@@ -72,12 +72,12 @@ window.Nights = (() => {
     return typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day)
       && Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0,10) === day
   }
-  function create(title, day) {
+  function create(title, day, eventTheme) {
     if (typeof title !== 'string' || !title.trim() || title.length > 80 || !validDay(day)) throw Error('Controlla nome e data della serata.')
-    return {id:crypto.randomUUID(),title:title.trim(),day,revision:0,updated:Date.now(),settings:null,game:null,media:[],archived:false}
+    return {id:crypto.randomUUID(),eventTheme:StageThemes.get(eventTheme).id,title:title.trim(),day,revision:0,updated:Date.now(),settings:null,game:null,media:[],archived:false}
   }
   function duplicate(row,title,day) {
-    const copy = create(title,day)
+    const copy = create(title,day,row.eventTheme)
     copy.settings = structuredClone(row.settings)
     if (copy.settings) {
       const values = copy.settings.values
@@ -90,13 +90,14 @@ window.Nights = (() => {
   }
   function backup(row) {
     const {title,day,settings,game,media} = row
-    return JSON.stringify({format:FORMAT,title,day,settings,game,media},null,2)
+    return JSON.stringify({format:FORMAT,title,day,eventTheme:StageThemes.get(row.eventTheme).id,settings,game,media},null,2)
   }
   function unpack(data, validateSettings, validateGame) {
     if (data?.format !== FORMAT || !Array.isArray(data.media)) throw Error('Formato non valido.')
-    const row = create(data.title,data.day)
+    const row = create(data.title,data.day,data.eventTheme)
     if (data.settings) {
       validateSettings(data.settings)
+      if(StageThemes.get(data.settings.eventTheme).id!==row.eventTheme)throw Error("Tema incompatibile con il backup.")
       row.settings = data.settings
     }
     if (data.game) {

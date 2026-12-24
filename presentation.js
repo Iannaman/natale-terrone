@@ -3,7 +3,7 @@ window.PresentationControls=(()=>{
  const $=id=>document.getElementById(id)
  // Scene settings are native selects so they participate in existing backup validation.
  const styles=[
-  ['orb','Ampolla','Sfera di vetro con base natalizia'],
+  ['orb','Ampolla','Sfera di vetro con piedistallo'],
   ['cinema','Cinema','Schermo 16:9 con bordo pellicola'],
   ['instant','Istantanea','Foto quadrata con passe-partout bianco'],
   ['gala','Arco dorato','Arco 4:5 con doppio filo dorato'],
