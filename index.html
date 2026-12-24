@@ -1,11 +1,11 @@
 <!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StageBrio</title>
-<link rel="stylesheet" href="style.css?v=11.0-alpha.8.4">
-<link rel="stylesheet" href="festival.css?v=11.0-alpha.8.4">
-<link rel="stylesheet" href="frames.css?v=11.0-alpha.8.4">
-<link rel="stylesheet" id="guestCSS" href="live-guest.css?v=11.0-alpha.8.4">
-<link rel="stylesheet" href="logo.css?v=11.0-alpha.8.4">
+<link rel="stylesheet" href="style.css?v=11.0-alpha.8.4-r3">
+<link rel="stylesheet" href="festival.css?v=11.0-alpha.8.4-r3">
+<link rel="stylesheet" href="frames.css?v=11.0-alpha.8.4-r3">
+<link rel="stylesheet" id="guestCSS" href="live-guest.css?v=11.0-alpha.8.4-r3">
+<link rel="stylesheet" href="logo.css?v=11.0-alpha.8.4-r3">
 
-<link rel="stylesheet" href="serate.css?v=11.0-alpha.8.4">
+<link rel="stylesheet" href="serate.css?v=11.0-alpha.8.4-r3">
 <div id="homeModes"><button id="nightHome" class="glassBtn" aria-label="Gestisci serate"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffe0a0" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h3m3 0h2"/></svg> Serate</button><button id="slidesOpen" aria-label="Slideshow" class="glassBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg> Slideshow</button>
 <button id="hallOpen" class="glassBtn" aria-label="Giostra musicale" title="Giostra musicale (G)"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 42 42" stroke-linecap="round" stroke-linejoin="round">
 <path fill="#f54242" d="M21 1v6l10-3z"/><path stroke="#ffdb85" stroke-width="1.8" d="M21 2v34M7 16v20M35 16v20"/>
@@ -282,7 +282,7 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 .console summary{color:#ffdf95;cursor:pointer;margin-top:12px}
 .console [data-tip]{margin-top:16px}
 @media(max-width:470px){.console button{font-size:13px;padding:8px}.console .overview{grid-template-columns:1fr}.console .mini{display:none}}
-</style><link id="regiaCSS" rel="stylesheet" href="regia.css?v=11.0-alpha.8.4"><button class="glassBtn" id="deskHome" title="Regia (R)">Regia <kbd>R</kbd></button>
+</style><link id="regiaCSS" rel="stylesheet" href="regia.css?v=11.0-alpha.8.4-r3"><button class="glassBtn" id="deskHome" title="Regia (R)">Regia <kbd>R</kbd></button>
 <button id="prepareHome" class="glassBtn">Microfono e webcam</button>
 <button id="sessionLamp" title="Spegni webcam e microfono" hidden>● Ingressi attivi · Spegni</button>
 <dialog id="devices" class="studio">
@@ -342,13 +342,22 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  </div>
  <div data-pane="palco" hidden>
   <div class="festRow">
-   <button data-fest-pick-folder>Cartella meme</button><input data-fest-folder type="file" webkitdirectory multiple hidden>
+   <button data-fest-pick-folder>Apri cartella meme</button><input data-fest-folder type="file" webkitdirectory multiple hidden>
+   <button data-fest-pick-add>Aggiungi cartella</button><input data-fest-add type="file" webkitdirectory multiple hidden>
    <button data-fest-pick-files>Scegli file</button><input data-fest-files type="file" accept=".jpg,.jpeg,.png,.gif,.webp,.avif,.mp4,.webm,.mov,.m4v" multiple hidden>
    <button data-fest-clear>Scollega</button><span data-fest-count role="status"></span>
   </div>
-  <p>Usa una cartella dedicata con immagini, GIF e video. Solo i file al primo livello. Ogni scelta sostituisce la selezione locale e ferma il casuale del Palco. L’album resta separato.</p>
+  <p>Ogni sottocartella diventa una categoria. Apri cartella e Scegli file sostituiscono la libreria. Aggiungi cartella conserva quelle già aperte. Le foto della serata restano separate.</p>
+  <div class="festRow filterRow">
+   <label>Categoria <select data-fest-category></select></label>
+   <label>Cerca <input type="search" data-fest-search placeholder="Nome del file" autocomplete="off"></label>
+   <label>Formato <select data-fest-fit><option value="contain">Adatta</option><option value="cover">Riempi</option><option value="none">Originale 1:1</option></select></label>
+  </div>
+  <p>Il casuale usa solo i risultati filtrati. Cambiando filtro si disattiva il casuale automatico. Riempi può tagliare i bordi. Originale mostra il centro senza ridimensionare.</p>
   <div class="festRow">
+   <button data-fest-prev aria-label="Pagina precedente">‹</button>
    <select data-fest-list aria-label="Meme, GIF o video"></select>
+   <button data-fest-next aria-label="Pagina successiva">›</button>
    <button data-fest-play>Proietta selezione</button>
    <button data-fest-media>Casuale ora · Alt J</button>
   </div>
@@ -386,7 +395,7 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
    <strong data-crowd-status role="status"></strong>
   </div>
   <p>Avvisa il pubblico prima di abilitare la ripresa. Ogni gioco, anche casuale, salva una clip dalla webcam. REC resta visibile anche in background. Scegli Disattivata per fermare e salvare senza interrompere il gioco.</p>
-  <p>Star Mode e Night Mode invitano il pubblico a usare le torce. Esc termina il gioco. I due automatismi si alternano senza sovrapporsi e si disattivano quando esci dalla Giostra.</p>
+  <p>Star Mode e Night Mode invitano il pubblico a usare le torce. Alt + 1–8 avvia il gioco corrispondente. Esc termina il gioco. I due automatismi si alternano senza sovrapporsi e si disattivano quando esci dalla Giostra.</p>
  </div>
  <div data-pane="mixer" hidden>
   <div data-channels></div>
@@ -420,10 +429,16 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 </details>
 <p role="status" data-status></p><p data-recovery role="status" hidden></p>
 <div class="deskGrid"><div>
-<section><h3>Proiezione</h3>
+<section><h3>Scene e proiezione</h3>
 <div class="consoleRow"><button data-act="slides">Slideshow · S</button><button data-act="hall">Giostra · G</button><button data-act="backTree">Albero</button></div>
 <div class="consoleRow" data-live-tools><button data-act="showOrb">Cornice</button><button data-act="skipSlide">Foto successiva</button><button data-act="visual">Cambia effetto</button><button data-act="retryHall">Riprova microfono</button></div>
 <div class="consoleRow"><button data-act="hide">Nascondi comandi · H</button><button data-act="full">Schermo intero · F</button></div></section>
+<section><h3>Videocamera · Foto e video</h3><div class="consoleRow" data-games></div>
+<div class="consoleRow"><button data-act="stop" class="stop">Annulla · Esc</button><button data-act="replay">Instant Replay</button><button data-act="finale">Gran finale</button></div>
+</section>
+<section><h3>Automatismi</h3>
+<div class="autoRow"><label><input data-auto-id="hallKiss" type="checkbox"> Kiss Cam · ⇧ C</label><label><input data-auto-id="autoMovie" type="checkbox"> Video · ⇧ V</label><label><input data-auto-id="autoGames" type="checkbox"> Sfide · ⇧ D</label><button data-act="toggleAuto">Ferma automatismi · Alt 0</button></div>
+</section>
 <section class="scenePanel"><h3>Foto, cornice e titolo</h3>
 <div class="consoleRow"><button data-pick="folder">Cartella foto</button><button data-pick="files">Scegli foto</button></div>
 <input type="file" webkitdirectory multiple hidden data-images="folder"><input type="file" multiple accept="image/*" hidden data-images="files">
@@ -434,10 +449,6 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 <label>Posizione titolo <select data-position></select></label>
 <div data-placement hidden><label>Orizzontale<input data-shift="x" type="range" min="0" max="100"></label><label>Verticale<input data-shift="y" type="range" min="0" max="100"></label><label>Dimensione<input data-shift="size" type="range" min="5" max="90"></label></div>
 <label>Tema del titolo <select data-theme></select></label>
-</section>
-<section><h3>Foto e video</h3><div class="consoleRow" data-games></div>
-<div class="consoleRow"><button data-act="stop" class="stop">Annulla · Esc</button><button data-act="replay">Instant Replay</button><button data-act="finale">Gran finale</button></div>
-<div class="autoRow"><label><input data-auto-id="hallKiss" type="checkbox"> Kiss Cam</label><label><input data-auto-id="autoMovie" type="checkbox"> Video</label><label><input data-auto-id="autoGames" type="checkbox"> Sfide</label><button data-act="toggleAuto">Ferma automatismi</button></div>
 </section>
 <section><h3>Musica</h3><div class="deskSound"><button data-act="musicQuick">Pausa musica · M</button><label>Volume <input type="range" min="0" max="100" data-volume><output data-level></output></label></div></section>
 </div><div>
@@ -488,13 +499,13 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  <div id="nightList"></div>
  <p class="nightNote">Il backup contiene la rubrica con foto profilo, le impostazioni, il sorteggio e l’elenco delle riprese. Conserva a parte la cartella live, lo slideshow e i brani. I dati del browser possono essere cancellati.</p>
 </dialog>
-<script src="stagebrio.js?v=11.0-alpha.8.4"></script>
-<script src="event-store.js?v=11.0-alpha.8.4"></script>
-<script src="regia.js?v=11.0-alpha.8.4"></script>
-<script src="media-jobs.js?v=11.0-alpha.8.4"></script>
-<script src="recovery.js?v=11.0-alpha.8.4"></script>
-<script src="serate.js?v=11.0-alpha.8.4"></script>
-<script src="cam-scene.js?v=11.0-alpha.8.4"></script>
+<script src="stagebrio.js?v=11.0-alpha.8.4-r3"></script>
+<script src="event-store.js?v=11.0-alpha.8.4-r3"></script>
+<script src="regia.js?v=11.0-alpha.8.4-r3"></script>
+<script src="media-jobs.js?v=11.0-alpha.8.4-r3"></script>
+<script src="recovery.js?v=11.0-alpha.8.4-r3"></script>
+<script src="serate.js?v=11.0-alpha.8.4-r3"></script>
+<script src="cam-scene.js?v=11.0-alpha.8.4-r3"></script>
 <dialog id="logoEditor" aria-labelledby="logoHeading">
  <button class="close" id="logoClose" aria-label="Annulla modifiche">×</button>
  <h2 id="logoHeading">Titolo e logo</h2>
@@ -552,9 +563,9 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  <div id="logoError" role="alert"></div>
  <footer><button class="link" id="logoCancel">Annulla</button><button class="primary" id="logoApply">Applica</button></footer>
 </dialog>
-<script src="gingerbread.js?v=11.0-alpha.8.4"></script>
-<script src="title.js?v=11.0-alpha.8.4"></script>
-<script src="logo.js?v=11.0-alpha.8.4"></script>
+<script src="gingerbread.js?v=11.0-alpha.8.4-r3"></script>
+<script src="title.js?v=11.0-alpha.8.4-r3"></script>
+<script src="logo.js?v=11.0-alpha.8.4-r3"></script>
 <template id="liveGuestPanel">
 <section class="lgPanel" hidden aria-label="Ospite in diretta">
  <div class="lgBar"><h3>Ospite in diretta</h3><span data-lg="state" role="status">Fuori onda</span><button data-lg="close" aria-label="Chiudi Live Guest">Chiudi</button></div>
@@ -602,11 +613,11 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  </div>
 </section>
 </template>
-<script src="live-guest.js?v=11.0-alpha.8.4"></script>
-<script src="presentation.js?v=11.0-alpha.8.4"></script>
-<script src="mixer.js?v=11.0-alpha.8.4"></script>
-<script src="av-session.js?v=11.0-alpha.8.4"></script>
-<script src="crowd-record.js?v=11.0-alpha.8.4"></script>
-<script src="crowd-fx.js?v=11.0-alpha.8.4"></script>
-<script src="festival.js?v=11.0-alpha.8.4"></script>
-<script src="app.js?v=11.0-alpha.8.4"></script></html>
+<script src="live-guest.js?v=11.0-alpha.8.4-r3"></script>
+<script src="presentation.js?v=11.0-alpha.8.4-r3"></script>
+<script src="mixer.js?v=11.0-alpha.8.4-r3"></script>
+<script src="av-session.js?v=11.0-alpha.8.4-r3"></script>
+<script src="crowd-record.js?v=11.0-alpha.8.4-r3"></script>
+<script src="crowd-fx.js?v=11.0-alpha.8.4-r3"></script>
+<script src="festival.js?v=11.0-alpha.8.4-r3"></script>
+<script src="app.js?v=11.0-alpha.8.4-r3"></script></html>

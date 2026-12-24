@@ -1,4 +1,4 @@
-﻿STAGEBRIO   /   11.0 ALPHA 8.4 R2
+﻿STAGEBRIO   /   11.0 ALPHA 8.4 R3
 Prova di foto e video in sala
 ====================================
 
@@ -86,7 +86,7 @@ Collaudo in un’unica sessione
 ------------------------------
 
 1. Estrai in una cartella nuova. Chiudi la console del vecchio kit.
-   Esegui COLLAUDO.cmd. Parte RAPIDO (83 test, 3 ZIP, 2 minuti di serata).
+   Esegui COLLAUDO.cmd. Parte RAPIDO (86 test, 3 ZIP, 2 minuti di serata).
    Se le prove tecniche riescono, si apre la pagina di sala nel browser.
    Consulta Rapporto.html in Risultati. Se c'è un errore, guarda prima
    il dettaglio. OSPITE.cmd è un sottoinsieme, non serve ripeterlo.
@@ -183,11 +183,11 @@ Per partire
    tramite WinGet per il tuo utente. In alternativa installa Python 3.12
    da https://www.python.org/downloads/windows/ e riapri RAPIDO.cmd.
    Playwright e psutil si installano nell'ambiente locale tramite pip.
-3. Gli 83 test funzionali e le prove ZIP girano senza finestre visibili.
+3. Gli 86 test funzionali e le prove ZIP girano senza finestre visibili.
    Può trascorrere qualche minuto prima che si apra la simulazione.
    La finestra dei comandi mostra l'avanzamento circa ogni 15 secondi.
    Aspetta l'apertura del rapporto. Leggi eventuali avvisi e controlla
-   che tutti e 83 i test siano riusciti e sia stato eseguito almeno un ciclo.
+   che tutti e 86 i test siano riusciti e sia stato eseguito almeno un ciclo.
 4. Per il collaudo lungo fai doppio clic su NOTTE.cmd. Dopo la prima
    configurazione la prova può girare senza interventi. Con l'ambiente
    pronto il kit usa i file della distribuzione inclusa anche offline.
@@ -196,7 +196,7 @@ Per partire
 Durate e profili
 ----------------
 
-RAPIDO.cmd   83 verifiche, tre ZIP da 64 MiB e 2 minuti di serata a 30 fps.
+RAPIDO.cmd   86 verifiche, tre ZIP da 64 MiB e 2 minuti di serata a 30 fps.
 NOTTE.cmd    Stesse verifiche e 8 ore di serata a 30 fps.
 OSPITE.cmd   12 controlli della funzione Live Guest.
 AVVIA.cmd    Menu per scegliere anche 30 minuti, test funzionali soltanto,
@@ -329,6 +329,18 @@ In Giostra apri R e Crowd Control. Seleziona la ripresa in background
 o al centro. REC indica quando registri. Avvisa il pubblico prima di partire.
 Per fermare e salvare premi Esc. Controlla la clip in Album e su disco.
 Usa il pulsante Spegni in regia a fine serata.
+
+NOVITÀ R3
+Scegli una cartella di meme. Ogni sottocartella diventa una categoria.
+Aggiungi cartella conserva le precedenti. Il casuale segue categoria e
+ricerca, anche oltre i 200 risultati per pagina. Riparti dopo ogni filtro.
+Adatta mostra il contenuto intero. Riempi copre la cornice. Originale 1:1
+centra i pixel senza ridimensionarli. Gli ultimi due possono tagliare i bordi.
+T torna al sorteggio. Maiusc+C, V o D commuta rispettivamente Kiss Cam,
+video o sfide automatiche. Alt+0 ferma gli automatismi. Alt+1 fino ad Alt+8
+sceglie un gioco. Le riprese della folla richiedono una scelta esplicita.
+Attiva la sessione prima della proiezione. Se un permesso temporaneo scade,
+riattiva gli ingressi dalla regia. Dopo ogni scatto controlla l'esito su disco.
 
 PROVA GIOSTRA 8.4
 Apri STAGEBRIO.cmd e premi R. In Palco PiP seleziona una cartella dedicata

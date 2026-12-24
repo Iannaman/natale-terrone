@@ -1,7 +1,7 @@
 /* Explicit, in-memory permission session. Consumers own only their clones. */
 window.StageInputs=function({constraints,notify,ended}){
  let source=null,opening=null,serial=0
- const denied=new Set(),waiting=new Set()
+ const denied=new Set(),waiting=new Set(),used=new Set()
  const devices=['video','audio']
  const release=s=>s?.getTracks().forEach(t=>t.stop())
  function close(){
@@ -12,6 +12,9 @@ window.StageInputs=function({constraints,notify,ended}){
   if(held)notify('Sessione terminata.')
  }
  function describe(e){
+  if(window.isSecureContext===false)return 'Apri STAGEBRIO.cmd e usa http://127.0.0.1:8110 oppure un sito HTTPS.'
+  if(!navigator.mediaDevices?.getUserMedia)return 'Acquisizione non disponibile. Apri STAGEBRIO.cmd in Chrome o Edge.'
+  if(e?.name==='PermissionExpired')return 'Permesso temporaneo scaduto. In Regia attiva webcam e microfono per la serata.'
   switch(e?.name){
    case 'NotAllowedError':case 'SecurityError':return 'Accesso negato. Controlla i permessi di webcam e microfono del sito e di Windows.'
    case 'NotFoundError':return 'Ingresso assente. Controlla il collegamento e la scelta in Dispositivi.'
@@ -29,9 +32,21 @@ window.StageInputs=function({constraints,notify,ended}){
   for(const k of kinds)waiting.add(k)
   const ticket=serial
   try{
+   // A previous one-shot grant may have expired. Don't put a prompt on the projector.
+   if(automatic){
+    for(const k of kinds){
+     if(!used.has(k))continue
+     let permission
+     try{permission=await navigator.permissions.query({name:k==='video'?'camera':'microphone'})}catch{}
+     if(permission&&permission.state!=='granted'){
+      throw new DOMException('Riattiva gli ingressi',permission.state==='prompt'?'PermissionExpired':'NotAllowedError')
+     }
+    }
+   }
+   if(ticket!==serial||document.hidden)throw new DOMException('Annullato','AbortError')
    const stream=await navigator.mediaDevices.getUserMedia(options)
    if(ticket!==serial||document.hidden){release(stream);throw new DOMException('Annullato','AbortError')}
-   for(const k of kinds)denied.delete(k)
+   for(const k of kinds){denied.delete(k);used.add(k)}
    return stream
   }catch(e){
    if(ticket===serial)

@@ -45,7 +45,7 @@ def genera(out):
     if state.get('version')=='11.0-alpha.7.1':expected=11 if guest else 45
     if state.get('kit')=='R2':expected=12 if guest else 53
     if state.get('version') in ('11.0-alpha.8','11.0-alpha.8.1'):expected=12 if guest else 61
-    if state.get('version')=='11.0-alpha.8.4':expected=12 if guest else (83 if state.get('revisione')==2 else 80)
+    if state.get('version')=='11.0-alpha.8.4':expected=12 if guest else {2:83,3:86}.get(state.get('revisione'),80)
     if state.get('version')=='11.0-alpha.8.3':expected=12 if guest else 72
     if state.get('version')=='11.0-alpha.8.2':expected=12 if guest else 65
     cases=re.findall(r'^(test_\w+) .*?\.\.\. (ok|FAIL|ERROR|skipped.*)$',tests,re.M)

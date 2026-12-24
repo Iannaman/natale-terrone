@@ -15,7 +15,7 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
   heart:['Cuore','♡','Fate un cuore con le mani']
  }
  const times=[5,10,15,20,30,45,60],gaps=[5,15,30,60,90,120,180,300,600]
- const defaults={mediaTime:15,mediaGap:60,crowdTime:15,crowdGap:120,bpm:128,pool:Object.keys(games)}
+ const defaults={fit:'contain',mediaTime:15,mediaGap:60,crowdTime:15,crowdGap:120,bpm:128,pool:Object.keys(games)}
  const types=['media','crowd'],due=new Map(),failed=new Set(),last={},taps=[]
  const now=()=>performance.now()
  let config=validate(),files=[],selected=0,audio=false,notice='',active=null,restUntil=0
@@ -24,7 +24,10 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
   const out={}
   for(const key of Object.keys(defaults)){
    const v=data?.[key]
-   if(key==='pool'){
+   if(key==='fit'){
+    out.fit=v===undefined?defaults.fit:v
+    if(!['contain','cover','none'].includes(out.fit))throw Error('Formato meme non valido')
+   }else if(key==='pool'){
     if(!Array.isArray(v)||v.length>Object.keys(games).length||new Set(v).size!==v.length||v.some(x=>typeof x!=='string'||!Object.hasOwn(games,x)))throw Error('Giochi non validi')
     out.pool=v.slice()
    }else{
@@ -58,34 +61,63 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
  function disarm(resume=true){
   due.clear();stop(resume);crowd.reset();automation()
  }
- function clearMedia(list){
-  if(active?.type==='media')stop()
-  due.delete('media');failed.clear();last.media=null;audio=false;selected=0
-  files=list.filter(f=>f.size>0&&!f.name.startsWith('.')&&
-   (f.webkitRelativePath||f.name).split('/').length<=2&&
-   /\.(jpe?g|png|gif|webp|avif|mp4|webm|mov|m4v)$/i.test(f.name))
-  const order=new Intl.Collator('it',{numeric:true})
-  files.sort((a,b)=>order.compare(a.name,b.name))
-  const skipped=list.length-files.length
-  notice=skipped?skipped+' file esclusi (formato, dimensione o sottocartella).':''
+ // Keep paths and File references in this tab only. Never index the photo album.
+ const pageSize=200,order=new Intl.Collator('it',{numeric:true})
+ let library=[],categories=new Map(),category='',query='',page=0,available=0
+ function filterMedia(){
+  due.delete('media')
+  const term=query.trim().toLocaleLowerCase('it')
+  files=(categories.get(category)||library).filter(f=>!term||f.name.toLocaleLowerCase('it').includes(term))
+  available=files.filter(f=>!failed.has(f)).length
+  page=selected=0
   automation()
+ }
+ function clearMedia(list,append=false){
+  if(active?.type==='media')stop()
+  if(!append){failed.clear();last.media=null;library=[];categories=new Map()}
+  audio=false;query=''
+  const groups=new Map()
+  let skipped=0
+  for(const file of list){
+   const parts=(file.webkitRelativePath||file.name).split('/')
+   if(!file.size||parts.some(part=>part.startsWith('.'))||
+      !/\.(jpe?g|png|gif|webp|avif|mp4|webm|mov|m4v)$/i.test(file.name)){skipped++;continue}
+   parts.pop()
+   const key=parts.join('/')||'File singoli'
+   if(!groups.has(key))groups.set(key,[])
+   groups.get(key).push(file)
+  }
+  const added=[]
+  for(const key of [...groups.keys()].sort(order.compare)){
+   let name=key,n=1
+   while(categories.has(name))name=key+' ('+(++n)+')'
+   const group=groups.get(key).sort((a,b)=>order.compare(a.name,b.name))
+   categories.set(name,group);added.push(name)
+   for(const file of group)library.push(file)
+  }
+  categories=new Map(categories)
+  category=added[0]|| (append?category:'')
+  notice=skipped?skipped+' file esclusi (formato, dimensione o file nascosto).':''
+  filterMedia()
  }
  function ready(item){
   if(item!==active||item.start!==undefined)return
   clearTimeout(item.timer)
-  if(item.type==='media')failed.delete(item.entry)
+  if(item.type==='media'&&failed.delete(item.entry)&&files.includes(item.entry))available++
   item.start=now();item.until=item.start+item.ms
   item.timer=setTimeout(()=>{if(active===item)stop()},item.ms)
  }
  function showMedia(item){
   const file=item.entry
+  slot.dataset.fit=config.fit
   item.video=/\.(mp4|webm|mov|m4v)$/i.test(file.name)
   const el=item.el=document.createElement(item.video?'video':'img')
   function fail(){
    if(item!==active)return
+   if(!failed.has(file)&&files.includes(file))available--
    failed.add(file)
-   notice='File '+(files.indexOf(file)+1)+' non riproducibile. Escluso dal casuale.'
-   if(failed.size===files.length){due.delete('media');automation()}
+   notice='File non riproducibile. Escluso dal casuale.'
+   if(!available){due.delete('media');automation()}
    stop()
   }
   item.timer=setTimeout(fail,8000)
@@ -159,10 +191,12 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
  }
  function keys(e){
   const k=e.key.toLowerCase(),escape=k==='escape'&&active
-  if(!escape&&!(e.altKey&&!e.ctrlKey&&!e.metaKey&&['j','k'].includes(k)))return false
+  const game=/^[1-8]$/.test(k)?Object.keys(games)[Number(k)-1]:undefined
+  if(!escape&&!(e.altKey&&!e.ctrlKey&&!e.metaKey&&(game||['j','k'].includes(k))))return false
+  if(game&&e.target.matches?.('input,textarea,select,[contenteditable=true]'))return false
   if(!escape&&blocked())return false
   e.preventDefault();e.stopImmediatePropagation()
-  if(!e.repeat){if(escape)stop();else play(k==='j'?'media':'crowd')}
+  if(!e.repeat){if(escape)stop();else play(k==='j'?'media':'crowd',game)}
   return true
  }
  const label=()=>!active?'':active.type==='media'?'Palco PiP · '+active.index:games[active.entry][0]
@@ -171,12 +205,19 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
   const q=k=>box.querySelector('[data-fest-'+k+']'),doc=box.ownerDocument
   const set=(el,key,value)=>{if(el[key]!==value)el[key]=value}
   const list=q('list'),tempo=q('bpm'),sound=q('sound'),pool=q('games'),choices=[],clocks=[]
-  let loaded
-  for(const name of ['folder','files']){
+  const group=q('category'),search=q('search'),fit=q('fit')
+  let loaded,loadedGroups,loadedPage
+  group.onchange=()=>{category=group.value;filterMedia();sync()}
+  search.oninput=()=>{query=search.value;filterMedia();sync()}
+  fit.onchange=()=>{slot.dataset.fit=config.fit=fit.value;changed();sync()}
+  for(const [key,step] of [['prev',-1],['next',1]])q(key).onclick=()=>{
+   page+=step;selected=page*pageSize;sync()
+  }
+  for(const name of ['folder','files','add']){
    const picker=q(name)
    q('pick-'+name).onclick=()=>picker.click()
    picker.onchange=()=>{
-    if(picker.files.length)clearMedia(Array.from(picker.files))
+    if(picker.files.length)clearMedia(Array.from(picker.files),name==='add')
     picker.value='';sync()
    }
   }
@@ -212,7 +253,7 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
     clocks.push(()=>set(field,'value',String(config[key])))
    }
    clocks.push(reason=>{
-    const empty=type==='media'?files.length<=failed.size:!config.pool.length
+    const empty=type==='media'?!available:!config.pool.length
     set(random,'disabled',empty||!!reason);set(auto,'disabled',empty||mixer.black)
     set(auto,'checked',due.has(type))
     const s=Math.max(0,Math.ceil((due.get(type)-now())/1000))
@@ -222,7 +263,9 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
   pool.replaceChildren()
   for(const [key,[name,icon,info]] of Object.entries(games)){
    const row=doc.createElement('div'),button=doc.createElement('button'),check=doc.createElement('input')
-   button.textContent=icon+'  '+name;button.title=info;button.dataset.game=key
+   const digit=choices.length+1
+   button.textContent=icon+'  '+name+' · Alt '+digit;button.title=info;button.dataset.game=key
+   button.setAttribute('aria-keyshortcuts','Alt+'+digit)
    button.onclick=()=>{play('crowd',key);sync()}
    check.type='checkbox';check.dataset.pool=key;check.setAttribute('aria-label','Includi '+name+' nel casuale')
    check.onchange=()=>{
@@ -241,19 +284,33 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
   function sync(){
    syncRecording()
    const reason=blocked()
-   if(loaded!==files){
-    loaded=files;list.replaceChildren()
-    const fragment=doc.createDocumentFragment()
-    files.forEach((f,i)=>{
-     const option=doc.createElement('option');option.value=i;option.textContent=(i+1)+' · '+f.name;fragment.append(option)
-    })
-    list.append(fragment)
+   if(loadedGroups!==categories){
+    loadedGroups=categories
+    const options=doc.createDocumentFragment()
+    for(const [name,items] of [['',library],...categories]){
+     const opt=doc.createElement('option')
+     opt.value=name;opt.textContent=(name||'Tutte le categorie')+' ('+items.length+')';options.append(opt)
+    }
+    group.replaceChildren(options)
    }
+   set(group,'disabled',!library.length);set(group,'value',category)
+   set(search,'value',query);set(fit,'value',config.fit)
+   if(loaded!==files||loadedPage!==page){
+    loaded=files;loadedPage=page
+    const fragment=doc.createDocumentFragment()
+    for(let i=page*pageSize;i<Math.min(files.length,(page+1)*pageSize);i++){
+     const f=files[i],opt=doc.createElement('option')
+     opt.value=i;opt.textContent=(i+1)+' · '+(!category&&f.webkitRelativePath||f.name);fragment.append(opt)
+    }
+    list.replaceChildren(fragment)
+   }
+   for(const key of ['prev','next'])set(q(key),'hidden',files.length<=pageSize)
+   set(q('prev'),'disabled',!page);set(q('next'),'disabled',(page+1)*pageSize>=files.length)
    set(list,'disabled',!files.length)
    set(list,'value',String(selected));set(sound,'checked',audio)
-   set(q('clear'),'disabled',!files.length)
+   set(q('clear'),'disabled',!library.length)
    set(q('play'),'disabled',!files.length||!!reason)
-   set(q('count'),'textContent',(files.length?files.length+' file · '+(files.length-failed.size)+' nel casuale':'Nessun file')+' '+notice)
+   set(q('count'),'textContent',(library.length?files.length+' di '+library.length+' file · '+available+' nel casuale':'Nessun file')+' '+notice)
    if(doc.activeElement!==tempo)set(tempo,'value',String(config.bpm))
    for(const update of clocks)update(reason)
    for(const update of choices)update(reason)

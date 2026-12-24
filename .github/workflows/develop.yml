@@ -85,7 +85,7 @@ jobs:
       - run: python scripts/kit.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: StageBrio-Alpha8.4-Collaudo-R2
-          path: StageBrio-Alpha8.4-Collaudo-R2.zip
+          name: StageBrio-Alpha8.4-Collaudo-R3
+          path: StageBrio-Alpha8.4-Collaudo-R3.zip
           if-no-files-found: error
           retention-days: 14

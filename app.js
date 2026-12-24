@@ -928,9 +928,9 @@ function releaseMic(){
 function stopListening(){
  releaseMic();$('roomNoise').textContent='Soglia '+micLimit.value+' / 100';$('micReport').textContent='Microfono spento.'
 }
-function micError(test){
+function micError(test,error){
  releaseMic()
- $(test?'micReport':'roomNoise').textContent='Microfono non disponibile. Consenti l’accesso o usa HTTPS.'
+ $(test?'micReport':'roomNoise').textContent=error?inputs.describe(error):'Microfono scollegato. Controlla il dispositivo.'
  if(!test)$('manualDraw').hidden=false
 }
 function volume(samples){
@@ -966,7 +966,7 @@ async function listenCrowd(test=false){
    micFrame=requestAnimationFrame(loop)
   }
   micFrame=requestAnimationFrame(loop)
- }catch(e){if(session===micSession)micError(test)}
+ }catch(e){if(session===micSession)micError(test,e)}
 }
 $('testMic').onclick=()=>listenCrowd(true)
 $('manualDraw').onclick=()=>{if(method==='beat'&&!busy&&phase==='ready'){releaseMic();draw()}}
@@ -2021,7 +2021,7 @@ function initCameraMode(){
  $('toggleAuto').setAttribute('aria-pressed',String(autoEnabled()))
  updateMediaLinks();planTake()
 }
-$('toggleAuto').onclick=disableAuto
+$('toggleAuto').onclick=()=>{disableAuto();nt.dirty()}
 function stopCamera(take){
  clearInterval(take.counter);clearTimeout(take.stopTimer);clearTimeout(take.startTimer)
  if(take.recorder&&take.recorder.state!=='inactive')try{take.recorder.stop()}catch{}
@@ -2126,10 +2126,16 @@ async function encodePhoto(c){
   const paint=branding.painter('photo'),p=c.getContext('2d')
   const encode=async()=>{
    try{
-    const jpeg=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.95))
-    if(jpeg?.size)return jpeg
+    const jpeg=await new Promise(resolve=>{
+     const timeout=setTimeout(()=>resolve(null),5000)
+     try{c.toBlob(blob=>{clearTimeout(timeout);resolve(blob)},'image/jpeg',.95)}
+     catch{clearTimeout(timeout);resolve(null)}
+    })
+    if(jpeg?.size&&jpeg.type==='image/jpeg')return jpeg
    }catch{}
-   const raw=atob(c.toDataURL('image/jpeg',.95).split(',')[1])
+   const url=c.toDataURL('image/jpeg',.95)
+   if(!url.startsWith('data:image/jpeg;base64,'))throw Error('JPEG non disponibile')
+   const raw=atob(url.split(',')[1])
    if(!raw.length)throw Error('JPEG vuoto')
    return new Blob([Uint8Array.from(raw,x=>x.charCodeAt(0))],{type:'image/jpeg'})
   }
@@ -2182,7 +2188,6 @@ async function beginTake(movie,kind=movie?'video':'kiss',automatic=false){
  $('abortTake').textContent='Annulla'
  if(inHall&&movie)showGlobe(true)
  try{
-  if(!navigator.mediaDevices?.getUserMedia)throw Error()
   if(movie&&inHall&&check('clipAudio')&&!hallStream?.getAudioTracks().some(a=>a.readyState==='live')){
    failedTake(take,'Attiva il microfono o disattiva l’audio dei video nelle opzioni della Giostra.');return
   }
@@ -2465,7 +2470,7 @@ async function probe(video){
    $('peripheralState').textContent='Parla o alza la musica per controllare il livello.'
    function show(){meter.getFloatTimeDomainData(data);$('meterTest').value=volume(data)*+$('gain').value/100;testFrame=requestAnimationFrame(show)}show()
   }
- }catch{if(t===probeTicket){stopProbe();$('peripheralState').textContent='Segnale assente. Controlla permessi, connessione e dispositivo.'}}
+ }catch(e){if(t===probeTicket){stopProbe();$('peripheralState').textContent=inputs.describe(e)}}
 }
 $('gain').oninput=()=>$('gainText').textContent=$('gain').value+'%'
 $('mirror').onchange=()=>$('monitor').classList.toggle('mirror',check('mirror'))
@@ -3025,7 +3030,7 @@ function refreshDesk(box){
  reflect(q('[data-act=demoMenu]'),'hidden',phase!=='home'||live)
  reflect(q('[data-act=resetGame]'),'hidden',phase==='home'||live)
  put('[data-act=resetGame]',demo?'Esci dalla demo':'Azzera sorteggio')
- put('[data-act=backTree]',phase==='home'?'Albero':phase==='end'?'Riepilogo':demo?'Riprendi demo':'Riprendi sorteggio')
+ put('[data-act=backTree]',(phase==='home'?'Albero':phase==='end'?'Riepilogo':demo?'Riprendi demo':'Riprendi sorteggio')+' · T')
  put('[data-act=nextTurn]',phase==='home'?'Avvia sorteggio · '+present.length:phase==='ready'?methods[method]:phase==='stage'?'Applausi!':$('next')?.textContent||'Avanza gioco')
  put('[data-status]',!$('camStatus').hidden?$('camStatus').textContent:inHall&&!$('micNotice').hidden?$('micNote').textContent:'')
  for(const toggle of box.querySelectorAll('[data-auto-id]')){
@@ -3340,7 +3345,7 @@ function shortcuts(e){
   return
  }
  if(mixer.black&&e.view!==remote){e.preventDefault();e.stopImmediatePropagation();return}
- if(guest?.keys(e)||festival.keys(e))return
+ if(guest?.keys(e)||!pendingChoice&&festival.keys(e))return
  if(!pendingChoice&&!guest&&e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key.toLowerCase()==='l'){
   e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)openGuest()
   return
@@ -3353,10 +3358,29 @@ function shortcuts(e){
   if(e.target.ownerDocument!==pendingChoice.dialog.ownerDocument){e.preventDefault();e.stopImmediatePropagation()}
   return
  }
- if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
  const k=e.key.toLowerCase()
+ if(e.altKey&&!e.ctrlKey&&!e.metaKey&&k==='0'&&!view.hidden&&!mixer.black&&!guest?.active&&!document.querySelector('dialog[open]:not(#desk)')){
+  e.preventDefault();e.stopImmediatePropagation()
+  if(!e.repeat&&autoEnabled()){disableAuto();nt.dirty();camNotice('Automatismi disattivati.')}
+  return
+ }
+ if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
  if(film){e.preventDefault();e.stopImmediatePropagation();if(k==='escape')endFilm();return}
  if(e.target.matches?.('input:not([type=range]):not([type=checkbox]),textarea,select,[contenteditable=true]'))return
+ if(e.shiftKey&&['c','v','d'].includes(k)){
+  e.preventDefault();e.stopImmediatePropagation()
+  if(view.hidden||currentTake||activeAlarm||priorTimer||guest?.active||mixer.black||document.querySelector('dialog[open]:not(#desk)'))return
+  const id={c:'hallKiss',v:'autoMovie',d:'autoGames'}[k]
+  $(id).checked=!check(id);$(id).onchange();initCameraMode()
+  camNotice(({c:'Kiss Cam',v:'Video',d:'Sfide'})[k]+' · Automatico '+(check(id)?'attivo':'disattivato'))
+  return
+ }
+ if(k==='t'&&!view.hidden&&!currentTake&&!guest?.active&&!mixer.black&&!document.querySelector('dialog[open]:not(#desk)')){
+  e.preventDefault();e.stopImmediatePropagation()
+  if(desk.open)desk.close()
+  requestTree(e.view||window)
+  return
+ }
  if((k==='/'||k==='?')&&!currentTake&&!singing&&groupBox.hidden){
   if(document.querySelector('dialog[open]:not(#desk):not(#settings)'))return
   if(settings.open&&k==='?')return

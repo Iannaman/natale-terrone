@@ -9,6 +9,10 @@
 #slidesView[data-frame=gala] #orbPane #palcoMedia>*{inset:18% 9% 3%;width:82%;height:79%}
 #slidesView[data-frame=portrait] #orbPane #palcoMedia>*{inset:6%;width:88%;height:88%}
 #slidesView[data-frame=neon] #orbPane #palcoMedia>*{inset:5%;width:90%;height:90%}
+#slidesView #orbPane #palcoMedia[data-fit=cover] :is(img,video),
+#slidesView #orbPane #palcoMedia[data-fit=none] :is(img,video){inset:0;width:100%;height:100%;object-position:center}
+#orbPane #palcoMedia[data-fit=cover] :is(img,video){object-fit:cover}
+#orbPane #palcoMedia[data-fit=none] :is(img,video){object-fit:none}
 #crowdScreen{
  --accent:#91ffdd;position:absolute;inset:0;z-index:5;pointer-events:none;
  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vmin;

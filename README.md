@@ -2,9 +2,17 @@
 
 **Ramo di sviluppo `develop`**. La versione per le prove viene consegnata come ZIP in GitHub Actions. Il sito pubblico continua a usare `main`.
 
-## Kit Alpha 8.4 R2 · Verifica sul portatile
+## Kit Alpha 8.4 R3 · Regia e proiezione
 
-Estrai il kit e apri **SALA.cmd** per la sola prova fisica. **COLLAUDO.cmd** esegue prima le 83 verifiche simulate e le prove di carico.
+- Premi **R** per aprire la regia. Scene, Videocamera e Automatismi sono raggruppati in alto. **S** apre Slideshow, **G** Giostra e **T** torna al sorteggio. **C**, **V** e **D** lanciano Kiss Cam, Video e Dance Cam. Con **Maiusc** gli stessi tasti attivano o disattivano rispettivamente Kiss Cam, video e sfide automatiche. **Alt + 0** ferma gli automatismi, inclusi Palco e Crowd. **?** mostra i tasti.
+- In Giostra **Alt + 1–8** sceglie Star, Mani, Destra e sinistra, Night, Battimani, Ola, Freeze o Cuore. **Alt + K** sceglie a caso. La registrazione richiede la selezione esplicita di una modalità in Crowd Control.
+- In **Palco PiP** apri una cartella dedicata e usa **Aggiungi cartella** per ampliarla. Ogni sottocartella forma una categoria. La prima categoria viene selezionata all’apertura. Il casuale usa tutti i risultati della categoria e della ricerca, anche oltre i 200 per pagina. Se cambi filtro, riattiva il casuale automatico quando sei pronto. Percorsi, file e ricerca rimangono nella scheda.
+- Il formato dei meme si salva per serata. **Adatta** mostra tutto, **Riempi** copre la cornice mantenendo le proporzioni, **Originale 1:1** centra il contenuto senza ridimensionarlo. Gli ultimi due possono tagliare i bordi. La scelta vale anche per i video e lascia invariate le foto.
+- Attiva la sessione prima dello spettacolo. Quando il browser segnala che un permesso già usato è tornato da autorizzare, la richiesta automatica si sospende. Riattiva gli ingressi da Regia. Il browser gestisce il consenso tra riavvii. Se la codifica JPEG non risponde per 5 secondi, l’app tenta la conversione dalla stessa immagine in memoria.
+
+### Verifica sul portatile
+
+Estrai il kit e apri **SALA.cmd** per la sola prova fisica. **COLLAUDO.cmd** esegue prima le 86 verifiche simulate e le prove di carico.
 
 - **Prova microfono e webcam** controlla il segnale degli ingressi predefiniti senza creare file.
 - **Scegli cartella e registra la prova** verifica anche la scrittura in una cartella locale. Riprendi solo persone consenzienti. Parla per cinque secondi. StageBrio misura il microfono, scatta una foto e registra una clip senza audio con il passaggio da sfondo a centro. La prova rilegge i file, confronta i byte e controlla la decodifica prima di confermare gli esiti.
@@ -28,7 +36,7 @@ Puoi spegnere la sessione dalla regia. Anche Buio, la scheda nascosta, la chiusu
 
 Premi **R** e apri le schede della regia locale o separata. Puoi preparare le selezioni prima dell’ingresso in Giostra. I comandi vanno in onda solo nella Giostra.
 
-- **Palco PiP → Cartella meme**. Scegli una cartella dedicata, separata da foto e riprese. Metti i contenuti da mostrare al primo livello. Sono ammessi JPG, PNG, GIF animate, WebP, AVIF e video MP4, M4V, WebM e MOV secondo i codec del browser. Puoi anche scegliere singoli file. Per aggiungere file alla selezione rileggi la cartella.
+- **Palco PiP → Cartella meme**. Scegli una cartella dedicata, separata da foto e riprese. Controlla la categoria prima della proiezione. Sono ammessi JPG, PNG, GIF animate, WebP, AVIF e video MP4, M4V, WebM e MOV secondo i codec del browser. Puoi anche scegliere singoli file. Per mantenere la selezione usa Aggiungi cartella.
 - **Proietta selezione** mostra il file scelto nella cornice della Giostra. Se era nascosta ricompare solo per la durata del contenuto. **Alt + J** pesca subito un file casuale. Il video termina alla fine del file o alla durata massima. Per ascoltarlo abilita Audio video e regola Replay nel mixer. Un file illeggibile viene escluso dal casuale fino a una nuova selezione o una riproduzione riuscita.
 - **Crowd Control** mostra le indicazioni a tutto schermo. Premi il nome del gioco o **Alt + K** per estrarre uno dei giochi spuntati. Star Mode invita ad alzare le torce, Night Mode a spegnerle. Gli altri giochi sono Mani in alto, Destra e sinistra, Battimani, Ola, Freeze e Cuore. I telefoni restano sotto il controllo degli invitati.
 - Imposta **60–200 BPM** o premi ripetutamente **Batti il tempo**. Destra e sinistra cambia direzione ogni due battiti. L’indicatore a quattro tempi segue il valore impostato anche senza microfono.
@@ -106,7 +114,7 @@ I comandi richiedono il focus su StageBrio. Il pulsante rosso **Stop** resta nel
 
 **Interruzioni.** Riprese e cambio scena dalla regia sono sospesi dalla selezione fino alla disconnessione. Il countdown continua e lo sbusto ha la precedenza. Se la sorgente viene persa, ridimensionata o smette di produrre fotogrammi, il collegamento può interrompersi. Vale anche per una sorgente totalmente statica. Mantieni entrambe le finestre di StageBrio visibili. Dopo un'interruzione verifica la sorgente, selezionala di nuovo e ripeti il controllo privato.
 
-**Collaudo.** Nel kit, `OSPITE.cmd` esegue dodici controlli con sorgenti simulate. `RAPIDO.cmd` include tutti e 80 i test, tre esportazioni ZIP e una serata breve. `NOTTE.cmd` esegue il percorso di otto ore. Prima della festa ripeti anche una chiamata e una diretta di prova con i dispositivi della sala.
+**Collaudo.** Nel kit, `OSPITE.cmd` esegue dodici controlli con sorgenti simulate. `RAPIDO.cmd` include tutti e 86 i test, tre esportazioni ZIP e una serata breve. `NOTTE.cmd` esegue il percorso di otto ore. Prima della festa ripeti anche una chiamata e una diretta di prova con i dispositivi della sala.
 
 ## Alpha 6
 
