@@ -293,14 +293,15 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 <div class="permissionBox">
 <label class="rememberInputs"><input type="checkbox" data-remember-inputs> Ricorda su questo PC · mantieni attivi gli ingressi dal primo utilizzo</label>
 <small id="rememberStatus" role="status"></small>
-<small>Al primo uso resta acceso solo il dispositivo richiesto. Per prepararli entrambi premi Attiva. Al riavvio il browser decide se chiedere ancora il consenso.</small>
+<small>Per evitare richieste durante lo spettacolo, spunta Ricorda e premi Attiva. Nel browser scegli il consenso per il sito, se disponibile. Se provi un solo ingresso resta acceso solo quello. Al riavvio il browser decide se chiedere ancora il consenso.</small>
 <button type="button" class="primary" id="startAV">Attiva webcam e microfono per la serata</button>
-<button type="button" class="glassBtn" id="endAV" hidden>Termina sessione e spegni gli ingressi</button>
+<button type="button" class="glassBtn" id="completeAV" hidden></button>
+<button type="button" class="glassBtn" id="endAV"  hidden>Termina sessione e spegni gli ingressi</button>
 <p id="sessionStatus" role="status">Sessione disattivata</p>
 <small>Gli ingressi restano accesi per riusarli senza nuove richieste. Nessuna registrazione all’attivazione. La sessione termina se nascondi la scheda, attivi Buio o cambi dispositivo. Puoi interromperla anche dalla regia.</small>
 <div class="studioRow"><button class="glassBtn chooseFolder">Cartella di salvataggio</button></div><p class="whereSave"></p>
 <button type="button" class="glassBtn" id="allowAV">Prova rapida dei permessi</button>
-<p id="avStatus" role="status"></p><small>La prova rapida chiude subito gli ingressi. Per il consenso duraturo usa lo stesso profilo e concedi l’accesso per il sito dal menu accanto all’indirizzo. Evita la modalità privata e il consenso una tantum. Le condivisioni di schermo richiedono un’autorizzazione separata.</small></div>
+<p id="avStatus" role="status"></p><small>La prova rapida è disponibile con il riuso disattivato e chiude subito gli ingressi. Per il consenso duraturo usa lo stesso profilo e concedi l’accesso per il sito dal menu accanto all’indirizzo. Evita la modalità privata e il consenso una tantum. Le condivisioni di schermo richiedono un’autorizzazione separata.</small></div>
 <p>Ferma chiude l’anteprima. Per spegnere anche gli ingressi mantenuti attivi usa Termina sessione.</p>
 <video id="monitor" muted playsinline autoplay hidden></video>
 <label>Webcam <select id="cameraChoice"></select></label>
@@ -333,6 +334,7 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 <div class="studioTools">
  <div class="studioBar sessionBar">
   <button data-session-toggle>Attiva webcam e microfono per la serata</button>
+  <label><input type="checkbox" data-remember-inputs> Ricorda su questo PC · lascia accesi gli ingressi dal primo uso</label>
   <span data-session-status></span><span data-last-save role="status"></span>
  </div>
  <div class="studioBar">
@@ -348,14 +350,15 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  <div data-pane="palco" hidden>
   <div class="festRow">
    <button data-fest-pick-library>Libreria con sottocartelle</button><input data-fest-library type="file" webkitdirectory multiple hidden>
+   <button data-fest-pick-extra>+ Aggiungi cartella</button><input data-fest-extra type="file" webkitdirectory multiple hidden>
    <button data-fest-pick-folder>Cartella semplice</button><input data-fest-folder type="file" webkitdirectory multiple hidden>
    <button data-fest-pick-files>Scegli file</button><input data-fest-files type="file" accept=".jpg,.jpeg,.png,.gif,.webp,.avif,.mp4,.webm,.mov,.m4v" multiple hidden>
    <button data-fest-clear>Scollega</button><span data-fest-count role="status"></span>
   </div>
-  <p>Usa una cartella dedicata. Libreria importa anche le sottocartelle come categorie. Cartella semplice legge solo il primo livello. Questi comandi sostituiscono la selezione e fermano il casuale.</p>
+  <p><b>+ Aggiungi cartella</b> conserva i file già caricati e include le sottocartelle. Le altre scelte sostituiscono la libreria. Cartella semplice legge solo il primo livello. Ogni importazione ferma il casuale e disattiva l’audio video.</p>
   <div class="festRow">
    <label>Categoria <select data-fest-category></select></label>
-   <label>Inquadratura <select data-fest-fit><option value="contain">Mostra tutto</option><option value="cover">Riempi cornice · ritaglia</option></select></label>
+   <label>Inquadratura <select data-fest-fit><option value="contain">Mostra tutto</option><option value="cover">Riempi cornice · ritaglia</option><option value="none">Dimensione originale</option></select></label>
   </div>
   <div class="festRow" data-fest-groups></div>
   <details><summary>Aggiungi file a una categoria</summary>

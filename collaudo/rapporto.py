@@ -45,7 +45,7 @@ def genera(out):
     if state.get('version')=='11.0-alpha.7.1':expected=11 if guest else 45
     if state.get('kit')=='R2':expected=12 if guest else 53
     if state.get('version') in ('11.0-alpha.8','11.0-alpha.8.1'):expected=12 if guest else 61
-    if state.get('version')=='11.0-alpha.8.5':expected=12 if guest else 87
+    if state.get('version')=='11.0-alpha.8.5':expected=12 if guest else 89
     if state.get('version')=='11.0-alpha.8.4':expected=12 if guest else (83 if state.get('revisione')==2 else 80)
     if state.get('version')=='11.0-alpha.8.3':expected=12 if guest else 72
     if state.get('version')=='11.0-alpha.8.2':expected=12 if guest else 65
@@ -191,6 +191,8 @@ def genera(out):
             'inputs_remember_first_use_and_reload':'Ingressi · Preferenza locale, riuso, spegnimento e riavvio',
             'inputs_remember_hall_crowd_and_blackout':'Ingressi · Giostra e Crowd con una sola apertura per dispositivo',
             'festival_library_category_fit_and_privacy':'Meme · Categorie, riempimento, scorciatoie e riservatezza',
+            'festival_library_multiple_roots':'Meme · Più cartelle omonime, sottocartelle e dimensione originale',
+            'inputs_partial_session_and_remote_preference':'Ingressi · Aggiunta della webcam e spegnimento da regia separata',
             'festival_large_library_and_add':'Meme · Libreria da 3.000 file, ricerca e aggiunte',
             'stagebrio_diagnostics':'Diagnostica, esportazione e regia separata',
             'stagebrio_startup_error':'Segnalazione di avvio non riuscito',

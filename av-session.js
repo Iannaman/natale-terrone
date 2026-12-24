@@ -53,20 +53,21 @@ window.StageInputs=function({constraints,notify,ended,remember=()=>false}){
    (heldTracks.has('video')?'Webcam attiva':'Microfono attivo')+' per la serata.')
  }
  async function start(){
-  if(heldTracks.size||opening||waiting.size)return
+  if(heldTracks.size===devices.length||opening||waiting.size)return
   const ticket=serial
-  opening=acquire(constraints())
+  const opts=constraints(),missing=devices.filter(k=>!heldTracks.has(k))
+  opening=acquire(Object.fromEntries(missing.map(k=>[k,opts[k]])))
   notify('In attesa di webcam e microfono…')
   try{
    const stream=await opening
    if(ticket!==serial){release(stream);return}
-   if(!devices.every(k=>stream.getTracks().some(t=>t.kind===k&&t.readyState==='live'))){
+   if(!missing.every(k=>stream.getTracks().some(t=>t.kind===k&&t.readyState==='live'))){
     release(stream);throw new DOMException('Tracce mancanti','NotFoundError')
    }
    hold(stream)
   }catch(e){
    if(ticket===serial){
-    for(const k of devices)denied.add(k)
+    for(const k of missing)denied.add(k)
     notify(describe(e))
    }
   }finally{if(ticket===serial){opening=null;notify()}}
@@ -79,13 +80,25 @@ window.StageInputs=function({constraints,notify,ended,remember=()=>false}){
   const missing=kinds.filter(k=>!heldTracks.has(k))
   if(missing.length){
    // The quick permission check is always transient. Never start unused inputs.
-   if(!heldTracks.size&&(!retain||!remember()))return acquire(options,automatic)
    const req=Object.fromEntries(missing.map(k=>[k,options[k]]))
-   const stream=await acquire(req,automatic)
-   if(ticket!==serial||document.hidden||!missing.every(k=>stream.getTracks().some(t=>t.kind===k&&t.readyState==='live'))){
-    release(stream);throw new DOMException('Ingresso mancante','AbortError')
+   if(!retain||(!heldTracks.size&&!remember())){
+    const stream=await acquire(req,automatic)
+    for(const k of kinds)if(!missing.includes(k))stream.addTrack(heldTracks.get(k).clone())
+    return stream
    }
-   hold(stream)
+   // Share even the first pending request. A second consumer must not reopen an input.
+   opening=acquire(req,automatic)
+   notify('In attesa di autorizzazione…')
+   try{
+    const stream=await opening
+    if(ticket!==serial||document.hidden||!missing.every(k=>stream.getTracks().some(t=>t.kind===k&&t.readyState==='live'))){
+     release(stream);throw new DOMException('Ingresso mancante','AbortError')
+    }
+    hold(stream)
+   }catch(e){
+    if(ticket===serial)notify(describe(e))
+    throw e
+   }finally{if(ticket===serial){opening=null;notify()}}
   }
   const tracks=kinds.map(k=>heldTracks.get(k))
   if(tracks.some(t=>t.readyState!=='live'))throw new DOMException('Scollegato','NotReadableError')

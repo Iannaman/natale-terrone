@@ -17,21 +17,36 @@ window.MemeLibrary=function(){
   eligible=scope.filter(r=>!failed.has(r.file)).map(r=>r.file)
   filter()
  }
- function load(list,tree=false,appendTo=''){
+ function load(list,{tree=false,appendTo='',appendFolder=false}={}){
   const added=[]
+  const append=appendFolder||!!appendTo
+  // Distinguish identically named folders on different drives, without reading their contents.
+  const roots=new Set(groups.map(name=>name.split('/')[0]))
+  const aliases=new Map()
+  function folderName(name){
+   if(!aliases.has(name)){
+    let label=name,n=2
+    while(roots.has(label))label=name+' ('+(n++)+')'
+    aliases.set(name,label);roots.add(label)
+   }
+   return aliases.get(name)
+  }
   for(const file of list){
    const parts=(file.webkitRelativePath||file.name).split('/')
    if(!file.size||parts.some(s=>s.startsWith('.'))||(!tree&&parts.length>2)||
     !/\.(jpe?g|png|gif|webp|avif|mp4|webm|mov|m4v)$/i.test(file.name))continue
-   const group=appendTo||parts.slice(1,-1).join('/')||'Generale'
+   const sub=parts.slice(1,-1).join('/')
+   const group=appendFolder?[folderName(parts.length>1?parts[0]:'Raccolta'),sub].filter(Boolean).join('/'):
+    appendTo||sub||'Generale'
    added.push({file,group,key:clean(file.name)})
   }
-  if(!appendTo)failed.clear()
-  rows=appendTo?rows.concat(added):added
+  if(append&&!added.length)return list.length
+  if(!append)failed.clear()
+  rows=append?rows.concat(added):added
   rows.sort((a,b)=>order.compare(a.group,b.group)||order.compare(a.file.name,b.file.name))
   rows.forEach((r,i)=>r.id=i)
   groups=Array.from(new Set(rows.map(r=>r.group)))
-  selectGroup(appendTo&&groups.includes(appendTo)?appendTo:all)
+  selectGroup(appendTo||(appendFolder?category:all))
   return list.length-added.length
  }
  function playable(file,ok){

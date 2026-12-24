@@ -25,7 +25,7 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
   for(const key of Object.keys(defaults)){
    const v=data?.[key]
    if(key==='fit'){
-    if(v!==undefined&&!['cover','contain'].includes(v))throw Error('Adattamento non valido')
+    if(v!==undefined&&!['cover','contain','none'].includes(v))throw Error('Adattamento non valido')
     out.fit=v??'contain'
     continue
    }
@@ -63,10 +63,10 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
  function disarm(resume=true){
   due.clear();stop(resume);crowd.reset();automation()
  }
- function clearMedia(list,tree=false,appendTo=''){
+ function clearMedia(list,options){
   if(active?.type==='media')stop()
   due.delete('media');last.media=null;audio=false
-  const skipped=library.load(list,tree,appendTo)
+  const skipped=library.load(list,options)
   notice=skipped?skipped+' file esclusi (formato, dimensione o percorso).':''
   automation()
  }
@@ -177,7 +177,7 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
    slot.dataset.fit=config.fit
    changed();sync()
   }
-  for(const name of ['folder','files','library','add']){
+  for(const name of ['folder','files','library','add','extra']){
    let group=''
    const picker=q(name)
    q('pick-'+name).onclick=()=>{
@@ -189,7 +189,7 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
    }
    picker.onchange=()=>{
     if(picker.files.length&&(name!=='add'||group)){
-     clearMedia(Array.from(picker.files),name==='library',group)
+     clearMedia(picker.files,{tree:name==='library'||name==='extra',appendTo:group,appendFolder:name==='extra'})
      q('group-name').value=''
     }
     picker.value='';sync()

@@ -1680,6 +1680,57 @@ class BrowserTests(unittest.TestCase):
         p.click('[data-fest-clear]')
         self.assertEqual(p.locator('[data-fest-list] option').count(),0)
 
+    def test_inputs_partial_session_and_remote_preference(self):
+        p=self.p
+        p.click('#prepareHome')
+        p.check('#devices [data-remember-inputs]')
+        self.assertTrue(p.is_hidden('#allowAV'))
+        p.click('#tryMic')
+        p.wait_for_function("document.getElementById('meterTest').value>0")
+        p.click('#haltTest')
+        self.assertIn('webcam',p.inner_text('#completeAV'))
+        p.click('#completeAV')
+        p.locator('#sessionStatus').filter(has_text='attivi per la serata').wait_for()
+        p.keyboard.press('Escape')
+        r=self.festival_desk()
+        self.assertTrue(r.is_checked('[data-remember-inputs]'))
+        r.uncheck('[data-remember-inputs]')
+        r.locator('[data-session-status]').filter(has_text='terminata').wait_for()
+        self.assertEqual(p.evaluate("testInputs.map(o=>[o.camera,o.mic])"),[[False,True],[True,False]])
+        self.assertFalse(p.is_checked('#devices [data-remember-inputs]'))
+        self.assertEqual(p.evaluate("localStorage.getItem('stagebrio.keepInputs.v1')"),'no')
+
+    def test_festival_library_multiple_roots(self):
+        import tempfile,base64
+        p=self.p
+        r=self.festival_desk()
+        gif=base64.b64decode('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==')
+        with tempfile.TemporaryDirectory() as folder:
+            for i in range(3):
+                root=Path(folder)/str(i)/'Festa'
+                sub=root/'DJ'/'Finale'
+                sub.mkdir(parents=True)
+                (sub/f'ballo{i}.gif').write_bytes(gif)
+                (root/'privato.txt').write_text('test')
+                r.set_input_files('[data-fest-library]' if not i else '[data-fest-extra]',root)
+                r.locator('[data-fest-count]').filter(has_text=f'{i+1} file').wait_for()
+                if not i:
+                    r.select_option('[data-fest-category]','DJ/Finale')
+            self.assertEqual(r.input_value('[data-fest-category]'),'DJ/Finale')
+            self.assertEqual(r.locator('[data-fest-list] option').count(),1)
+            r.select_option('[data-fest-category]','Festa (2)/DJ/Finale')
+            self.assertIn('ballo2.gif',r.inner_text('[data-fest-list]'))
+            r.select_option('[data-fest-fit]','none')
+            r.click('[data-fest-media]')
+            p.wait_for_function("document.querySelector('#palcoMedia img')?.naturalWidth===1")
+            self.assertEqual(p.eval_on_selector('#palcoMedia img','e=>getComputedStyle(e).objectFit'),'none')
+            r.select_option('[data-fest-fit]','cover')
+            self.assertEqual(p.eval_on_selector('#palcoMedia img','e=>getComputedStyle(e).objectFit'),'cover')
+            r.select_option('[data-fest-category]','')
+            self.assertEqual(r.locator('[data-fest-list] option').count(),3)
+            r.click('[data-fest-clear]')
+            self.assertEqual(p.locator('#palcoMedia img').count(),0)
+
     def festival_desk(self):
         p=self.p
         p.click('#hallOpen')
@@ -1761,8 +1812,10 @@ class BrowserTests(unittest.TestCase):
         p.wait_for_selector('#palcoMedia video',state='detached')
         self.assertTrue(p.evaluate("u=>released.includes(u)",url))
         r.check('[data-fest-sound]')
+        r.select_option('[data-fest-fit]','cover')
         r.click('[data-fest-play]')
         p.wait_for_function("document.querySelector('#palcoMedia video')?.muted===false")
+        self.assertEqual(p.eval_on_selector('#palcoMedia video','e=>getComputedStyle(e).objectFit'),'cover')
         r.keyboard.press('Alt+b')
         self.assertEqual(p.locator('#palcoMedia *').count(),0)
         r.keyboard.press('Alt+b')

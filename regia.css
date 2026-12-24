@@ -202,3 +202,7 @@ body>.console .regiaHead{padding:14px 0}
 .console [data-fest-groups] button{max-width:16rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .console [data-fest-groups] button[aria-pressed=true],.console [data-fest-pick-library]{background:#75e4c4;color:#082135}
 .console [data-fest-groups]:empty{display:none}
+.console .festRow [data-fest-fit]{max-width:min(60vw,270px);min-width:0}
+.console .festRow label{max-width:100%;flex-wrap:wrap}
+.console [data-fest-count]{overflow-wrap:anywhere}
+.console .sessionBar label{font-size:14px;cursor:pointer}

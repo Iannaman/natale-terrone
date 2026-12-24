@@ -2495,7 +2495,9 @@ function sessionUI(message){
  $('sessionStatus').textContent=sessionMsg
  $('startAV').hidden=inputs.active||inputs.pending
  $('endAV').hidden=!(inputs.active||inputs.pending)
- $('allowAV').hidden=inputs.active||inputs.pending
+ $('allowAV').hidden=rememberInputs||inputs.active||inputs.pending
+ $('completeAV').hidden=inputs.pending||!inputs.active||inputs.held('video')&&inputs.held('audio')
+ $('completeAV').textContent=inputs.held('video')?'Attiva anche il microfono':'Attiva anche la webcam'
  $('sessionLamp').hidden=!inputs.active
  for(const button of document.querySelectorAll('.setupAV')){
   button.textContent=inputs.pending?'Annulla attivazione':inputs.active?'Spegni ingressi':'Attiva webcam e microfono per la serata'
@@ -2521,18 +2523,25 @@ const rememberKey='stagebrio.keepInputs.v1'
 let rememberInputs=false
 try{rememberInputs=localStorage.getItem(rememberKey)==='yes'}catch{}
 function rememberUI(){
+ $('allowAV').hidden=rememberInputs||inputs.active||inputs.pending
  for(const el of document.querySelectorAll('[data-remember-inputs]'))el.checked=rememberInputs
  $('rememberStatus').textContent=(rememberInputs?'Riuso attivo':'Riuso su richiesta')+' · '+(location.protocol==='file:'?'Apri STAGEBRIO.cmd per avere un indirizzo stabile.':location.origin)
 }
-rememberUI()
-for(const el of document.querySelectorAll('[data-remember-inputs]'))el.onchange=()=>{
- rememberInputs=el.checked
+function changeRemember(event){
+ rememberInputs=event.target.checked
  if(!rememberInputs)releaseInputs()
  rememberUI()
  try{localStorage.setItem(rememberKey,rememberInputs?'yes':'no')}
  catch{$('rememberStatus').textContent='Preferenza valida solo in questa scheda. Controlla la memoria del sito.'}
 }
 const inputs=StageInputs({remember:()=>rememberInputs,constraints:()=>({video:camConstraints(),audio:micConstraints()}),notify:sessionUI,ended:endConsumers})
+rememberUI()
+for(const el of document.querySelectorAll('[data-remember-inputs]'))el.onchange=changeRemember
+$('completeAV').onclick=async()=>{
+ if(mixer.black||inputs.pending||!inputs.active)return
+ await inputs.start()
+ devicesList()
+}
 async function toggleSession(){
  if(inputs.active||inputs.pending){releaseInputs();return}
  if(mixer.black||currentTake||guest?.active||film||crowd?.active)return
@@ -3062,6 +3071,7 @@ function refreshDesk(box){
  put('[data-diag]',stats()+' · '+(wake&&!wake.released?'Schermo attivo':'Schermo automatico'))
  put('[data-count]',present.length+' / '+selection.length)
  const src=currentTake?.stream
+ reflect(q('[data-remember-inputs]'),'checked',rememberInputs)
  const toggleSession=q('[data-session-toggle]')
  setText(toggleSession,inputs.active||inputs.pending?'Spegni webcam e microfono':'Attiva webcam e microfono per la serata')
  reflect(toggleSession,'disabled',mixer.black||!inputs.active&&!inputs.pending&&!!(guest?.active||currentTake||film||crowd.active))
@@ -3265,6 +3275,7 @@ function wireStudio(box){
 
 function wireDesk(box){
  box.syncFestival=festival.bind(box)
+ box.querySelector('[data-remember-inputs]').onchange=changeRemember
  box.querySelector('[data-session-toggle]').onclick=toggleSession
  wireStudio(box)
  if(box===board){

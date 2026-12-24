@@ -4,17 +4,18 @@
 
 ## Alpha 8.5 · Ingressi e libreria meme
 
-Apri **STAGEBRIO.cmd** nello stesso profilo di Edge o Chrome. In **Microfono e webcam** seleziona **Ricorda su questo PC**. Dopo il primo utilizzo ogni ingresso resta acceso e le attività successive riusano il segnale. La scelta vale sul profilo e indirizzo correnti, anche dopo un riavvio. All’apertura nessun ingresso viene attivato. Per aprirli insieme usa **Attiva webcam e microfono per la serata**. La prova rapida dei permessi è temporanea.
+Apri **STAGEBRIO.cmd** nello stesso profilo di Edge o Chrome. In **Microfono e webcam** seleziona **Ricorda su questo PC**. Dopo il primo utilizzo ogni ingresso resta acceso e le attività successive riusano il segnale. La scelta vale sul profilo e indirizzo correnti, anche dopo un riavvio. All’apertura nessun ingresso viene attivato. Per aprirli insieme usa **Attiva webcam e microfono per la serata**. Con il riuso attivo, se hai già acceso un solo ingresso puoi attivare anche l’altro senza riaprire il primo. La preferenza è modificabile in entrambe le regie. Con il riuso disattivato è disponibile anche una prova rapida temporanea.
 
 - Per spegnere gli ingressi premi **Spegni**. Anche Buio, scheda nascosta e cambio dispositivo li rilasciano. Togli la spunta per dimenticare la preferenza. La condivisione di una finestra rimane separata.
 - Se il consenso viene riproposto usa la pagina aperta dal launcher, http://127.0.0.1:8110/, con un profilo normale. Dal menu a sinistra dell’indirizzo controlla i permessi del sito per entrambi gli ingressi. I consensi temporanei e le regole del PC restano sotto il controllo del browser e di Windows. Nel rapporto della regia avRequests conta le aperture richieste nella pagina, non i popup del sistema.
 - **R → Palco PiP · Meme → Libreria con sottocartelle** carica anche i livelli annidati. Metti i contenuti in cartelle come Applausi, Gaffe e Natale/Regali. I file nella radice vanno in Generale. I pulsanti richiamano le prime otto categorie, il menu le include tutte. La cartella semplice mantiene il comportamento della versione precedente.
+- **+ Aggiungi cartella** si può usare più volte, anche per raccolte su dischi diversi. Conserva la selezione precedente e aggiunge categorie con il nome della nuova cartella, ad esempio DJ/Finale. Radici omonime ricevono un numero per evitare di mescolare gruppi diversi. I comandi Libreria, Cartella semplice e Scegli file sostituiscono la raccolta.
 - **Casuale ora**, **Alt + J** e il casuale automatico rispettano la categoria. Cerca per nome per la proiezione manuale. Le pagine contengono fino a 80 risultati. **Aggiungi file a una categoria** crea o amplia un gruppo temporaneo. Per categorie permanenti organizza le cartelle sul disco e ricollega la libreria ad ogni avvio. Il caricamento azzera audio e rotazione meme. File e nomi restano fuori dal backup della serata.
-- **Riempi cornice** ritaglia i bordi senza deformare il contenuto. **Mostra tutto** conserva anche i bordi. La scelta si applica al volo e resta nelle impostazioni della serata.
+- **Riempi cornice** ritaglia i bordi senza deformare il contenuto. **Mostra tutto** conserva anche i bordi. **Dimensione originale** centra senza ridimensionare e taglia le parti che eccedono la cornice. La scelta si applica al volo e resta nelle impostazioni della serata.
 
 ## Kit Alpha 8.5 · Verifica sul portatile
 
-Estrai il kit e apri **SALA.cmd** per la sola prova fisica. **COLLAUDO.cmd** esegue prima le 87 verifiche simulate e le prove di carico.
+Estrai il kit e apri **SALA.cmd** per la sola prova fisica. **COLLAUDO.cmd** esegue prima le 89 verifiche simulate e le prove di carico.
 
 - **Prova microfono e webcam** controlla il segnale degli ingressi predefiniti senza creare file.
 - **Scegli cartella e registra la prova** verifica anche la scrittura in una cartella locale. Riprendi solo persone consenzienti. Parla per cinque secondi. StageBrio misura il microfono, scatta una foto e registra una clip senza audio con il passaggio da sfondo a centro. La prova rilegge i file, confronta i byte e controlla la decodifica prima di confermare gli esiti.
@@ -116,7 +117,7 @@ I comandi richiedono il focus su StageBrio. Il pulsante rosso **Stop** resta nel
 
 **Interruzioni.** Riprese e cambio scena dalla regia sono sospesi dalla selezione fino alla disconnessione. Il countdown continua e lo sbusto ha la precedenza. Se la sorgente viene persa, ridimensionata o smette di produrre fotogrammi, il collegamento può interrompersi. Vale anche per una sorgente totalmente statica. Mantieni entrambe le finestre di StageBrio visibili. Dopo un'interruzione verifica la sorgente, selezionala di nuovo e ripeti il controllo privato.
 
-**Collaudo.** Nel kit, `OSPITE.cmd` esegue dodici controlli con sorgenti simulate. `RAPIDO.cmd` include tutti e 87 i test, tre esportazioni ZIP e una serata breve. `NOTTE.cmd` esegue il percorso di otto ore. Prima della festa ripeti anche una chiamata e una diretta di prova con i dispositivi della sala.
+**Collaudo.** Nel kit, `OSPITE.cmd` esegue dodici controlli con sorgenti simulate. `RAPIDO.cmd` include tutti e 89 i test, tre esportazioni ZIP e una serata breve. `NOTTE.cmd` esegue il percorso di otto ore. Prima della festa ripeti anche una chiamata e una diretta di prova con i dispositivi della sala.
 
 ## Alpha 6
 

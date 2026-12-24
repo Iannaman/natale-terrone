@@ -70,3 +70,4 @@
 #slidesView[data-crowd]::after{display:none!important}
 #slidesView[data-crowd] #crowdScreen[data-cam=center] :is(strong,span){max-width:89vw}
 #slidesView #orbPane #palcoMedia[data-fit=cover]>*{inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+#slidesView #orbPane #palcoMedia[data-fit=none]>*{inset:0;width:100%;height:100%;object-fit:none;object-position:center}
