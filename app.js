@@ -2470,7 +2470,7 @@ async function probe(video){
    $('peripheralState').textContent='Parla o alza la musica per controllare il livello.'
    function show(){meter.getFloatTimeDomainData(data);$('meterTest').value=volume(data)*+$('gain').value/100;testFrame=requestAnimationFrame(show)}show()
   }
- }catch(e){if(t===probeTicket){stopProbe();$('peripheralState').textContent=inputs.describe(e)}}
+ }catch(e){if(t===probeTicket){stopProbe();$('peripheralState').textContent='Segnale assente. '+inputs.describe(e)}}
 }
 $('gain').oninput=()=>$('gainText').textContent=$('gain').value+'%'
 $('mirror').onchange=()=>$('monitor').classList.toggle('mirror',check('mirror'))
