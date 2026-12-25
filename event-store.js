@@ -126,7 +126,7 @@ window.Nights = (() => {
   // or automatically started recording may follow it.
   function recover(source, withoutPlan, validateSettings, validateGame) {
     const data=JSON.parse(backup(source))
-    if(withoutPlan)delete data.show
+    if(withoutPlan)data.show=StagePlan.fresh(StagePlan.setup(StageThemes.get(data.eventTheme).id))
     const copy=unpack(data,validateSettings,validateGame)
     if(copy.settings){
       for(const key of ['countEnabled','autoGames','hallKiss','autoMovie','automatic'])
