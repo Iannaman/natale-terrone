@@ -6,7 +6,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 subprocess.run([sys.executable, str(root/'scripts/build.py'), '--sala'], check=True)
-dest = root/'StageBrio-11.1-Beta2-Collaudo.zip'
+dest = root/'StageBrio-11.2-Beta1-Collaudo.zip'
 with zipfile.ZipFile(dest, 'w', compression=zipfile.ZIP_DEFLATED) as z:
     for name in ('ESITI-ALPHA8.html','DIAGNOSTICA.cmd','prepara.py','SALA.cmd','COLLAUDO.cmd','copertura.py','AVVIA.cmd','STAGEBRIO.cmd','TELEFONO.cmd','stagebrio.py','telecomando.py','qr_regia.py','telefono.html','OSPITE.cmd','AVVII.cmd','NOTTE.cmd','RAPIDO.cmd','LEGGIMI.txt',
                  'avvia.py','rapporto.py','risorse.py','serata.py','verifica.py','requirements.txt'):

@@ -10,7 +10,7 @@ window.DeskControl=(()=>{
   function change(mode){
    box.dataset.view=mode
    for(const b of modes)b.setAttribute('aria-pressed',String(b.dataset.layout===mode))
-   if(mode==='simple'&&box.querySelector('[data-tab]:not([data-tab=show])[aria-expanded=true]'))box.openStudio('')
+   if(mode==='simple'&&box.querySelector('[data-tab]:not([data-tab=show],[data-tab=scene])[aria-expanded=true]'))box.openStudio('')
   }
   box.chooseLayout=mode=>{
    layout=mode;change(mode)

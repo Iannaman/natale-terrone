@@ -90,7 +90,7 @@ class BrowserTests(unittest.TestCase):
         data=json.loads(save.value.path().read_bytes())
         self.assertGreater(data['startupMs'],0)
         self.assertNotIn('Natale Terrone',str(data))
-        self.assertEqual(data['version'],'11.1-beta.2')
+        self.assertEqual(data['version'],'11.2-beta.1')
         self.assertEqual(data['errors'],0)
         with p.expect_popup() as popup:
             p.click('#desk [data-act="pop"]')
@@ -681,6 +681,139 @@ class BrowserTests(unittest.TestCase):
         for key in ['hallKiss','autoGames','autoMovie','countEnabled']:
             self.assertFalse(p.is_checked('#'+key))
 
+    def test_p0_desk_catalog_private_and_explicit_take(self):
+        p=self.p
+        p.keyboard.press('r')
+        p.click('[data-layout=simple]')
+        p.click('[data-tab=scene]')
+        self.assertEqual(p.locator('[data-tile]').count(),12)
+        p.click('[data-tile=quiz]')
+        self.assertTrue(p.is_hidden('#showScreen'))
+        self.assertNotIn('Quanti minuti',p.inner_text('[data-pane=scene]'))
+        with p.expect_popup() as pop:
+            p.click('[data-cue-go]')
+        r=pop.value
+        r.set_default_timeout(10000)
+        r.locator('[data-cue-detail]').filter(has_text='Quanti minuti').wait_for()
+        self.assertTrue(p.is_hidden('#showScreen'))
+        self.assertEqual(r.get_attribute('[data-layout=simple]','aria-pressed'),'true')
+        r.click('[data-cue-go]')
+        p.locator('#showScreen h2').filter(has_text='Quiz').wait_for()
+        self.assertFalse(p.locator('#showScreen [data-clock]').count())
+        self.assertNotIn('Quanti minuti',p.inner_text('body'))
+        r.locator('[data-for-air]').click()
+        p.wait_for_selector('#showScreen [data-clock]')
+        r.locator('[data-show-action=answer]').first.click()
+        r.click('[data-tab=scene]')
+        r.click('[data-tile=mime]')
+        self.assertTrue(r.is_disabled('[data-cue-go]'))
+        self.assertIn('turno',r.inner_text('[data-cue-info]'))
+        r.click('[data-cue-add]')
+        self.assertIn('Aggiunta in coda',r.inner_text('[data-cue-message]'))
+        self.assertIn('1 / 3',p.inner_text('#showScreen output'))
+        r.click('[data-tile=moment]')
+        r.click('[data-cue-go]')
+        r.click('[data-show-action=resume]')
+        p.locator('#showScreen output').filter(has_text='1 / 3').wait_for()
+        self.assertEqual(p.evaluate('testInputs'),[])
+        r.close()
+
+    def test_p0_desk_catalog_order_occurrences_and_quick_cut(self):
+        p=self.open_theme('birthday')
+        r=self.show_desk()
+        r.set_default_timeout(10000)
+        r.click('[data-show-action=go]')
+        r.click('[data-tab=scene]')
+        for key in ('welcome','quiz','podium'):
+            r.click('[data-tile='+key+']')
+            r.click('[data-cue-add]')
+        p.locator('#showScreen h2').filter(has_text='Benvenuti').wait_for()
+        r.click('[data-tile=moment]')
+        self.assertIn('Arriva la torta',r.inner_text('[data-cue-view]'))
+        r.click('[data-cue-go]')
+        self.assertIn('Slideshow',r.inner_text('[data-show-action=next]'))
+        r.locator('[data-step-list] button').nth(6).click()
+        self.assertIn('torta',p.inner_text('#showScreen h2'))
+        r.click('[data-show-action=preview]')
+        self.assertIn('Passo 7',r.inner_text('[data-cue-source]'))
+        r.click('[data-cue-go]')
+        self.assertIn('Quiz',r.inner_text('[data-show-action=next]'))
+        r.click('[data-show-action=next]')
+        self.assertIn('08',r.inner_text('[data-step-list] [aria-current=step]'))
+        r.click('[data-tab=scene]')
+        r.click('[data-tile=welcome]')
+        r.click('[data-cue-go]')
+        r.click('[data-show-action=next]')
+        self.assertIn('Classifica',p.inner_text('#showScreen h2'))
+        self.wait_saved("async()=> (await Nights.get(localStorage.getItem('nt-11-active'))).show.steps.length===9")
+        r.close()
+        p.reload()
+        p.wait_for_selector('#join')
+        r=self.show_desk()
+        self.assertEqual(r.locator('[data-step-list] button').count(),9)
+        self.assertEqual(r.input_value('[data-momento]'),r.locator('[data-momento] option').last.text_content())
+        r.close()
+
+    def test_p0_desk_catalog_guards_and_capacity(self):
+        p=self.p
+        r=self.show_desk()
+        r.set_default_timeout(10000)
+        r.click('[data-tab=scene]')
+        for key in ('guest','crowd'):
+            r.click('[data-tile='+key+']')
+            self.assertTrue(r.is_hidden('[data-cue-add]'))
+        r.click('[data-cue-go]')
+        r.wait_for_selector('[data-pane=crowd]')
+        r.click('[data-tab=scene]')
+        r.click('[data-tile=poll]')
+        r.click('[data-cue-go]')
+        p.locator('#showScreen h2').filter(has_text='Cosa scegliamo').wait_for()
+        r.click('[data-tab=scene]')
+        r.click('[data-tile=mime]')
+        r.click('[data-cue-go]')
+        p.locator('#showScreen h2').filter(has_text='Mimo').wait_for()
+        r.click('[data-tab=scene]')
+        r.click('[data-tile=hall]')
+        self.assertTrue(p.is_hidden('#hall'))
+        r.keyboard.press('Alt+b')
+        r.wait_for_selector('[data-cue-go]:disabled')
+        r.keyboard.press('Alt+b')
+        r.click('[data-tile=backTree]')
+        for i in range(20-r.locator('[data-step-list] button').count()):
+            r.click('[data-cue-add]')
+        self.assertTrue(r.is_disabled('[data-cue-add]'))
+        self.assertEqual(r.locator('[data-step-list] button').count(),20)
+        self.assertEqual(p.evaluate('testInputs'),[])
+        r.click('[data-cue-go]')
+        self.assertTrue(p.is_hidden('#showScreen'))
+        self.assertTrue(p.is_hidden('#slidesView'))
+        self.assertTrue(p.evaluate("document.getElementById('actions').hidden===false"))
+        self.assertTrue(r.is_visible('[data-act=nextTurn]'))
+        r.close()
+
+    def test_p0_desk_catalog_manual_boundary_and_mobile_width(self):
+        p=self.p
+        p.set_viewport_size(dict(width=375,height=800))
+        p.keyboard.press('r')
+        p.click('[data-tab=scene]')
+        for key in ('quiz','backTree','guest','hall','finale'):
+            p.click('[data-tile='+key+']')
+            self.assertTrue(p.eval_on_selector('#desk','e=>e.scrollWidth<=e.clientWidth+1'))
+        self.assertEqual(p.evaluate('testInputs'),[])
+        self.assertEqual(p.evaluate("Object.keys(StagePlan.labels).filter(StagePlan.manual).sort()"),['backTree','finale','hall'])
+        self.assertEqual(p.evaluate("StagePlan.mobile.filter(StagePlan.manual)"),[])
+        self.assertTrue(p.evaluate("""()=>{
+          const s=StagePlan.fresh(StagePlan.setup('neutral'))
+          s.steps.push({key:'backTree',seconds:0})
+          const copy=StagePlan.validate(JSON.parse(JSON.stringify(s)),s.theme)
+          if(copy.steps.at(-1).key!=='backTree')return false
+          for(const k of ['guest','crowd','toString']){
+            copy.steps[0].key=k
+            try{StagePlan.validate(copy,s.theme);return false}catch{}
+          }
+          return true
+        }"""))
+
     def test_p0_desk_hold_until_explicit_restart(self):
         p=self.p
         p.click('#slidesOpen')
@@ -1174,7 +1307,7 @@ class BrowserTests(unittest.TestCase):
 
     def test_branding_version_visible_and_consistent(self):
         p=self.p
-        label='11.1 Beta 2'
+        label='11.2 Beta 1'
         self.assertIn(label,p.title())
         self.assertEqual(p.evaluate("async()=> (await (await fetch('build-manifest.json')).json()).version"),
                          p.evaluate("StageBrio.metrics().version"))
@@ -3154,7 +3287,7 @@ class BrowserTests(unittest.TestCase):
             if turn:
                 p.reload()
             p.wait_for_function("document.documentElement.dataset.stage==='ready'")
-            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.1-beta.2'))"))
+            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.2-beta.1'))"))
             p.evaluate("""()=>{
               const md=navigator.mediaDevices, get=md.getUserMedia.bind(md)
               window.captured=[]

@@ -3398,7 +3398,26 @@ function wireStudio(box){
   const key=el.dataset.mixOption
   mixer.set(key,key==='effect'?el.value:+el.value);redrawStudio();nt.flush().catch(()=>{})
  }
- const next=q('cue-select'),preview=q('cue-view'),take=q('cue-go')
+ const updateCatalog=SceneCatalog.bind(box,showDesk,{
+  remote:box!==board,
+  guest:openGuest,
+  detach(key,step){
+   detach()
+   if(remoteBoard){remoteBoard.selectCue(key,step);remoteBoard.openStudio('scene')}
+  },
+  info(key){
+   const dance=key==='hall',tree=key==='backTree',media=dance||key==='slides'
+   const orb=media&&check(dance?'orbEnabled':'slideOrb')
+   const src=tree&&classic?'assets/albero.png':media&&(!dance||orb)?album.lastElementChild?.getAttribute('src')||files[0]||'':''
+   const style=branding.title()
+   const pos=media?EventTitle.position(style,key):{x:50,y:tree?5:50}
+   return {src,x:pos.x,y:pos.y,black:mixer.black,frame:orb?PresentationControls.frame(key):'',
+    title:tree||media&&style.visible[key]?eventName:'',
+    directReason:!canProject()?'Attendi la fine dell’attività.':tree&&view.hidden?'Sei già nella schermata iniziale.':'',
+    toolReason:key==='guest'&&showDesk.active?'Passa a regia libera prima di collegare un ospite.':'',
+    info:media?(dance?'Microfono · '+$('hallStyle').selectedOptions[0].text+' · ':'')+(orb?PresentationControls.frameName(key):'Schermo intero')+' · '+files.length+' foto':''}
+  }
+ })
  q('load-song').onclick=()=>q('song-file').click()
  q('song-file').onchange=e=>{chooseBacking(e.target.files[0]);e.target.value=''}
  q('mix-play').onclick=()=>setBacking(waitingGesture||!wantsMusic)
@@ -3407,20 +3426,15 @@ function wireStudio(box){
  box.openStudio=key=>{
   for(const tab of box.querySelectorAll('[data-tab]')){
    const show=key===tab.dataset.tab
-   if(show&&key!=='show')box.chooseLayout?.('advanced')
-   if(tab.dataset.tab==='show')tab.textContent=show?'Nascondi scaletta':'Scaletta e Arena'
+   if(show&&!['show','scene'].includes(key))box.chooseLayout?.('advanced')
+   if(tab.dataset.tab==='show')tab.textContent=show?'Nascondi scaletta':'Scaletta e giochi'
+   if(tab.dataset.tab==='scene')tab.textContent=show?'Chiudi scene':'Scene'
    tab.setAttribute('aria-expanded',String(show))
    q('pane="'+tab.dataset.tab+'"').hidden=!show
   }
   box.syncStudio()
  }
  for(const tab of box.querySelectorAll('[data-tab]'))tab.onclick=()=>box.openStudio(tab.getAttribute('aria-expanded')==='true'?'':tab.dataset.tab)
- next.onchange=()=>box.syncStudio()
- take.onclick=()=>{
-  const action=next.value
-  if(action==='guest')return openGuest()
-  if(!mixer.black)q('act="'+action+'"').click()
- }
  function pressed(button,state,label){
   if(button.getAttribute('aria-pressed')!==String(state))button.setAttribute('aria-pressed',String(state))
   set(button,'textContent',label)
@@ -3440,28 +3454,7 @@ function wireStudio(box){
   }
   const cfg=mixer.config
   for(const el of selectors)set(el,'value',String(cfg[el.dataset.mixOption]))
-  if(q('pane="scene"').hidden)return
-  const key=next.value,tree=key==='backTree',live=key==='guest',dance=key==='hall'
-  const img=preview.querySelector('img'),t=preview.querySelector('b')
-  const orb=dance?check('orbEnabled'):check('slideOrb')
-  const src=tree?(classic?'assets/albero.png':''):live||dance&&!orb?'':album.lastElementChild?.getAttribute('src')||files[0]||''
-  if(src&&img.getAttribute('src')!==src)img.src=src
-  if(!src)img.removeAttribute('src')
-  set(img,'hidden',!src);set(preview.dataset,'mode',key)
-  preview.classList.toggle('cueOrb',!!orb&&!tree&&!live)
-  set(preview.dataset,'frame',orb&&!tree&&!live?PresentationControls.frame(key):'')
-  const style=branding.title()
-  const pos=EventTitle.position(style,key)
-  const x=live||tree?50:pos.x,y=live?50:tree?5:pos.y
-  set(t.style,'left',x+'%');set(t.style,'top',y+'%')
-  set(t.style,'transform','translate(-'+x+'%, -'+y+'%)')
-  set(t,'textContent',live?'Live Guest':tree||style.visible[key]?eventName:'')
-  const current=tree?view.hidden:!view.hidden&&dance===inHall&&!live
-  const blocked=mixer.black||(!live&&(!canProject()||current))
-  set(take,'disabled',blocked)
-  set(take,'textContent',live?'Apri anteprima privata':current?'Scena attiva':'Apri scena')
-  const msg=live?'Verifica ritaglio e consenso prima della diretta.':tree?'Il turno resta salvato.':(dance?$('hallStyle').selectedOptions[0].text+' · ':'')+(orb?PresentationControls.frameName(key):dance?'Senza cornice':'Schermo intero')+' · '+files.length+' foto'
-  set(q('cue-info'),'textContent',mixer.black?'Prima ripristina la proiezione.':guest?.active&&!live?'Prima disconnetti l’ospite.':msg)
+  if(!q('pane="scene"').hidden)updateCatalog()
  }
  function mutedSummary(){
   const names=Object.keys(mixer.channels).filter(k=>mixer.muted(k)||!mixer.raw(k)).map(k=>mixer.channels[k])
@@ -3483,7 +3476,10 @@ showDesk=createShowDesk(nt,{
  sceneTo(key){
   clearTimeout(timer);pauseAuto()
   if(hearing)stopListening()
-  if(key==='hall'||key==='slides'){
+  if(key==='backTree'){
+   if(!view.hidden)leaveProjection()
+   else schedule()
+  }else if(key==='hall'||key==='slides'){
    const hallMode=key==='hall'
    if(view.hidden||inHall!==hallMode){
     albumSetup(hallMode)
@@ -3491,7 +3487,7 @@ showDesk=createShowDesk(nt,{
    }else resumeAlbum()
   }else if(!key){if(!view.hidden)leaveProjection();else schedule()}
   else if(key==='finale'&&!showDesk.cover)startFilm(true)
-  else{pauseAlbum();if(inHall)crowd.reset()}
+  else{pauseAlbum();if(inHall)crowd.reset();mixer.transition()}
  },
  release(){pauseAuto();hallButtons();resumeAlbum();planTake();schedule()}
 })
@@ -3506,12 +3502,16 @@ function phoneState(consent){
  if(!mixer.black)allowed.push(mixer.quiet?'sound':'mute','softer','louder')
  if(can){
   if(view.hidden||showDesk.cover||inHall)allowed.push('slides')
-  if(s.next&&!['hall','finale'].includes(s.next)&&!['open','paused','closed'].includes(phase))allowed.push('next')
-  if(!phase||phase==='revealed')allowed.push('quiz')
+  if(s.next&&!StagePlan.manual(s.next)&&!['open','paused','closed'].includes(phase))allowed.push('next')
+  if(!phase||phase==='revealed'){
+   for(const scene of StagePlan.mobile)if(scene!==s.key)allowed.push('cue-'+scene)
+   allowed.push(s.key==='mime'||s.key==='poll'?s.key:'quiz')
+  }
   if(phase==='open'){
    allowed.push('pause','close')
-   if(s.kind==='quiz')s.answers.forEach((v,i)=>{
-    for(const pick of v===null?'012':'x')allowed.push('pick'+i+pick)
+   s.answers.forEach((v,i)=>{
+    if(s.kind==='mime'&&s.team!==i)return
+    for(const pick of v===null?(s.kind==='quiz'?'012':'01'):'x')allowed.push('pick'+i+pick)
    })
   }
   if(!view.hidden&&!showDesk.cover){
@@ -3531,6 +3531,7 @@ function phoneState(consent){
 }
 function phoneCommand(key){
  if(key==='pauseAuto')return pauseAuto()
+ if(key.startsWith('cue-')&&StagePlan.mobile.includes(key.slice(4)))return showDesk.take(key.slice(4))
  if(['mute','sound'].includes(key))emergency('quiet')
  else if(['softer','louder'].includes(key))mixer.set('music',Math.min(100,Math.max(0,+$('level').value+(key==='softer'?-5:5))))
  else if(key==='picture')$('skipSlide').click()

@@ -7,12 +7,12 @@ window.DirectorUI=(()=>{
  }
  // key, label, panel, exact target, synonyms
  const entries=[
- ['program','Scaletta e Arena','studio','show','quiz giochi voto mimo ordine scena domande podio'],
+ ['program','Scaletta e giochi','studio','show','quiz giochi voto mimo ordine scena domande podio'],
  ['snap','Scatta foto','studio','snap','scatto fotografia fotocamera webcam foto normale'],
  ['palco','Palco PiP · Meme, GIF e video','studio','palco','giostra ampolla cartella contenuti casuale categorie cerca formato riempi originale'],
  ['crowd','Crowd Control · Giochi EDM','studio','crowd','giostra star night mode torce flash mani bpm tempo pubblico casuale'],
  ['mixer','Mixer audio','studio','mixer','volume canali effetti musica replay ospite microfono dissolvenza silenzio'],
- ['scene','Anteprima e transizioni','studio','scene','cambio scena tendina taglio buio proiezione'],
+ ['scene','Scene · Catalogo e anteprima','studio','scene','transizioni in onda catalogo cambio scena tendina taglio buio proiezione'],
  ['guest','Live Guest · Ospite in diretta','guest','guest','whatsapp instagram meet zoom teams chiamata videochiamata scheda finestra ritaglio obs ospite remoto'],
  ['name','Nome della serata','settings','eventSuffix','rinomina evento titolo'],
  ['logo','Titolo e logo','logo','titleSelection','colore font immagine png marchio filigrana watermark carattere stile'],

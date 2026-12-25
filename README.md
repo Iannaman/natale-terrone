@@ -1,8 +1,17 @@
-# StageBrio · 11.1-beta.2
+# StageBrio · 11.2-beta.1
 
 La versione pubblica su `main` resta in beta. Lo sviluppo e la preparazione del kit Windows proseguono su `develop`. Prima di aggiornare, esporta il backup da **Serate** e conserva a parte le riprese.
 
-## 11.1 Beta 2 · Regia e telefono
+## 11.2 Beta 1 · Scene, scaletta e giochi
+
+- In **R → Scene** scegli la scheda da preparare. Con il desktop esteso usa **Separa regia** sul portatile prima di proiettare. Il pubblico continua a vedere la scena corrente finché premi **Metti in onda**. La miniatura è indicativa.
+- **Aggiungi in coda** inserisce un passaggio senza cambiare la diretta. La scaletta accetta fino a venti passaggi e ammette ripetizioni. In **Scaletta e giochi** seleziona il numero, controlla **Anteprima** e premi **In onda · passo …** per proseguire da quella posizione. Una scena richiamata dal catalogo conserva il punto di partenza di **Avanti**.
+- Nella vista avanzata modifica ordine, durata e domande. Zero secondi corrisponde al cambio manuale. Giostra, Sorteggio e Finale richiedono un passaggio manuale sul PC. Il sorteggio resta in attesa del comando del conduttore. Live Guest e Crowd Control portano ai rispettivi pannelli e richiedono un avvio esplicito.
+- **Quiz, Voto e Mimo** hanno un titolo di attesa. Avvia il turno dal pannello dei giochi quando la sala è pronta. Per il quiz e il voto ci sono 20 secondi, per il mimo 30. Chiudi le risposte prima di mostrare l’esito. La parola del mimo rimane nella finestra separata.
+- Sul telefono del DJ espandi **Scene · prepara un cambio**, scegli e conferma. Sono disponibili sette scene. Il PC conserva il controllo delle sorgenti e delle scene manuali. Durante un turno aperto usa la pausa foto oppure chiudi e rivela il risultato prima di cambiare gioco.
+- Per riprodurre le schermate con dati dimostrativi usa Chromium con Playwright, poi esegui `python scripts/build.py --sala` e `python scripts/manuale.py`. I file PNG rimangono in `schermate`, fuori dalla distribuzione.
+
+## Regia e telefono
 
 - **Collegamento tramite QR**. Avvia `TELEFONO.cmd` e scegli il numero della scheda di rete privata del PC oppure digita il suo IPv4. Inserisci i percorsi del certificato e della chiave PEM. In **R → Separa regia → Telefono → Genera codice**, inquadra il QR e digita il codice a otto cifre. Confronta le quattro cifre e conferma dal PC. Il QR contiene solo l’indirizzo HTTPS. Scompare alla richiesta di accesso, alla revoca o allo scadere dei due minuti. In simulazione si usa l’indirizzo locale sullo stesso PC.
 - **Metti in pausa** sospende i prossimi automatismi e conserva gli intervalli. Le attività già iniziate continuano. Anche il DJ può chiedere la pausa dal telefono. Per interrompere la ripresa in corso usa i comandi sul PC.
@@ -36,7 +45,7 @@ La versione pubblica su `main` resta in beta. Lo sviluppo e la preparazione del 
 ## Alpha 10 · Prima serata
 
 1. Apri **Serate → Nuova serata**, scegli uno dei sei modelli, controlla il tema, inserisci nome e data. Natale Terrone mantiene le regole originali. Matrimonio, Serata DJ e Cena aziendale usano il tema neutro con scalette diverse.
-2. In **R → Scaletta e Arena** modifica l’ordine e la durata in secondi. Zero lascia il cambio alla regia. Carica le foto della serata in Slideshow.
+2. In **R → Scaletta e giochi** modifica l’ordine e la durata in secondi. Zero lascia il cambio alla regia. Carica le foto della serata in Slideshow.
 3. Premi **Separa regia e conduci** e tieni la regia sul portatile. Prova il quiz di cinque domande con tre squadre e cartelli A/B/C, il mimo o la scelta tra due attività. Raccogli le risposte dalla regia. Verifica il punteggio, salta una tappa e torna allo slideshow.
 4. Salva un modello per riusare tema, impostazioni grafiche compatibili e scaletta su questo browser. I dati personali, i contenuti delle domande, le risposte e i punteggi restano nella serata di origine. Per conservare la partita usa il backup della serata.
 
@@ -62,7 +71,7 @@ Il tema accompagna la serata e le copie. Per cambiare tema crea una serata e imp
 
 Arena nel kit usa il voto manuale. Il telefono abbinato è riservato al conduttore.
 
-## Kit 11.1 Beta 2 · Regia e proiezione
+## Kit 11.2 Beta 1 · Regia e proiezione
 
 - Premi **R** per aprire la regia. Scene, Videocamera e Automatismi sono raggruppati in alto. **S** apre Slideshow, **G** Giostra e **T** torna al sorteggio. **C**, **V** e **D** lanciano Kiss Cam, Video e Dance Cam. Con **Maiusc** gli stessi tasti attivano o disattivano rispettivamente Kiss Cam, video e sfide automatiche. **Alt + 0** ferma gli automatismi, inclusi Palco e Crowd. **?** mostra i tasti.
 - In Giostra **Alt + 1–8** sceglie Star, Mani, Destra e sinistra, Night, Battimani, Ola, Freeze o Cuore. **Alt + K** sceglie a caso. La registrazione richiede la selezione esplicita di una modalità in Crowd Control.
@@ -72,7 +81,7 @@ Arena nel kit usa il voto manuale. Il telefono abbinato è riservato al condutto
 
 ### Verifica sul portatile
 
-Estrai il kit e apri **SALA.cmd** per la sola prova fisica. **COLLAUDO.cmd** esegue prima le 125 verifiche simulate e le prove di carico.
+Estrai il kit e apri **SALA.cmd** per la sola prova fisica. **COLLAUDO.cmd** esegue prima le 129 verifiche simulate e le prove di carico.
 
 - **Prova microfono e webcam** controlla il segnale degli ingressi predefiniti senza creare file.
 - **Scegli cartella e registra la prova** verifica anche la scrittura in una cartella locale. Riprendi solo persone consenzienti. Parla per cinque secondi. StageBrio misura il microfono, scatta una foto e registra una clip senza audio con il passaggio da sfondo a centro. La prova rilegge i file, confronta i byte e controlla la decodifica prima di confermare gli esiti.
@@ -120,7 +129,7 @@ Usa **+ / −** per le dimensioni. Disattiva Cornice per la foto a schermo inter
 
 Premi **R → Mixer audio** per regolare musica, effetti, replay, ospite e microfono delle registrazioni. Puoi cambiare brano con una dissolvenza fino a 5 secondi. Il volume ospite controlla solo l’audio acquisito dalla scheda. Il microfono dei video resta separato dalle casse.
 
-In **Anteprima e transizioni** scegli la scena e l’ingresso con taglio, dissolvenza o tendina. La miniatura è indicativa. Per Live Guest verifica la sorgente e il consenso nella regia separata prima di andare in onda.
+In **Scene** scegli la scena e l’ingresso con taglio, dissolvenza o tendina. La miniatura è indicativa. Per Live Guest verifica la sorgente e il consenso nella regia separata prima di andare in onda.
 
 - **Alt + U** silenzia le uscite di StageBrio. Ripeti per ripristinarle.
 - **Alt + B** oscura la proiezione, silenzia StageBrio e scollega l’ospite. Ripeti per ripristinare la scena. L’ospite resta scollegato.
@@ -128,7 +137,7 @@ In **Anteprima e transizioni** scegli la scena e l’ingresso con taglio, dissol
 
 ## Kit di collaudo
 
-**Alpha 8.1 — avvio da sorgenti e kit.** Puoi scaricare il ramo develop con Code → Download ZIP, estrarre l'intero archivio e aprire `collaudo/COLLAUDO.cmd`. La distribuzione viene generata automaticamente; sul portatile serve Python 3.10–3.13 (consigliato 3.12), non Node.js né Git. In alternativa scarica l'artefatto `StageBrio-11.1-Beta2-Collaudo` da GitHub Actions, estrai lo ZIP interno, quindi avvia `COLLAUDO.cmd` nella radice del kit. Per generarlo come sviluppatore: `python scripts/kit.py` (richiede Node.js).
+**Alpha 8.1 — avvio da sorgenti e kit.** Puoi scaricare il ramo develop con Code → Download ZIP, estrarre l'intero archivio e aprire `collaudo/COLLAUDO.cmd`. La distribuzione viene generata automaticamente; sul portatile serve Python 3.10–3.13 (consigliato 3.12), non Node.js né Git. In alternativa scarica l'artefatto `StageBrio-11.2-Beta1-Collaudo` da GitHub Actions, estrai lo ZIP interno, quindi avvia `COLLAUDO.cmd` nella radice del kit. Per generarlo come sviluppatore: `python scripts/kit.py` (richiede Node.js).
 
 Prima di eseguire le prove puoi aprire `DIAGNOSTICA.cmd`: verifica struttura, build, integrità e disponibilità del browser senza installare pacchetti pip o aprire il browser. Consulta `Avvio.log` nella stessa directory. I codici di uscita sono 0 (preparazione OK), 2 (file/build), 3 (Python), 4 (dipendenze), 5 (prova/server). Su OneDrive seleziona **Conserva sempre su questo dispositivo** e attendi la sincronizzazione; ove necessario copia tutto in una cartella locale corta. I risultati restano accanto al launcher, in `Risultati`. Non inserire risorse personali nella distribuzione generata dai sorgenti; usa il selettore foto. Se RAPIDO riesce, si apre la prova guidata nello stesso sito locale di StageBrio. `SALA.cmd` avvia soltanto la seconda fase a server spento. La pagina di prova è inclusa solo nel kit.
 
@@ -174,7 +183,7 @@ I comandi richiedono il focus su StageBrio. Il pulsante rosso **Stop** resta nel
 
 **Interruzioni.** Riprese e cambio scena dalla regia sono sospesi dalla selezione fino alla disconnessione. Il countdown continua e lo sbusto ha la precedenza. Se la sorgente viene persa, ridimensionata o smette di produrre fotogrammi, il collegamento può interrompersi. Vale anche per una sorgente totalmente statica. Mantieni entrambe le finestre di StageBrio visibili. Dopo un'interruzione verifica la sorgente, selezionala di nuovo e ripeti il controllo privato.
 
-**Collaudo.** Nel kit, `OSPITE.cmd` esegue dodici controlli con sorgenti simulate. `RAPIDO.cmd` include tutti e 125 i test, tre esportazioni ZIP e una serata breve. `NOTTE.cmd` esegue il percorso di otto ore. Prima della festa ripeti anche una chiamata e una diretta di prova con i dispositivi della sala.
+**Collaudo.** Nel kit, `OSPITE.cmd` esegue dodici controlli con sorgenti simulate. `RAPIDO.cmd` include tutti e 129 i test, tre esportazioni ZIP e una serata breve. `NOTTE.cmd` esegue il percorso di otto ore. Prima della festa ripeti anche una chiamata e una diretta di prova con i dispositivi della sala.
 
 ## Alpha 6
 

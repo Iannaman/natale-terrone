@@ -27,6 +27,9 @@ p,#info{font-size:14px;color:#d1dfed}
 #teams span{font-size:13px;font-weight:bold}
 #teams button{min-height:48px;padding:4px;font-size:14px}
 [hidden]{display:none!important}
+details{margin-top:12px;padding:12px;background:#102842;border-radius:12px;border:1px solid #426383}
+summary{font-weight:bold;cursor:pointer;line-height:44px}
+select{width:100%;margin:7px 0 10px;padding:10px;font:inherit;background:#071e39;color:#fff;border:1px solid #6584a8;border-radius:8px;min-height:48px}
 </style>
 <header><b>StageBrio</b>Regia portatile</header>
 <form id="join">
@@ -42,8 +45,18 @@ p,#info{font-size:14px;color:#d1dfed}
 <h2>Scene e scaletta</h2>
 <section><button data-key="slides">Vai alle foto</button><button class="go" data-key="next">Avanti</button>
 <button data-key="picture">Foto successiva</button><button data-key="effect">Cambia effetto</button></section>
+<details id="catalog">
+<summary>Scene · prepara un cambio</summary>
+<label>Scelta privata<select id="cue">
+<option value="welcome">Benvenuto</option><option value="slides">Slideshow</option>
+<option value="quiz">Quiz</option><option value="poll">Voto</option><option value="mime">Mimo</option>
+<option value="moment">Annuncio</option><option value="podium">Podio</option>
+</select></label>
+<p id="cueNote"></p>
+<button class="go" id="take" data-key="cue-welcome" disabled>Metti in onda</button>
+</details>
 <h2>Gioco</h2>
-<section><button data-key="quiz">Apri domanda quiz</button><button data-key="pause">Pausa</button>
+<section><button data-key="quiz">Apri domanda quiz</button><button data-key="poll" hidden>Apri voto</button><button data-key="mime" hidden>Avvia mimo</button><button data-key="pause">Pausa</button>
 <button data-key="resume">Riprendi turno</button><button data-key="close">Chiudi risposte</button>
 <button data-key="reveal">Mostra esito</button></section>
 <div id="teams" hidden></div>
@@ -70,6 +83,16 @@ for(const [team,name] of ['Verde','Blu','Arancio'].entries()){
 }
 const buttons=[...document.querySelectorAll('[data-key]')]
 let token='',rev=0,job=0,serial=0,busy=false,seen=0,proof=''
+const cue=q('#cue'),take=q('#take')
+function previewCue(){
+ take.dataset.key='cue-'+cue.value
+ take.textContent='Metti in onda · '+cue.selectedOptions[0].text
+ take.disabled=true
+ q('#cueNote').textContent=['quiz','poll','mime'].includes(cue.value)?
+  'Prima mostra il titolo. Poi avvia il turno in Gioco.':'Il cambio conserva il punto in scaletta.'
+}
+cue.onchange=previewCue
+previewCue()
 function say(s){if(q('#info').textContent!==s)q('#info').textContent=s}
 async function call(op,extra={}){
  const response=await fetch('/control',{method:'POST',headers:{'Content-Type':'application/json'},
@@ -80,6 +103,7 @@ async function call(op,extra={}){
 function reset(msg){
  clearTimeout(job);serial++;token=proof='';rev=seen=0;busy=false
  q('main').hidden=q('#leave').hidden=true
+ q('#catalog').open=false;cue.selectedIndex=0;previewCue()
  q('#join').hidden=false
  q('form button').disabled=false
  say(msg)
@@ -109,6 +133,15 @@ async function poll(){
    q('main').hidden=false
    q('#air').textContent=s.air;q('#phase').textContent=(phases[s.phase]||'')+(s.seconds?' · '+s.seconds+' s':'')
    q('#teams').hidden=!s.allowed.some(k=>k.startsWith('pick'))
+   for(const [i,row] of [...q('#teams').children].entries()){
+    row.hidden=!s.allowed.some(k=>k.startsWith('pick'+i))
+    const b=row.querySelectorAll('button')
+    b[2].hidden=['Mimo a staffetta','Cosa scegliamo?'].includes(s.air)
+   }
+   for(const key of ['quiz','poll','mime']){
+    const b=q('[data-key='+key+']')
+    b.hidden=key==='quiz'?s.allowed.includes('poll')||s.allowed.includes('mime'):!s.allowed.includes(key)
+   }
    q('#next').textContent=s.next?'Prossima · '+s.next:'Fine scaletta'
    q('[data-key=slides]').textContent=s.phase==='open'?'Pausa e vai alle foto':'Vai alle foto'
    q('[data-key=next]').textContent=s.next?'Avanti · '+s.next:'Fine scaletta'
@@ -119,7 +152,7 @@ async function poll(){
    q('[data-key=pauseAuto]').hidden=s.automation!=='ready'
    q('#volume').textContent='Musica · '+s.volume+'%'+(s.muted?' · Silenzio':'')
    for(const b of buttons)b.disabled=r.pending||!s.allowed.includes(b.dataset.key)
-   say(r.pending?'Comando in attesa…':r.outcome==='stale'?'Scena cambiata o comando scaduto. Verifica prima di riprovare.':s.next==='Giostra'||s.next==='Finale'?'Connesso · Avvia '+s.next+' dal PC.':'Connesso · Stato del PC')
+   say(r.pending?'Comando in attesa…':r.outcome==='stale'?'Scena cambiata o comando scaduto. Verifica prima di riprovare.':['Giostra','Finale','Sorteggio'].includes(s.next)?'Connesso · Avvia '+s.next+' dal PC.':'Connesso · Stato del PC')
   }
  }catch(err){
   if(id!==serial)return

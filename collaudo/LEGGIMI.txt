@@ -1,6 +1,18 @@
-﻿STAGEBRIO   /   11.1 BETA 2
+﻿STAGEBRIO   /   11.2 BETA 1
 
-REGIA 11.1
+SCENE E SCALETTA
+Prima della diretta usa Win + P > Estendi. Premi R > Separa regia.
+Sul portatile apri Scene. Scegli una scheda e controlla l’anteprima.
+Metti in onda cambia subito scena conservando il punto in scaletta.
+Aggiungi in coda registra il passaggio senza cambiare la proiezione.
+In Scaletta e giochi scegli un numero, poi Anteprima e In onda per
+proseguire da quel punto. Puoi usare la stessa scena più volte.
+Per il quiz, il voto e il mimo prima mostra il titolo e poi avvia il turno.
+Chiudi risposte e Mostra esito confermano il risultato. Il voto non dà punti.
+Giostra, Sorteggio e Finale richiedono un cambio manuale sul PC.
+Sul telefono apri Scene per preparare un cambio e confermare la diretta.
+
+REGIA 11.2
 R > Semplificata per la conduzione, Avanzata per la configurazione.
 P scatta una foto neutra, C avvia Kiss Cam, V registra un video.
 In regia separata Nascondi scaletta lascia la scena in onda.
@@ -46,7 +58,7 @@ In Serate scegli Nuova serata, poi Festa neutra, Compleanno o Natale Terrone.
 I backup precedenti mantengono le regole natalizie. Le copie conservano il tema.
 Prova il testo di Annuncio finale dalle opzioni Slideshow o Giostra.
 SCALETTA E ARENA
-In R > Scaletta e Arena cambia ordine e durata (0 = avanzamento manuale).
+In R > Scaletta e giochi cambia ordine e durata (0 = avanzamento manuale).
 Usa Separa regia e conduci sul portatile e proietta la finestra principale.
 Prova il quiz con tre squadre e cartelli A/B/C. Salta un gioco e torna alle foto.
 Il pilota per smartphone resta separato. Leggi la versione della regia con R.
@@ -68,7 +80,7 @@ disponibili offline oppure sposta il sorgente/kit in C:/StageBrio.
 I percorsi con spazi sono supportati. Non usare la vista interna allo ZIP.
 La build sorgente genera dist, scripts e tests dentro collaudo; non inserire
 file personali in dist. Risultati e Avvio.log restano accanto al launcher.
-Il vecchio ESITI-ALPHA8.html documenta la baseline, non i test 11.1 Beta 2.
+Il vecchio ESITI-ALPHA8.html documenta la baseline, non i test 11.2 Beta 1.
 
 Chiudi la console del kit precedente ed estrai tutto in una cartella nuova.
 Prima di provare la nuova versione esporta il backup della serata. Il browser
@@ -138,7 +150,7 @@ Collaudo in un’unica sessione
 ------------------------------
 
 1. Estrai in una cartella nuova. Chiudi la console del vecchio kit.
-   Esegui COLLAUDO.cmd. Parte RAPIDO (125 test, 3 ZIP, 2 minuti di serata).
+   Esegui COLLAUDO.cmd. Parte RAPIDO (129 test, 3 ZIP, 2 minuti di serata).
    Se le prove tecniche riescono, si apre la pagina di sala nel browser.
    Consulta Rapporto.html in Risultati. Se c'è un errore, guarda prima
    il dettaglio. OSPITE.cmd è un sottoinsieme, non serve ripeterlo.
@@ -235,11 +247,11 @@ Per partire
    tramite WinGet per il tuo utente. In alternativa installa Python 3.12
    da https://www.python.org/downloads/windows/ e riapri RAPIDO.cmd.
    Playwright e psutil si installano nell'ambiente locale tramite pip.
-3. I 125 test funzionali e le prove ZIP girano senza finestre visibili.
+3. I 129 test funzionali e le prove ZIP girano senza finestre visibili.
    Può trascorrere qualche minuto prima che si apra la simulazione.
    La finestra dei comandi mostra l'avanzamento circa ogni 15 secondi.
    Aspetta l'apertura del rapporto. Leggi eventuali avvisi e controlla
-   che tutti e 125 i test siano riusciti e sia stato eseguito almeno un ciclo.
+   che tutti e 129 i test siano riusciti e sia stato eseguito almeno un ciclo.
 4. Per il collaudo lungo fai doppio clic su NOTTE.cmd. Dopo la prima
    configurazione la prova può girare senza interventi. Con l'ambiente
    pronto il kit usa i file della distribuzione inclusa anche offline.
@@ -248,7 +260,7 @@ Per partire
 Durate e profili
 ----------------
 
-RAPIDO.cmd   125 verifiche, tre ZIP da 64 MiB e 2 minuti di serata a 30 fps.
+RAPIDO.cmd   129 verifiche, tre ZIP da 64 MiB e 2 minuti di serata a 30 fps.
 NOTTE.cmd    Stesse verifiche e 8 ore di serata a 30 fps.
 OSPITE.cmd   12 controlli della funzione Live Guest.
 AVVIA.cmd    Menu per scegliere anche 30 minuti, test funzionali soltanto,

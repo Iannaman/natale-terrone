@@ -45,7 +45,7 @@ jobs:
       - name: Verifica tre esportazioni ZIP e simula due minuti di serata dal kit
         run: |
           python scripts/kit.py
-          python -m zipfile -e StageBrio-11.1-Beta2-Collaudo.zip "$RUNNER_TEMP/kit"
+          python -m zipfile -e StageBrio-11.2-Beta1-Collaudo.zip "$RUNNER_TEMP/kit"
           cd "$RUNNER_TEMP/kit"
           python scripts/bench_regia.py
           mkdir risultati
@@ -87,8 +87,32 @@ jobs:
           if (!(Test-Path $edge)) { Write-Warning 'Edge assente sul runner'; exit 0 }
           $env:TEST_CHROMIUM = $edge
           python -m unittest discover -s tests -p test_browser.py -v -k test_p0_ -k test_plan_ -k test_branding_ -k test_theme_ -k test_inputs_ -k test_crowd_ -k test_capture_is_indexed -k test_festival_guest -k test_frame_detached -k test_guest_camera -k test_logo_dance -k test_logo_jpeg -k test_logo_recording -k test_mix_microphone -k test_recovery_denied -k test_recovery_webcam -k test_sala_assistant -k test_sala_device_cycle -k test_stage_permission
+  schermate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Prepara la dimostrazione isolata
+        run: |
+          python scripts/build.py --sala
+          python -m pip install -r tests/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Prova la conduzione a tre schermi con dati di esempio
+        run: python scripts/manuale.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        with:
+          name: StageBrio-11.2-Schermate
+          path: schermate/*.png
+          if-no-files-found: warn
+          retention-days: 14
   kit:
-    needs: [verify, windows-launcher]
+    needs: [verify, windows-launcher, schermate]
     runs-on: ubuntu-24.04
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     steps:
@@ -101,7 +125,7 @@ jobs:
       - run: python scripts/kit.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: StageBrio-11.1-Beta2-Collaudo
-          path: StageBrio-11.1-Beta2-Collaudo.zip
+          name: StageBrio-11.2-Beta1-Collaudo
+          path: StageBrio-11.2-Beta1-Collaudo.zip
           if-no-files-found: error
           retention-days: 14

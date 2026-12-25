@@ -2,9 +2,10 @@
 window.createShowDesk=(session,bridge)=>{
  const P=StagePlan,screen=document.getElementById('showScreen')
  const s=session.row.show,panels=new Map()
- const letter=i=>'ABC'[i],game=k=>['quiz','poll','mime'].includes(k)
+ const letter=i=>'ABC'[i],game=P.game
  const time=()=>performance.now()
  let current='',since=0,until=0,auto=0,notice='',past=[],selected=Math.max(0,s.index)
+ let onStep=null
  let confirming=false,epoch=0,turnStep=s.steps[s.index]
  const lastOf=kind=>s.history.findLast(r=>r.kind===kind)
  let question=((lastOf('quiz')?.number??-1)+1)%5,team=((lastOf('mime')?.team??-1)+1)%3
@@ -25,7 +26,7 @@ window.createShowDesk=(session,bridge)=>{
  function seconds(ms){return Math.max(0,Math.ceil(ms/1000))+' s'}
  function publicView(){
   screen.replaceChildren()
-  if(!current||['slides','hall'].includes(current)||current==='finale'&&bridge.hasFinale()){screen.hidden=true;return}
+  if(!current||['slides','hall','backTree'].includes(current)||current==='finale'&&bridge.hasFinale()){screen.hidden=true;return}
   screen.hidden=false
   const r=s.round,score=P.scores(s)
   make(screen,'b',session.row.title)
@@ -61,38 +62,48 @@ window.createShowDesk=(session,bridge)=>{
    r.phase=r.left?'paused':'closed'
   }
  }
- function publish(){
+ function publish(project=true){
   epoch++
-  publicView();save()
+  if(project)publicView()
+  save()
   for(const [panel,remote] of panels)render(panel,remote)
  }
  function off(){
-  auto=0;pauseRound();current='';since=0;past=[];publish();bridge.release()
+  onStep=null;auto=0;pauseRound();current='';since=0;past=[];publish();bridge.release()
  }
- function scene(key,index=-1,back=false){
-  if(!bridge.ready())return note(bridge.reason())
-  if(key==='hall'&&back&&!bridge.hall())return note('Per riattivare il microfono avvia Giostra manualmente.')
+ // The cue, the live scene and the running-order cursor are separate.
+ // A direct cut keeps Avanti anchored at the previous step, even for duplicates.
+ function block(key){
+  if(confirming)return 'Attendi il salvataggio del turno.'
+  if(!bridge.ready())return bridge.reason()
   if(game(key)&&s.round&&s.round.kind!==key&&s.round.phase!=='revealed')
-   return note('Completa il turno sospeso oppure annullalo prima di cambiare gioco.')
-  if(!back)past.push({key:current||bridge.scene(),index:s.index})
+   return 'Completa il turno sospeso oppure annullalo prima di cambiare gioco.'
+  return ''
+ }
+ function scene(key,index=-1,back=false,step=null){
+  const reason=block(key)
+  if(reason)return note(reason)
+  if(key==='hall'&&back&&!bridge.hall())return note('Per riattivare il microfono avvia Giostra manualmente.')
+  if(!back)past.push({key:current||bridge.scene(),index:s.index,step:onStep})
   else past.pop()
   auto=0;pauseRound()
-  current=key;since=time();s.index=index
-  if(index>=0)selected=index
+  current=key;since=time();s.index=index;onStep=step
+  if(step&&index>=0)selected=index
   notice=''
-  if(game(key)&&s.round&&s.round.kind!==key)s.round=null
+  if(game(key)&&s.round?.phase==='revealed')s.round=null
   publicView();bridge.sceneTo(current)
-  const delay=s.steps[index]?.key===key?s.steps[index].seconds:0
-  if(delay&&!game(current)&&current!=='finale'&&s.steps[index+1])auto=since+1000*delay
+  const delay=step?.seconds||0
+  if(delay&&!game(current)&&!['backTree','finale'].includes(current)&&s.steps[index+1])auto=since+1000*delay
   publish()
+  return true
  }
  function go(i,automatic=false){
   if(!s.steps[i])return note('Fine scaletta.')
   const key=s.steps[i].key
-  if(automatic&&['hall','finale'].includes(key)){
+  if(automatic&&P.manual(key)){
    auto=0;note('Per avviare '+P.labels[key]+' serve una conferma manuale.');return
   }
-  scene(key,i)
+  return scene(key,i,false,s.steps[i])
  }
  function tick(){
   const r=s.round,now=time()
@@ -128,6 +139,10 @@ window.createShowDesk=(session,bridge)=>{
    for(const [panel,remote] of panels)render(panel,remote)
   }
  }
+ function restoreTurn(r){
+  const step=turnStep?.key===r.kind&&s.steps.includes(turnStep)?turnStep:null
+  scene(r.kind,step?s.steps.indexOf(step):s.index,false,step)
+ }
  function action(id,value){
   if(confirming)return
   try{
@@ -138,15 +153,19 @@ window.createShowDesk=(session,bridge)=>{
    if(id==='next')return go(s.index+1)
    if(id==='back'){
     const prev=past.at(-1)
-    if(prev)scene(prev.key,prev.index,true)
+    if(prev)scene(prev.key,prev.index,true,prev.step)
     else off()
     return
    }
    if(id==='slides')return scene('slides',s.index)
    if(id==='off'){notice='Regia libera. Avanzamento fermato. Le riprese automatiche restano in pausa.';return off()}
    if(id==='manual'){auto=0;notice='Avanzamento manuale.'}
-   if(id==='add'&&s.steps.length<20){
+   if(id==='add'){
+    if(!Object.hasOwn(P.labels,value)||s.steps.length>=20)return
     s.steps.push({key:value,seconds:0});selected=s.steps.length-1
+    notice='Aggiunta in posizione '+(selected+1)+' · '+P.labels[value]+'.'
+    publish(false)
+    return true
    }
    if(['up','down','remove'].includes(id)){
     const anchor=s.steps[s.index],old=s.index
@@ -159,14 +178,19 @@ window.createShowDesk=(session,bridge)=>{
     // Keep the occurrence, even when two steps use the same scene.
     s.index=s.steps.indexOf(anchor)
     if(anchor&&s.index<0)s.index=old-1
+    if(!s.steps.includes(onStep))onStep=null
     past=[];auto=0;notice='Ordine aggiornato. Avanzamento manuale.'
+    return publish(false)
    }
    if(id==='round'){
     if(!bridge.ready())return note(bridge.reason())
     if(s.round&&s.round.phase!=='revealed')return note('Chiudi e rivela il turno, o annullalo.')
     if(s.history.length>=500)return note('Storico completo.')
-    if(current!==value)scene(value,s.steps.findIndex(x=>x.key===value))
-    turnStep=s.steps[s.index]
+    if(current!==value){
+     const idx=s.steps.findIndex(x=>x.key===value)
+     if(!scene(value,idx,false,s.steps[idx]))return
+    }
+    turnStep=onStep
     P.start(s,value,question,team);until=time()+s.round.left;auto=0
    }
    const r=s.round
@@ -177,13 +201,13 @@ window.createShowDesk=(session,bridge)=>{
    if(id==='pause')pauseRound()
    if(id==='resume'&&r?.phase==='paused'){
     if(!bridge.ready())return note(bridge.reason())
-    if(current!==r.kind)scene(r.kind,turnStep&&turnStep.key===r.kind&&s.steps.includes(turnStep)?s.steps.indexOf(turnStep):s.index)
+    if(current!==r.kind)restoreTurn(r)
     until=time()+r.left;r.phase='open'
    }
    if(id==='close'&&r&&['open','paused'].includes(r.phase))r.phase='closed'
    if(id==='reveal')return confirmRound()
    if(id==='backup')return bridge.backup()
-   if(id==='return-round'&&r)return scene(r.kind,turnStep&&turnStep.key===r.kind&&s.steps.includes(turnStep)?s.steps.indexOf(turnStep):s.index)
+   if(id==='return-round'&&r)return restoreTurn(r)
    if(id==='cancel'&&r?.phase!=='revealed')s.round=null
    if(id==='podium')return scene('podium',s.index)
    publish()
@@ -211,6 +235,8 @@ window.createShowDesk=(session,bridge)=>{
   make(header,'span',next?'Prossimo · '+P.labels[next]+(next==='slides'&&!bridge.photos()?' · nessuna foto':next==='hall'?' · microfono':''):'Fine scaletta')
   const bar=el('div',undefined,'showLine')
   select(bar,s.steps.map(({key,seconds},i)=>(i+1)+' · '+P.labels[key]+(seconds?' / '+seconds+' s':'')),selected,'momento',i=>{selected=i;render(panel,remote)})
+  const inspect=btn(bar,'preview','Anteprima')
+  inspect.onclick=()=>panel.closest('.console').previewStep(s.steps[selected])
   if(remote){
    btn(bar,'go','Mostra '+P.labels[s.steps[selected].key])
    btn(bar,'next',next?'Avanti · '+P.labels[next]:'Fine scaletta',null,!next)
@@ -220,6 +246,21 @@ window.createShowDesk=(session,bridge)=>{
    btn(bar,'off','Passa a regia libera',null,!current)
    if(auto)btn(bar,'manual','Ferma avanzamento')
   }else btn(bar,'detach','Separa regia e conduci')
+  const list=el('div',undefined,'stepList')
+  list.setAttribute('role','group');list.setAttribute('aria-label','Seleziona un passaggio senza cambiare la scena')
+  s.steps.forEach((step,i)=>{
+   const air=step===onStep,up=i===s.index+1
+   const item=btn(list,'select',String(i+1).padStart(2,'0')+'  '+P.labels[step.key])
+   item.setAttribute('aria-pressed',String(i===selected))
+   if(air)item.setAttribute('aria-current','step')
+   const caption=air?'In onda':up?'Prossima':i===selected?'Selezionata':''
+   const detail=[caption,step.seconds&&!game(step.key)&&!['backTree','finale'].includes(step.key)?step.seconds+' s':''].filter(Boolean).join(' · ')
+   if(detail)make(item,'small',detail)
+   item.onclick=()=>{
+    selected=i;render(panel,remote)
+    panel.querySelectorAll('[data-step-list] button')[i].focus({preventScroll:true})
+   }
+  })
   const config=el('details');config.dataset.advanced='';config.open=!!wasOpen
   make(config,'summary','Modifica ordine e durate')
   const edit=make(config,'div',undefined,'showLine')
@@ -232,10 +273,10 @@ window.createShowDesk=(session,bridge)=>{
   const label=make(edit,'label','Secondi · 0 manuale ')
   const duration=make(label,'input',undefined,'duration')
   duration.type='number';duration.min=0;duration.max=3600;duration.value=s.steps[selected].seconds
-  duration.disabled=game(s.steps[selected].key)||s.steps[selected].key==='finale'
+  duration.disabled=game(s.steps[selected].key)||['backTree','finale'].includes(s.steps[selected].key)
   duration.onchange=()=>{
    s.steps[selected].seconds=Math.min(3600,Math.max(0,Math.round(Number(duration.value)||0)))
-   publish()
+   publish(false)
   }
   make(config,'p','Giochi, Giostra e finale richiedono la regia. I giochi usano il proprio timer.')
   el('p',notice||(!bridge.ready()?bridge.reason():''),'note').setAttribute('role','status')
@@ -252,6 +293,10 @@ window.createShowDesk=(session,bridge)=>{
    btn(games,'round','Voto · 20 s','poll')
    select(games,P.teams,team,'squadra',i=>{team=i})
    btn(games,'round','Mimo · 30 s','mime')
+   for(const [i,b] of [...games.querySelectorAll('button')].entries()){
+    const match=['quiz','poll','mime'][i]===current
+    b.toggleAttribute('data-for-air',match)
+   }
    const details=el('details');details.dataset.advanced=''
    make(details,'summary','Prepara la domanda '+(question+1)+' · solo regia')
    const fields=s.questions[question].slice(0,4).map((text,i)=>{
@@ -299,16 +344,36 @@ window.createShowDesk=(session,bridge)=>{
  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()})
  setInterval(tick,250)
  return {bind(box,remote){const panel=box.querySelector('[data-pane=show]');panels.set(panel,remote);render(panel,remote)},
+  preview(key,step){
+   const index=step?s.steps.indexOf(step):-1
+   const stale=step&&(index<0||step.key!==key)
+   const r=game(key)&&s.round?.kind===key&&s.round.phase!=='revealed'?s.round:null
+   const title=r?r.prompt:key==='welcome'?'Benvenuti!':key==='moment'?bridge.moment():
+    key==='finale'&&!bridge.hasFinale()?bridge.wishes():key==='podium'?'Classifica':P.labels[key]
+   const score=P.scores(s)
+   return {index,count:s.steps.length,live:current||bridge.scene(),inPlan:!!onStep,confirming,title,
+    reason:stale?'Passaggio cambiato. Selezionalo di nuovo.':block(key),
+    detail:r?'Turno conservato · '+seconds(r.left):key==='quiz'?'Domanda '+(question+1)+' · '+s.questions[question][0]:
+     key==='mime'?'Squadra '+P.teams[team]+' · 30 s':key==='poll'?'Ola o Mani in alto · 20 s':
+     key==='podium'?P.teams.map((t,i)=>t+' '+score[i]).join('   ·   '):'',
+    activeTurn:!!r,hasFinale:bridge.hasFinale()}
+  },
+  take(key,step){
+   if(!Object.hasOwn(P.labels,key)||block(key))return false
+   if(step)return step.key===key&&s.steps.includes(step)&&go(s.steps.indexOf(step))
+   return scene(key,s.index)
+  },
+  append(key){return action('add',key)},
   unbind(box){if(box)panels.delete(box.querySelector('[data-pane=show]'));suspend()},
   get state(){
    const r=s.round,next=s.steps[s.index+1]?.key
    return {key:current,label:P.labels[current],next,nextLabel:P.labels[next],epoch,
-    phase:r?.phase||'',kind:r?.kind,question,answers:r?.answers,left:r?.left,canRun:bridge.ready()&&!confirming}
+    phase:r?.phase||'',kind:r?.kind,team:r?.team,question,answers:r?.answers,left:r?.left,canRun:bridge.ready()&&!confirming}
   },
   command(id){
    if(/^pick[012][012x]$/.test(id))action('answer',{team:+id[4],choice:id[5]==='x'?null:+id[5]})
    else if(['next','slides','pause','resume','close','reveal'].includes(id))action(id)
-   else if(id==='quiz')action('round','quiz')
+   else if(id==='quiz'||id==='poll'&&current==='poll'||id==='mime'&&current==='mime')action('round',id)
   },
   suspend,get confirming(){return confirming},get active(){return !!current},get cover(){return !screen.hidden}}
 }

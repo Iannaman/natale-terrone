@@ -8,7 +8,7 @@ import ssl
 import threading
 import time
 
-ACTIONS = frozenset('slides next quiz pause resume close reveal mute sound softer louder pauseAuto photo video effect picture'.split()) | frozenset(
+ACTIONS = frozenset('cue-welcome cue-slides cue-quiz cue-mime cue-poll cue-moment cue-podium slides next quiz poll mime pause resume close reveal mute sound softer louder pauseAuto photo video effect picture'.split()) | frozenset(
     f'pick{team}{choice}' for team in '012' for choice in '012x')
 
 

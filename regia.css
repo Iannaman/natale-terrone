@@ -227,7 +227,7 @@ body>.console .regiaHead{padding:14px 0}
 .console [data-hint],.console [data-pair-status]{flex:1 0 100%;min-width:0;color:#d0def0;margin:0;font:13px/1.35 system-ui}
 .console [data-pair-status]{color:#a1f2de;font-size:16px;user-select:text}
 .console [data-pair] label{flex:1 0 100%;margin:2px 0}
-.console[data-view=simple] :is([data-advanced],.fastFields,[data-quick],.scenePanel,.deskLegend,[data-inspect],.indicators,[data-tab]:not([data-tab=show]),[data-act=resetGame],[data-act=demoMenu],[data-act=cam-dance],[data-act=cam-toast],[data-act=cam-face],[data-act=cam-freeze],[data-act=cam-mistletoe],[data-show-action=skip],section[data-local],.archiveDesk,[data-act=finale],[data-act=replay],[data-roster],.autoRow label,[data-act=visual],[data-act=retryHall]){display:none!important}
+.console[data-view=simple] :is([data-advanced],.fastFields,[data-quick],.scenePanel,.deskLegend,[data-inspect],.indicators,[data-tab]:not([data-tab=show],[data-tab=scene]),[data-act=resetGame],[data-act=demoMenu],[data-act=cam-dance],[data-act=cam-toast],[data-act=cam-face],[data-act=cam-freeze],[data-act=cam-mistletoe],[data-show-action=skip],section[data-local],.archiveDesk,[data-act=finale],[data-act=replay],[data-roster],.autoRow label,[data-act=visual],[data-act=retryHall]){display:none!important}
 .console[data-view=simple] .overview{grid-template-columns:24% 1fr}
 .console[data-view=simple] .deskGrid{grid-template-columns:1fr}
 .console[data-view=simple] .deskGrid button{min-height:44px}
@@ -253,3 +253,51 @@ body>.console :is(button,input,summary,select){scroll-margin-top:135px}
 .console [data-automation] button{min-height:44px}
 .console [data-auto-resume]:enabled{color:#102339;background:#96efd1;border-color:#96efd1}
 .console [data-auto-clear]{background:transparent;color:#ffcdbe;border-color:#ae746a}
+
+/* The selected tile is private. The live badge follows the projector. */
+.console [data-pane=scene]{grid-template-columns:minmax(0,1.52fr) minmax(260px,1fr);align-items:start;gap:14px}
+.console .cueHeading{display:flex;justify-content:space-between;align-items:baseline;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.console .cueHeading strong{font:700 15px/1.3 system-ui;color:#f5fbff}
+.console .cueHeading span{color:#b9cee8;font-size:12px}
+.console [data-catalog]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.console [data-catalog] [data-tile]{
+ --tint:#9cf3df;--tile:#154750;position:relative;display:flex;flex-direction:column;align-items:flex-start;
+ justify-content:space-between;gap:8px;min-width:0;min-height:77px;padding:12px;border:1px solid #42627c;
+ border-radius:11px;color:#fff;text-align:left;background:linear-gradient(128deg,var(--tile),#0d213b);
+ font:650 14px/1.2 system-ui;overflow-wrap:anywhere;white-space:normal
+}
+.console [data-catalog] [data-group=game]{--tint:#ffdc91;--tile:#533e42}
+.console [data-catalog] [data-group=media]{--tint:#c8b7ff;--tile:#40326d}
+.console [data-catalog] [data-group=tool]{--tint:#a0cef8;--tile:#213e61;border-style:dashed}
+.console [data-tile] svg{width:24px;height:24px;stroke:var(--tint);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.console [data-catalog] [data-tile]:hover{border-color:var(--tint);filter:brightness(1.13)}
+.console [data-catalog] [data-tile][aria-pressed=true]{border-color:#9df6dc;box-shadow:inset 0 0 0 2px #9df6dc}
+.console [data-tile][aria-pressed=true]::after,.console [data-tile][data-on-air]::after{content:'Scelta';position:absolute;right:9px;top:10px;color:#9df6dc;font-size:11px}
+.console [data-tile][data-on-air]::after{content:'In onda';color:#ffb6be}
+.console .cueMonitor{min-width:0}
+.console .cueMonitor [data-cue-view]{width:100%;max-width:100%;background:radial-gradient(ellipse at 90% 3%,#244875,transparent 65%),linear-gradient(25deg,#123d51,#08122c)}
+.console .cueMonitor [data-cue-view][data-mode=slides]{background:#102039 url(assets/villaggio.png) center/cover}
+.console .cueMonitor [data-cue-view] b{font:750 clamp(14px,1.9vw,22px)/1.2 system-ui;color:#fff6dc;max-width:95%;white-space:normal;overflow-wrap:anywhere;text-align:center}
+.console .cueMonitor [data-cue-go]{width:100%;min-height:44px;margin:9px 0 6px}
+.console .cueMonitor [data-cue-detail]{color:#ffe1a0;font-weight:600;overflow-wrap:anywhere}
+.console .cueActions{display:flex;gap:6px;flex-wrap:wrap}
+.console .cueActions button{flex:auto;font-size:13px;min-height:40px}
+.console .cueMonitor [data-cue-message]{color:#9df6dc}
+.console .cueMonitor p:empty{display:none}
+.console .cueSettings{grid-column:1/-1}
+.console [data-step-list]{display:flex;gap:6px;overflow-x:auto;padding:5px 2px;scrollbar-color:#507897 #09182c}
+.console [data-step-list] button{flex:none;text-align:left;min-height:47px;font:600 13px/1.25 system-ui}
+.console [data-step-list] small{display:block;color:#ffdc91}
+.console [data-step-list] button[aria-pressed=true]{background:#204259;border-color:#96efd1;color:#fff}
+.console [data-step-list] button[aria-current=step]{box-shadow:inset 0 -3px #ff9a9a}
+.console [data-for-air]{outline:2px solid #96efd1}
+.console :is([data-tile],[data-step-list] button):focus-visible{outline:3px solid #ffe593;outline-offset:1px}
+@media(max-width:760px){
+ .console [data-pane=scene]{grid-template-columns:minmax(0,1fr)}
+ .console [data-catalog]{gap:5px}
+ .console [data-catalog] [data-tile]{padding:7px;min-height:63px;font-size:12px}
+ .console [data-tile] svg{width:18px;height:18px}
+ .console [data-tile]::after{font-size:9px!important;right:5px!important}
+ .console .cueMonitor [data-cue-view]{width:min(100%,310px)}
+ .console .cueSettings label{flex:1 1 130px}
+}

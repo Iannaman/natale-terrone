@@ -1,7 +1,10 @@
 /* A reusable setup contains only typed styling, scene IDs and durations.
    Questions, answers, scores, names and media stay on the event record. */
 window.StagePlan=(()=>{
- const labels={welcome:'Benvenuto',slides:'Slideshow',quiz:'Quiz',mime:'Mimo a staffetta',poll:'Cosa scegliamo?',moment:'Momento speciale',hall:'Giostra',podium:'Podio',finale:'Finale'}
+ const labels={welcome:'Benvenuto',slides:'Slideshow',quiz:'Quiz',mime:'Mimo a staffetta',poll:'Cosa scegliamo?',moment:'Momento speciale',hall:'Giostra',backTree:'Sorteggio',podium:'Podio',finale:'Finale'}
+ const manual=key=>['hall','finale','backTree'].includes(key)
+ const game=key=>['quiz','poll','mime'].includes(key)
+ const mobile=['welcome','slides','quiz','poll','mime','moment','podium']
  const presets={
   neutral:['Festa neutra','neutral','welcome slides poll mime hall finale'],
   birthday:['Compleanno','birthday','welcome slides quiz moment hall finale'],
@@ -110,5 +113,5 @@ window.StagePlan=(()=>{
   r.phase='revealed'
   s.history.push(structuredClone(r))
  }
- return {labels,presets,teams,setup,clean,fresh,validate,template,apply,scores,start,answer,reveal}
+ return {labels,manual,game,mobile,presets,teams,setup,clean,fresh,validate,template,apply,scores,start,answer,reveal}
 })()
