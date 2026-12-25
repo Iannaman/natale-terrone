@@ -214,3 +214,30 @@ body>.console .regiaHead{padding:14px 0}
 .console [data-pane=show] [data-note]:empty{display:none}
 .console [data-show-line] strong{background:#1b3c58;padding:6px 12px;border-radius:9px}
 .console [data-pane=show] :is([data-show-action=go],[data-show-action=detach],[data-show-action=reveal]){background:#8ff0ce;color:#0c2431}
+
+/* The capture strip stays in place even when the running order expands. */
+.console .regiaHead{position:relative}
+.console .operating,.console [data-pair]{display:flex;flex-wrap:wrap;gap:7px;align-items:center;background:#0b1c31;border:1px solid #355273;border-radius:12px;padding:9px;margin:0 0 10px}
+.console .operating{position:sticky;top:0;z-index:5;box-shadow:0 4px 12px #02091155}
+.console .operating button,.console [data-pair] button{min-height:44px;flex:auto}
+.console .viewMode{display:flex;gap:3px;flex:auto}
+.console [data-layout][aria-pressed=true],.console [data-hot=photo]:enabled{background:#96efd1;color:#092537;border-color:#96efd1}
+.console [data-hot=photo]:enabled:hover,.console [data-layout][aria-pressed=true]:hover{background:#befbe5}
+.console [data-hot=video]:enabled{background:#773650;border-color:#d989a4}
+.console [data-hint],.console [data-pair-status]{flex:1 0 100%;min-width:0;color:#d0def0;margin:0;font:13px/1.35 system-ui}
+.console [data-pair-status]{color:#a1f2de;font-size:16px;user-select:text}
+.console [data-pair] label{flex:1 0 100%;margin:2px 0}
+.console[data-view=simple] :is([data-advanced],.fastFields,[data-quick],.scenePanel,.deskLegend,[data-inspect],.indicators,[data-tab]:not([data-tab=show]),[data-act=resetGame],[data-act=demoMenu],[data-act=cam-dance],[data-act=cam-toast],[data-act=cam-face],[data-act=cam-freeze],[data-act=cam-mistletoe],[data-show-action=skip],section[data-local],.archiveDesk,[data-act=finale],[data-act=replay],[data-roster],.autoRow label,[data-act=visual],[data-act=retryHall]){display:none!important}
+.console[data-view=simple] .overview{grid-template-columns:24% 1fr}
+.console[data-view=simple] .deskGrid{grid-template-columns:1fr}
+.console[data-view=simple] .deskGrid button{min-height:44px}
+.console [data-act=cam-photo],.console[data-view=simple] [data-act=cam-video]{display:none}
+.console [data-show-action=off]:enabled{border-color:#f6cb81;color:#ffe1a0}
+body>.console :is(button,input,summary,select){scroll-margin-top:135px}
+@media(max-width:620px){
+ .console .operating{gap:4px;padding:6px}
+ .console .operating button{padding:7px 8px;font-size:12px}
+ .console .viewMode{flex:1 0 100%}
+ .console .operating [data-hint]{font-size:12px}
+ .console .operating{position:relative}
+}

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>StageBrio · Regia portatile</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:540px;padding:18px 16px calc(22px + env(safe-area-inset-bottom));background:#081528;color:#f8fbff;font:16px/1.45 system-ui,sans-serif}
+header,section,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin-bottom:20px;font-size:15px;color:#b5cce6}
+header b{font-size:21px;color:#96efd1}
+h1,h2,p{margin:0 0 8px}h1{font-size:28px}h2{font-size:15px;color:#a6c2dd;margin:17px 0 9px}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+article,form{padding:16px;border:1px solid #426383;border-radius:16px;background:#102842}
+article{position:sticky;top:6px;box-shadow:0 6px 12px #081528}
+article b{font-size:13px;color:#92edce;letter-spacing:1.5px}
+button,input{width:100%;border:1px solid #48668b;background:#193454;color:white;font:650 16px/1.3 system-ui;min-height:54px;border-radius:12px;padding:11px 8px;touch-action:manipulation}
+button:disabled{opacity:.55}button:enabled:active{background:#386385}
+button:focus-visible,input:focus-visible{outline:3px solid #ffe6aa}
+.go:enabled{background:#96efd1;color:#102339}input{font-size:22px;letter-spacing:3px;margin:12px 0}
+#leave{margin-top:24px;color:#ffc2cb;background:transparent}
+p,#info{font-size:14px;color:#d1dfed}
+#info{min-height:24px;margin:12px 0;color:#ffdb99}
+#hint{margin-top:10px}
+[hidden]{display:none!important}
+</style>
+<header><b>StageBrio</b>Regia portatile</header>
+<form id="join">
+<h1>Collega il portatile</h1>
+<p>In regia separata scegli Telefono e genera il codice. Non usare il codice del pubblico.</p>
+<label>Codice di 8 cifre<input id="pin" inputmode="numeric" required pattern="[0-9]{8}" maxlength="8" autocomplete="off"></label>
+<button class="go">Richiedi accesso</button>
+</form>
+<div role="status" id="info"></div>
+<main hidden>
+<article><b>IN ONDA</b><h1 id="air"></h1><p id="phase"></p><div id="next"></div></article>
+<h2>Scene e scaletta</h2>
+<section><button data-key="slides">Vai alle foto</button><button class="go" data-key="next">Avanti</button></section>
+<h2>Gioco</h2>
+<section><button data-key="quiz">Apri domanda quiz</button><button data-key="pause">Pausa</button>
+<button data-key="resume">Riprendi turno</button><button data-key="close">Chiudi risposte</button>
+<button data-key="reveal">Mostra esito</button></section>
+<h2>Webcam sul portatile</h2>
+<section><button data-key="photo">Scatta foto</button><button data-key="video">Registra video</button></section>
+<p id="hint"></p>
+<h2 id="volume">Musica</h2><section>
+<button data-key="softer">Volume −5</button><button data-key="louder">Volume +5</button>
+<button data-key="mute">Silenzia</button><button data-key="sound">Riattiva audio</button></section>
+</main>
+<button id="leave" hidden>Scollega telefono</button>
+<script>
+const q=s=>document.querySelector(s),buttons=[...document.querySelectorAll('[data-key]')]
+let token='',rev=0,job=0,serial=0,busy=false,seen=0,proof=''
+function say(s){if(q('#info').textContent!==s)q('#info').textContent=s}
+async function call(op,extra={}){
+ const response=await fetch('/control',{method:'POST',headers:{'Content-Type':'application/json'},
+ body:JSON.stringify({op,token,...extra}),signal:AbortSignal.timeout(2400)})
+ if(!response.ok)throw Error('access')
+ return response.json()
+}
+function reset(msg){
+ clearTimeout(job);serial++;token=proof='';rev=seen=0;busy=false
+ q('main').hidden=q('#leave').hidden=true
+ q('#join').hidden=false
+ q('form button').disabled=false
+ say(msg)
+}
+q('#join').onsubmit=async e=>{
+ e.preventDefault();q('form button').disabled=true
+ try{
+  const result=await call('pair',{code:q('#pin').value})
+  q('#pin').value='';token=result.token;proof=result.proof
+  q('#join').hidden=true;q('#leave').hidden=false
+  poll()
+ }catch{reset('Codice scaduto, errato o già usato. Verifica il PC.')}
+}
+q('#leave').onclick=()=>{call('leave').catch(()=>{});reset('Telefono scollegato.')}
+const phases={open:'Risposte aperte',paused:'Turno in pausa',closed:'Risposte chiuse',revealed:'Esito mostrato'}
+function lock(){for(const b of buttons)b.disabled=true}
+async function poll(){
+ if(!token||busy)return
+ const id=++serial
+ try{
+  const r=await call('poll')
+  if(id!==serial)return
+  if(r.wait)say('Verifica '+proof+' sul PC e conferma dalla regia.')
+  else{
+   const s=r.state
+   seen=Date.now();rev=r.revision
+   q('main').hidden=false
+   q('#air').textContent=s.air;q('#phase').textContent=phases[s.phase]||''
+   q('#next').textContent=s.next?'Prossima · '+s.next:'Fine scaletta'
+   q('[data-key=slides]').textContent=s.phase==='open'?'Pausa e vai alle foto':'Vai alle foto'
+   q('[data-key=next]').textContent=s.next?'Avanti · '+s.next:'Fine scaletta'
+   q('#hint').textContent=s.hint
+   q('#volume').textContent='Musica · '+s.volume+'%'+(s.muted?' · Silenzio':'')
+   for(const b of buttons)b.disabled=r.pending||!s.allowed.includes(b.dataset.key)
+   say(r.pending?'Comando in attesa…':s.next==='Giostra'||s.next==='Finale'?'Connesso · Avvia '+s.next+' dal PC.':'Connesso · Stato del PC')
+  }
+ }catch(err){
+  if(id!==serial)return
+  if(err.message==='access')return reset('Collegamento terminato. Genera un nuovo codice sul PC.')
+  lock();say('PC non raggiungibile. Comandi sospesi.')
+ }
+ if(id===serial)job=setTimeout(poll,500)
+}
+for(const b of buttons)b.onclick=async()=>{
+ if(!token||busy||Date.now()-seen>2000||document.hidden)return
+ clearTimeout(job);const id=++serial
+ lock();busy=true;say('Invio al PC…')
+ try{await call('send',{revision:rev,key:b.dataset.key})}
+ catch{if(id===serial)say('Comando non confermato. Controlla la scena.')}
+ if(id===serial){busy=false;poll()}
+}
+document.addEventListener('visibilitychange',()=>{
+ lock();seen=0
+ if(!document.hidden){clearTimeout(job);poll()}
+})
+</script>
+</html>

@@ -2022,7 +2022,7 @@ setupCue('video',['VIDEO IN PARTENZA'])
 const games={
  kiss:{name:'Kiss Cam',key:'C'},video:{name:'Video',key:'V',movie:true},
  dance:{name:'Dance Cam',key:'D',movie:true},mistletoe:{name:classic?'Bacio sotto il vischio':'Cuore a due'},
- freeze:{name:'Freeze Dance'},toast:{name:'Brindisi Cam'},face:{name:classic?'Faccia da terrone':'Faccia buffa'}
+ freeze:{name:'Freeze Dance'},toast:{name:'Brindisi Cam'},face:{name:classic?'Faccia da terrone':'Faccia buffa'},photo:{name:'Foto',key:'P'}
 }
 const recentLines={}
 function randomLine(id,fallback){
@@ -2030,6 +2030,7 @@ function randomLine(id,fallback){
  return recentLines[id]=choose(a,recentLines[id])||fallback
 }
 function instruction(kind){
+ if(kind==='photo')return 'In posa!'
  if(!classic&&kind==='mistletoe')return 'Formate un cuore con le mani!'
  if(!classic&&kind==='face')return 'La vostra espressione più buffa!'
  if(kind==='dance')return randomLine('danceLines','Tutti in pista!')
@@ -2059,7 +2060,7 @@ $('gamesDelay').onchange=()=>due.delete('autoGames')
 $('openShows').onclick=()=>{$('challenges').open=true;$('challenges').scrollIntoView({block:'start'})}
 $('camDecor').checked=pref.camDecor!==false
 $('camDecor').onchange=()=>{pref.camDecor=check('camDecor');savePrefs()}
-const variants=Object.keys(games).slice(2)
+const variants=Object.keys(games).slice(2).filter(k=>k!=='photo')
 for(const kind of variants){
  let l=document.createElement('label')
  l.innerHTML='<input id="pool-'+kind+'" type="checkbox" checked>'+games[kind].name
@@ -2137,7 +2138,7 @@ function initCameraMode(){
  nt.dirty()
  hallButtons();$('manualVideo').textContent='Video · '+$('duration').value+' s'
  reflectSize()
- $('shootNow').hidden=!!priorTimer;$('shootNow').textContent='♥ Kiss Cam';$('manualVideo').hidden=$('timingBtn').hidden=!!priorTimer
+ $('normalPhoto').hidden=$('shootNow').hidden=!!priorTimer;$('shootNow').textContent='♥ Kiss Cam';$('manualVideo').hidden=$('timingBtn').hidden=!!priorTimer
  $('toggleAuto').hidden=!autoEnabled()||!!priorTimer
  $('toggleAuto').textContent='Ferma automatismi'
  $('toggleAuto').setAttribute('aria-pressed',String(autoEnabled()))
@@ -2171,7 +2172,7 @@ $('abortTake').onclick=cancelTake
 function stopAllTakes(){
  clearTimeout(autoJob)
  if(takesDialog.open)takesDialog.close()
- cancelTake();clearTimeout(autoJob);due.clear();$('shootNow').hidden=true
+ cancelTake();clearTimeout(autoJob);due.clear();$('normalPhoto').hidden=$('shootNow').hidden=true
  $('camStatus').hidden=true;clearTimeout(noticeJob)
 }
 function clockTake(take,duration,tick,done){
@@ -2315,10 +2316,10 @@ async function beginTake(movie,kind=movie?'video':'kiss',automatic=false){
  const take=currentTake={movie,kind}
  retryAt=0;$('counter').hidden=true;$('camTitle').textContent=games[kind].name
  takeBox.dataset.kind=kind;expandTools(false)
- if(check('camDecor'))window.camScene?.start(!classic&&kind==='mistletoe'?'kiss':kind,lowMotion,renderCap())
+ if(kind!=='photo'&&check('camDecor'))window.camScene?.start(!classic&&kind==='mistletoe'?'kiss':kind,lowMotion,renderCap())
  pauseAlbum()
  takeBox.hidden=false;takeBox.classList.toggle('movie',movie&&inHall)
- $('kissFrame').hidden=movie&&inHall;$('kissFrame').querySelector('strong').textContent=movie?'Video':'Kiss Cam'
+ $('kissFrame').hidden=movie&&inHall;$('kissFrame').querySelector('strong').textContent=movie?'Video':kind==='photo'?'Foto':'Kiss Cam'
  $('takeState').textContent=games[kind].name+' · Attivazione webcam…'
  $('abortTake').textContent='Annulla'
  branding.project(kind==='kiss'?'kiss':'activities')
@@ -2362,6 +2363,7 @@ async function beginTake(movie,kind=movie?'video':'kiss',automatic=false){
   })
  }catch(e){failedTake(take,inputs.describe(e))}
 }
+$('normalPhoto').onclick=()=>beginTake(false,'photo')
 $('shootNow').onclick=()=>beginTake(false)
 $('manualVideo').onclick=()=>beginTake(true)
 document.addEventListener('visibilitychange',()=>{
@@ -2996,6 +2998,7 @@ function guestChanged(){
 }
 function endDirector(win){
  if(remote!==win)return
+ remoteBoard?.stopPhone?.()
  showDesk?.unbind(remoteBoard)
  pendingChoice?.cancel()
  const old=guest
@@ -3068,10 +3071,12 @@ function goOption(item,root){
   if(settings.open)settings.close()
   if(!remoteBoard&&!desk.open)openDesk()
   const box=remoteBoard||board
+  if(target==='snap'){DirectorUI.focus(box.querySelector('[data-hot=photo]:enabled')||box.querySelector('[data-hint]'));return}
   box.openStudio(target)
   DirectorUI.focus(box.querySelector('[data-tab="'+target+'"]'))
   return
  }
+ if(root!==settings)root.chooseLayout?.('advanced')
  const localTarget={photos:'pick="folder"',orb:'display-orb',slideOrb:'display-orb',slideFrameStyle:'frames',hallFrameStyle:'frames',placement:'position',theme:'theme'}[item.key]
  if(localTarget&&root!==settings){
   if(view.hidden&&['orb','slideOrb','hallFrameStyle','slideFrameStyle'].includes(item.key)){
@@ -3194,11 +3199,11 @@ function refreshDesk(box){
  for(const btn of box.querySelectorAll('[data-route]')){
   reflect(btn,'disabled',locked||busy||activeAlarm||!!priorTimer)
  }
- const scene=guest?.air?'Live Guest · IN ONDA':film?'Proiezione in corso':currentTake?games[currentTake.kind].name+' · '+$('takeState').textContent:activeAlarm?(classic?'Sbusto':'Finale'):inHall?'Giostra':live?'Slideshow':phase==='home'?initialScene+' · attesa':phase==='end'?'Riepilogo':(classic?'Regalo ':'Estrazione ')+order.length+' di '+people.length
+ const scene=mixer.black?'Buio':showDesk?.cover?showDesk.state.label:guest?.air?'Live Guest · IN ONDA':film?'Proiezione in corso':currentTake?games[currentTake.kind].name+' · '+$('takeState').textContent:activeAlarm?(classic?'Sbusto':'Finale'):inHall?'Giostra':live?'Slideshow':phase==='home'?initialScene+' · attesa':phase==='end'?'Riepilogo':(classic?'Regalo ':'Estrazione ')+order.length+' di '+people.length
  put('[data-scene]',scene+(live&&finish&&!activeAlarm?(classic?' · Sbusto tra ':' · Finale tra ')+$('remaining').textContent:''))
  q('.onAir').toggleAttribute('data-recording',!!currentTake||!!guest?.air||crowd.recording)
  const list=[...due].filter(([k])=>check(k)).sort((a,b)=>a[1]-b[1])
- put('[data-due]',!normal?'':crowd.recording?'Registrazione della folla in corso':inputs.blocked('video')?'Riprese in pausa · riattiva la webcam':guest?.active?'Riprese sospese fino alla disconnessione':(recoveryError||lowReserve())?'Automatismi sospesi':currentTake?'Ripresa in corso':desk.open?'Automatismi in pausa con la regia aperta':list.length?list.map(([k,t])=>({hallKiss:'Kiss Cam',autoMovie:'Video',autoGames:'Sfida'})[k]+' tra '+Math.max(0,Math.ceil((Math.max(t,earliest())-Date.now())/1000))+' s').join(' · '):'Nessuna ripresa programmata')
+ put('[data-due]',!normal?'':crowd.recording?'Registrazione della folla in corso':inputs.blocked('video')?'Riprese in pausa · riattiva la webcam':guest?.active?'Riprese sospese fino alla disconnessione':(recoveryError||lowReserve())?'Automatismi sospesi':currentTake?'Ripresa in corso':showDesk?.active?'Riprese automatiche in pausa · scaletta attiva':desk.open?'Automatismi in pausa con la regia aperta':list.length?list.map(([k,t])=>({hallKiss:'Kiss Cam',autoMovie:'Video',autoGames:'Sfida'})[k]+' tra '+Math.max(0,Math.ceil((Math.max(t,earliest())-Date.now())/1000))+' s').join(' · '):'Nessuna ripresa programmata')
  put('[data-diag]',stats()+' · '+(wake&&!wake.released?'Schermo attivo':'Schermo automatico'))
  put('[data-count]',present.length+' / '+selection.length)
  const src=currentTake?.stream
@@ -3223,8 +3228,9 @@ function refreshDesk(box){
  reflect(q('[data-act=manualDraw]'),'hidden',live||method!=='beat'||phase!=='ready')
  for(const [name,selected] of [['slides',live&&!inHall],['hall',inHall],['backTree',!live]]){
   const sceneButton=q('[data-act='+name+']')
-  sceneButton.toggleAttribute('data-selected',!!selected)
-  if(sceneButton.getAttribute('aria-pressed')!==String(!!selected))sceneButton.setAttribute('aria-pressed',String(!!selected))
+  const activeScene=selected&&!showDesk?.cover&&!mixer.black
+  sceneButton.toggleAttribute('data-selected',!!activeScene)
+  if(sceneButton.getAttribute('aria-pressed')!==String(!!activeScene))sceneButton.setAttribute('aria-pressed',String(!!activeScene))
  }
  const video=q('.mini video'),img=q('.mini img'),canvas=q('.mini canvas')
  if(video.srcObject!==(src||null)){video.srcObject=src||null;if(src){video.muted=true;video.play().catch(()=>{})}}
@@ -3233,9 +3239,10 @@ function refreshDesk(box){
  reflect(img,'hidden',!!guest?.air||!!src||!pic);if(!img.hidden&&img.src!==pic.src)img.src=pic.src
  reflect(canvas,'hidden',festival.active||!!guest?.air||!!src||!!pic||(!inHall&&!activeAlarm))
  if(!canvas.hidden&&canvas.clientWidth){const c=inHall?hallFloor:stageCanvas;if(c.width&&c.height)canvas.getContext('2d').drawImage(c,0,0,280,158)}
+ if(showDesk?.cover||mixer.black)img.hidden=video.hidden=canvas.hidden=true
  const placeholder=q('.mini span')
  reflect(placeholder,'hidden',!(canvas.hidden&&img.hidden&&video.hidden))
- if(!placeholder.hidden)setText(placeholder,festival.active?festival.label:guest?.air?'Ospite in onda':film?'In proiezione':live?(classic?'Villaggio':'Palco'):phase==='home'?eventName:phase==='end'?'Riepilogo':!result.hidden?result.querySelector('h1')?.textContent||(classic?'Regalo':'Estrazione'):$('head').querySelector('h1')?.textContent||initialScene)
+ if(!placeholder.hidden)setText(placeholder,mixer.black||showDesk?.cover?scene:festival.active?festival.label:guest?.air?'Ospite in onda':film?'In proiezione':live?(classic?'Villaggio':'Palco'):phase==='home'?eventName:phase==='end'?'Riepilogo':!result.hidden?result.querySelector('h1')?.textContent||(classic?'Regalo':'Estrazione'):$('head').querySelector('h1')?.textContent||initialScene)
  for(const b of box.querySelectorAll('[data-act]')){
   const a=b.dataset.act
   let disabled=!!dialog||!!currentTake||!!film
@@ -3264,12 +3271,14 @@ function refreshDesk(box){
   else if(a==='musicQuick')disabled||=inHall||activeAlarm
   else if(a==='largerOrb'||a==='smallerOrb')disabled||=!normal||!inHall&&!check('slideOrb')
   else if(a==='finale'||a==='devices'||a==='media')disabled||=activeAlarm||busy
+  if(showDesk?.cover&&!['pop'].includes(a))disabled=true
   if(mixer.black&&a!=='stop')disabled=true
   if(guest?.active&&!['full','musicQuick','visual','largerOrb','smallerOrb','skipSlide'].includes(a))disabled=true
   reflect(b,'disabled',disabled)
   const tip=!disabled?'':guest?.active?'Prima disconnetti l’ospite':live&&(a==='settings'||a==='people')?backLabel+' per modificare queste opzioni':a.startsWith('cam-')&&!live?'Avvia Slideshow o Giostra':a==='nextTurn'&&!canStart&&phase==='home'?'Servono almeno due presenti con nomi diversi':a==='replay'?'Registra prima un video':''
   reflect(b,'title',tip)
  }
+ box.syncOperator?.()
 }
 function switchScene(mode,instant){
  goToScene(mode==='hall',instant,instant&&remote&&!remote.closed?remote:window)
@@ -3345,6 +3354,8 @@ function wireStudio(box){
  box.openStudio=key=>{
   for(const tab of box.querySelectorAll('[data-tab]')){
    const show=key===tab.dataset.tab
+   if(show&&key!=='show')box.chooseLayout?.('advanced')
+   if(tab.dataset.tab==='show')tab.textContent=show?'Nascondi scaletta':'Scaletta e Arena'
    tab.setAttribute('aria-expanded',String(show))
    q('pane="'+tab.dataset.tab+'"').hidden=!show
   }
@@ -3413,6 +3424,7 @@ showDesk=createShowDesk(nt,{
  hasFinale:()=>!!(saveDir||selectedReel?.length||savedMedia.some(m=>!m.recovered)),
  hall:()=>inHall,
  scene:()=>view.hidden?'':inHall?'hall':'slides',
+ reason:()=>loadFailure?'Recupera la serata da Serate prima di procedere.':demo?'Esci dalla demo.':mixer.black?'Ripristina la proiezione.':guest?.active?'Disconnetti Live Guest.':priorTimer||finish||check('countEnabled')?'Finale programmato. Dalla schermata iniziale cerca Countdown nella regia principale e disattiva il conto alla rovescia per usare la scaletta.':currentTake||crowd.recording?'Attendi la fine della ripresa.':festival.active?'Ferma il gioco o il contenuto in onda.':'Concludi l’attività o chiudi il pannello principale.',
  ready:()=>!loadFailure&&!demo&&!guest?.active&&!pendingChoice&&!currentTake&&!film&&!activeAlarm&&!busy&&!singing&&groupBox.hidden&&
     !priorTimer&&!finish&&!check('countEnabled')&&!mixer.black&&!festival.active&&!crowd.recording&&!document.querySelector('dialog[open]:not(#desk)'),
  sceneTo(key){
@@ -3430,11 +3442,49 @@ showDesk=createShowDesk(nt,{
  },
  release(){resumeAlbum();planTake();schedule()}
 })
+// The handset receives only operational labels. Never send titles, answers, streams or paths.
+function phoneState(consent){
+ const s=showDesk.state
+ const phase=s.phase,allowed=[]
+ const can=s.canRun&&!document.hidden&&!pendingChoice
+ const media=consent&&inputs.active&&!view.hidden&&!showDesk.cover&&can&&!lowReserve()&&!recoveryError
+ if(!mixer.black)allowed.push(mixer.quiet?'sound':'mute','softer','louder')
+ if(can){
+  if(view.hidden||showDesk.cover||inHall)allowed.push('slides')
+  if(s.next&&!['hall','finale'].includes(s.next)&&!['open','paused','closed'].includes(phase))allowed.push('next')
+  if(!phase||phase==='revealed')allowed.push('quiz')
+  if(phase==='open')allowed.push('pause','close')
+  if(phase==='paused')allowed.push('resume')
+  if(phase==='closed'&&s.key===s.kind)allowed.push('reveal')
+  if(media){
+   allowed.push('photo')
+   if(!inHall||!check('clipAudio')||hallStream?.active)allowed.push('video')
+  }
+ }
+ const air=mixer.black?'Buio':currentTake?games[currentTake.kind].name+' in corso':film?'Proiezione':guest?.active?'Ospite':s.label||(!view.hidden?inHall?'Giostra':'Slideshow':'Inizio')
+ return {allowed,air,next:s.nextLabel||'',phase,muted:mixer.quiet,volume:+$('level').value,
+  epoch:s.epoch,hint:!can?'Attendi o verifica la regia del PC.':showDesk.cover?'Vai alle foto per scattare.':!consent?'Riprese da autorizzare sul PC.':!media?'Avvia Slideshow e verifica webcam e spazio sul PC.':'Webcam del PC pronta.'}
+}
+function phoneCommand(key){
+ if(['mute','sound'].includes(key))emergency('quiet')
+ else if(['softer','louder'].includes(key))mixer.set('music',Math.min(100,Math.max(0,+$('level').value+(key==='softer'?-5:5))))
+ else if(key==='photo'||key==='video')beginTake(key==='video',key,true)
+ else showDesk.command(key)
+}
 function wireDesk(box){
  showDesk.bind(box,box!==board)
  box.syncFestival=festival.bind(box)
  box.querySelector('[data-session-toggle]').onclick=toggleSession
  wireStudio(box)
+ DeskControl.bind(box,{
+  detached:box!==board,
+  state:()=>showDesk.state,
+  capture:()=>inputs.active,
+  phoneState:phoneState,
+  dispatch:phoneCommand,
+  jump:()=>showDesk.command('slides'),
+  hint:()=>mixer.black?'Ripristina la proiezione per continuare.':currentTake?'Ripresa in corso · Esc per annullare':guest?.active?'Disconnetti Live Guest per scattare.':showDesk.cover?'Riprese sospese durante '+showDesk.state.label+'. Vai alle foto per scattare.':view.hidden?'Per scattare avvia Slideshow o Giostra.':film||activeAlarm||priorTimer?'Attendi la fine della proiezione.':showDesk.active?'Scaletta attiva · riprese automatiche sospese':saveDir?'Salvataggio nella cartella della serata':'Salvataggio tramite download'
+ })
  if(box===board){
   const intro=box.querySelector('[data-guest-intro]'),button=box.querySelector('[data-guest-open]')
   button.onclick=()=>{
@@ -3579,8 +3629,8 @@ function shortcuts(e){
   else active.querySelector('[data-keys]').click()
   return
  }
- if(desk.open&&!document.querySelector('dialog[open]:not(#desk)')&&['s','g','h','f','m','c','v','d'].includes(k)){
-  const action={s:'slides',g:'hall',h:'hide',f:'full',m:'musicQuick',c:'cam-kiss',v:'cam-video',d:'cam-dance'}[k]
+ if(desk.open&&!document.querySelector('dialog[open]:not(#desk)')&&['s','g','h','f','m','c','v','d','p'].includes(k)){
+  const action={s:'slides',g:'hall',h:'hide',f:'full',m:'musicQuick',c:'cam-kiss',p:'cam-photo',v:'cam-video',d:'cam-dance'}[k]
   e.preventDefault();e.stopImmediatePropagation()
   board.querySelector('[data-act="'+action+'"]').click()
   return
@@ -3594,7 +3644,7 @@ function shortcuts(e){
  else if(k==='f')fn=()=>full.click()
  else if(k==='m'&&!inHall&&!activeAlarm)fn=()=>$('musicQuick').click()
  else if(k==='g'||k==='s')fn=()=>switchScene(k==='g'?'hall':'slides',!!remoteBoard)
- else if(live&&!activeAlarm&&!priorTimer&&['c','v','d'].includes(k))fn=()=>beginTake(k!=='c',({c:'kiss',v:'video',d:'dance'})[k])
+ else if(live&&!activeAlarm&&!priorTimer&&['c','v','d','p'].includes(k))fn=()=>beginTake(k==='v'||k==='d',({c:'kiss',p:'photo',v:'video',d:'dance'})[k])
  else if(live&&remoteBoard&&e.view!==window&&k==='escape')fn=()=>currentTake?cancelTake():requestTree(remote)
  else if(live&&e.view!==window&&['+','-','='].includes(k))fn=()=>resizeOrb(k==='-'?-1:1)
  if(fn){e.preventDefault();e.stopImmediatePropagation();fn()}

@@ -59,7 +59,7 @@ def genera(out):
     warns=[]
     starts=rows(out/'avvii.csv')
     successful=sum(r.get('esito')=='OK' for r in starts)
-    if state.get('kit') in ('B1','B2') and ('suite' in logs or guest):
+    if state.get('kit') in ('B1','B2','B11.1') and ('suite' in logs or guest):
         plan=obj(out/'piano-test.json')
         if not isinstance(plan,list) or not plan or not all(isinstance(n,str) and n.startswith('test_') for n in plan):
             failed.append('Piano dei test mancante o illeggibile.')
@@ -90,7 +90,7 @@ def genera(out):
     if 'serata' in logs:
         if not info.get('completato') or not info.get('cicli') or not info.get('video'):
             failed.append('Simulazione o ripresa incompleta.')
-        if state.get('version') in ('11.0-alpha.7','11.0-alpha.7.1','11.0-alpha.8','11.0-alpha.8.1','11.0-alpha.8.2','11.0-alpha.8.3','11.0-alpha.8.4','11.0-alpha.9','11.0-alpha.9.1','11.0-alpha.10','11.0-beta.1','11.0-beta.2') and not state.get('reale') and (not info.get('ospiti') or info['ospiti']!=info.get('cicli')):
+        if state.get('version') in ('11.0-alpha.7','11.0-alpha.7.1','11.0-alpha.8','11.0-alpha.8.1','11.0-alpha.8.2','11.0-alpha.8.3','11.0-alpha.8.4','11.0-alpha.9','11.0-alpha.9.1','11.0-alpha.10','11.0-beta.1','11.0-beta.2','11.1-beta.1') and not state.get('reale') and (not info.get('ospiti') or info['ospiti']!=info.get('cicli')):
             failed.append('Verifica la prova di Live Guest in ogni ciclo.')
         if not gpu:
             warns.append('Carico GPU non disponibile. Controlla la GPU in Gestione attività durante la prova.')
@@ -124,8 +124,8 @@ def genera(out):
                  'serata':f"{info.get('cicli',0)} cicli · {info.get('video',0)} video · {info.get('trascorsi_s',0)} s"}
         results.append([name,res,details[name]])
     parts.append(table(['Fase','Processo','Verifiche'],results))
-    if state.get('kit') in ('B2','B1','A10','A9','A8','R2') and ('suite' in logs or guest):
-        if state.get('kit') in ('A8','A9','A10','B1','B2') and not guest:
+    if state.get('kit') in ('B2','B11.1','B1','A10','A9','A8','R2') and ('suite' in logs or guest):
+        if state.get('kit') in ('A8','A9','A10','B1','B2','B11.1') and not guest:
             mixer=sum(n.startswith('test_mix_') and v=='ok' for n,v in cases)
             parts.append(f'<h2>Mixer e regia · {mixer} / 8 prove</h2>')
             parts.append('<p>Per verificare le casse e il proiettore, completa i controlli 6 e 7 in SALA.cmd. Il collaudo usa suoni e periferiche di prova.</p>')

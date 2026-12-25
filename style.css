@@ -1095,7 +1095,7 @@ body:is(.play,.photograph,.singing,.inSlides) #deskHome{display:none}
 .mirror{transform:scaleX(-1)}
 .studioRow{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:10px 0}
 .studioRow .glassBtn{font:600 15px system-ui;padding:10px 14px}
-#slideTools:not(.expanded)>:not(#deskLive,#shootNow,#manualVideo,#moreLive,#backTree){display:none}
+#slideTools:not(.expanded)>:not(#deskLive,#shootNow,#normalPhoto,#manualVideo,#moreLive,#backTree){display:none}
 #slideTools.expanded{width:min(900px,96%);margin:auto;padding:16px;border:1px solid #ffdb8d7a;border-radius:20px;background:#051631ed;max-height:85dvh;overflow:auto}
 #deskLive{border-color:#ffdb87;color:#ffdf9a}
 .clean :is(nav,#homeModes,#deskHome,#slideTools,#zoomTools,#abortTake,#camStatus,#micNotice,#endFilm,#photoSign,#leavePhoto,#actions,#next,#singNow,#summary footer,#applause,#stage button,#manualDraw){visibility:hidden!important;pointer-events:none!important}

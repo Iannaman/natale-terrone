@@ -1,6 +1,15 @@
-# StageBrio · 11.0-beta.2
+# StageBrio · 11.1-beta.1
 
 La versione pubblica su `main` resta in beta. Lo sviluppo e la preparazione del kit Windows proseguono su `develop`. Prima di aggiornare, esporta il backup da **Serate** e conserva a parte le riprese.
+
+## 11.1 Beta 1 · Regia e telefono
+
+- **R → Semplificata** riduce i comandi alla conduzione. **Avanzata** mostra mixer, contenuti, impostazioni, diagnostica e modifica della scaletta. Per tutte le opzioni usa la finestra principale prima di proiettare. La scelta resta nel browser.
+- **Scatta foto · P** avvia il conto alla rovescia senza attività a tema. **C** resta Kiss Cam e **V** registra un video. In Slideshow e Giostra puoi usare la barra della regia. Dal quiz premi **Pausa e vai alle foto**, scatta e scegli **Riprendi turno**.
+- **Nascondi scaletta** ripiega l’elenco. **Passa a regia libera** ferma i cambi e può riattivare le riprese automatiche configurate. In caso di conflitto con il finale controlla il countdown prima della diretta.
+- **TELEFONO.cmd** avvia il kit con il telecomando facoltativo. Con Invio al posto dell’IP puoi provarlo nello stesso browser. Per una rete privata occorrono un IPv4 del PC e un certificato TLS valido per quell’indirizzo e riconosciuto dal telefono. Tieni la chiave privata fuori dalla distribuzione. Non esporre la porta 8768 su Internet.
+- Usa il desktop esteso e tieni sul PC la finestra **Separa regia → Telefono**. Genera un codice, apri l’indirizzo sul telefono e inserisci le otto cifre entro due minuti. Conferma sul PC solo se le quattro cifre coincidono. Consenti le riprese separatamente dopo aver attivato la sessione webcam sul PC. Usa **Revoca accesso** per scollegare il telefono. Chiudendo la regia separata termina il collegamento.
+- Il sito statico e STAGEBRIO.cmd restano senza servizio LAN. Il pilota per le squadre è indipendente. La configurazione è descritta anche in [LEGGIMI](collaudo/LEGGIMI.txt).
 
 ## 11.0 Beta 2 · Recupero
 
@@ -47,7 +56,7 @@ Il tema accompagna la serata e le copie. Per cambiare tema crea una serata e imp
 
 Arena funziona con il voto manuale. Il kit non apre l’accesso agli smartphone.
 
-## Kit 11.0 Beta 2 · Regia e proiezione
+## Kit 11.1 Beta 1 · Regia e proiezione
 
 - Premi **R** per aprire la regia. Scene, Videocamera e Automatismi sono raggruppati in alto. **S** apre Slideshow, **G** Giostra e **T** torna al sorteggio. **C**, **V** e **D** lanciano Kiss Cam, Video e Dance Cam. Con **Maiusc** gli stessi tasti attivano o disattivano rispettivamente Kiss Cam, video e sfide automatiche. **Alt + 0** ferma gli automatismi, inclusi Palco e Crowd. **?** mostra i tasti.
 - In Giostra **Alt + 1–8** sceglie Star, Mani, Destra e sinistra, Night, Battimani, Ola, Freeze o Cuore. **Alt + K** sceglie a caso. La registrazione richiede la selezione esplicita di una modalità in Crowd Control.
@@ -57,7 +66,7 @@ Arena funziona con il voto manuale. Il kit non apre l’accesso agli smartphone.
 
 ### Verifica sul portatile
 
-Estrai il kit e apri **SALA.cmd** per la sola prova fisica. **COLLAUDO.cmd** esegue prima le 118 verifiche simulate e le prove di carico.
+Estrai il kit e apri **SALA.cmd** per la sola prova fisica. **COLLAUDO.cmd** esegue prima le 122 verifiche simulate e le prove di carico.
 
 - **Prova microfono e webcam** controlla il segnale degli ingressi predefiniti senza creare file.
 - **Scegli cartella e registra la prova** verifica anche la scrittura in una cartella locale. Riprendi solo persone consenzienti. Parla per cinque secondi. StageBrio misura il microfono, scatta una foto e registra una clip senza audio con il passaggio da sfondo a centro. La prova rilegge i file, confronta i byte e controlla la decodifica prima di confermare gli esiti.
@@ -113,7 +122,7 @@ In **Anteprima e transizioni** scegli la scena e l’ingresso con taglio, dissol
 
 ## Kit di collaudo
 
-**Alpha 8.1 — avvio da sorgenti e kit.** Puoi scaricare il ramo develop con Code → Download ZIP, estrarre l'intero archivio e aprire `collaudo/COLLAUDO.cmd`. La distribuzione viene generata automaticamente; sul portatile serve Python 3.10–3.13 (consigliato 3.12), non Node.js né Git. In alternativa scarica l'artefatto `StageBrio-11.0-Beta2-Collaudo` da GitHub Actions, estrai lo ZIP interno, quindi avvia `COLLAUDO.cmd` nella radice del kit. Per generarlo come sviluppatore: `python scripts/kit.py` (richiede Node.js).
+**Alpha 8.1 — avvio da sorgenti e kit.** Puoi scaricare il ramo develop con Code → Download ZIP, estrarre l'intero archivio e aprire `collaudo/COLLAUDO.cmd`. La distribuzione viene generata automaticamente; sul portatile serve Python 3.10–3.13 (consigliato 3.12), non Node.js né Git. In alternativa scarica l'artefatto `StageBrio-11.1-Beta1-Collaudo` da GitHub Actions, estrai lo ZIP interno, quindi avvia `COLLAUDO.cmd` nella radice del kit. Per generarlo come sviluppatore: `python scripts/kit.py` (richiede Node.js).
 
 Prima di eseguire le prove puoi aprire `DIAGNOSTICA.cmd`: verifica struttura, build, integrità e disponibilità del browser senza installare pacchetti pip o aprire il browser. Consulta `Avvio.log` nella stessa directory. I codici di uscita sono 0 (preparazione OK), 2 (file/build), 3 (Python), 4 (dipendenze), 5 (prova/server). Su OneDrive seleziona **Conserva sempre su questo dispositivo** e attendi la sincronizzazione; ove necessario copia tutto in una cartella locale corta. I risultati restano accanto al launcher, in `Risultati`. Non inserire risorse personali nella distribuzione generata dai sorgenti; usa il selettore foto. Se RAPIDO riesce, si apre la prova guidata nello stesso sito locale di StageBrio. `SALA.cmd` avvia soltanto la seconda fase a server spento. La pagina di prova è inclusa solo nel kit.
 
@@ -159,7 +168,7 @@ I comandi richiedono il focus su StageBrio. Il pulsante rosso **Stop** resta nel
 
 **Interruzioni.** Riprese e cambio scena dalla regia sono sospesi dalla selezione fino alla disconnessione. Il countdown continua e lo sbusto ha la precedenza. Se la sorgente viene persa, ridimensionata o smette di produrre fotogrammi, il collegamento può interrompersi. Vale anche per una sorgente totalmente statica. Mantieni entrambe le finestre di StageBrio visibili. Dopo un'interruzione verifica la sorgente, selezionala di nuovo e ripeti il controllo privato.
 
-**Collaudo.** Nel kit, `OSPITE.cmd` esegue dodici controlli con sorgenti simulate. `RAPIDO.cmd` include tutti e 118 i test, tre esportazioni ZIP e una serata breve. `NOTTE.cmd` esegue il percorso di otto ore. Prima della festa ripeti anche una chiamata e una diretta di prova con i dispositivi della sala.
+**Collaudo.** Nel kit, `OSPITE.cmd` esegue dodici controlli con sorgenti simulate. `RAPIDO.cmd` include tutti e 122 i test, tre esportazioni ZIP e una serata breve. `NOTTE.cmd` esegue il percorso di otto ore. Prima della festa ripeti anche una chiamata e una diretta di prova con i dispositivi della sala.
 
 ## Alpha 6
 

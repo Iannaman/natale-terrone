@@ -1,0 +1,188 @@
+"""Private operator transport. No need for a live LAN or a real camera."""
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import threading
+import unittest
+from functools import partial
+from urllib.request import urlopen, Request
+from urllib.error import HTTPError
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT/'collaudo'))
+import stagebrio as sb
+import telecomando as tel
+sys.path.pop(0)
+
+
+class ControlTests(unittest.TestCase):
+    def setUp(self):
+        self.now=100
+        relay=tel.Relay(lambda:self.now)
+        self.call=relay.request
+        host=self.call(True,dict(op='open'))
+        self.pin=host['code']
+        self.host=host['token']
+        self.state=dict(air='Inizio',next='Quiz',phase='',allowed=['quiz'],muted=False,volume=55,hint='',epoch=0)
+
+    def sync(self):
+        return self.call(True,dict(op='sync',state=self.state,token=self.host))
+
+    def pair(self):
+        data=self.call(False,dict(op='pair',code=self.pin))
+        self.phone=data['token']
+        self.assertEqual(self.call(False,dict(op='poll',token=self.phone)),{'wait':True})
+        self.assertEqual(self.sync()['proof'],data['proof'])
+        self.call(True,dict(op='approve',token=self.host,proof=data['proof']))
+        self.revision=self.call(False,dict(op='poll',token=self.phone))['revision']
+
+    def send(self,key='quiz'):
+        self.call(False,dict(op='send',key=key,token=self.phone,revision=self.revision))
+
+    def test_pairing_consent_isolation_and_revoke(self):
+        self.pair()
+        for role,args in [(False,dict(op='pair',code=self.pin)),(True,dict(op='stop',token=self.phone)),
+                          (False,dict(op='open')),(False,dict(op='poll',token=self.host))]:
+            self.assertRaises(tel.Denied,self.call,role,args)
+        for key in ('cancel','photo','video','black','reset','reveal'):
+            self.assertRaises(tel.Denied,self.send,key)
+        self.call(True,dict(op='stop',token=self.host))
+        self.assertRaises(tel.Denied,self.send)
+
+    def test_single_delivery_and_expiry(self):
+        self.pair()
+        self.send()
+        self.assertRaises(tel.Denied,self.send)
+        self.assertEqual(self.sync()['command'],'quiz')
+        self.assertIsNone(self.sync()['command'])
+        self.assertRaises(tel.Denied,self.send)
+        self.now+=6
+        self.assertRaises(tel.Denied,self.sync)
+
+    def test_late_action_or_pc_change(self):
+        self.pair()
+        self.send()
+        self.now+=3
+        self.assertIsNone(self.sync()['command'])
+        self.revision=self.call(False,dict(op='poll',token=self.phone))['revision']
+        self.send()
+        self.state={**self.state,'epoch':1}
+        self.assertIsNone(self.sync()['command'])
+        self.assertRaises(tel.Denied,self.send)
+
+    def test_limited_attempts_and_private_network(self):
+        for _ in range(5):
+            self.assertRaises(tel.Denied,self.call,False,dict(op='pair',code='bad'))
+        self.assertRaises(tel.Denied,self.call,False,dict(op='pair',code=self.pin))
+        for ip in ['0.0.0.0','192.0.2.1','192.168.10.2']:
+            self.assertRaises(ValueError,tel.connect,None,ip)
+
+    def test_expired_pairing_approval_and_idle_phone(self):
+        self.now+=121
+        self.assertRaises(tel.Denied,self.call,False,dict(op='pair',code=self.pin))
+        self.setUp()
+        self.pair()
+        for _ in range(11):
+            self.now+=4
+            self.sync()
+        self.now+=2
+        self.assertRaises(tel.Denied,self.sync)
+
+
+class PhoneTests(unittest.TestCase):
+    def setUp(self):
+        root=ROOT/'dist'
+        self.local=sb.LocalServer(('127.0.0.1',0),partial(sb.PublicFiles,directory=root))
+        self.mobile=tel.connect(self.local,port=0)
+        for server in (self.local,self.mobile):
+            threading.Thread(target=server.serve_forever,daemon=True).start()
+            self.addCleanup(server.server_close)
+            self.addCleanup(server.shutdown)
+
+    def test_http_separation(self):
+        url=self.mobile.origin
+        with urlopen(url+'/') as r:
+            self.assertIn('Regia portatile',r.read().decode())
+            self.assertEqual(r.headers['Cache-Control'],'no-store')
+        for name in ('index.html','app.js','dist/index.html','telecomando.py'):
+            self.assertRaises(HTTPError,urlopen,url+'/'+name)
+        for origin in [url,self.local.origin]:
+            wrong=Request(origin+'/control',b'{"op":"open"}',{'Content-Type':'application/json','Origin':'https://example.invalid'})
+            self.assertRaises(HTTPError,urlopen,wrong)
+        for body in [b'[1]',b'{}',b'{"op":"open"}',b'not-json',b'0'*4100]:
+            invalid=Request(url+'/control',body,{'Content-Type':'application/json','Origin':url})
+            self.assertRaises(HTTPError,urlopen,invalid)
+
+    def test_dj_and_real_desk(self):
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(executable_path=os.getenv('TEST_CHROMIUM'),
+                args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])
+            try:
+                ctx=browser.new_context(reduced_motion='reduce')
+                ctx.set_default_timeout(9000)
+                p=ctx.new_page()
+                p.goto(self.local.origin+'/')
+                p.wait_for_selector('#deskHome')
+                p.click('#deskHome')
+                self.assertTrue(p.is_hidden('[data-mobile]'))
+                with p.expect_popup() as pop:
+                    p.click('[data-act=pop]')
+                r=pop.value
+                r.click('[data-mobile]')
+                r.click('[data-link]')
+                r.locator('[data-pair-status]').filter(has_text='Codice per').wait_for()
+                pin=re.search(r'\b[0-9]{8}\b',r.inner_text('[data-pair-status]'))[0]
+                self.assertNotIn(pin,p.inner_text('body'))
+                mobile=browser.new_page(viewport=dict(width=360,height=720),has_touch=True)
+                mobile.set_default_timeout(9000)
+                mobile.goto(self.mobile.origin)
+                mobile.fill('#pin',pin)
+                mobile.click('#join button')
+                r.wait_for_selector('[data-allow]')
+                self.assertFalse(mobile.is_visible('main'))
+                r.click('[data-allow]')
+                def press(key):
+                    mobile.click('[data-key='+key+']:enabled')
+                mobile.wait_for_selector('main')
+                self.assertTrue(mobile.evaluate('document.body.scrollWidth<=innerWidth && [...document.querySelectorAll("main button")].every(e=>e.offsetHeight>=44)'))
+                press('next')
+                p.wait_for_selector('#showScreen:visible h2')
+                press('quiz')
+                p.wait_for_selector('#showScreen [data-clock]')
+                press('pause')
+                p.locator('#showScreen output').filter(has_text='Pausa').wait_for()
+                press('resume')
+                p.wait_for_selector('#showScreen [data-clock]')
+                press('close')
+                press('reveal')
+                p.wait_for_selector('#showScreen .win')
+                press('slides')
+                p.wait_for_selector('#slidesView:visible')
+                press('mute')
+                r.wait_for_selector('[data-quiet][aria-pressed=true]')
+                press('sound')
+                r.wait_for_selector('[data-quiet][aria-pressed=false]')
+                first=int(r.input_value('[data-volume]'))
+                press('softer')
+                r.wait_for_function('v=>Number(document.querySelector("[data-volume]").value)===v',arg=first-5)
+                press('louder')
+                r.wait_for_function('v=>Number(document.querySelector("[data-volume]").value)===v',arg=first)
+                self.assertTrue(mobile.is_disabled('[data-key=photo]'))
+                r.click('[data-session-toggle]')
+                r.locator('[data-consent]:enabled').wait_for()
+                self.assertTrue(mobile.is_disabled('[data-key=photo]'))
+                r.check('[data-consent]')
+                press('photo')
+                p.wait_for_selector('#take[data-kind=photo]:visible')
+                r.keyboard.press('Escape')
+                press('video')
+                p.wait_for_selector('#take[data-kind=video]:visible')
+                r.keyboard.press('Escape')
+                r.click('[data-revoke]')
+                mobile.wait_for_selector('#join')
+                self.assertTrue(r.is_enabled('[data-quiet]'))
+            finally:
+                browser.close()

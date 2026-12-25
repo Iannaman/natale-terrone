@@ -7,6 +7,8 @@ window.DirectorUI=(()=>{
  }
  // key, label, panel, exact target, synonyms
  const entries=[
+ ['program','Scaletta e Arena','studio','show','quiz giochi voto mimo ordine scena domande podio'],
+ ['snap','Scatta foto','studio','snap','scatto fotografia fotocamera webcam foto normale'],
  ['palco','Palco PiP · Meme, GIF e video','studio','palco','giostra ampolla cartella contenuti casuale categorie cerca formato riempi originale'],
  ['crowd','Crowd Control · Giochi EDM','studio','crowd','giostra star night mode torce flash mani bpm tempo pubblico casuale'],
  ['mixer','Mixer audio','studio','mixer','volume canali effetti musica replay ospite microfono dissolvenza silenzio'],
@@ -80,7 +82,7 @@ window.DirectorUI=(()=>{
  ['style','Visualizzatore della Giostra','hall','hallStyle','musica effetti luci colori'],
  ['orb','Cornice della Giostra','hall','orbEnabled','ampolla giostra mostra nascondi']
  ]
- const shortcuts=[['R','Regia'],['T','Torna al sorteggio'],['⇧ C / V / D','Auto Kiss / Video / Sfide'],['Alt + 0','Ferma automatismi'],['Alt + 1–4','Star / Mani / Destra e sinistra / Night'],['Alt + 5–8','Battimani / Ola / Freeze / Cuore'],['Alt + J','Palco PiP casuale'],['Alt + K','Gioco Crowd Control'],['Esc','Ferma Palco o gioco'],['Alt + U','Silenzio StageBrio'],['Alt + B','Buio, silenzio e stop ospite'],['Alt + L','Live Guest'],['Alt + Invio','Vai in onda dalla regia'],['Esc','Fuori onda'],['Alt + X','Disconnetti ospite'],['Alt + O','Formato in anteprima'],['Alt + M','Audio ospite acquisito'],['/','Cerca opzioni'],['?','Guida tasti'],['H','Nascondi comandi'],['F','Schermo intero'],['M','Musica'],['S','Slideshow'],['G','Giostra'],['C','Kiss Cam'],['V','Video'],['D','Dance Cam'],['+ / −','Dimensione cornice'],['Spazio','Avanza nel gioco'],['Esc','Chiudi o interrompi']]
+ const shortcuts=[['R','Regia'],['T','Torna al sorteggio'],['⇧ C / V / D','Auto Kiss / Video / Sfide'],['Alt + 0','Ferma automatismi'],['Alt + 1–4','Star / Mani / Destra e sinistra / Night'],['Alt + 5–8','Battimani / Ola / Freeze / Cuore'],['Alt + J','Palco PiP casuale'],['Alt + K','Gioco Crowd Control'],['Esc','Ferma Palco o gioco'],['Alt + U','Silenzio StageBrio'],['Alt + B','Buio, silenzio e stop ospite'],['Alt + L','Live Guest'],['Alt + Invio','Vai in onda dalla regia'],['Esc','Fuori onda'],['Alt + X','Disconnetti ospite'],['Alt + O','Formato in anteprima'],['Alt + M','Audio ospite acquisito'],['/','Cerca opzioni'],['?','Guida tasti'],['H','Nascondi comandi'],['F','Schermo intero'],['M','Musica'],['S','Slideshow'],['G','Giostra'],['C','Kiss Cam'],['P','Scatta foto'],['V','Video'],['D','Dance Cam'],['+ / −','Dimensione cornice'],['Spazio','Avanza nel gioco'],['Esc','Chiudi o interrompi']]
  const clean=s=>s.toLocaleLowerCase('it').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()
  const directory=()=>[...entries,...Array.from($('opts').querySelectorAll('input'),el=>[el.id,el.parentElement.textContent,'settings',el.id,'sorteggio effetti'])].map(([key,title,panel,target,hints])=>({
   key,title,panel,target,area:sections[panel],terms:clean([title,sections[panel],hints].join(' '))

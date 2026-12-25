@@ -90,7 +90,7 @@ class BrowserTests(unittest.TestCase):
         data=json.loads(save.value.path().read_bytes())
         self.assertGreater(data['startupMs'],0)
         self.assertNotIn('Natale Terrone',str(data))
-        self.assertEqual(data['version'],'11.0-beta.2')
+        self.assertEqual(data['version'],'11.1-beta.1')
         self.assertEqual(data['errors'],0)
         with p.expect_popup() as popup:
             p.click('#desk [data-act="pop"]')
@@ -681,6 +681,89 @@ class BrowserTests(unittest.TestCase):
         for key in ['hallKiss','autoGames','autoMovie','countEnabled']:
             self.assertFalse(p.is_checked('#'+key))
 
+    def test_p0_desk_layout_and_search(self):
+        p=self.p
+        p.keyboard.press('r')
+        p.click('#desk [data-layout=simple]')
+        self.assertTrue(p.is_hidden('#desk [data-fast=duration]'))
+        self.assertTrue(p.is_visible('#desk [data-hot=photo]'))
+        self.assertTrue(p.is_disabled('#desk [data-hot=photo]'))
+        self.assertIn('Slideshow',p.inner_text('#desk [data-hint]'))
+        search=p.locator('#desk [data-find] input')
+        for key in ['scatta','scaletta','quiz']:
+            search.fill(key)
+            self.assertGreater(p.locator('#desk .matches button:enabled').count(),0)
+            search.press('Enter')
+        self.assertTrue(p.is_visible('#desk [data-pane=show]'))
+        self.assertTrue(p.is_hidden('#desk [data-pane=show] details:first-of-type'))
+        p.reload()
+        p.click('#deskHome')
+        self.assertEqual(p.get_attribute('#desk [data-layout=simple]','aria-pressed'),'true')
+        p.click('#desk [data-layout=advanced]')
+        p.locator('#desk [data-fast=duration]').wait_for()
+        p.click('#desk [data-act=settings]')
+        p.wait_for_selector('#settings[open]')
+
+    def test_p0_desk_photo_break_and_return(self):
+        p=self.p
+        p.evaluate("document.getElementById('photoSec').value='1'")
+        r=self.show_desk()
+        r.set_viewport_size(dict(width=1024,height=680))
+        r.click('[data-layout=simple]')
+        r.locator('[data-show-action=round]').first.click()
+        r.locator('[data-show-action=answer]').first.click()
+        r.locator('[data-scene]').filter(has_text='Quiz').wait_for()
+        r.wait_for_selector('[data-hot=photo]:disabled')
+        r.click('[data-tab=show]')
+        self.assertTrue(p.is_visible('#showScreen'))
+        r.click('[data-jump]')
+        r.wait_for_selector('[data-hot=photo]:enabled')
+        r.evaluate('window.scrollTo(0,document.body.scrollHeight)')
+        self.assertLess(r.locator('[data-hot=photo]').bounding_box()['y'],200)
+        r.click('[data-hot=photo]')
+        p.wait_for_selector('#take[data-kind=photo].printed #previewFrame img')
+        self.assertFalse(p.is_visible('#take.scenic'))
+        r.keyboard.press('Escape')
+        r.click('[data-show-action=resume]')
+        p.locator('#showScreen output').filter(has_text='1 / 3').wait_for()
+        r.click('[data-show-action=off]')
+        self.assertTrue(p.is_hidden('#showScreen'))
+        self.assertTrue(r.is_visible('[data-show-action=resume]'))
+        r.close()
+
+    def test_p0_desk_preserve_step_and_timer_hint(self):
+        p=self.open_theme('birthday')
+        r=self.show_desk()
+        p.evaluate("document.getElementById('countEnabled').checked=true")
+        r.click('[data-show-action=go]')
+        self.assertIn('Countdown',r.inner_text('[data-note]'))
+        p.evaluate("document.getElementById('countEnabled').checked=false")
+        r.select_option('[data-momento]',index=1)
+        r.click('[data-show-action=go]')
+        r.click('[data-show-action=podium]')
+        r.click('[data-show-action=next]')
+        self.assertEqual(p.inner_text('#showScreen h2'),'Quiz')
+        r.click('[data-pane=show] details:first-of-type summary')
+        r.select_option('[data-momento]',index=0)
+        r.click('[data-show-action=down]')
+        r.click('[data-show-action=next]')
+        self.assertIn('torta',p.inner_text('#showScreen h2'))
+        r.close()
+
+    def test_p0_desk_hotkey_plain_photo(self):
+        p=self.p
+        r=self.show_desk()
+        r.click('[data-show-action=slides]')
+        r.wait_for_selector('[data-hot=photo]:enabled')
+        r.keyboard.press('p')
+        p.wait_for_selector('#take[data-kind=photo]:visible')
+        r.keyboard.press('Escape')
+        p.wait_for_selector('#take',state='hidden')
+        r.keyboard.press('c')
+        p.wait_for_selector('#take[data-kind=kiss]:visible')
+        r.keyboard.press('Escape')
+        r.close()
+
     def test_plan_birthday_skip_return(self):
         p=self.open_theme('birthday')
         p.set_input_files('#filesPick',Path(__file__).resolve().parents[1]/'dist'/'assets'/'slitta.png')
@@ -999,7 +1082,7 @@ class BrowserTests(unittest.TestCase):
 
     def test_branding_version_visible_and_consistent(self):
         p=self.p
-        label='11.0 Beta 2'
+        label='11.1 Beta 1'
         self.assertIn(label,p.title())
         self.assertEqual(p.evaluate("async()=> (await (await fetch('build-manifest.json')).json()).version"),
                          p.evaluate("StageBrio.metrics().version"))
@@ -2979,7 +3062,7 @@ class BrowserTests(unittest.TestCase):
             if turn:
                 p.reload()
             p.wait_for_function("document.documentElement.dataset.stage==='ready'")
-            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.0-beta.2'))"))
+            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.1-beta.1'))"))
             p.evaluate("""()=>{
               const md=navigator.mediaDevices, get=md.getUserMedia.bind(md)
               window.captured=[]
