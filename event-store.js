@@ -79,6 +79,7 @@ window.Nights = (() => {
   function duplicate(row,title,day) {
     const copy = create(title,day,row.eventTheme)
     copy.settings = structuredClone(row.settings)
+    if(row.show)copy.show=StagePlan.fresh(row.show)
     if (copy.settings) {
       const values = copy.settings.values
       values.eventSuffix = copy.title
@@ -90,11 +91,12 @@ window.Nights = (() => {
   }
   function backup(row) {
     const {title,day,settings,game,media} = row
-    return JSON.stringify({format:FORMAT,title,day,eventTheme:StageThemes.get(row.eventTheme).id,settings,game,media},null,2)
+    return JSON.stringify({format:FORMAT,title,day,eventTheme:StageThemes.get(row.eventTheme).id,settings,game,media,show:row.show},null,2)
   }
   function unpack(data, validateSettings, validateGame) {
     if (data?.format !== FORMAT || !Array.isArray(data.media)) throw Error('Formato non valido.')
     const row = create(data.title,data.day,data.eventTheme)
+    if(data.show!==undefined)row.show=StagePlan.validate(data.show,row.eventTheme)
     if (data.settings) {
       validateSettings(data.settings)
       if(StageThemes.get(data.settings.eventTheme).id!==row.eventTheme)throw Error("Tema incompatibile con il backup.")

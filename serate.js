@@ -35,12 +35,57 @@ window.bindNights = (session, hooks) => {
     hooks.download(blob,'Serata-'+row.day+'-'+row.id.slice(0,8)+'.json')
     tell('Backup richiesto. Verifica il JSON nei Download e conserva separatamente i file originali.')
   }
+  const model=$('nightModel'),modelKey='stagebrio-models-v1'
+  function savedModels(){
+    try{
+      const data=JSON.parse(localStorage.getItem(modelKey)||'[]')
+      return data.map(({name,setup})=>({name,setup:StagePlan.clean(setup)}))
+    }catch{return []}
+  }
+  let models=[]
+  const selectedModel=()=>models[model.selectedIndex]?.setup||StagePlan.setup('neutral')
+  function populate(){
+    model.replaceChildren()
+    models=Object.entries(StagePlan.presets).map(([id,[name]])=>({name,setup:StagePlan.setup(id)})).concat(savedModels())
+    for(const entry of models)model.add(new Option(entry.name,entry.name))
+    model.onchange=()=>{
+      const plan=selectedModel()
+      $('nightTheme').value=plan.theme
+      $('nightTheme').onchange()
+      $('modelPreview').textContent=plan.steps.map(s=>StagePlan.labels[s.key]).join('  ·  ')
+    }
+    model.onchange()
+  }
+  $('saveModel').onclick=()=>{
+    form.hidden=true
+    $('modelSave').hidden=!$('modelSave').hidden
+    $('modelName').value=''
+    if(!$('modelSave').hidden)$('modelName').focus()
+  }
+  $('modelConfirm').onclick=task(async()=>{
+    const name=$('modelName').value.trim(),saved=savedModels()
+    if(!name||[...saved.map(x=>x.name),...Object.values(StagePlan.presets).map(x=>x[0])].includes(name))
+      throw Error('Scegli un nome di modello nuovo.')
+    await session.flush()
+    saved.push({name,setup:StagePlan.template(active)})
+    localStorage.setItem(modelKey,JSON.stringify(saved))
+    $('modelSave').hidden=true
+    tell('Modello salvato. Lo trovi in Nuova serata.')
+  })
   function edit(row,copy=false) {
+    $('modelSave').hidden=true
+    $('modelStep').hidden=$('modelSafety').hidden=!!row
+    if(!row)populate()
     selected={row,copy}
     const theme=$('nightTheme')
     theme.disabled=!!row
     theme.value=row?StageThemes.get(row.eventTheme).id:'neutral'
     theme.onchange()
+    theme.oninput=()=>{
+      if(row||selectedModel().theme===theme.value)return
+      model.selectedIndex=Object.keys(StagePlan.presets).indexOf(theme.value)
+      model.onchange()
+    }
     $('nightFormTitle').textContent=copy?'Duplica serata':row?'Modifica serata':'Nuova serata'
     $('nightTitle').value=copy?(row.title.slice(0,70)+' · copia'):row?.title||''
     $('nightDay').value=copy?Nights.today():row?.day||Nights.today()
@@ -89,6 +134,7 @@ window.bindNights = (session, hooks) => {
     if(!hooks.canOpen())return
     hooks.pause()
     form.hidden=true
+    $('modelSave').hidden=true
     modal.showModal()
     updateTitle()
     try{await session.flush()}catch{tell('Scarica un backup prima di lasciare la serata.')}
@@ -143,6 +189,7 @@ window.bindNights = (session, hooks) => {
       if(!hooks.safeToLeave())return
       await session.flush()
       const next=copy?Nights.duplicate(row,title,day):Nights.create(title,day,$('nightTheme').value)
+      if(!copy)next.show=StagePlan.fresh({...selectedModel(),theme:next.eventTheme})
       // A backup may be requested immediately after opening the duplicate.
       if(copy&&next.settings?.titleStyle)EventTitle.rename(next.settings.titleStyle,next.title)
       const created=await Nights.write(next)

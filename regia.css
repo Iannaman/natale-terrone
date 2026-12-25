@@ -201,3 +201,16 @@ body>.console .regiaHead{padding:14px 0}
 #devices .permissionBox{display:grid;gap:8px}
 #devices .permissionBox p{margin:0}
 #devices .permissionBox button{white-space:normal}
+.console [data-pane=show]{font:14px/1.45 system-ui;color:#e5f1ff}
+.console [data-show-line]{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:6px 0}
+.console [data-show-line] b{color:#8defd7;min-width:76px}
+.console [data-pane=show] :is(select,input){padding:8px;max-width:100%;border:1px solid #5b7fa5;background:#0b1a31;color:white;border-radius:8px;font:14px system-ui}
+.console [data-pane=show] input[type=number]{width:90px}
+.console [data-pane=show] details{padding:10px;border-radius:10px;background:#0a1a2e;margin:8px 0}
+.console [data-pane=show] label{display:flex;align-items:center;gap:10px;margin:6px 0}
+.console [data-pane=show] label input:not([type=number]){flex:1}
+.console [data-pane=show] summary{font-weight:650;cursor:pointer;color:#a8c9ed}
+.console [data-pane=show] [data-note]{color:#ffdc91}
+.console [data-pane=show] [data-note]:empty{display:none}
+.console [data-show-line] strong{background:#1b3c58;padding:6px 12px;border-radius:9px}
+.console [data-pane=show] :is([data-show-action=go],[data-show-action=detach],[data-show-action=reveal]){background:#8ff0ce;color:#0c2431}

@@ -2,6 +2,9 @@
 document.documentElement.dataset.launch='started'
 const nt = await Nights.session()
 const theme=StageThemes.get(nt.row.eventTheme),classic=theme.rule==='chain'
+let showDesk
+const newFromModel=!!nt.row.show&&!nt.row.settings
+nt.row.show=nt.row.show?StagePlan.validate(nt.row.show,theme.id):StagePlan.fresh(StagePlan.setup(theme.id))
 document.documentElement.dataset.eventTheme=theme.id
 const participation=StageParticipation.create(crypto.randomUUID())
 StageBrio.participationStatus=()=>({version:StageParticipation.version,phase:participation.live.view().phase})
@@ -328,7 +331,7 @@ await p.animate(Array.from({length:25},(_,j)=>{let u=j/24;return {transform:'tra
 p.hidden=true;busy=false;draw()}
 let giverId,receiverId,closing=false
 function afterLabel(){return closing?'Mostra il riepilogo':order.length===people.length?'Ultimo regalo':'Prossimo turno →'}
-function schedule(){clearTimeout(timer);if(pendingChoice||singing||!groupBox.hidden||!$('cinema').hidden||!$('slidesView').hidden)return;if(phase==='pair'&&check('party')&&check('automatic')&&!document.querySelector('dialog[open]'))timer=setTimeout(()=>{if(!document.querySelector('dialog[open]')&&groupBox.hidden&&!singing&&$('slidesView').hidden)celebrate()},3000)}
+function schedule(){clearTimeout(timer);if(showDesk?.cover||pendingChoice||singing||!groupBox.hidden||!$('cinema').hidden||!$('slidesView').hidden)return;if(phase==='pair'&&check('party')&&check('automatic')&&!document.querySelector('dialog[open]'))timer=setTimeout(()=>{if(!document.querySelector('dialog[open]')&&groupBox.hidden&&!singing&&$('slidesView').hidden)celebrate()},3000)}
 function pair(g,r,final){giverId=g;receiverId=r;closing=final;phase='pair';next.textContent=check('party')?'Regalo aperto!':afterLabel();next.onclick=advance;showSingBtn();checkpoint();schedule()}
 async function advance(){if(busy)return;if(phase==='pair'&&check('party'))return celebrate();clearTimeout(timer);endShow();if(closing)return recap();if(order.length<people.length)return turn()
 busy=true;next.disabled=true;closing=true
@@ -1206,7 +1209,7 @@ function pauseAlbum(){
  sequence++;clearTimeout(slideTimer)
 }
 function resumeAlbum(){
- clearTimeout(slideTimer);if(festival?.active||film||!files.length||view.hidden||activeAlarm||currentTake||(inHall&&$('movieOrb').hidden))return
+ clearTimeout(slideTimer);if(showDesk?.cover||festival?.active||film||!files.length||view.hidden||activeAlarm||currentTake||(inHall&&$('movieOrb').hidden))return
  if(!album.childElementCount)nextImage()
  else if(files.length>1&&check('roll'))slideTimer=setTimeout(nextImage,+$('every').value*1000)
 }
@@ -1337,7 +1340,7 @@ requestReset=function(host=window){
  },host)
 }
 function canProject(){
- return !guest?.active&&!pendingChoice&&!currentTake&&!film&&!activeAlarm&&!busy&&!singing&&groupBox.hidden&&!priorTimer
+ return !showDesk?.cover&&!guest?.active&&!pendingChoice&&!currentTake&&!film&&!activeAlarm&&!busy&&!singing&&groupBox.hidden&&!priorTimer
 }
 function prepareProjection(hallMode){
  if(!canProject())return
@@ -1347,6 +1350,7 @@ function prepareProjection(hallMode){
  ;(hallMode?hallSetup:config).showModal()
 }
 function goToScene(hallMode,instant=false,host=window){
+ if(showDesk?.active)showDesk.suspend()
  if(mixer.black||!canProject()||(!view.hidden&&inHall===hallMode))return
  const enter=()=>{
   if(!canProject())return
@@ -1359,6 +1363,7 @@ function goToScene(hallMode,instant=false,host=window){
  askScene('Passare '+(hallMode?'alla Giostra':'allo Slideshow')+'?',msg,[['go','Apri '+name]],enter,host)
 }
 function requestTree(host=window){
+ if(showDesk?.active)showDesk.suspend()
  if(view.hidden||film||pendingChoice)return
  guest?.stop()
  if(phase==='home'&&!currentTake)return leaveProjection()
@@ -2039,7 +2044,7 @@ function pool(){
 function canFilm(){return !check('clipAudio')||(!inHall?!inputs.blocked('audio'):hallStream?.active)}
 function earliest(){return Math.max(retryAt,lastEnd+Math.max(0,Math.min(3600,+$('rest').value))*1000)}
 function planTake(){
- if(mixer.black||festival?.active||inputs.blocked('video')||inputs.pending){clearTimeout(autoJob);return}
+ if(showDesk?.active||mixer.black||festival?.active||inputs.blocked('video')||inputs.pending){clearTimeout(autoJob);return}
  clearTimeout(autoJob)
  if(guest?.active)return
  if(retrying||recoveryError||savedMedia.some(m=>m.busy))return
@@ -2226,7 +2231,7 @@ async function snapPhoto(take){
  finally{encodingPhotos--}
 }
 async function beginTake(movie,kind=movie?'video':'kiss',automatic=false){
- if(mixer.black||guest?.active||film||$('devices').open||$('desk').open)return
+ if(showDesk?.cover||mixer.black||guest?.active||film||$('devices').open||$('desk').open)return
  if(currentTake||view.hidden||activeAlarm||document.hidden||config.open||hallSetup.open||$('intervals').open||takesDialog.open||priorTimer)return
  festival.stop(false)
  clearTimeout(autoJob);$('camStatus').hidden=true;controls()
@@ -2894,6 +2899,7 @@ function openDesk(){
 $('deskLive').onclick=$('deskHome').onclick=openDesk
 desk.onclose=()=>{controls();if(!document.querySelector('dialog[open]')){resumeAlbum();planTake();schedule()}}
 function guestUnavailable(){
+ if(showDesk?.active)return 'Prima chiudi la scaletta.'
  if(mixer.black)return 'Prima ripristina la proiezione.'
  if(view.hidden)return 'Prima avvia Slideshow o Giostra dalla regia.'
  if(currentTake||activeAlarm||busy||priorTimer||film||pendingChoice||document.querySelector('dialog[open]:not(#desk)'))return 'Attendi la fine dell’attività.'
@@ -2913,6 +2919,7 @@ function guestChanged(){
 }
 function endDirector(win){
  if(remote!==win)return
+ showDesk?.unbind(remoteBoard)
  pendingChoice?.cancel()
  const old=guest
  guest=remote=remoteBoard=null
@@ -3030,6 +3037,7 @@ function goOption(item,root){
 }
 const navigation={reason:unavailable,route:goOption}
 StageThemes.configure(theme)
+if(newFromModel){StagePlan.apply(nt.row.show,branding.title());showBrand()}
 sync()
 DirectorUI.bind(settings,navigation)
 function fastControls(box){
@@ -3214,6 +3222,7 @@ function emergency(key){
    blackout.showPopover?.()
   }else if(blackout.parentElement!==document.body)document.body.append(blackout)
   if(mixer.black){
+   showDesk?.suspend()
    releaseInputs();festival.disarm()
    participation.arena.pause()
    guest?.stop('Proiezione oscurata. Sorgente disconnessa.')
@@ -3317,7 +3326,32 @@ function wireStudio(box){
  }
 }
 
+showDesk=createShowDesk(nt,{
+ detach:()=>{detach();remoteBoard?.openStudio('show')},photos:()=>files.length,recording:()=>!!currentTake?.recorder||crowd.recording,
+ moment:()=>$('momentText').value.trim()||theme.moment||'È l’ora dello sbusto!',
+ wishes:()=>$('wishes').value.trim()||theme.wishes,
+ hasFinale:()=>!!(saveDir||selectedReel?.length||savedMedia.some(m=>!m.recovered)),
+ hall:()=>inHall,
+ scene:()=>view.hidden?'':inHall?'hall':'slides',
+ ready:()=>!loadFailure&&!demo&&!guest?.active&&!pendingChoice&&!currentTake&&!film&&!activeAlarm&&!busy&&!singing&&groupBox.hidden&&
+    !priorTimer&&!finish&&!check('countEnabled')&&!mixer.black&&!festival.active&&!crowd.recording&&!document.querySelector('dialog[open]:not(#desk)'),
+ sceneTo(key){
+  clearTimeout(timer);clearTimeout(autoJob)
+  if(hearing)stopListening()
+  if(key==='hall'||key==='slides'){
+   const hallMode=key==='hall'
+   if(view.hidden||inHall!==hallMode){
+    albumSetup(hallMode)
+    startProjection(hallMode)
+   }else resumeAlbum()
+  }else if(!key){if(!view.hidden)leaveProjection();else schedule()}
+  else if(key==='finale'&&!showDesk.cover)startFilm(true)
+  else{pauseAlbum();if(inHall)festival.disarm(false)}
+ },
+ release(){resumeAlbum();planTake();schedule()}
+})
 function wireDesk(box){
+ showDesk.bind(box,box!==board)
  box.syncFestival=festival.bind(box)
  box.querySelector('[data-session-toggle]').onclick=toggleSession
  wireStudio(box)
@@ -3370,6 +3404,8 @@ function wireDesk(box){
   const b=e.target.closest('[data-act]');if(!b||b.disabled||pendingChoice)return
   const a=b.dataset.act
   if(mixer.black&&a!=='stop')return
+  if(showDesk.cover&&!['pop','stop'].includes(a))return
+  if(a==='stop'&&showDesk.cover){showDesk.suspend();return}
   if(a==='settings')return goOption({panel:'settings',target:'eventSuffix'},box)
   if(a==='timingBtn')return goOption({panel:'intervals',target:'duration'},box)
   if(a==='devices')return goOption({panel:'devices',target:'cameraChoice'},box)
@@ -3410,6 +3446,11 @@ function shortcuts(e){
   return
  }
  if(mixer.black&&e.view!==remote){e.preventDefault();e.stopImmediatePropagation();return}
+ if(showDesk?.cover){
+  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();showDesk.suspend()}
+  else if(!e.target.matches?.('input,textarea,select,button'))e.stopImmediatePropagation()
+  return
+ }
  if(guest?.keys(e)||!pendingChoice&&festival.keys(e))return
  if(!pendingChoice&&!guest&&e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key.toLowerCase()==='l'){
   e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)openGuest()

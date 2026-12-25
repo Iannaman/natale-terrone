@@ -1,0 +1,276 @@
+/* Private controls live in the detached desk. Only public text enters showScreen. */
+window.createShowDesk=(session,bridge)=>{
+ const P=StagePlan,screen=document.getElementById('showScreen')
+ const s=session.row.show,panels=new Map()
+ const letter=i=>'ABC'[i],game=k=>['quiz','poll','mime'].includes(k)
+ const time=()=>performance.now()
+ let current='',since=0,until=0,auto=0,notice='',past=[],selected=Math.max(0,s.index)
+ let question=0,team=0
+ const words=['Suonare la chitarra','Cercare le chiavi','Preparare la pizza','Fare il DJ','Scattare un selfie']
+ if(s.round?.phase==='open')s.round.phase='paused'
+ function make(parent,tag,value,prop){
+  const node=parent.ownerDocument.createElement(tag)
+  if(value!==undefined)node.textContent=value
+  if(prop)node.dataset[prop]=''
+  parent.append(node)
+  return node
+ }
+ function note(text){notice=text;for(const panel of panels.keys())panel.querySelector('[data-note]').textContent=text}
+ function save(){
+  session.dirty()
+  session.flush().catch(()=>note('Errore di salvataggio. Conserva un backup prima di lasciare la serata.'))
+ }
+ function seconds(ms){return Math.max(0,Math.ceil(ms/1000))+' s'}
+ function publicView(){
+  screen.replaceChildren()
+  if(!current||['slides','hall'].includes(current)||current==='finale'&&bridge.hasFinale()){screen.hidden=true;return}
+  screen.hidden=false
+  const r=s.round,score=P.scores(s)
+  make(screen,'b',session.row.title)
+  if(current==='podium'){
+   make(screen,'h2','Classifica')
+   const group=make(screen,'div')
+   for(const i of [0,1,2].sort((a,b)=>score[b]-score[a])){
+    const n=make(group,'span',P.teams[i]+'\n'+score[i]+' pt')
+    if(score[i]===Math.max(...score))n.className='win'
+   }
+  }else if(!game(current)||!r){
+   make(screen,'h2',current==='finale'?bridge.wishes():current==='moment'?bridge.moment():current==='welcome'?'Benvenuti!':P.labels[current])
+  }else{
+   const revealed=r.phase==='revealed'
+   make(screen,'h2',r.prompt)
+   const lines=make(screen,'div')
+   r.choices.forEach((value,i)=>{
+    const count=r.answers.filter(a=>a===i).length
+    const option=make(lines,'span',letter(i)+'  '+value+(revealed&&r.kind==='poll'?'\n'+count+' voti':''))
+    if(revealed&&r.kind!=='poll'&&i===r.correct)option.className='win'
+   })
+   const n=r.answers.filter(a=>a!==null).length
+   const info=revealed?(r.kind==='poll'?'Scelta alla regia':P.teams.map((t,i)=>t+' '+score[i]).join('   ·   ')):
+     r.phase==='closed'?'Risposte chiuse':r.phase==='paused'?'Pausa':n+' / '+(r.kind==='mime'?1:3)+' risposte'
+   make(screen,'output',info)
+   if(r.phase==='open')make(screen,'strong',seconds(r.left),'clock')
+  }
+ }
+ function pauseRound(){
+  const r=s.round
+  if(r?.phase==='open'){
+   r.left=Math.max(0,Math.min(r.left,Math.ceil(until-time())))
+   r.phase=r.left?'paused':'closed'
+  }
+ }
+ function publish(){
+  publicView();save()
+  for(const [panel,remote] of panels)render(panel,remote)
+ }
+ function off(){
+  auto=0;pauseRound();current='';since=0;past=[];publish();bridge.release()
+ }
+ function scene(key,index=-1,back=false){
+  if(!bridge.ready())return note('Scena occupata. Termina la ripresa, il conto alla rovescia o l’attività in corso.')
+  if(key==='hall'&&back&&!bridge.hall())return note('Per riattivare il microfono avvia Giostra manualmente.')
+  if(game(key)&&s.round&&s.round.kind!==key&&s.round.phase!=='revealed')
+   return note('Completa il turno sospeso oppure annullalo prima di cambiare gioco.')
+  if(!back)past.push({key:current||bridge.scene(),index:s.index})
+  else past.pop()
+  auto=0;pauseRound()
+  current=key;since=time();s.index=index
+  if(index>=0)selected=index
+  notice=''
+  if(game(key)&&s.round&&s.round.kind!==key)s.round=null
+  publicView();bridge.sceneTo(current)
+  const delay=s.steps[index]?.seconds
+  if(delay&&!game(current)&&current!=='finale'&&s.steps[index+1])auto=since+1000*delay
+  publish()
+ }
+ function go(i,automatic=false){
+  if(!s.steps[i])return note('Fine scaletta.')
+  const key=s.steps[i].key
+  if(automatic&&['hall','finale'].includes(key)){
+   auto=0;note('Per avviare '+P.labels[key]+' serve una conferma manuale.');return
+  }
+  scene(key,i)
+ }
+ function tick(){
+  const r=s.round,now=time()
+  if(auto&&now>=auto){auto=0;go(s.index+1,true)}
+  if(r?.phase==='open'){
+   r.left=Math.max(0,Math.ceil(until-now))
+   if(!r.left){r.phase='closed';publish()}
+   else if(screen.querySelector('[data-clock]'))screen.querySelector('[data-clock]').textContent=seconds(r.left)
+  }
+  for(const [panel] of panels){
+   if(panel.ownerDocument.defaultView?.closed){panels.delete(panel);continue}
+   if(panel.hidden)continue
+   const out=panel.querySelector('[data-air]')
+   const text=(P.labels[current]||P.labels[bridge.scene()]||'Inizio')+(current?' · '+Math.floor((now-since)/1000)+' s':'')+
+    (auto?' · Cambio tra '+seconds(auto-now):'')+(bridge.recording()?' · REC':'')
+   if(out.textContent!==text)out.textContent=text
+  }
+ }
+ function action(id,value){
+  try{
+   notice=''
+   if(id==='detach')return bridge.detach()
+   if(id==='go')return go(selected)
+   if(id==='skip')return go(selected+1)
+   if(id==='next')return go(s.index+1)
+   if(id==='back'){
+    const prev=past.at(-1)
+    if(prev)scene(prev.key,prev.index,true)
+    else off()
+    return
+   }
+   if(id==='slides')return scene('slides',s.steps.findIndex(x=>x.key==='slides'))
+   if(id==='off')return off()
+   if(id==='manual'){auto=0;notice='Avanzamento manuale.'}
+   if(id==='add'&&s.steps.length<20){
+    s.steps.push({key:value,seconds:0});selected=s.steps.length-1
+   }
+   if(['up','down','remove'].includes(id)){
+    const index=selected+(id==='up'?-1:1)
+    if(id==='remove'&&s.steps.length>1){
+     s.steps.splice(selected,1);selected=Math.min(selected,s.steps.length-1)
+    }else if(s.steps[index]&&id!=='remove'){
+     const item=s.steps[selected];s.steps[selected]=s.steps[index];s.steps[index]=item;selected=index
+    }
+    s.index=-1;past=[];auto=0
+   }
+   if(id==='round'){
+    if(!bridge.ready())return note('Concludi prima l’attività in corso.')
+    if(s.round&&s.round.phase!=='revealed')return note('Chiudi e rivela il turno, o annullalo.')
+    if(s.history.length>=500)return note('Storico completo.')
+    if(current!==value)scene(value,s.steps.findIndex(x=>x.key===value))
+    P.start(s,value,question,team);until=time()+s.round.left;auto=0
+   }
+   const r=s.round
+   if(id==='answer'&&r?.phase==='open'){
+    if(time()>=until){r.phase='closed';r.left=0}
+    else P.answer(s,value.team,value.choice)
+   }
+   if(id==='pause')pauseRound()
+   if(id==='resume'&&r?.phase==='paused'&&bridge.ready()){
+    if(current!==r.kind)scene(r.kind,s.steps.findIndex(x=>x.key===r.kind))
+    until=time()+r.left;r.phase='open'
+   }
+   if(id==='close'&&r&&['open','paused'].includes(r.phase))r.phase='closed'
+   if(id==='reveal'){
+    if(r?.phase!=='closed')return
+    P.reveal(s)
+    if(r.kind==='quiz')question=(r.number+1)%5
+    if(r.kind==='mime')team=(r.team+1)%3
+   }
+   if(id==='cancel'&&r?.phase!=='revealed')s.round=null
+   if(id==='podium')return scene('podium')
+   publish()
+  }catch(e){note(e.message)}
+ }
+ function render(panel,remote){
+  const el=(tag,val,prop)=>make(panel,tag,val,prop)
+  const btn=(row,id,text,value,disabled=false)=>{
+   const b=make(row,'button',text);b.type='button';b.dataset.showAction=id;b.disabled=disabled
+   b.onclick=()=>action(id,value)
+   return b
+  }
+  const select=(row,options,index,key,onChange)=>{
+   const field=make(row,'select',undefined,key)
+   field.setAttribute('aria-label',key)
+   for(const text of options)make(field,'option',text)
+   field.selectedIndex=index;field.onchange=()=>onChange(field.selectedIndex)
+   return field
+  }
+  const wasOpen=panel.querySelector('details')?.open
+  panel.replaceChildren()
+  const header=el('div',undefined,'showLine')
+  make(header,'b','IN ONDA');make(header,'strong','…','air')
+  const next=s.steps[s.index+1]?.key
+  make(header,'span',next?'Prossimo · '+P.labels[next]+(next==='slides'&&!bridge.photos()?' · nessuna foto':next==='hall'?' · microfono':''):'Fine scaletta')
+  const bar=el('div',undefined,'showLine')
+  select(bar,s.steps.map(({key,seconds},i)=>(i+1)+' · '+P.labels[key]+(seconds?' / '+seconds+' s':'')),selected,'momento',i=>{selected=i;render(panel,remote)})
+  if(remote){
+   btn(bar,'go','Avvia selezione')
+   btn(bar,'next','Avanti',null,!next)
+   btn(bar,'skip','Salta selezione',null,!s.steps[selected+1])
+   btn(bar,'back','Indietro')
+   btn(bar,'slides','Torna alle foto')
+   btn(bar,'off','Chiudi scaletta')
+   if(auto)btn(bar,'manual','Ferma avanzamento')
+  }else btn(bar,'detach','Separa regia e conduci')
+  const config=el('details');config.open=!!wasOpen
+  make(config,'summary','Modifica ordine e durate')
+  const edit=make(config,'div',undefined,'showLine')
+  btn(edit,'up','↑',null,!selected);btn(edit,'down','↓',null,!s.steps[selected+1])
+  btn(edit,'remove','Rimuovi',null,s.steps.length===1)
+  const choices=Object.keys(P.labels)
+  const add=select(edit,Object.values(P.labels),0,'aggiungi',()=>{})
+  const append=btn(edit,'add','Aggiungi',null,s.steps.length>=20)
+  append.onclick=()=>action('add',choices[add.selectedIndex])
+  const label=make(edit,'label','Secondi · 0 manuale ')
+  const duration=make(label,'input',undefined,'duration')
+  duration.type='number';duration.min=0;duration.max=3600;duration.value=s.steps[selected].seconds
+  duration.disabled=game(s.steps[selected].key)||s.steps[selected].key==='finale'
+  duration.onchange=()=>{
+   s.steps[selected].seconds=Math.min(3600,Math.max(0,Math.round(Number(duration.value)||0)))
+   publish()
+  }
+  make(config,'p','Giochi, Giostra e finale richiedono la regia. I giochi usano il proprio timer.')
+  el('p',notice,'note').setAttribute('role','status')
+  if(!remote){el('p','Apri la regia separata sul portatile. Il tabellone mostra solo le informazioni per la sala.');return}
+  const r=s.round,score=P.scores(s)
+  const summary=el('div',undefined,'showLine')
+  make(summary,'b','ARENA')
+  P.teams.forEach((name,i)=>make(summary,'strong',name+' · '+score[i]))
+  btn(summary,'podium','Podio')
+  if(!r||r.phase==='revealed'){
+   const games=el('div',undefined,'showLine')
+   select(games,s.questions.map((_,i)=>'Domanda '+(i+1)),question,'domanda',i=>{question=i;render(panel,remote)})
+   btn(games,'round','Quiz · 20 s','quiz')
+   btn(games,'round','Voto · 20 s','poll')
+   select(games,P.teams,team,'squadra',i=>{team=i})
+   btn(games,'round','Mimo · 30 s','mime')
+   const details=el('details')
+   make(details,'summary','Prepara la domanda '+(question+1)+' · solo regia')
+   const fields=s.questions[question].slice(0,4).map((text,i)=>{
+    const label=make(details,'label',i?letter(i-1):'Domanda')
+    const field=make(label,'input');field.maxLength=i?42:120;field.value=text
+    return field
+   })
+   const correct=select(details,['Corretta A','Corretta B','Corretta C'],s.questions[question][4],'corretta',()=>{})
+   const apply=make(details,'button','Salva domanda')
+   apply.onclick=()=>{
+    const values=fields.map(f=>f.value.trim())
+    if(values.some(v=>!v)||new Set(values.slice(1)).size!==3)return note('Completa il testo e inserisci tre risposte diverse.')
+    s.questions[question]=[...values,correct.selectedIndex];notice='Domanda salvata.';publish()
+   }
+  }else{
+   el('strong',r.prompt+' · '+({open:'Risposte aperte',paused:'Pausa',closed:'Risposte chiuse'})[r.phase])
+   if(r.kind==='mime')el('p','Solo per il mimo · '+words[s.history.filter(x=>x.kind==='mime').length%words.length])
+   P.teams.forEach((name,i)=>{
+    if(r.kind==='mime'&&i!==r.team)return
+    const row=el('div',undefined,'showLine');make(row,'b',name)
+    r.choices.forEach((choice,j)=>{
+     const key=r.answers[i]
+     const b=btn(row,'answer',letter(j)+' · '+choice,{team:i,choice:j},r.phase!=='open'||key!==null)
+     b.setAttribute('aria-pressed',String(key===j))
+    })
+    btn(row,'answer','Annulla risposta',{team:i,choice:null},r.phase!=='open'||r.answers[i]===null)
+   })
+   const bar=el('div',undefined,'showLine')
+   if(r.phase==='open')btn(bar,'pause','Pausa')
+   if(r.phase==='paused')btn(bar,'resume','Riprendi turno')
+   if(r.phase!=='closed')btn(bar,'close','Chiudi risposte')
+   else btn(bar,'reveal','Mostra esito')
+   btn(bar,'cancel','Annulla turno')
+  }
+  const history=el('details',undefined,'history')
+  make(history,'summary','Storico · '+s.history.length+' turni')
+  s.history.forEach((item,i)=>make(history,'p',(i+1)+'. '+item.prompt+' · '+item.answers.map((a,j)=>P.teams[j]+' '+(a===null?'—':letter(a))).join(' / ')))
+ }
+ function suspend(){if(!current&&!auto)return;off()}
+ window.addEventListener('pagehide',suspend)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()})
+ setInterval(tick,250)
+ return {bind(box,remote){const panel=box.querySelector('[data-pane=show]');panels.set(panel,remote);render(panel,remote)},
+  unbind(box){if(box)panels.delete(box.querySelector('[data-pane=show]'));suspend()},
+  suspend,get active(){return !!current},get cover(){return !screen.hidden}}
+}

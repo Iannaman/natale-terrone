@@ -45,6 +45,7 @@ def genera(out):
     if state.get('version')=='11.0-alpha.7.1':expected=11 if guest else 45
     if state.get('kit')=='R2':expected=12 if guest else 53
     if state.get('version') in ('11.0-alpha.8','11.0-alpha.8.1'):expected=12 if guest else 61
+    if state.get('version')=='11.0-alpha.10':expected=12 if guest else 103
     if state.get('version')=='11.0-alpha.9.1':expected=12 if guest else 98
     if state.get('version')=='11.0-alpha.9':expected=12 if guest else 92
     if state.get('version')=='11.0-alpha.8.4':expected=12 if guest else {2:83,3:86}.get(state.get('revisione'),80)
@@ -80,7 +81,7 @@ def genera(out):
     if 'serata' in logs:
         if not info.get('completato') or not info.get('cicli') or not info.get('video'):
             failed.append('Simulazione o ripresa incompleta.')
-        if state.get('version') in ('11.0-alpha.7','11.0-alpha.7.1','11.0-alpha.8','11.0-alpha.8.1','11.0-alpha.8.2','11.0-alpha.8.3','11.0-alpha.8.4','11.0-alpha.9','11.0-alpha.9.1') and not state.get('reale') and (not info.get('ospiti') or info['ospiti']!=info.get('cicli')):
+        if state.get('version') in ('11.0-alpha.7','11.0-alpha.7.1','11.0-alpha.8','11.0-alpha.8.1','11.0-alpha.8.2','11.0-alpha.8.3','11.0-alpha.8.4','11.0-alpha.9','11.0-alpha.9.1','11.0-alpha.10') and not state.get('reale') and (not info.get('ospiti') or info['ospiti']!=info.get('cicli')):
             failed.append('Verifica la prova di Live Guest in ogni ciclo.')
         if not gpu:
             warns.append('Carico GPU non disponibile. Controlla la GPU in Gestione attività durante la prova.')
@@ -114,7 +115,7 @@ def genera(out):
                  'serata':f"{info.get('cicli',0)} cicli · {info.get('video',0)} video · {info.get('trascorsi_s',0)} s"}
         results.append([name,res,details[name]])
     parts.append(table(['Fase','Processo','Verifiche'],results))
-    if state.get('kit') in ('A9','A8','R2') and ('suite' in logs or guest):
+    if state.get('kit') in ('A10','A9','A8','R2') and ('suite' in logs or guest):
         if state.get('kit') in ('A8','A9') and not guest:
             mixer=sum(n.startswith('test_mix_') and v=='ok' for n,v in cases)
             parts.append(f'<h2>Mixer e regia · {mixer} / 8 prove</h2>')

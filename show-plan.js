@@ -1,0 +1,114 @@
+/* A reusable setup contains only typed styling, scene IDs and durations.
+   Questions, answers, scores, names and media stay on the event record. */
+window.StagePlan=(()=>{
+ const labels={welcome:'Benvenuto',slides:'Slideshow',quiz:'Quiz',mime:'Mimo a staffetta',poll:'Cosa scegliamo?',moment:'Momento speciale',hall:'Giostra',podium:'Podio',finale:'Finale'}
+ const presets={
+  neutral:['Festa neutra','neutral','welcome slides poll mime hall finale'],
+  birthday:['Compleanno','birthday','welcome slides quiz moment hall finale'],
+  natale:['Natale Terrone','natale','welcome slides quiz hall moment finale'],
+  wedding:['Matrimonio','neutral','welcome slides mime moment hall finale'],
+  dj:['Serata DJ','neutral','welcome poll hall slides hall finale'],
+  dinner:['Cena aziendale','neutral','welcome slides quiz podium finale']
+ }
+ const teams=['Verde','Blu','Arancio']
+ const questions=[
+  ['Quanti minuti ci sono in un giorno?','720','1.440','2.400',1],
+  ['Quale strumento ha di solito 88 tasti?','Pianoforte','Chitarra','Violino',0],
+  ['Quale mare bagna la costa orientale della Calabria?','Tirreno','Adriatico','Ionio',2],
+  ['Quale pianeta è famoso per i suoi anelli?','Mercurio','Saturno','Marte',1],
+  ['Quanti lati ha un esagono?','Sei','Sette','Otto',0]
+ ]
+ const frames=['orb','cinema','instant','gala','neon','portrait','minimal']
+ const valid=(ok)=>{if(!ok)throw Error('Modello o scaletta non validi.')}
+ const integer=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max
+ function setup(id){
+  valid(Object.hasOwn(presets,id))
+  const [,theme,ids]=presets[id]
+  return {theme,steps:ids.split(' ').map(key=>({key,seconds:0})),style:{}}
+ }
+ function clean(data){
+  const theme=StageThemes.get(data.theme).id
+  valid(Array.isArray(data.steps)&&data.steps.length>0&&data.steps.length<=20)
+  const steps=data.steps.map(({key,seconds})=>{
+   valid(typeof key==='string'&&Object.hasOwn(labels,key)&&integer(seconds,3600))
+   return {key,seconds}
+  })
+  const style={},source=data.style||{}
+  for(const key of ['slideFrameStyle','hallFrameStyle'])if(frames.includes(source[key]))style[key]=source[key]
+  for(const key of ['slideOrb','orbEnabled','roll','wholePicture'])if(typeof source[key]==='boolean')style[key]=source[key]
+  if(['shake','showtime','beat','random'].includes(source.modeChoice))style.modeChoice=source.modeChoice
+  if(['custom','gold','ice','sun','laser','cookie'].includes(source.titleTheme))style.titleTheme=source.titleTheme
+  if(['mono','elegant','round','roman','bold','script'].includes(source.font))style.font=source.font
+  if(typeof source.color==='string'&&/^#[a-f0-9]{6}$/i.test(source.color))style.color=source.color
+  return {theme,steps,style}
+ }
+ function fresh(data){
+  return {...clean(data),index:-1,questions:structuredClone(questions),round:null,history:[]}
+ }
+ function validate(s,theme){
+  const plan=clean(s)
+  valid(plan.theme===theme&&Number.isInteger(s.index)&&s.index>=-1&&s.index<plan.steps.length)
+  valid(Array.isArray(s.questions)&&s.questions.length===5&&s.questions.every(row=>
+    Array.isArray(row)&&row.length===5&&row.slice(0,4).every((v,i)=>typeof v==='string'&&v.trim()&&v.length<=(i?42:120))&&integer(row[4],2)))
+  valid(Array.isArray(s.history)&&s.history.length<=500)
+  function check(r,done){
+   valid(['quiz','mime','poll'].includes(r.kind)&&integer(r.number,4)&&integer(r.team,2))
+   valid(Array.isArray(r.answers)&&r.answers.length===3&&r.answers.every(a=>a===null||integer(a,r.kind==='quiz'?2:1)))
+   valid((done?r.phase==='revealed':['open','closed','paused','revealed'].includes(r.phase))&&integer(r.left,30000))
+   valid(typeof r.prompt==='string'&&r.prompt.length<=120&&Array.isArray(r.choices)&&r.choices.length===(r.kind==='quiz'?3:2)
+     &&r.choices.every(c=>typeof c==='string'&&c.length<=42)&&integer(r.correct,r.choices.length-1))
+  }
+  s.history.forEach(r=>check(r,true))
+  if(s.round)check(s.round,false)
+  return {...plan,index:s.index,questions:s.questions,round:s.round,history:s.history}
+ }
+ function template(row){
+  const values=row.settings?.values||{},title=row.settings?.titleStyle
+  const p=row.show||setup(StageThemes.get(row.eventTheme).id)
+  const first=title?.overrides?.[title.theme]?.[0]||(!title?.theme||title.theme==='custom'?title?.styles[0]:null)
+  return clean({...p,style:{...values,titleTheme:title?.theme,font:first?.font,color:first?.color}})
+ }
+ function apply(s,title){
+  const {titleTheme,font,color,...values}=s.style
+  for(const [id,value] of Object.entries(values)){
+   const el=document.getElementById(id)
+   if(el.type==='checkbox')el.checked=value
+   else el.value=value
+  }
+  if(titleTheme)title.theme=titleTheme
+  if(font||color){
+   const item={...(font?{font}:{}),...(color?{color}:{})}
+   if(titleTheme&&titleTheme!=='custom'&&titleTheme!=='cookie')title.overrides={[titleTheme]:Array(title.name.length).fill(item)}
+   else if(font&&color)title.styles.fill(item)
+  }
+  for(const id of ['autoGames','hallKiss','autoMovie','countEnabled'])document.getElementById(id).checked=false
+ }
+ function scores(s){
+  const totals=[0,0,0]
+  for(const r of s.history)if(r.kind!=='poll')r.answers.forEach((a,i)=>{
+   if(a===r.correct&&(r.kind!=='mime'||r.team===i))totals[i]++
+  })
+  return totals
+ }
+ function start(s,kind,number,team){
+  if(s.round&&s.round.phase!=='revealed')throw Error('Completa o annulla il turno in corso.')
+  if(s.history.length>=500)throw Error('Storico completo. Crea una nuova serata.')
+  const [prompt,a,b,c,correct]=s.questions[number]
+  const mime=kind==='mime',quiz=kind==='quiz'
+  s.round={kind,number,team,phase:'open',left:mime?30000:20000,answers:[null,null,null],
+   prompt:quiz?prompt:mime?'Mimo · Squadra '+teams[team]:'Quale sfida facciamo?',
+   choices:quiz?[a,b,c]:mime?['Indovinato','Passo']:['Ola','Mani in alto'],correct:quiz?correct:0}
+ }
+ function answer(s,team,value){
+  const r=s.round
+  if(!r||r.phase!=='open'||!integer(team,2)||r.kind==='mime'&&team!==r.team)return
+  if(value===null||integer(value,r.choices.length-1)&&r.answers[team]===null)r.answers[team]=value
+ }
+ function reveal(s){
+  const r=s.round
+  if(!r||r.phase!=='closed')return
+  r.phase='revealed'
+  s.history.push(structuredClone(r))
+ }
+ return {labels,presets,teams,setup,clean,fresh,validate,template,apply,scores,start,answer,reveal}
+})()
