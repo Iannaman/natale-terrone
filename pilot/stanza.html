@@ -134,7 +134,7 @@ function view(s){
    if(rest.startsWith('qr-')){const qr=element('img','');qr.src='/qr';qr.alt='Accesso alla stanza'}
   }
  }else if(s.phase!=='podio'){
-  element('strong',s.team+' · Posto '+s.number)
+  element('strong',s.team+' · Posto '+s.seat)
   if(!s.approved){element('p','Comunica il tuo numero alla regia e attendi la conferma.');return}
   if(!s.eligible.includes(s.team))element('p','Guarda lo spareggio sul tabellone.')
   else if(s.ack)element('p','Voto ricevuto · '+s.ack+' · Ora guarda lo schermo!')

@@ -85,7 +85,7 @@ class Room(Game):
                 result['code'] = self.code
             elif action != 'watch':
                 team, number = self.clients[token]
-                result.update(team=team, number=number, approved=self.seats.get(team) == token)
+                result.update(team=team, seat=number, approved=self.seats.get(team) == token)
                 if result['approved']:
                     result['ack'] = self.votes.get(team)
             return result

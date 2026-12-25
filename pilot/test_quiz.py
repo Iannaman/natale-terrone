@@ -35,6 +35,19 @@ class QuizTests(unittest.TestCase):
             self.desk('close')
             self.desk('reveal')
 
+    def test_captain_seat_is_independent_of_question(self):
+        for number in range(1,6):
+            self.now+=10
+            self.desk('quiz')
+            public=self.send('watch')
+            self.assertNotIn('seat',public)
+            for seat,token in enumerate(self.tickets,1):
+                state=self.send('state',token=token)
+                self.assertEqual((state['seat'],state['number']),(seat,number))
+                self.assertEqual(state['prompt'],public['prompt'])
+            self.desk('close')
+            self.desk('reveal')
+
     def test_round_private_and_receipt(self):
         self.desk('quiz')
         self.assertIn('error',self.answer(0,'D'))
