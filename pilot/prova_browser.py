@@ -42,6 +42,51 @@ def run(browser, url, room):
     for page in [screen, *guests]:
         expect(page.locator('main')).to_contain_text('Scelta della sala · A · Ola')
         expect(page.locator('main')).not_to_contain_text('Termina stanza')
+    # Five real rounds across five pages. Keep the final vote manual after network loss.
+    for number,correct in enumerate([1,0,2,1,0],1):
+        label='Avvia quiz' if number==1 else f'Avvia domanda {number}'
+        desk.get_by_role('button',name=label,exact=True).click()
+        expect(screen.locator('.caption')).to_contain_text(f'Quiz · {number}/5')
+        expect(screen.locator('#timer')).to_be_visible()
+        expect(screen.locator('.win')).to_have_count(0)
+        if number==5:
+            guests[2].context.set_offline(True)
+            expect(guests[2].locator('output')).to_contain_text('Connessione persa')
+        for guest in guests[:2 if number==5 else 3]:
+            expect(guest.locator('.caption')).to_contain_text(f'Quiz · {number}/5')
+            guest.locator('.big').nth(correct).click()
+            expect(guest.locator('main')).to_contain_text('Voto ricevuto')
+        if number==5:
+            desk.get_by_role('button',name='Pausa',exact=True).click()
+            desk.get_by_text('Passa ai cartelli').click()
+            desk.get_by_role('button',name='B · Sette',exact=True).click()
+        expect(desk.locator('main')).to_contain_text('3/3 voti')
+        desk.get_by_text('Chiudi voto').click()
+        expect(screen.locator('main')).to_contain_text('chiuso')
+        expect(screen.locator('.scores')).to_have_count(0)
+        desk.get_by_text('Mostra esito').click()
+        if number==5:
+            guests[2].context.set_offline(False)
+            expect(guests[2].locator('main')).to_contain_text('Voto ricevuto · B')
+        expect(screen.locator('.win')).to_contain_text('✓ '+'ABC'[correct])
+        expect(screen.locator('.scores')).to_contain_text(f'Verde · {number} pt')
+    expect(desk.locator('#progress')).to_contain_text('14/15 digitali · 1 con cartello')
+    desk.get_by_role('button',name='Spareggio',exact=True).click()
+    expect(guests[2].locator('main')).to_contain_text('Guarda lo spareggio')
+    expect(guests[2].locator('.big')).to_have_count(0)
+    guests[0].locator('.big').nth(2).click()
+    guests[1].locator('.big').nth(0).click()
+    expect(desk.locator('main')).to_contain_text('2/2 voti')
+    desk.get_by_text('Chiudi voto').click()
+    desk.get_by_text('Mostra esito').click()
+    desk.get_by_role('button',name='Mostra podio').click()
+    for page in [screen, *guests]:
+        expect(page.locator('main')).to_contain_text('Vince la squadra Verde')
+        expect(page.locator('.scores')).to_contain_text('Verde · 6 pt')
+        expect(page.locator('.scores')).to_contain_text('Arancio · 4 pt')
+        expect(page.locator('#progress')).to_have_count(0)
+        expect(page.locator('button:visible')).to_have_count(0)
+    print('OK · quiz, 14/15 digitali, cartello, spareggio e podio')
     desk.once('dialog', lambda d: d.accept())
     desk.get_by_text('Termina stanza').click()
     expect(screen.locator('main')).to_contain_text('Stanza chiusa')

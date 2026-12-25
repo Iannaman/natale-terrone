@@ -11,20 +11,18 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-TEAMS = ('Verde', 'Blu', 'Arancio')
+from quiz import DEFAULT, Game, TEAMS, read_questions
 PAGE = Path(__file__).with_name('stanza.html').read_bytes()
 
 
-class Room:
-    def __init__(self):
+class Room(Game):
+    def __init__(self, questions=DEFAULT, clock=time.monotonic):
+        super().__init__(questions, clock)
         self.lock = threading.Lock()
         self.admin = secrets.token_urlsafe(32)
         self.code = str(100000 + secrets.randbelow(900000))
         self.clients = {}
         self.seats = {}
-        self.votes = {}
-        self.turn = 0
-        self.phase = 'attesa'
         self.rates = {}
 
     def request(self, data, local=False, ip='local'):
@@ -65,45 +63,25 @@ class Room:
                         del self.clients[token]
                         if self.seats.get(team) == token:
                             del self.seats[team]
-                elif action == 'open' and self.phase in ('attesa', 'esito'):
-                    self.turn += 1
-                    self.phase = 'aperto'
-                    self.votes.clear()
-                elif action == 'pause' and self.phase == 'aperto':
-                    self.phase = 'pausa'
-                elif action == 'resume' and self.phase == 'pausa':
-                    self.phase = 'aperto'
-                elif action == 'manual' and self.phase in ('pausa', 'aperto'):
-                    self.phase = 'cartelli'
-                elif action == 'close' and self.phase in ('aperto', 'pausa', 'cartelli'):
-                    self.phase = 'chiuso'
-                elif action == 'reveal' and self.phase == 'chiuso':
-                    self.phase = 'esito'
-                elif action == 'end':
-                    self.phase = 'fine'
+                else:
+                    self.control(action)
+                if self.phase == 'fine':
                     self.code = self.admin = None
                     self.clients.clear()
                     self.seats.clear()
-                    self.votes.clear()
                     self.rates.clear()
                     return {'phase': 'fine'}
             if action == 'vote':
                 team = data.get('team') if owner else self.clients[token][0]
-                choice = data.get('choice')
-                if team not in TEAMS or choice not in ('A', 'B') or (not owner and self.seats.get(team) != token):
+                if not owner and self.seats.get(team) != token:
                     return {'error': 'Voto non autorizzato.'}
-                if team not in self.votes:
-                    if self.phase != ('cartelli' if owner else 'aperto'):
-                        return {'error': 'Canale di voto chiuso.'}
-                    self.votes[team] = choice
-                return {'ack': self.votes[team], 'turn': self.turn}
-            result = dict(phase=self.phase, turn=self.turn, count=len(self.votes))
-            if self.phase == 'esito':
-                result['totals'] = [list(self.votes.values()).count(c) for c in 'AB']
+                return self.vote(team, data.get('choice'), owner)
+            result = self.public()
             if owner:
                 result['pending'] = [[t, *info, self.seats.get(info[0]) == t]
                                      for t, info in self.clients.items()]
-                result['missing'] = [t for t in TEAMS if t not in self.votes]
+                result['missing'] = [t for t in self.eligible if t not in self.votes]
+                result['stats'] = {'digital': self.digital, 'manual': self.manual}
                 result['code'] = self.code
             elif action != 'watch':
                 team, number = self.clients[token]
@@ -178,8 +156,12 @@ def main():
     parser.add_argument('--lan', type=ipaddress.IPv4Address)
     parser.add_argument('--cert')
     parser.add_argument('--key')
+    parser.add_argument('--quiz', help='File JSON locale con cinque domande e uno spareggio')
     args = parser.parse_args()
-    room = Room()
+    try:
+        room = Room(read_questions(args.quiz) if args.quiz else DEFAULT)
+    except (OSError, ValueError, RecursionError) as error:
+        parser.error(f'Quiz non disponibile. {error}')
     desk = serve(room, ('127.0.0.1', 8766), True)
     if args.lan:
         if not (args.cert and args.key and args.lan.is_private and not args.lan.is_loopback

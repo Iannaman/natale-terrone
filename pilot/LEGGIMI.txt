@@ -1,5 +1,5 @@
-STAGEBRIO LIVE  /  PILOTA 01
-Prova separata di voto. Non avvia StageBrio e non comanda le scene.
+STAGEBRIO LIVE  /  PILOTA 02
+Prova separata di voto e quiz. Non avvia StageBrio e non comanda le scene.
 
 PROVA SUL PORTATILE
 1. Estrai la cartella, usa Python 3.12 e apri PILOTA.cmd. In alternativa
@@ -13,7 +13,16 @@ PROVA SUL PORTATILE
    soltanto i voti mancanti. I cartelli chiudono gli invii per quel turno.
 5. Chiudi voto e poi Mostra esito. Se c'è parità sceglie chi conduce.
    Per avviare l'attività usa la regia di StageBrio separatamente.
-6. Termina stanza elimina i dati in memoria. Ferma il programma con Ctrl+C.
+6. Premi Avvia quiz. Le cinque domande partono una per volta dalla regia.
+   Il server concede 20 secondi per A/B/C. Pausa congela il timer. Alla scadenza
+   si chiudono i voti digitali. Se manca una risposta puoi passare ai cartelli.
+   Mostra esito assegna un punto a chi ha indovinato, senza bonus di velocità.
+   Solo la regia vede quante delle 15 risposte sono arrivate dai telefoni.
+7. Dopo la quinta domanda, scegli Mostra podio oppure Spareggio.
+   Se c'è già un vincitore, Prova senza punti permette di simulare un guasto.
+   In caso di parità giocano solo le squadre in testa. Un'ulteriore parità
+   assegna il primo posto a pari merito. Non vengono avviate riprese.
+8. Termina stanza elimina i dati in memoria. Ferma il programma con Ctrl+C.
    Per un nuovo codice riavvia il programma. Nessuna cronologia su disco.
 
 PROVA FACOLTATIVA SU RETE PRIVATA DEDICATA
@@ -35,7 +44,25 @@ Una stanza, tre squadre, massimo 50 richieste di posto conservate.
 I voti sono in RAM. Ricaricare la stessa scheda mantiene la conferma.
 Chiudere la scheda può richiedere un nuovo posto. Fermare il server cancella
 la partita. In assenza di rete fra telefoni e PC si passa ai cartelli.
-Il quiz resta nella regia manuale di Alpha 10.
+Il quiz pilota non modifica la partita nella regia principale.
+
+DOMANDE PERSONALIZZATE
+Le domande di esempio funzionano subito. Per cambiarle prepara un file JSON
+UTF-8 con sei righe come queste. L'ultima è lo spareggio.
+[
+  ["Quanti minuti dura un’ora?", ["40", "60", "90"], "B"],
+  ["Quanti lati ha un quadrato?", ["4", "5", "6"], "A"],
+  ["Quale è un colore?", ["Mare", "Casa", "Verde"], "C"],
+  ["Quante ore ha un giorno?", ["12", "24", "36"], "B"],
+  ["Quale strumento ha i tasti?", ["Piano", "Violino", "Flauto"], "A"],
+  ["Quanto fa 12 × 12?", ["120", "132", "144"], "C"]
+]
+Massimo 120 caratteri per domanda e 42 per risposta, tre opzioni diverse.
+Tieni il file fuori dalle cartelle pubbliche. Avvia dal prompt dei comandi
+  PILOTA.cmd --quiz "C:\Serata\domande.json"
+Puoi aggiungere anche gli argomenti HTTPS. Le risposte corrette vengono
+inviate ai browser solo dopo Mostra esito. Riavvia per una nuova partita.
+
 Per i test HTTP esegui python -m unittest discover -v dalla cartella.
 Per la prova dell'interfaccia, con Playwright e Chromium già installati,
 esegui python prova_browser.py.

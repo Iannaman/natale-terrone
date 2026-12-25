@@ -2,15 +2,28 @@
 <html lang="it">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>StageBrio Live · Prova di voto</title>
+<title>StageBrio Live · Voto e quiz</title>
 <style>
 *{box-sizing:border-box}body{margin:0 auto;padding:clamp(16px,5vw,65px);max-width:900px;background:#10142b;color:#f6fafc;font:1.2rem/1.45 system-ui}
 header{color:#71e8c1;font-weight:800;letter-spacing:.1em}h1{font-size:clamp(2rem,5vw,4rem);line-height:1.07}
 button,input,select,a{display:inline-block;font:inherit;font-weight:650;border:0;border-radius:.75rem;padding:.8em;margin:4px;max-width:100%;background:#293357;color:white}
 button,a{cursor:pointer;background:#75e6c6;color:#12213a}button:hover{background:#ffcb78}
 button:disabled{opacity:.6}section{margin:1rem 0}output{color:#ffcb78}img{background:white;display:block;width:min(260px,100%)}.big{display:block;width:100%;font-size:1.5rem}strong{font-size:1.4em}
+.display{max-width:1400px;text-align:center;padding:4vh 5vw}
+.display h1{font-size:clamp(2rem,4.7vw,5rem);margin:.45em 0;overflow-wrap:anywhere}
+.display img{margin:1rem auto}.display main>p{font-size:clamp(1rem,2.1vw,2.2rem)}
+.admin h1,.phone h1{font-size:clamp(1.5rem,4vw,2.4rem);overflow-wrap:anywhere}
+.caption,#progress{font-weight:750;color:#96e6d5;margin:.8rem 0}
+#timer{font-variant-numeric:tabular-nums;background:#ffcf80;color:#181827;border-radius:.65rem;margin-left:.7em;padding:.1em .45em}
+.roster{border-top:1px solid #536387;margin-top:1.75rem;padding-top:1.25rem;font-size:1rem;overflow-wrap:anywhere}
+.roster section{margin:.5rem 0}.secondary{background:#374268;color:#fff}.big{margin:12px 0;text-align:left;overflow-wrap:anywhere}
+.answers,.scores{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:1em;margin:1.3em 0}
+.answers>div,.scores>div{border:1px solid #4f5c88;background:#202b4d;color:#fff;border-radius:1rem;padding:.75em;font-weight:700;overflow-wrap:anywhere}
+.display .answers,.display .scores,.display .caption,.display h2{font-size:clamp(1.25rem,2.4vw,2.6rem)}
+div.win{background:#86f1cb;color:#10142b}
+@media(max-width:600px){.answers,.scores{grid-auto-flow:row;gap:.45em}.phone header{font-size:.9rem}.phone button.big{font-size:1.2rem}}
 </style>
-<header>STAGEBRIO LIVE · PILOTA 01</header>
+<header>STAGEBRIO LIVE · PILOTA 02</header>
 <h1>Quale sfida facciamo?</h1>
 <form hidden id="login">
 <label>Codice <input required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" id="code"></label>
@@ -26,7 +39,7 @@ if(fragment.startsWith('regia-')){
  history.replaceState(null,'','/?regia')
 }
 const admin=location.search==='?regia'&&sessionStorage.desk||''
-const options=['A · Ola','B · Mani in alto']
+document.body.className=display?'display':admin?'admin':'phone'
 let busy=false,last='',turn=0,ended=false,queued=null
 if(/^\d{6}$/.test(fragment))$('#code').value=fragment
 function element(tag,text,parent=main){
@@ -37,54 +50,115 @@ function button(text,action,data={},p=main){
  b.onclick=()=>{if(action!=='end'||confirm('Chiudere la stanza e cancellare tutti i voti?'))send(action,data)}
  return b
 }
+const labels={open:'Apri voto',quiz:'Avvia quiz',pause:'Pausa',resume:'Riprendi',manual:'Passa ai cartelli',close:'Chiudi voto',reveal:'Mostra esito',tie:'Spareggio',podium:'Mostra podio'}
+const titles={poll:'Sondaggio',quiz:'Quiz',tie:'Spareggio',practice:'Prova senza punti'}
+let deadline=0
+function clock(){
+ const el=$('#timer')
+ if(el&&!el.hidden&&deadline)el.textContent=Math.max(0,Math.ceil((deadline-performance.now())/1000))+' s'
+}
+setInterval(clock,200)
+function deskActions(s,options){
+ const bar=element('section','')
+ const actions={
+  aperto:['pause','manual','close'],pausa:['resume','manual','close'],
+  cartelli:['close'],chiuso:s.missing.length?['manual','reveal']:['reveal']
+ }
+ if(s.phase==='attesa'||s.phase==='esito'){
+  if(!s.number)button(labels.open,'open',{},bar)
+  if(s.number<5)button(s.number?'Avvia domanda '+(s.number+1):labels.quiz,'quiz',{},bar)
+  if(s.number===5){
+   const top=Math.max(...Object.values(s.scores))
+   const tied=Object.values(s.scores).filter(n=>n===top).length>1
+   if(s.kind==='quiz')button(tied?labels.tie:'Prova senza punti','tie',{},bar)
+   button(labels.podium,'podium',{},bar)
+  }
+ }else{
+  for(const a of actions[s.phase]||[])button(labels[a],a,{},bar)
+ }
+ if(!['attesa','podio','esito'].includes(s.phase))
+  element('p','Mancano '+(s.missing.join(', ')||'zero risposte'))
+ if(s.phase==='cartelli')for(const team of s.missing){
+  const row=element('section',team+' ')
+  options.forEach((v,i)=>button(v,'vote',{team,choice:'ABC'[i]},row))
+ }
+ if(s.number){
+  const stats=element('p','Quiz · '+s.stats.digital+'/15 digitali · '+s.stats.manual+' con cartello')
+  stats.id='progress'
+ }
+}
+function roster(s){
+ const box=element('section','')
+ box.className='roster'
+ element('strong',s.url+' · Codice '+s.code,box)
+ element('p',s.url===location.origin?'Solo su questo PC. Per simulare i telefoni usa tre nuove schede indipendenti.':'Accesso HTTPS per i telefoni.',box)
+ const link=element('a','Apri tabellone pubblico',box)
+ link.target='_blank';link.rel='noopener';link.href='/#sala-'+s.code+(s.qr?'-qr':'')+'-'+encodeURIComponent(s.url)
+ if(s.url===location.origin){
+  const sim=element('a','Simula un telefono',box)
+  sim.href='/#'+s.code;sim.target='_blank';sim.rel='noopener'
+ }
+ for(const [ticket,team,num,approved] of s.pending){
+  const line=element('section',team+' · '+num+(approved?' ✓ ':' '),box)
+  if(!approved)button('Conferma','approve',{token:ticket},line)
+  button('Rimuovi','reject',{token:ticket},line).className='secondary'
+ }
+ button('Termina stanza','end',{},box).className='secondary'
+}
 function view(s){
  if(s.phase==='fine'){
   ended=true;main.replaceChildren();$('#login').hidden=true
+  $('h1').textContent='Stanza chiusa'
   element('p','Stanza chiusa. Grazie per aver partecipato!')
   delete sessionStorage.ticket;delete sessionStorage.desk;return
  }
- const next=JSON.stringify(s)
- if(last===next)return
+ const {remaining,...layout}=s
+ deadline=s.phase==='aperto'&&remaining!=null?performance.now()+remaining*1000:0
+ const next=JSON.stringify(layout)
+ if(last===next){clock();return}
  last=next;turn=s.turn;main.replaceChildren()
- if(admin){
-  element('strong',s.url+' · Codice '+s.code)
-  element('p',s.url===location.origin?'Solo su questo PC. Per simulare i telefoni usa tre nuove schede indipendenti.':'Accesso HTTPS per i telefoni.')
-  const link=element('a','Apri tabellone pubblico')
-  link.target='_blank';link.rel='noopener';link.href='/#sala-'+s.code+(s.qr?'-qr':'')+'-'+encodeURIComponent(s.url)
-  if(s.url===location.origin){
-   const sim=element('a','Simula un telefono')
-   sim.href='/#'+s.code;sim.target='_blank';sim.rel='noopener'
-  }
-  for(const [ticket,team,num,approved] of s.pending){
-   const line=element('section',team+' · '+num+(approved?' ✓ ':' '))
-   if(!approved)button('Conferma','approve',{token:ticket},line)
-   button('Rimuovi','reject',{token:ticket},line)
-  }
-  element('p','Mancano '+(s.missing.join(', ')||'zero risposte'))
-  const buttons={attesa:['open'],aperto:['pause','manual','close'],pausa:['resume','manual','close'],cartelli:['close'],chiuso:['reveal'],esito:['open']}
-  const names={open:'Apri voto',pause:'Pausa',resume:'Riprendi',manual:'Passa ai cartelli',close:'Chiudi voto',reveal:'Mostra esito'}
-  for(const action of buttons[s.phase])button(names[action],action)
-  if(s.phase==='cartelli')for(const team of s.missing){
-   const row=element('section',team+' ')
-   options.forEach((v,i)=>button(v,'vote',{team,choice:'AB'[i]},row))
-  }
-  button('Termina stanza','end')
- }else if(display){
+ const options=(s.choices||[]).map((text,i)=>'ABC'[i]+' · '+text)
+ $('h1').textContent=s.phase==='podio'?'Podio':s.prompt
+ const caption=element('div',s.phase==='podio'?'Classifica finale':titles[s.kind]+(s.kind==='quiz'?' · '+s.number+'/5':''))
+ caption.className='caption'
+ if(remaining!=null){
+  const timer=element('strong',remaining+' s',caption)
+  timer.id='timer';clock()
+ }
+ if(s.kind==='tie'&&s.phase!=='podio')element('p','In gara · '+s.eligible.join(' e '))
+ if(admin)deskActions(s,options)
+ else if(display){
   const [,code,rest]=fragment.match(/^sala-(\d{6})-(.*)$/)||[]
   if(code&&s.phase==='attesa'){
    element('strong',decodeURIComponent(rest.replace(/^qr-/,''))+' · '+code)
-   if(rest.startsWith('qr-'))element('img','').src='/qr'
+   if(rest.startsWith('qr-')){const qr=element('img','');qr.src='/qr';qr.alt='Accesso alla stanza'}
   }
- }else{
+ }else if(s.phase!=='podio'){
   element('strong',s.team+' · Posto '+s.number)
   if(!s.approved){element('p','Comunica il tuo numero alla regia e attendi la conferma.');return}
-  if(s.ack)element('p','Voto ricevuto · '+s.ack+' · Ora guarda lo schermo!')
-  else if(s.phase==='aperto')options.forEach((v,i)=>button(v,'vote',{choice:'AB'[i]}).className='big')
+  if(!s.eligible.includes(s.team))element('p','Guarda lo spareggio sul tabellone.')
+  else if(s.ack)element('p','Voto ricevuto · '+s.ack+' · Ora guarda lo schermo!')
+  else if(s.phase==='aperto')options.forEach((v,i)=>button(v,'vote',{choice:'ABC'[i]}).className='big')
   else if(s.phase==='cartelli')element('p','Alza il cartello della tua squadra.')
  }
- element('p','Turno '+turn+' · '+s.phase+' · '+s.count+'/3 voti')
- if(display||admin||s.totals)options.forEach((option,i)=>element('h2',option+(s.totals?' · '+s.totals[i]:'')))
+ if(s.phase!=='podio')element('p','Turno '+turn+' · '+s.phase+' · '+s.count+'/'+s.eligible.length+' voti')
+ if(display||admin||s.totals||s.correct){
+  const row=element('div','')
+  row.className='answers'
+  options.forEach((option,i)=>{
+   const card=element('div',option+(s.totals?' · '+s.totals[i]:''),row)
+   if('ABC'[i]===s.correct){card.className='win';card.textContent='✓ '+option}
+  })
+ }
  if(s.totals)element('strong',s.totals[0]===s.totals[1]?'Parità · sceglie la regia':'Scelta della sala · '+options[+(s.totals[1]>s.totals[0])])
+ if(s.winners)element('h2',(s.winners.length>1?'Vittoria condivisa · ':'Vince la squadra ')+s.winners.join(' e '))
+ if(s.scores){
+  const row=element('div','')
+  row.className='scores'
+  for(const [team,n] of Object.entries(s.scores).sort((a,b)=>b[1]-a[1]))
+   element('div',team+' · '+n+' pt',row).className=s.winners?.includes(team)?'win':''
+ }
+ if(admin)roster(s)
 }
 async function send(action,fields={}){
  if(ended)return
@@ -121,6 +195,11 @@ function refresh(){
  else if(!ended)$('#login').hidden=false
 }
 $('#login').onsubmit=e=>{e.preventDefault();send('join',{code:$('#code').value,team:$('#team').value})}
-refresh();setInterval(refresh,1400);addEventListener('online',refresh)
+if(location.pathname==='/'){
+ refresh();setInterval(refresh,900);addEventListener('online',refresh)
+}else{
+ $('h1').textContent='Avvia il pilota sul PC'
+ msg.textContent='Apri PILOTA.cmd e usa il collegamento generato dalla regia.'
+}
 </script>
 </html>

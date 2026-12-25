@@ -27,7 +27,7 @@ La versione pubblica su `main` resta in beta. Lo sviluppo e la preparazione del 
 
 ### Prova separata di StageBrio Live
 
-Nel repository, [pilot/LEGGIMI.txt](pilot/LEGGIMI.txt) spiega come simulare tre telefoni con **PILOTA.cmd**. Il voto fra Ola e Mani in alto funziona anche se la regia passa ai cartelli. La modalità per la rete privata richiede HTTPS. Il pilota rimane escluso dalla distribuzione e dal kit.
+Nel repository, [pilot/LEGGIMI.txt](pilot/LEGGIMI.txt) spiega come simulare tre telefoni con **PILOTA.cmd**. Il pilota 02 aggiunge al sondaggio un quiz di cinque domande da 20 secondi, spareggio e podio. Il file JSON locale è facoltativo. La regia può passare ai cartelli per le risposte mancanti. La modalità per la rete privata richiede HTTPS. Il pilota rimane escluso dalla distribuzione e dal kit.
 
 ## Alpha 9.1 · Titoli e versione
 
