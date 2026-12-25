@@ -636,7 +636,7 @@ class BrowserTests(unittest.TestCase):
         p.click('#slidesOpen')
         # A dark video source lets us identify the two colored words after lossy compression.
         p.evaluate("""()=>{
-          for(const [id,value] of Object.entries({photoSec:2,videoSec:1,duration:10,holdPhoto:10}))
+          for(const [id,value] of Object.entries({photoSec:2,videoSec:1,duration:10,holdPhoto:8}))
             document.getElementById(id).value=value
           document.getElementById('clipAudio').checked=false
           navigator.mediaDevices.getUserMedia=async()=>{
