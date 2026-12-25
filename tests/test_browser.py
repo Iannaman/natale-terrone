@@ -90,7 +90,7 @@ class BrowserTests(unittest.TestCase):
         data=json.loads(save.value.path().read_bytes())
         self.assertGreater(data['startupMs'],0)
         self.assertNotIn('Natale Terrone',str(data))
-        self.assertEqual(data['version'],'11.1-beta.1')
+        self.assertEqual(data['version'],'11.1-beta.2')
         self.assertEqual(data['errors'],0)
         with p.expect_popup() as popup:
             p.click('#desk [data-act="pop"]')
@@ -681,6 +681,96 @@ class BrowserTests(unittest.TestCase):
         for key in ['hallKiss','autoGames','autoMovie','countEnabled']:
             self.assertFalse(p.is_checked('#'+key))
 
+    def test_p0_desk_hold_until_explicit_restart(self):
+        p=self.p
+        p.click('#slidesOpen')
+        p.click('#runSlides')
+        r=self.show_desk()
+        r.set_default_timeout(10000)
+        r.select_option('[data-fast=hallDelay]','-60')
+        r.check('[data-auto-id=hallKiss]')
+        r.locator('[data-due]').filter(has_text='Kiss Cam tra').wait_for()
+        r.click('[data-layout=simple]')
+        r.locator('[data-show-action=round]').first.click()
+        r.wait_for_selector('[data-automation][data-mode=plan]')
+        self.assertTrue(r.is_disabled('[data-auto-resume]'))
+        # Simulate a deadline elapsed while the quiz was on air.
+        p.evaluate('()=>{const now=Date.now();Date.now=()=>now+180000}')
+        r.click('[data-show-action=off]')
+        r.wait_for_selector('[data-auto-resume]:enabled')
+        self.assertIn('Kiss Cam · Ogni 1 min',r.inner_text('[data-auto-summary]'))
+        self.assertTrue(p.is_checked('#hallKiss'))
+        self.assertTrue(r.is_enabled('[data-hot=photo]'))
+        p.wait_for_timeout(1350)
+        self.assertTrue(p.is_hidden('#take'))
+        self.assertEqual(p.evaluate('testInputs'),[])
+        r.click('[data-auto-resume]')
+        import re
+        r.locator('[data-due]').filter(has_text=re.compile('Kiss Cam tra (60|5[0-9]) s')).wait_for()
+        r.click('[data-auto-pause]')
+        self.assertTrue(p.is_checked('#hallKiss'))
+        r.click('[data-auto-clear]')
+        self.assertFalse(p.is_checked('#hallKiss'))
+        self.assertTrue(r.is_hidden('[data-automation]'))
+        r.close()
+
+    def test_p0_desk_hold_on_close_reload_and_local_resume(self):
+        p=self.p
+        r=self.show_desk()
+        r.click('[data-show-action=slides]')
+        r.check('[data-auto-id=autoMovie]')
+        r.check('[data-auto-id=autoGames]')
+        r.wait_for_selector('[data-automation][data-mode=plan]')
+        r.close()
+        p.wait_for_function("!document.documentElement.classList.contains('separateDirector')")
+        self.wait_saved("""async()=>{
+          const s=(await Nights.get(localStorage.getItem('nt-11-active')))?.settings
+          return s?.autoPaused && s.values.autoMovie && s.values.autoGames
+        }""")
+        p.reload()
+        p.click('#slidesOpen')
+        p.click('#runSlides')
+        p.keyboard.press('r')
+        p.wait_for_selector('#desk [data-auto-resume]:enabled')
+        for label in ('Video','Sfide'):
+            self.assertIn(label,p.inner_text('#desk [data-auto-summary]'))
+        p.click('#desk [data-auto-resume]')
+        p.wait_for_selector('#desk [data-auto-pause]')
+        self.wait_saved("async()=>(await Nights.get(localStorage.getItem('nt-11-active')))?.settings?.autoPaused===false")
+        p.keyboard.press('Alt+0')
+        p.wait_for_selector('#desk [data-automation]',state='hidden')
+        self.assertFalse(p.is_checked('#autoMovie'))
+        self.assertFalse(p.is_checked('#autoGames'))
+
+    def test_p0_desk_hold_festival_queue_and_crowd_consent(self):
+        p=self.p
+        r=self.festival_desk()
+        r.set_input_files('[data-fest-files]',Path(__file__).resolve().parents[1]/'dist/assets/villaggio.png')
+        r.check('[data-fest-media-auto]')
+        r.click('[data-tab=crowd]')
+        r.select_option('[data-crowd-mode]','background')
+        r.select_option('[data-fest-crowd-gap]','5')
+        r.check('[data-fest-crowd-auto]')
+        r.locator('[data-auto-summary]').filter(has_text='video in background').wait_for()
+        r.click('[data-tab=show]')
+        r.click('[data-show-action=go]')
+        r.wait_for_selector('[data-automation][data-mode=plan]')
+        p.wait_for_selector('#showScreen')
+        r.keyboard.press('Escape')
+        r.wait_for_selector('[data-auto-resume]:enabled')
+        self.assertIn('Palco',r.inner_text('[data-auto-summary]'))
+        self.assertIn('Crowd (senza ripresa)',r.inner_text('[data-auto-summary]'))
+        p.wait_for_timeout(5400)
+        self.assertTrue(p.is_hidden('#crowdScreen'))
+        self.assertFalse(p.locator('#palcoMedia img').count())
+        r.click('[data-auto-resume]')
+        p.wait_for_timeout(700)
+        self.assertTrue(p.is_hidden('#crowdScreen'))
+        p.wait_for_selector('#crowdScreen',timeout=9000)
+        self.assertTrue(p.is_hidden('#crowdRec'))
+        self.assertFalse(p.evaluate('testInputs.some(x=>x.camera)'))
+        r.close()
+
     def test_p0_desk_layout_and_search(self):
         p=self.p
         p.keyboard.press('r')
@@ -1084,7 +1174,7 @@ class BrowserTests(unittest.TestCase):
 
     def test_branding_version_visible_and_consistent(self):
         p=self.p
-        label='11.1 Beta 1'
+        label='11.1 Beta 2'
         self.assertIn(label,p.title())
         self.assertEqual(p.evaluate("async()=> (await (await fetch('build-manifest.json')).json()).version"),
                          p.evaluate("StageBrio.metrics().version"))
@@ -3064,7 +3154,7 @@ class BrowserTests(unittest.TestCase):
             if turn:
                 p.reload()
             p.wait_for_function("document.documentElement.dataset.stage==='ready'")
-            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.1-beta.1'))"))
+            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.1-beta.2'))"))
             p.evaluate("""()=>{
               const md=navigator.mediaDevices, get=md.getUserMedia.bind(md)
               window.captured=[]

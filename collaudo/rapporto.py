@@ -90,7 +90,7 @@ def genera(out):
     if 'serata' in logs:
         if not info.get('completato') or not info.get('cicli') or not info.get('video'):
             failed.append('Simulazione o ripresa incompleta.')
-        if state.get('version') in ('11.0-alpha.7','11.0-alpha.7.1','11.0-alpha.8','11.0-alpha.8.1','11.0-alpha.8.2','11.0-alpha.8.3','11.0-alpha.8.4','11.0-alpha.9','11.0-alpha.9.1','11.0-alpha.10','11.0-beta.1','11.0-beta.2','11.1-beta.1') and not state.get('reale') and (not info.get('ospiti') or info['ospiti']!=info.get('cicli')):
+        if state.get('version') in ('11.0-alpha.7','11.0-alpha.7.1','11.0-alpha.8','11.0-alpha.8.1','11.0-alpha.8.2','11.0-alpha.8.3','11.0-alpha.8.4','11.0-alpha.9','11.0-alpha.9.1','11.0-alpha.10','11.0-beta.1','11.0-beta.2','11.1-beta.1','11.1-beta.2') and not state.get('reale') and (not info.get('ospiti') or info['ospiti']!=info.get('cicli')):
             failed.append('Verifica la prova di Live Guest in ogni ciclo.')
         if not gpu:
             warns.append('Carico GPU non disponibile. Controlla la GPU in Gestione attività durante la prova.')

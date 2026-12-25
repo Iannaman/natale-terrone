@@ -2076,11 +2076,55 @@ for(const id of ['photoSec','videoSec'])$(id).onchange=()=>readSeconds($(id))
 const due=new Map()
 function modes(){return ['hallKiss','autoMovie','autoGames']}
 function autoEnabled(){return modes().some(id=>check(id))||!!(inHall&&festival?.automatic)}
+// Selections live in the event. An elapsed deadline never grants permission to resume.
+let autoPaused=false
+const autoNames={hallKiss:'Kiss Cam',autoMovie:'Video',autoGames:'Sfide'}
+function held(){return autoPaused||!!showDesk?.active}
+function pauseAuto(){
+ clearTimeout(autoJob);due.clear()
+ if(!autoPaused&&autoEnabled()){
+  autoPaused=true
+  nt.dirty()
+  hallButtons()
+ }
+}
+function resumeBlock(){
+ if(showDesk?.active)return 'Scaletta attiva'
+ if(view.hidden)return 'Avvia Slideshow o Giostra'
+ if(mixer.black)return 'Ripristina la proiezione'
+ if(guest?.active)return 'Disconnetti Live Guest'
+ if(currentTake||festival.active||film||activeAlarm||priorTimer||pendingChoice||document.hidden||document.querySelector('dialog[open]:not(#desk)'))return 'Attendi la fine dell’attività'
+ if(loadFailure||recoveryError||lowReserve())return 'Verifica il salvataggio'
+ if(inputs.pending||inputs.blocked('video')&&modes().some(check))return 'Verifica la webcam sul PC'
+ return ''
+}
+function resumeAuto(){
+ if(!autoPaused||!autoEnabled()||resumeBlock())return
+ autoPaused=false
+ due.clear()
+ festival.enter()
+ initCameraMode()
+}
+function automationStatus(){
+ const enabled=autoEnabled()
+ if(!enabled)return {mode:'off'}
+ const mode=showDesk?.active?'plan':autoPaused?'paused':'ready'
+ const reason=resumeBlock()
+ const summary=modes().filter(check).map(id=>{
+  const interval=$(delays[id]).selectedOptions[0]?.textContent||''
+  const unavailable=id==='autoMovie'&&!canFilm()?' · verifica audio':id==='autoGames'&&!pool().length?' · nessuna sfida disponibile':''
+  return autoNames[id]+' · '+interval+unavailable
+ })
+ if(inHall)summary.push(...festival.pendingLabels)
+ const state=mode==='ready'?(reason?'Automatismi in attesa · '+reason:desk.open?'Automatismi pronti alla chiusura della regia':'Automatismi abilitati'):
+  'Automatismi in pausa · '+(reason||'Alla riattivazione gli intervalli ripartono da zero')
+ return {mode,state,summary:summary.join('   /   '),canResume:mode==='paused'&&!reason,canClear:!currentTake&&!festival.active&&!pendingChoice}
+}
 function hallButtons(){
  for(const [id,label] of [['roll','Scorri foto'],['hallKiss','Kiss Cam'],['autoMovie','Video casuali']]){
   const btn=$({roll:'rollBtn',hallKiss:'kissBtn',autoMovie:'movieBtn'}[id])
   btn.hidden=!!priorTimer
-  btn.textContent=label+(check(id)?' ✓':' ✕')
+  btn.textContent=label+(check(id)?id!=='roll'&&held()?' · in pausa':' ✓':' ✕')
   btn.setAttribute('aria-pressed',String(check(id)))
   btn.onclick=()=>{
    if(currentTake)return
@@ -2090,11 +2134,12 @@ function hallButtons(){
    initCameraMode()
   }
  }
- view.dataset.auto=[check('hallKiss')?'Kiss Cam':'',check('autoMovie')?'Video casuali':'',check('autoGames')?'Sfide':'',inHall&&festival?.automatic?'Palco / Crowd':''].filter(Boolean).join(' · ')
+ view.dataset.auto=held()&&autoEnabled()?'Automatismi in pausa':[check('hallKiss')?'Kiss Cam':'',check('autoMovie')?'Video casuali':'',check('autoGames')?'Sfide':'',inHall&&festival?.automatic?'Palco / Crowd':''].filter(Boolean).join(' · ')
 }
 $('hallKiss').onchange=()=>{$('hallTiming').hidden=!check('hallKiss')}
 function disableAuto(){
  festival.disarm()
+ autoPaused=false
  for(const id of modes()){$(id).checked=false;$(id).onchange()}
  due.clear();clearTimeout(autoJob);hallButtons()
  $('toggleAuto').setAttribute('aria-pressed','false');$('toggleAuto').hidden=true
@@ -2108,7 +2153,8 @@ function pool(){
 function canFilm(){return !check('clipAudio')||(!inHall?!inputs.blocked('audio'):hallStream?.active)}
 function earliest(){return Math.max(retryAt,lastEnd+Math.max(0,Math.min(3600,+$('rest').value))*1000)}
 function planTake(){
- if(showDesk?.active||mixer.black||festival?.active||inputs.blocked('video')||inputs.pending){clearTimeout(autoJob);return}
+ if(showDesk?.active)pauseAuto()
+ if(held()||mixer.black||festival?.active||inputs.blocked('video')||inputs.pending){clearTimeout(autoJob);return}
  clearTimeout(autoJob)
  if(guest?.active)return
  if(loadFailure||retrying||recoveryError||lowReserve()||savedMedia.some(m=>m.busy))return
@@ -2123,6 +2169,7 @@ function planTake(){
  const first=[...due].sort((a,b)=>a[1]-b[1])[0]
  if(!first)return
  autoJob=setTimeout(()=>{
+  if(held())return
   const id=first[0];due.delete(id)
   if(!check(id)||document.hidden||film||currentTake||document.querySelector('dialog[open]'))return planTake()
   const kind=id==='autoGames'?(lastGame=choose(pool(),lastGame)):id==='hallKiss'?'kiss':'video'
@@ -2135,12 +2182,13 @@ function planTake(){
 }
 
 function initCameraMode(){
+ if(!autoEnabled()&&!festival.automatic)autoPaused=false
  nt.dirty()
  hallButtons();$('manualVideo').textContent='Video · '+$('duration').value+' s'
  reflectSize()
  $('normalPhoto').hidden=$('shootNow').hidden=!!priorTimer;$('shootNow').textContent='♥ Kiss Cam';$('manualVideo').hidden=$('timingBtn').hidden=!!priorTimer
  $('toggleAuto').hidden=!autoEnabled()||!!priorTimer
- $('toggleAuto').textContent='Ferma automatismi'
+ $('toggleAuto').textContent='Disattiva automatismi'
  $('toggleAuto').setAttribute('aria-pressed',String(autoEnabled()))
  updateMediaLinks();planTake()
 }
@@ -2862,10 +2910,11 @@ function packSettings(){
   return [el.id,el.value]
  }))
  values.eventSuffix=eventName
- return {format:'nt-serata-10.6',eventTheme:theme.id,fullEventName:true,festival:festival.config,mixer:mixer.config,titleStyle:structuredClone(branding.title()),logo:branding.settings(),guests:copyList(phase==='home'||demo?draft:rosterAll),values,pointer:pref.pointer,sound:on,music:wantsMusic}
+ return {format:'nt-serata-10.6',eventTheme:theme.id,fullEventName:true,autoPaused:autoPaused&&modes().some(check),festival:festival.config,mixer:mixer.config,titleStyle:structuredClone(branding.title()),logo:branding.settings(),guests:copyList(phase==='home'||demo?draft:rosterAll),values,pointer:pref.pointer,sound:on,music:wantsMusic}
 }
 function validateSettings(data){
   if(data.format!=='nt-serata-10.6'||!data.values||!Object.hasOwn(pointerDesigns,data.pointer))throw Error()
+  if(data.autoPaused!==undefined&&typeof data.autoPaused!=='boolean')throw Error('Stato degli automatismi non valido')
   const guests=parseBook(JSON.stringify({format:'natale-terrone-1',guests:data.guests}))
   const profile=StageThemes.get(data.eventTheme)
   if(!Object.hasOwn(data.values,'momentText'))data.values.momentText=profile.moment
@@ -2901,6 +2950,7 @@ function applySettings(data,guests,logoImage){
    if(el.type==='checkbox')el.checked=val;else el.value=val
    el.oninput?.();el.onchange?.()
   }
+  autoPaused=data.autoPaused===true&&modes().some(check)
   setPointer(data.pointer);on=data.sound!==false;mixer.apply();pref.sound=on;speaker();setBacking(!!data.music);sync()
  }
 $('exportAll').onclick=()=>downloadTemp(new Blob([JSON.stringify(packSettings(),null,2)],{type:'application/json'}),fileLabel+'-Serata.json')
@@ -2937,7 +2987,7 @@ crowd=CrowdRecorder({
 })
 festival=StageFestival({
  crowd,
- view,mixer,choose,localDesk:desk,
+ view,mixer,choose,localDesk:desk,held,
  blocked:()=>{
   if(mixer.black)return 'Ripristina la proiezione.'
   if(view.hidden||!inHall)return 'Avvia la Giostra per andare in onda.'
@@ -2950,6 +3000,8 @@ festival=StageFestival({
  changed:()=>nt.dirty(),
  automation:()=>{
   if(!inHall)return
+  if(showDesk?.active)pauseAuto()
+  if(!autoEnabled())autoPaused=false
   hallButtons()
   $('toggleAuto').hidden=!autoEnabled()||!!priorTimer
   $('toggleAuto').setAttribute('aria-pressed',String(autoEnabled()))
@@ -3204,7 +3256,7 @@ function refreshDesk(box){
  put('[data-scene]',scene+(live&&finish&&!activeAlarm?(classic?' · Sbusto tra ':' · Finale tra ')+$('remaining').textContent:''))
  q('.onAir').toggleAttribute('data-recording',!!currentTake||!!guest?.air||crowd.recording)
  const list=[...due].filter(([k])=>check(k)).sort((a,b)=>a[1]-b[1])
- put('[data-due]',!normal?'':crowd.recording?'Registrazione della folla in corso':inputs.blocked('video')?'Riprese in pausa · riattiva la webcam':guest?.active?'Riprese sospese fino alla disconnessione':(recoveryError||lowReserve())?'Automatismi sospesi':currentTake?'Ripresa in corso':showDesk?.active?'Riprese automatiche in pausa · scaletta attiva':desk.open?'Automatismi in pausa con la regia aperta':list.length?list.map(([k,t])=>({hallKiss:'Kiss Cam',autoMovie:'Video',autoGames:'Sfida'})[k]+' tra '+Math.max(0,Math.ceil((Math.max(t,earliest())-Date.now())/1000))+' s').join(' · '):'Nessuna ripresa programmata')
+ put('[data-due]',!normal?'':crowd.recording?'Registrazione della folla in corso':inputs.blocked('video')?'Riprese in pausa · riattiva la webcam':guest?.active?'Riprese sospese fino alla disconnessione':(recoveryError||lowReserve())?'Automatismi sospesi':currentTake?'Ripresa in corso':showDesk?.active?'Riprese automatiche in pausa · scaletta attiva':autoPaused&&autoEnabled()?'Riprese automatiche in pausa':desk.open?'Automatismi in pausa con la regia aperta':list.length?list.map(([k,t])=>({hallKiss:'Kiss Cam',autoMovie:'Video',autoGames:'Sfida'})[k]+' tra '+Math.max(0,Math.ceil((Math.max(t,earliest())-Date.now())/1000))+' s').join(' · '):'Nessuna ripresa programmata')
  put('[data-diag]',stats()+' · '+(wake&&!wake.released?'Schermo attivo':'Schermo automatico'))
  put('[data-count]',present.length+' / '+selection.length)
  const src=currentTake?.stream
@@ -3429,7 +3481,7 @@ showDesk=createShowDesk(nt,{
  ready:()=>!loadFailure&&!demo&&!guest?.active&&!pendingChoice&&!currentTake&&!film&&!activeAlarm&&!busy&&!singing&&groupBox.hidden&&
     !priorTimer&&!finish&&!check('countEnabled')&&!mixer.black&&!festival.active&&!crowd.recording&&!document.querySelector('dialog[open]:not(#desk)'),
  sceneTo(key){
-  clearTimeout(timer);clearTimeout(autoJob)
+  clearTimeout(timer);pauseAuto()
   if(hearing)stopListening()
   if(key==='hall'||key==='slides'){
    const hallMode=key==='hall'
@@ -3439,14 +3491,16 @@ showDesk=createShowDesk(nt,{
    }else resumeAlbum()
   }else if(!key){if(!view.hidden)leaveProjection();else schedule()}
   else if(key==='finale'&&!showDesk.cover)startFilm(true)
-  else{pauseAlbum();if(inHall)festival.disarm(false)}
+  else{pauseAlbum();if(inHall)crowd.reset()}
  },
- release(){resumeAlbum();planTake();schedule()}
+ release(){pauseAuto();hallButtons();resumeAlbum();planTake();schedule()}
 })
 // The handset receives only operational labels. Never send titles, answers, streams or paths.
 function phoneState(consent){
  const s=showDesk.state
  const phase=s.phase,allowed=[]
+ const automation=automationStatus().mode
+ if(automation==='ready')allowed.push('pauseAuto')
  const can=s.canRun&&!document.hidden&&!pendingChoice
  const media=consent&&inputs.active&&!view.hidden&&!showDesk.cover&&can&&!lowReserve()&&!recoveryError
  if(!mixer.black)allowed.push(mixer.quiet?'sound':'mute','softer','louder')
@@ -3472,10 +3526,11 @@ function phoneState(consent){
   }
  }
  const air=mixer.black?'Buio':currentTake?games[currentTake.kind].name+' in corso':film?'Proiezione':guest?.active?'Ospite':s.label||(!view.hidden?inHall?'Giostra':'Slideshow':'Inizio')
- return {allowed,air,next:s.nextLabel||'',phase,muted:mixer.quiet,volume:+$('level').value,
+ return {allowed,air,automation,next:s.nextLabel||'',phase,muted:mixer.quiet,volume:+$('level').value,
   epoch:s.epoch,seconds:phase==='open'?Math.ceil(s.left/1000):0,hint:!can?'Attendi o verifica la regia del PC.':showDesk.cover?'Vai alle foto per scattare.':!consent?'Riprese da autorizzare sul PC.':!media?'Avvia Slideshow e verifica webcam e spazio sul PC.':'Webcam del PC pronta.'}
 }
 function phoneCommand(key){
+ if(key==='pauseAuto')return pauseAuto()
  if(['mute','sound'].includes(key))emergency('quiet')
  else if(['softer','louder'].includes(key))mixer.set('music',Math.min(100,Math.max(0,+$('level').value+(key==='softer'?-5:5))))
  else if(key==='picture')$('skipSlide').click()
@@ -3492,6 +3547,8 @@ function wireDesk(box){
   detached:box!==board,
   state:()=>showDesk.state,
   capture:()=>inputs.active,
+  automationStatus,pauseAuto,resumeAuto,
+  clearAuto:()=>{if(automationStatus().canClear){disableAuto();nt.dirty()}},
   phoneState:phoneState,
   dispatch:phoneCommand,
   jump:()=>showDesk.command('slides'),
@@ -3621,7 +3678,7 @@ function shortcuts(e){
   if(view.hidden||currentTake||activeAlarm||priorTimer||guest?.active||mixer.black||document.querySelector('dialog[open]:not(#desk)'))return
   const id={c:'hallKiss',v:'autoMovie',d:'autoGames'}[k]
   $(id).checked=!check(id);$(id).onchange();initCameraMode()
-  camNotice(({c:'Kiss Cam',v:'Video',d:'Sfide'})[k]+' · Automatico '+(check(id)?'attivo':'disattivato'))
+  camNotice(autoNames[id]+' · Automatico '+(check(id)?held()?'in pausa':'attivo':'disattivato'))
   return
  }
  if(k==='t'&&!view.hidden&&!currentTake&&!guest?.active&&!mixer.black&&!document.querySelector('dialog[open]:not(#desk)')){

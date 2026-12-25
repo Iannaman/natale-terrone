@@ -21,7 +21,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe6aa}
 #leave{margin-top:24px;color:#ffc2cb;background:transparent}
 p,#info{font-size:14px;color:#d1dfed}
 #info{min-height:24px;margin:12px 0;color:#ffdb99}
-#hint{margin-top:10px}
+#hint,#automation{margin-top:10px}#autoState{color:#ffdc91}
 #teams{margin-top:10px}
 #teams section{grid-template-columns:58px repeat(4,1fr);gap:5px;margin:6px 0}
 #teams span{font-size:13px;font-weight:bold}
@@ -38,6 +38,7 @@ p,#info{font-size:14px;color:#d1dfed}
 <div role="status" id="info"></div>
 <main hidden>
 <article><b>IN ONDA</b><h1 id="air"></h1><p id="phase"></p><div id="next"></div></article>
+<div id="automation" hidden><p id="autoState" role="status"></p><button data-key="pauseAuto">Metti in pausa gli automatismi</button></div>
 <h2>Scene e scaletta</h2>
 <section><button data-key="slides">Vai alle foto</button><button class="go" data-key="next">Avanti</button>
 <button data-key="picture">Foto successiva</button><button data-key="effect">Cambia effetto</button></section>
@@ -112,6 +113,10 @@ async function poll(){
    q('[data-key=slides]').textContent=s.phase==='open'?'Pausa e vai alle foto':'Vai alle foto'
    q('[data-key=next]').textContent=s.next?'Avanti · '+s.next:'Fine scaletta'
    q('#hint').textContent=s.hint
+   const info={ready:'Automatismi abilitati',plan:'Automatismi in pausa · scaletta attiva',paused:'Automatismi in pausa · riattiva dal PC'}[s.automation]||''
+   q('#automation').hidden=!info
+   if(q('#autoState').textContent!==info)q('#autoState').textContent=info
+   q('[data-key=pauseAuto]').hidden=s.automation!=='ready'
    q('#volume').textContent='Musica · '+s.volume+'%'+(s.muted?' · Silenzio':'')
    for(const b of buttons)b.disabled=r.pending||!s.allowed.includes(b.dataset.key)
    say(r.pending?'Comando in attesa…':r.outcome==='stale'?'Scena cambiata o comando scaduto. Verifica prima di riprovare.':s.next==='Giostra'||s.next==='Finale'?'Connesso · Avvia '+s.next+' dal PC.':'Connesso · Stato del PC')

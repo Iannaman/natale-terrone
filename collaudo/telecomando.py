@@ -1,6 +1,6 @@
 """One private handheld controller. No files, scene content or device permissions on the LAN."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import ipaddress
+from qr_regia import address_qr, private_ip
 import json
 from pathlib import Path
 import secrets
@@ -8,7 +8,7 @@ import ssl
 import threading
 import time
 
-ACTIONS = frozenset('slides next quiz pause resume close reveal mute sound softer louder photo video effect picture'.split()) | frozenset(
+ACTIONS = frozenset('slides next quiz pause resume close reveal mute sound softer louder pauseAuto photo video effect picture'.split()) | frozenset(
     f'pick{team}{choice}' for team in '012' for choice in '012x')
 
 
@@ -66,7 +66,8 @@ class Relay:
                 state = data.get('state')
                 require(isinstance(state, dict) and isinstance(state.get('allowed'), list))
                 require(all(isinstance(a, str) and a in ACTIONS for a in state['allowed']))
-                require(set(state) == {'air','next','allowed','volume','muted','phase','hint','epoch','seconds'})
+                require(state.get('automation','off') in ('off','plan','paused','ready'))
+                require(set(state)-{'automation'} == {'air','next','allowed','volume','muted','phase','hint','epoch','seconds'})
                 # The countdown changes independently of answers and navigation.
                 if self.snapshot is not None:
                     self.snapshot['seconds'] = state['seconds']
@@ -128,6 +129,8 @@ def post(handler, desk):
         result = handler.server.relay.request(desk, data)
         if desk and data.get('op') == 'open':
             result['url'] = handler.server.phone_url
+            if result['url'].startswith('https://'):
+                result['qr'] = address_qr(result['url'])
         status = 200
     except (Denied, ValueError, OSError, RecursionError, TypeError):
         status, result = 403, {}
@@ -175,9 +178,7 @@ class MobileServer(ThreadingHTTPServer):
 def connect(local, ip=None, cert=None, key=None, port=8768):
     tls = None
     if ip is not None:
-        addr = ipaddress.IPv4Address(ip)
-        if not any(addr in ipaddress.ip_network(net) for net in ('10.0.0.0/8','192.168.0.0/16','172.16.0.0/12')):
-            raise ValueError('Usa un IPv4 privato del portatile.')
+        ip = private_ip(ip)
         if not cert or not key:
             raise ValueError('Servono certificato e chiave TLS.')
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)

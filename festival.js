@@ -1,5 +1,5 @@
 /* One projection, two desks. Only pacing and game choices belong in the event file. */
-window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,changed,automation,crowd}){
+window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,changed,automation,held,crowd}){
  const screen=document.getElementById('crowdScreen'),slot=document.getElementById('palcoMedia')
  const effects=CrowdFX(document.getElementById('crowdFX'))
  const title=screen.querySelector('strong'),symbol=screen.querySelector('b'),hint=screen.querySelector('span')
@@ -153,7 +153,7 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
   return true
  }
  function play(type,entry,automatic=false){
-  if(blocked()||automatic&&localDesk.open)return
+  if(blocked()||automatic&&(localDesk.open||held()))return
   if(entry===undefined)entry=choose(type==='media'?files.filter(f=>!failed.has(f)):config.pool,last[type])
   if(!entry)return
   if(!automatic&&localDesk.open)localDesk.close()
@@ -171,7 +171,7 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
   ready(item);item.origin=item.start;paint(item.start)
  }
  function tick(){
-  if(!due.size||active||now()<restUntil||localDesk.open||blocked())return
+  if(!due.size||held()||active||now()<restUntil||localDesk.open||blocked())return
   const next=[...due].sort((a,b)=>a[1]-b[1])[0]
   if(now()>=next[1])play(next[0],undefined,true)
  }
@@ -257,7 +257,7 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
     set(random,'disabled',empty||!!reason);set(auto,'disabled',empty||mixer.black)
     set(auto,'checked',due.has(type))
     const s=Math.max(0,Math.ceil((due.get(type)-now())/1000))
-    set(status,'textContent',!due.has(type)?'':reason||localDesk.open?'In attesa della Giostra a vista':active?'In coda':s?'Tra '+s+' s':'Pronto')
+    set(status,'textContent',!due.has(type)?'':held()?'In pausa':reason||localDesk.open?'In attesa della Giostra a vista':active?'In coda':s?'Tra '+s+' s':'Pronto')
    })
   }
   pool.replaceChildren()
@@ -317,7 +317,7 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
    set(q('stop'),'hidden',!active)
    const seconds=active?.until?Math.max(0,Math.ceil((active.until-now())/1000))+' s':'Caricamento…'
    const armed=[due.has('media')?'Palco':'',due.has('crowd')?'Crowd':''].filter(Boolean).join(' + ')
-   set(q('state'),'textContent',active?label()+' · '+seconds:armed?'Auto · '+armed:'')
+   set(q('state'),'textContent',active?label()+' · '+seconds:armed?(held()?'In pausa · ':'Auto · ')+armed:'')
    for(const el of box.querySelectorAll('[data-fest-reason]'))set(el,'textContent',reason||'')
   }
   return sync
@@ -326,5 +326,8 @@ window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,cha
   enter(){for(const type of due.keys())schedule(type)},
   load(data){disarm();clearMedia([]);config=validate(data);taps.length=0},
   get active(){return !!active},get label(){return label()},
+  get pendingLabels(){
+   return [...due.keys()].map(type=>(type==='media'?'Palco':'Crowd ('+crowd.captureLabel+')')+' · '+config[type+'Gap']+' s')
+  },
   get automatic(){return !!due.size},get config(){return structuredClone(config)}}
 }

@@ -8,8 +8,8 @@ import subprocess
 import sys
 import tempfile
 
-VERSION = '11.1-beta.1'
-TOOLS = ('avvia.py', 'stagebrio.py','telecomando.py','telefono.html','TELEFONO.cmd', 'rapporto.py', 'risorse.py', 'serata.py',
+VERSION = '11.1-beta.2'
+TOOLS = ('avvia.py', 'stagebrio.py','telecomando.py','qr_regia.py','telefono.html','TELEFONO.cmd', 'rapporto.py', 'risorse.py', 'serata.py',
          'verifica.py', 'copertura.py', 'requirements.txt', 'prepara.py')
 TESTS = ('tests/test_browser.py', 'scripts/bench_regia.py')
 # Fixed minimum; the build manifest additionally covers all shipped assets.

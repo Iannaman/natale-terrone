@@ -1,12 +1,12 @@
 <!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StageBrio</title>
-<link rel="stylesheet" href="style.css?v=11.1-beta.1">
-<link rel="stylesheet" href="festival.css?v=11.1-beta.1">
-<link rel="stylesheet" href="frames.css?v=11.1-beta.1">
-<link rel="stylesheet" id="guestCSS" href="live-guest.css?v=11.1-beta.1">
-<link rel="stylesheet" href="logo.css?v=11.1-beta.1">
+<link rel="stylesheet" href="style.css?v=11.1-beta.2">
+<link rel="stylesheet" href="festival.css?v=11.1-beta.2">
+<link rel="stylesheet" href="frames.css?v=11.1-beta.2">
+<link rel="stylesheet" id="guestCSS" href="live-guest.css?v=11.1-beta.2">
+<link rel="stylesheet" href="logo.css?v=11.1-beta.2">
 
-<link rel="stylesheet" href="themes.css?v=11.1-beta.1">
-<link rel="stylesheet" href="serate.css?v=11.1-beta.1">
+<link rel="stylesheet" href="themes.css?v=11.1-beta.2">
+<link rel="stylesheet" href="serate.css?v=11.1-beta.2">
 <div id="homeModes"><button id="nightHome" class="glassBtn" aria-label="Gestisci serate"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffe0a0" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h3m3 0h2"/></svg> Serate</button><button id="slidesOpen" aria-label="Slideshow" class="glassBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg> Slideshow</button>
 <button id="hallOpen" class="glassBtn" aria-label="Giostra musicale" title="Giostra musicale (G)"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 42 42" stroke-linecap="round" stroke-linejoin="round">
 <path fill="#f54242" d="M21 1v6l10-3z"/><path stroke="#ffdb85" stroke-width="1.8" d="M21 2v34M7 16v20M35 16v20"/>
@@ -284,7 +284,7 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 .console summary{color:#ffdf95;cursor:pointer;margin-top:12px}
 .console [data-tip]{margin-top:16px}
 @media(max-width:470px){.console button{font-size:13px;padding:8px}.console .overview{grid-template-columns:1fr}.console .mini{display:none}}
-</style><link id="regiaCSS" rel="stylesheet" href="regia.css?v=11.1-beta.1"><button class="glassBtn" id="deskHome" title="Regia (R)">Regia <kbd>R</kbd></button>
+</style><link id="regiaCSS" rel="stylesheet" href="regia.css?v=11.1-beta.2"><button class="glassBtn" id="deskHome" title="Regia (R)">Regia <kbd>R</kbd></button>
 <button id="prepareHome" class="glassBtn">Microfono e webcam</button>
 <button id="sessionLamp" title="Spegni webcam e microfono" hidden>● Ingressi attivi · Spegni</button>
 <dialog id="devices" class="studio">
@@ -327,8 +327,18 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  <button data-mobile hidden aria-expanded="false">Telefono</button>
  <p data-hint role="status"></p>
 </div>
+<div data-automation hidden>
+ <div role="status"><strong data-auto-state></strong><p data-auto-summary></p></div>
+ <button data-auto-pause>Metti in pausa</button>
+ <button data-auto-resume>Riattiva automatismi</button>
+ <button data-auto-clear>Disattiva tutto</button>
+</div>
 <div data-pair hidden>
  <b>Regia portatile</b>
+ <div data-invite hidden>
+  <div data-qr></div>
+  <div><strong data-invite-title></strong><p data-address></p><span data-expiry></span></div>
+ </div>
  <p data-pair-status role="status"></p><button data-link>Genera codice</button>
  <button data-allow hidden>Conferma telefono</button>
  <button data-revoke hidden>Revoca accesso</button>
@@ -459,7 +469,7 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 <div class="consoleRow"><button data-act="stop" class="stop">Annulla · Esc</button><button data-act="replay">Instant Replay</button><button data-act="finale">Gran finale</button></div>
 </section>
 <section><h3>Automatismi</h3>
-<div class="autoRow"><label><input data-auto-id="hallKiss" type="checkbox"> Kiss Cam · ⇧ C</label><label><input data-auto-id="autoMovie" type="checkbox"> Video · ⇧ V</label><label><input data-auto-id="autoGames" type="checkbox"> Sfide · ⇧ D</label><button data-act="toggleAuto">Ferma automatismi · Alt 0</button></div>
+<div class="autoRow"><label><input data-auto-id="hallKiss" type="checkbox"> Kiss Cam · ⇧ C</label><label><input data-auto-id="autoMovie" type="checkbox"> Video · ⇧ V</label><label><input data-auto-id="autoGames" type="checkbox"> Sfide · ⇧ D</label><button data-act="toggleAuto">Disattiva automatismi · Alt 0</button></div>
 </section>
 <section class="scenePanel"><h3>Foto, cornice e titolo</h3>
 <div class="consoleRow"><button data-pick="folder">Cartella foto</button><button data-pick="files">Scegli foto</button></div>
@@ -532,16 +542,16 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  <div id="nightList"></div>
  <p class="nightNote">Il backup contiene la rubrica con foto profilo, le impostazioni, il sorteggio e l’elenco delle riprese. Conserva a parte la cartella live, lo slideshow e i brani. I dati del browser possono essere cancellati.</p>
 </dialog>
-<script src="stagebrio.js?v=11.1-beta.1"></script>
-<script src="stage-themes.js?v=11.1-beta.1"></script>
-<script src="participation.js?v=11.1-beta.1"></script>
-<script src="show-plan.js?v=11.1-beta.1"></script>
-<script src="event-store.js?v=11.1-beta.1"></script>
-<script src="regia.js?v=11.1-beta.1"></script>
-<script src="media-jobs.js?v=11.1-beta.1"></script>
-<script src="recovery.js?v=11.1-beta.1"></script>
-<script src="serate.js?v=11.1-beta.1"></script>
-<script src="cam-scene.js?v=11.1-beta.1"></script>
+<script src="stagebrio.js?v=11.1-beta.2"></script>
+<script src="stage-themes.js?v=11.1-beta.2"></script>
+<script src="participation.js?v=11.1-beta.2"></script>
+<script src="show-plan.js?v=11.1-beta.2"></script>
+<script src="event-store.js?v=11.1-beta.2"></script>
+<script src="regia.js?v=11.1-beta.2"></script>
+<script src="media-jobs.js?v=11.1-beta.2"></script>
+<script src="recovery.js?v=11.1-beta.2"></script>
+<script src="serate.js?v=11.1-beta.2"></script>
+<script src="cam-scene.js?v=11.1-beta.2"></script>
 <dialog id="logoEditor" aria-labelledby="logoHeading">
  <button class="close" id="logoClose" aria-label="Annulla modifiche">×</button>
  <h2 id="logoHeading">Titolo e logo</h2>
@@ -601,9 +611,9 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  <div id="logoError" role="alert"></div>
  <footer><button class="link" id="logoCancel">Annulla</button><button class="primary" id="logoApply">Applica</button></footer>
 </dialog>
-<script src="gingerbread.js?v=11.1-beta.1"></script>
-<script src="title.js?v=11.1-beta.1"></script>
-<script src="logo.js?v=11.1-beta.1"></script>
+<script src="gingerbread.js?v=11.1-beta.2"></script>
+<script src="title.js?v=11.1-beta.2"></script>
+<script src="logo.js?v=11.1-beta.2"></script>
 <template id="liveGuestPanel">
 <section class="lgPanel" hidden aria-label="Ospite in diretta">
  <div class="lgBar"><h3>Ospite in diretta</h3><span data-lg="state" role="status">Fuori onda</span><button data-lg="close" aria-label="Chiudi Live Guest">Chiudi</button></div>
@@ -651,13 +661,13 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  </div>
 </section>
 </template>
-<script src="live-guest.js?v=11.1-beta.1"></script>
-<script src="presentation.js?v=11.1-beta.1"></script>
-<script src="mixer.js?v=11.1-beta.1"></script>
-<script src="av-session.js?v=11.1-beta.1"></script>
-<script src="crowd-record.js?v=11.1-beta.1"></script>
-<script src="crowd-fx.js?v=11.1-beta.1"></script>
-<script src="festival.js?v=11.1-beta.1"></script>
-<script src="desk-control.js?v=11.1-beta.1"></script>
-<script src="show-desk.js?v=11.1-beta.1"></script>
-<script src="app.js?v=11.1-beta.1"></script></html>
+<script src="live-guest.js?v=11.1-beta.2"></script>
+<script src="presentation.js?v=11.1-beta.2"></script>
+<script src="mixer.js?v=11.1-beta.2"></script>
+<script src="av-session.js?v=11.1-beta.2"></script>
+<script src="crowd-record.js?v=11.1-beta.2"></script>
+<script src="crowd-fx.js?v=11.1-beta.2"></script>
+<script src="festival.js?v=11.1-beta.2"></script>
+<script src="desk-control.js?v=11.1-beta.2"></script>
+<script src="show-desk.js?v=11.1-beta.2"></script>
+<script src="app.js?v=11.1-beta.2"></script></html>

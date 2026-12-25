@@ -143,7 +143,7 @@ window.createShowDesk=(session,bridge)=>{
     return
    }
    if(id==='slides')return scene('slides',s.index)
-   if(id==='off'){notice='Regia libera. Avanzamento fermato. Verifica gli automatismi.';return off()}
+   if(id==='off'){notice='Regia libera. Avanzamento fermato. Le riprese automatiche restano in pausa.';return off()}
    if(id==='manual'){auto=0;notice='Avanzamento manuale.'}
    if(id==='add'&&s.steps.length<20){
     s.steps.push({key:value,seconds:0});selected=s.steps.length-1

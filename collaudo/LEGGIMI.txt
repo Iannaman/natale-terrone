@@ -1,19 +1,29 @@
-﻿STAGEBRIO   /   11.1 BETA 1
+﻿STAGEBRIO   /   11.1 BETA 2
 
 REGIA 11.1
 R > Semplificata per la conduzione, Avanzata per la configurazione.
 P scatta una foto neutra, C avvia Kiss Cam, V registra un video.
 In regia separata Nascondi scaletta lascia la scena in onda.
-Passa a regia libera ferma l’avanzamento. Controlla gli automatismi.
+Passa a regia libera ferma l’avanzamento e tiene gli automatismi in pausa.
+Controlla il riepilogo. Riattiva automatismi sul PC avvia intervalli nuovi.
+Metti in pausa sospende le prossime attività anche dal telefono del DJ.
+La ripresa già iniziata continua. Per interromperla usa il PC.
+Disattiva tutto elimina le selezioni automatiche. Puoi scattare manualmente.
+Kiss Cam, video, sfide e la pausa si salvano con la serata.
+Palco e Crowd si disattivano quando esci dalla Giostra. Dopo il tabellone
+ricontrolla la ripresa della folla, che torna disabilitata.
 
 REGIA DEL CONDUTTORE
 Apri TELEFONO.cmd al posto di STAGEBRIO.cmd. Invio senza IP simula sul PC.
-Per il telefono usa una rete privata dedicata e fornisci IPv4 del PC,
+Per il telefono usa una rete privata. Scegli il numero dell’indirizzo
+del PC nella rete della sala o digita il suo IPv4. Occorrono un
 certificato PEM valido per quell’indirizzo e chiave PEM fuori dal kit.
 Il telefono deve riconoscere il certificato. Non ignorare avvisi TLS.
 Non aprire la porta 8768 su Internet. Usa il desktop esteso.
-R > Separa regia > Telefono > Genera codice. Apri sul telefono l’indirizzo
-indicato e inserisci le 8 cifre. Confronta le 4 cifre e conferma sul PC.
+R > Separa regia > Telefono > Genera codice. Inquadra il QR o apri
+l’indirizzo mostrato. Il QR si genera offline e contiene solo l’indirizzo.
+Inserisci le 8 cifre entro 2 minuti. Confronta le 4 cifre e conferma sul PC.
+Il QR non compare in simulazione. Usa una seconda finestra sul PC.
 Per consentire gli scatti, attiva prima webcam e microfono sul portatile
 e spunta il consenso in Telefono. Revoca a fine utilizzo.
 Il pilota del pubblico usa un programma e codici diversi.
@@ -58,7 +68,7 @@ disponibili offline oppure sposta il sorgente/kit in C:/StageBrio.
 I percorsi con spazi sono supportati. Non usare la vista interna allo ZIP.
 La build sorgente genera dist, scripts e tests dentro collaudo; non inserire
 file personali in dist. Risultati e Avvio.log restano accanto al launcher.
-Il vecchio ESITI-ALPHA8.html documenta la baseline, non i test 11.1 Beta 1.
+Il vecchio ESITI-ALPHA8.html documenta la baseline, non i test 11.1 Beta 2.
 
 Chiudi la console del kit precedente ed estrai tutto in una cartella nuova.
 Prima di provare la nuova versione esporta il backup della serata. Il browser
@@ -128,7 +138,7 @@ Collaudo in un’unica sessione
 ------------------------------
 
 1. Estrai in una cartella nuova. Chiudi la console del vecchio kit.
-   Esegui COLLAUDO.cmd. Parte RAPIDO (122 test, 3 ZIP, 2 minuti di serata).
+   Esegui COLLAUDO.cmd. Parte RAPIDO (125 test, 3 ZIP, 2 minuti di serata).
    Se le prove tecniche riescono, si apre la pagina di sala nel browser.
    Consulta Rapporto.html in Risultati. Se c'è un errore, guarda prima
    il dettaglio. OSPITE.cmd è un sottoinsieme, non serve ripeterlo.
@@ -225,11 +235,11 @@ Per partire
    tramite WinGet per il tuo utente. In alternativa installa Python 3.12
    da https://www.python.org/downloads/windows/ e riapri RAPIDO.cmd.
    Playwright e psutil si installano nell'ambiente locale tramite pip.
-3. I 122 test funzionali e le prove ZIP girano senza finestre visibili.
+3. I 125 test funzionali e le prove ZIP girano senza finestre visibili.
    Può trascorrere qualche minuto prima che si apra la simulazione.
    La finestra dei comandi mostra l'avanzamento circa ogni 15 secondi.
    Aspetta l'apertura del rapporto. Leggi eventuali avvisi e controlla
-   che tutti e 122 i test siano riusciti e sia stato eseguito almeno un ciclo.
+   che tutti e 125 i test siano riusciti e sia stato eseguito almeno un ciclo.
 4. Per il collaudo lungo fai doppio clic su NOTTE.cmd. Dopo la prima
    configurazione la prova può girare senza interventi. Con l'ambiente
    pronto il kit usa i file della distribuzione inclusa anche offline.
@@ -238,7 +248,7 @@ Per partire
 Durate e profili
 ----------------
 
-RAPIDO.cmd   122 verifiche, tre ZIP da 64 MiB e 2 minuti di serata a 30 fps.
+RAPIDO.cmd   125 verifiche, tre ZIP da 64 MiB e 2 minuti di serata a 30 fps.
 NOTTE.cmd    Stesse verifiche e 8 ore di serata a 30 fps.
 OSPITE.cmd   12 controlli della funzione Live Guest.
 AVVIA.cmd    Menu per scegliere anche 30 minuti, test funzionali soltanto,

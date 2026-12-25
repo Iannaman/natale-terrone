@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 pushd "%~dp0" || (echo CARTELLA_NON_ACCESSIBILE & exit /b 1)
-title StageBrio - Collaudo 11.1 Beta 1
+title StageBrio - Collaudo 11.1 Beta 2
 set "PYTHONUTF8=1"
 set "PYTHONPATH="
 set "PYTHONHOME="
@@ -12,7 +12,7 @@ set "DIAG="
 if /i "%~1"=="DIAGNOSTICA" set "DIAG=1"
 if not exist "prepara.py" goto :estrai
 echo.
-echo   STAGEBRIO   /   11.1 BETA 1
+echo   STAGEBRIO   /   11.1 BETA 2
 echo   Collaudo locale di Regia e proiezione
 echo.
 set "SALA="
@@ -29,10 +29,10 @@ if /i "%~1"=="OSPITE" goto :guest
 if /i "%~1"=="AVVII" goto :avvii
 if /i "%~1"=="RAPIDO" goto :quick
 if /i "%~1"=="NOTTE" goto :overnight
-echo   1   Rapido       122 test + ZIP +  2 minuti di serata
-echo   2   Standard     122 test + ZIP + 30 minuti di serata
-echo   3   Resistenza   122 test + ZIP +  8 ore di serata
-echo   4   Solo i 122 test funzionali
+echo   1   Rapido       125 test + ZIP +  2 minuti di serata
+echo   2   Standard     125 test + ZIP + 30 minuti di serata
+echo   3   Resistenza   125 test + ZIP +  8 ore di serata
+echo   4   Solo i 125 test funzionali
 echo   5   Solo serata di 5 minuti con webcam e microfono REALI
 echo   6   Rigenera il rapporto dell'ultima esecuzione
 echo   7   Verifica 20 avvii con regia in profili puliti
@@ -156,7 +156,7 @@ goto :pause
 :estrai
 set "RC=2"
 echo FILE_MANCANTE: prepara.py nella cartella del launcher.
-echo Estrai tutti i file dello ZIP 11.1 Beta 1 mantenendo la struttura.
+echo Estrai tutti i file dello ZIP 11.1 Beta 2 mantenendo la struttura.
 goto :pause
 :pythonHelp
 set "RC=3"

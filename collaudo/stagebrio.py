@@ -6,6 +6,7 @@ import webbrowser
 import sys
 import argparse
 import threading
+import socket
 import telecomando
 
 ADDRESS=('127.0.0.1',8110)
@@ -45,6 +46,40 @@ class PublicFiles(SimpleHTTPRequestHandler):
     def log_message(self,*args):
         pass
 
+def lan_choices():
+    try:
+        hosts = socket.gethostbyname_ex(socket.gethostname())[2]
+    except OSError:
+        return []
+    choices = []
+    for value in dict.fromkeys(hosts):
+        try:
+            choices.append(telecomando.private_ip(value))
+        except ValueError:
+            continue
+    return choices
+
+
+def choose_address():
+    choices = lan_choices()
+    for i, ip in enumerate(choices, 1):
+        print(f'  {i}   {ip}')
+    if choices:
+        print('Scegli il numero della scheda di rete della sala o digita il suo indirizzo.')
+    else:
+        print('Puoi trovare l’indirizzo IPv4 del PC in ipconfig.')
+    while True:
+        entry = input('IPv4 del PC (Invio per simulare sul PC): ').strip()
+        if not entry:
+            return None
+        if entry.isdecimal() and len(entry) <= 3 and 1 <= int(entry) <= len(choices):
+            return choices[int(entry)-1]
+        try:
+            return telecomando.private_ip(entry)
+        except ValueError:
+            print('Indirizzo non valido. Usa un IPv4 privato o premi Invio per simulare.')
+
+
 def main():
     if not (DIST/'index.html').is_file():
         print('Estrai tutto il pacchetto in una nuova cartella.')
@@ -65,7 +100,7 @@ def main():
     mobile=None
     if opts.telefono:
         print('Solo rete privata. Usa un certificato riconosciuto dal telefono.')
-        opts.lan=input('IPv4 del PC (Invio per simulare sul PC): ').strip()
+        opts.lan=choose_address()
         if opts.lan:
             opts.cert=input('Percorso certificato PEM: ').strip().strip('"')
             opts.key=input('Percorso chiave PEM: ').strip().strip('"')
@@ -88,7 +123,7 @@ def main():
         print('Regia portatile:',server.phone_url,'- Separa regia > Telefono')
     url=URL+('sala.html' if opts.sala else '')
     with server:
-        print('StageBrio 11.1 Beta 1 in locale', url, flush=True)
+        print('StageBrio 11.1 Beta 2 in locale', url, flush=True)
         print('Apri in Chrome o Edge. Tieni aperta questa finestra. Ctrl+C per fermare.',flush=True)
         try:
             webbrowser.open_new_tab(url)

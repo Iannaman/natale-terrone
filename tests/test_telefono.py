@@ -82,6 +82,34 @@ class ControlTests(unittest.TestCase):
         self.assertIsNone(self.sync()['command'])
         self.assertRaises(tel.Denied,self.send)
 
+    def test_address_matrix_reference_and_url_boundary(self):
+        # Independent ReportLab QRCode(3, M), QR8bitByte, makeImpl(False, 0).
+        import hashlib
+        vectors={
+            'https://10.0.0.1:8768/':'dd3783e744f28e5ccd3a31240349d212f11fd1ae5759900b2ffec9663f78e4c6',
+            'https://172.31.5.91:8768/':'cc25e6bad838969d6e900cb3677f6e9af45ba938a88f3f19f1b8e20a3bf5fab4',
+            'https://192.168.255.254:65535/':'1a23ea057bf8e79e1afe6e7b3afbb9be4c666dff3235c7beaa6b31196bfc2b29'}
+        for url,digest in vectors.items():
+            rows=tel.address_qr(url)
+            self.assertEqual(len(rows),29)
+            self.assertTrue(all(re.fullmatch('[01]{29}',row) for row in rows))
+            self.assertEqual(hashlib.sha256(''.join(rows).encode()).hexdigest(),digest)
+        for url in ('http://10.1.1.2:8768/', 'https://127.0.0.1:8768/', 'https://192.0.2.1:8768/',
+                    'https://10.1.1.2:8768/?pin=12345678', 'https://10.1.1.2:8768/#cred', 'https://a@10.1.1.2:8768/'):
+            self.assertRaises(ValueError,tel.address_qr,url)
+
+    def test_choose_private_address_or_simulate(self):
+        from unittest.mock import patch
+        hosts=['127.0.0.1','10.0.0.4','192.0.2.5','10.0.0.4','192.168.1.2']
+        with patch.object(sb.socket,'gethostbyname_ex',return_value=('dj',[],hosts)):
+            self.assertEqual(sb.lan_choices(),['10.0.0.4','192.168.1.2'])
+            with patch('builtins.input',side_effect=['0','3','2','','172.24.0.7']):
+                self.assertEqual(sb.choose_address(),'192.168.1.2')
+                self.assertIsNone(sb.choose_address())
+                self.assertEqual(sb.choose_address(),'172.24.0.7')
+        with patch.object(sb.socket,'gethostbyname_ex',side_effect=OSError):
+            self.assertEqual(sb.lan_choices(),[])
+
     def test_limited_attempts_and_private_network(self):
         for _ in range(5):
             self.assertRaises(tel.Denied,self.call,False,dict(op='pair',code='bad'))
@@ -127,6 +155,46 @@ class PhoneTests(unittest.TestCase):
             invalid=Request(url+'/control',body,{'Content-Type':'application/json','Origin':url})
             self.assertRaises(HTTPError,urlopen,invalid)
 
+    def test_qr_private_render_and_removal(self):
+        # Exercise the LAN display without creating a real adapter or sending any LAN traffic.
+        from playwright.sync_api import sync_playwright
+        url=self.local.phone_url='https://192.168.1.4:8768/'
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(executable_path=os.getenv('TEST_CHROMIUM'))
+            try:
+                p=browser.new_page()
+                p.set_default_timeout(10000)
+                p.goto(self.local.origin+'/')
+                p.click('#deskHome')
+                with p.expect_popup() as pop:
+                    p.click('[data-act=pop]')
+                r=pop.value
+                r.set_default_timeout(10000)
+                r.click('[data-mobile]')
+                r.click('[data-link]')
+                r.wait_for_selector('[data-qr] svg')
+                r.locator('[data-expiry]').filter(has_text='Tempo per collegarsi').wait_for()
+                self.assertEqual(r.inner_text('[data-address]'),url)
+                self.assertEqual(r.get_attribute('[data-qr] svg','viewBox'),'0 0 37 37')
+                self.assertEqual(p.locator('[data-qr] svg').count(),0)
+                self.assertNotIn(url,p.content())
+                path=r.get_attribute('[data-qr] path','d')
+                self.assertEqual(path,''.join(f'M{x+4} {y+4}h1v1h-1z' for y,row in enumerate(tel.address_qr(url))
+                                              for x,bit in enumerate(row) if bit=='1'))
+                r.click('[data-revoke]')
+                self.assertEqual(r.locator('[data-qr] svg').count(),0)
+                self.assertNotIn(url,r.content())
+                r.click('[data-link]')
+                r.wait_for_selector('[data-qr] svg')
+                pin=re.search(r'\b[0-9]{8}\b',r.inner_text('[data-pair-status]'))[0]
+                self.mobile.relay.request(False,dict(op='pair',code=pin))
+                r.wait_for_selector('[data-allow]')
+                self.assertEqual(r.locator('[data-qr] svg').count(),0)
+                self.assertNotIn(pin,r.inner_text('body'))
+                self.assertNotIn(url,r.content())
+            finally:
+                browser.close()
+
     def test_dj_and_real_desk(self):
         from playwright.sync_api import sync_playwright
         with sync_playwright() as pw:
@@ -150,6 +218,8 @@ class PhoneTests(unittest.TestCase):
                 r.locator('[data-pair-status]').filter(has_text='Codice per').wait_for()
                 pin=re.search(r'\b[0-9]{8}\b',r.inner_text('[data-pair-status]'))[0]
                 self.assertNotIn(pin,p.inner_text('body'))
+                self.assertEqual(r.locator('[data-qr] svg').count(),0)
+                self.assertIn('Prova locale',r.inner_text('[data-invite]'))
                 mobile=browser.new_page(viewport=dict(width=360,height=720),has_touch=True)
                 mobile.set_default_timeout(9000)
                 mobile.goto(self.mobile.origin)
@@ -157,6 +227,7 @@ class PhoneTests(unittest.TestCase):
                 mobile.fill('#pin',pin)
                 mobile.click('#join button')
                 r.wait_for_selector('[data-allow]')
+                self.assertTrue(r.is_hidden('[data-invite]'))
                 self.assertFalse(mobile.is_visible('main'))
                 r.click('[data-allow]')
                 def press(key):
@@ -217,6 +288,20 @@ class PhoneTests(unittest.TestCase):
                 r.click('[data-session-toggle]')
                 mobile.wait_for_selector('[data-key=photo]:disabled')
                 self.assertFalse(r.is_checked('[data-consent]'))
+                r.check('[data-auto-id=hallKiss]')
+                mobile.locator('#autoState').filter(has_text='scaletta attiva').wait_for()
+                r.click('[data-show-action=off]')
+                mobile.locator('#autoState').filter(has_text='riattiva dal PC').wait_for()
+                self.assertFalse(mobile.locator('[data-key=resumeAuto]').count())
+                r.wait_for_selector('[data-auto-resume]:disabled')
+                r.click('[data-session-toggle]')
+                r.wait_for_selector('[data-auto-resume]:enabled')
+                self.assertFalse(r.is_checked('[data-consent]'))
+                r.click('[data-auto-resume]')
+                press('pauseAuto')
+                r.wait_for_selector('[data-auto-resume]:visible')
+                mobile.locator('#autoState').filter(has_text='riattiva dal PC').wait_for()
+                self.assertTrue(p.is_checked('#hallKiss'))
                 r.click('[data-revoke]')
                 mobile.wait_for_selector('#join')
                 self.assertTrue(r.is_enabled('[data-quiet]'))
