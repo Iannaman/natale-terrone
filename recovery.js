@@ -53,5 +53,21 @@ window.CaptureRecovery = (() => {
     if (e.name === 'NotFoundError') return 'Cartella non disponibile. Ricollegala o selezionane un’altra.'
     return e.name === 'Error' ? e.message : 'Scrittura non riuscita. Controlla disco e cartella.'
   }
-  return {stage,pending,remove,write,explain}
+  // StorageManager describes the site's quota, never the chosen disk.
+  async function capacity(dir) {
+    let availableMiB=null,folderAccess=dir?'unknown':'none'
+    try {
+      const {usage,quota}=await navigator.storage.estimate()
+      if(Number.isFinite(quota)&&Number.isFinite(usage)&&quota>=0&&usage>=0)
+        availableMiB=Math.max(0,Math.floor((quota-usage)/1048576))
+    } catch {}
+    try {
+      if(dir){
+        const access=await dir.queryPermission({mode:'readwrite'})
+        if(['granted','denied','prompt'].includes(access))folderAccess=access
+      }
+    } catch {}
+    return {availableMiB,folderAccess,lowQuota:availableMiB!==null&&availableMiB<128}
+  }
+  return {stage,pending,remove,write,explain,capacity}
 })()

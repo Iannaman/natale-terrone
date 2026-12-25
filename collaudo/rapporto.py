@@ -45,7 +45,7 @@ def genera(out):
     if state.get('version')=='11.0-alpha.7.1':expected=11 if guest else 45
     if state.get('kit')=='R2':expected=12 if guest else 53
     if state.get('version') in ('11.0-alpha.8','11.0-alpha.8.1'):expected=12 if guest else 61
-    if state.get('version')=='11.0-alpha.10':expected=12 if guest else 103
+    if state.get('version')=='11.0-alpha.10':expected=12 if guest else 104
     if state.get('version')=='11.0-alpha.9.1':expected=12 if guest else 98
     if state.get('version')=='11.0-alpha.9':expected=12 if guest else 92
     if state.get('version')=='11.0-alpha.8.4':expected=12 if guest else {2:83,3:86}.get(state.get('revisione'),80)
@@ -59,6 +59,15 @@ def genera(out):
     warns=[]
     starts=rows(out/'avvii.csv')
     successful=sum(r.get('esito')=='OK' for r in starts)
+    if state.get('kit')=='B1' and ('suite' in logs or guest):
+        plan=obj(out/'piano-test.json')
+        if not isinstance(plan,list) or not plan or not all(isinstance(n,str) and n.startswith('test_') for n in plan):
+            failed.append('Piano dei test mancante o illeggibile.')
+            expected=0
+        else:
+            expected=len(plan)
+            if len(set(plan))!=expected or sorted(plan)!=sorted(name for name,_ in cases):
+                failed.append('I test eseguiti non corrispondono al piano. Verifica prove mancanti o duplicate.')
     if 'avvii' in logs and successful!=20:
         failed.append('Avvii incompleti. Consulta avvii.csv.')
     retry=obj(out/'replica.json')
@@ -81,7 +90,7 @@ def genera(out):
     if 'serata' in logs:
         if not info.get('completato') or not info.get('cicli') or not info.get('video'):
             failed.append('Simulazione o ripresa incompleta.')
-        if state.get('version') in ('11.0-alpha.7','11.0-alpha.7.1','11.0-alpha.8','11.0-alpha.8.1','11.0-alpha.8.2','11.0-alpha.8.3','11.0-alpha.8.4','11.0-alpha.9','11.0-alpha.9.1','11.0-alpha.10') and not state.get('reale') and (not info.get('ospiti') or info['ospiti']!=info.get('cicli')):
+        if state.get('version') in ('11.0-alpha.7','11.0-alpha.7.1','11.0-alpha.8','11.0-alpha.8.1','11.0-alpha.8.2','11.0-alpha.8.3','11.0-alpha.8.4','11.0-alpha.9','11.0-alpha.9.1','11.0-alpha.10','11.0-beta.1') and not state.get('reale') and (not info.get('ospiti') or info['ospiti']!=info.get('cicli')):
             failed.append('Verifica la prova di Live Guest in ogni ciclo.')
         if not gpu:
             warns.append('Carico GPU non disponibile. Controlla la GPU in Gestione attività durante la prova.')
@@ -115,8 +124,8 @@ def genera(out):
                  'serata':f"{info.get('cicli',0)} cicli · {info.get('video',0)} video · {info.get('trascorsi_s',0)} s"}
         results.append([name,res,details[name]])
     parts.append(table(['Fase','Processo','Verifiche'],results))
-    if state.get('kit') in ('A10','A9','A8','R2') and ('suite' in logs or guest):
-        if state.get('kit') in ('A8','A9') and not guest:
+    if state.get('kit') in ('B1','A10','A9','A8','R2') and ('suite' in logs or guest):
+        if state.get('kit') in ('A8','A9','A10','B1') and not guest:
             mixer=sum(n.startswith('test_mix_') and v=='ok' for n,v in cases)
             parts.append(f'<h2>Mixer e regia · {mixer} / 8 prove</h2>')
             parts.append('<p>Per verificare le casse e il proiettore, completa i controlli 6 e 7 in SALA.cmd. Il collaudo usa suoni e periferiche di prova.</p>')
@@ -156,6 +165,13 @@ def genera(out):
         parts.append(f"<p>Collegamenti con webcam simulata completati · {int(info['ospiti'])}</p>")
     if cases:
         descrizioni={
+            'p0_arena_full_retry_and_private_backup':'Arena · disco pieno, backup e doppio clic',
+            'p0_arena_stale_tab_never_reveals':'Arena · conflitto fra due regie',
+            'p0_arena_midnight_reopen':'Arena · ripresa a mezzanotte',
+            'p0_quota_pause_and_resume':'Riserva del browser e automatismi',
+            'p0_revoked_folder_without_prompt':'Revoca cartella e riservatezza diagnostica',
+            'p0_blackout_stops_independent_camera':'Buio durante la registrazione',
+            'p0_completed_movie_survives_blackout':'Buio dopo la fine del video',
             'mix_levels_restore':'Cinque canali, silenzio selettivo e riapertura',
             'mix_track_change':'Dissolvenza incrociata, brano non valido e pausa',
             'mix_guest_levels':'Volume ospite e riduzione automatica del sottofondo',
@@ -224,7 +240,7 @@ def genera(out):
         parts.append('<details><summary>Dettaglio dei test funzionali</summary>'+table(['Prova','Esito'],cases)+'</details>')
     (out/'Rapporto.html').write_text(''.join(parts)+'</main></html>',encoding='utf-8')
     with zipfile.ZipFile(out/'Diagnostica.zip','w',zipfile.ZIP_DEFLATED) as z:
-        for name in ('Rapporto.html','risorse.csv','scene.csv','anomalie.jsonl','replica.json','avvii.csv'):
+        for name in ('Rapporto.html','risorse.csv','scene.csv','anomalie.jsonl','replica.json','avvii.csv','piano-test.json'):
             if (out/name).is_file():
                 z.write(out/name,name)
     return not failed

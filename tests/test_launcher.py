@@ -8,7 +8,7 @@ import unittest
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-KIT = ROOT/'StageBrio-Alpha10-Collaudo.zip'
+KIT = ROOT/'StageBrio-11.0-Beta1-Collaudo.zip'
 
 
 class LauncherTests(unittest.TestCase):
@@ -22,6 +22,47 @@ class LauncherTests(unittest.TestCase):
         self.cloud = Path(self.temp.name)/'OneDrive - Test'
         self.cloud.mkdir()
         self.env = dict(os.environ, OneDrive=str(self.cloud), PYTHONUTF8='1')
+
+    def test_report_matches_exact_plan(self):
+        import json
+        sys.path.insert(0,str(ROOT/'collaudo'))
+        try:
+            from rapporto import genera
+            out=self.cloud
+            (out/'esiti.json').write_text(json.dumps({'kit':'B1','version':'11.0-beta.1',
+                'completo':True,'esiti':{'suite':'OK'}}),encoding='utf-8')
+            plan=out/'piano-test.json'
+            log=out/'suite.log'
+            plan.write_text(json.dumps(['test_uno','test_due']),encoding='utf-8')
+            line='test_uno (test_browser.BrowserTests.test_uno) ... ok\n'
+            log.write_text(line+line.replace('uno','due'),encoding='utf-8')
+            self.assertTrue(genera(out))
+            with zipfile.ZipFile(out/'Diagnostica.zip') as archive:
+                self.assertIn('piano-test.json',archive.namelist())
+            for wrong in [line, line*2, line+line.replace('uno','altro'), line+line.replace('uno','due').replace('ok','FAIL')]:
+                log.write_text(wrong,encoding='utf-8')
+                self.assertFalse(genera(out))
+            plan.unlink()
+            self.assertFalse(genera(out))
+        finally:
+            sys.path.pop(0)
+
+    def test_beta_kit_scope_and_count(self):
+        import ast, json, re
+        with zipfile.ZipFile(KIT) as z:
+            self.assertIsNone(z.testzip())
+            self.assertFalse(any('pilot/' in path or path.endswith('voto.py') for path in z.namelist()))
+            version=json.loads(z.read('dist/build-manifest.json'))['version']
+            self.assertEqual(version,'11.0-beta.1')
+            tree=ast.parse(z.read('tests/test_browser.py'))
+            suite=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=='BrowserTests')
+            names=[n.name for n in suite.body if isinstance(n,ast.FunctionDef) and n.name.startswith('test_')]
+            self.assertEqual(len(names),len(set(names)))
+            self.assertTrue(any(name.startswith('test_p0_') for name in names))
+            for path in ['AVVIA.cmd','LEGGIMI.txt']:
+                counts=re.findall(r'(\d+) test\b',z.read(path).decode('utf-8-sig'))
+                self.assertTrue(counts)
+                self.assertEqual({int(x) for x in counts},{len(names)})
 
     def source(self):
         # Produce a true ZIP with the same nested layout as GitHub Download ZIP.

@@ -81,7 +81,7 @@ class BrowserTests(unittest.TestCase):
         data=json.loads(save.value.path().read_bytes())
         self.assertGreater(data['startupMs'],0)
         self.assertNotIn('Natale Terrone',str(data))
-        self.assertEqual(data['version'],'11.0-alpha.10')
+        self.assertEqual(data['version'],'11.0-beta.1')
         self.assertEqual(data['errors'],0)
         with p.expect_popup() as popup:
             p.click('#desk [data-act="pop"]')
@@ -260,6 +260,185 @@ class BrowserTests(unittest.TestCase):
         r.wait_for_selector('[data-show-action=go]')
         return r
 
+    def close_quiz(self, desk):
+        desk.locator('[data-show-action=round]').first.click()
+        desk.locator('[data-show-action=answer]').nth(1).click()
+        desk.click('[data-show-action=close]')
+        self.wait_saved("async()=> (await Nights.get(new URL(location.href).searchParams.get('serata')||localStorage.getItem('nt-11-active')))?.show?.round?.phase==='closed'")
+
+    def test_p0_arena_full_retry_and_private_backup(self):
+        import json
+        p=self.p
+        r=self.show_desk()
+        self.close_quiz(r)
+        p.evaluate("""()=>{
+          const tx=IDBDatabase.prototype.transaction
+          IDBDatabase.prototype.transaction=function(store,mode,...args){
+            if(store==='events'&&mode==='readwrite'&&!window.allowArena)
+              throw new DOMException('Full','QuotaExceededError')
+            return tx.call(this,store,mode,...args)
+          }
+        }""")
+        r.click('[data-show-action=reveal]')
+        r.locator('[data-pane=show] [data-note]').filter(has_text='Esito sospeso').wait_for()
+        self.assertTrue(p.is_hidden('#nightAlert'))
+        self.assertFalse(p.is_visible('#showScreen .win'))
+        self.assertEqual(p.evaluate("async()=> (await Nights.list())[0].show.history"),[])
+        with p.expect_download() as save:
+            r.click('[data-show-action=backup]')
+        state=json.loads(save.value.path().read_bytes())['show']
+        self.assertEqual(state['round']['answers'],[1,None,None])
+        self.assertEqual(state['round']['phase'],'closed')
+        self.assertEqual(state['history'],[])
+        p.evaluate('window.allowArena=true')
+        r.evaluate("""()=>{const b=document.querySelector('[data-show-action=reveal]');b.click();b.click()}""")
+        p.wait_for_selector('#showScreen .win')
+        self.assertEqual(p.evaluate("async()=> (await Nights.list())[0].show.history.length"),1)
+        self.assertIn('Verde · 1',r.text_content('[data-pane=show]'))
+        r.close()
+
+    def test_p0_arena_stale_tab_never_reveals(self):
+        p=self.p
+        r=self.show_desk()
+        self.close_quiz(r)
+        p.evaluate("async()=>{const row=(await Nights.list())[0];row.title='Altra regia';await Nights.write(row)}")
+        r.click('[data-show-action=reveal]')
+        r.locator('[data-pane=show] [data-note]').filter(has_text='Esito sospeso').wait_for()
+        r.locator('[data-storage]').filter(has_text='altra scheda').wait_for(state='attached')
+        self.assertTrue(p.is_hidden('#nightAlert'))
+        self.assertEqual(p.locator('#showScreen .win').count(),0)
+        self.assertEqual(p.evaluate("async()=>{const row=(await Nights.list())[0];return [row.title,row.show.history.length]}"),['Altra regia',0])
+        r.close()
+
+    def test_p0_arena_midnight_reopen(self):
+        from datetime import datetime, timezone
+        p=self.p
+        p.clock.set_fixed_time(datetime(2026,12,25,22,59,50,tzinfo=timezone.utc))
+        p=self.open_theme('birthday')
+        r=self.show_desk()
+        self.close_quiz(r)
+        before=p.evaluate("async()=>{const row=await Nights.get(new URL(location.href).searchParams.get('serata'));return [row.id,row.day]}")
+        p.clock.set_fixed_time(datetime(2026,12,25,23,0,10,tzinfo=timezone.utc))
+        self.assertEqual(p.evaluate('new Date().getHours()'),0)
+        r.close()
+        p.reload()
+        p.wait_for_selector('#join')
+        r=self.show_desk()
+        r.click('[data-show-action=return-round]')
+        p.wait_for_selector('#showScreen:visible h2')
+        r.click('[data-show-action=reveal]')
+        p.wait_for_selector('#showScreen .win')
+        self.assertEqual(p.evaluate("async id=>{const row=await Nights.get(id);return [row.id,row.day,row.show.history.length]}",before[0]),[*before,1])
+        r.close()
+        p.reload()
+        p.wait_for_selector('#join')
+        r=self.show_desk()
+        self.assertEqual(r.eval_on_selector('[data-domanda]','s=>s.selectedIndex'),1)
+        self.assertIn('Verde · 1',r.text_content('[data-pane=show]'))
+        r.close()
+
+    def test_p0_quota_pause_and_resume(self):
+        p=self.p
+        p.evaluate("""()=>{
+          navigator.storage.estimate=async()=>({quota:200*1048576,usage:175*1048576})
+          const delay=document.getElementById('hallDelay')
+          delay.add(new Option('Test','-1'));delay.value='-1'
+          document.getElementById('hallKiss').checked=true
+          document.getElementById('rest').value='0'
+          document.getElementById('photoSec').value='10'
+        }""")
+        p.keyboard.press('r')
+        p.click('#desk [data-inspect] summary')
+        p.click('#desk [data-capacity]')
+        p.locator('[data-health=reserve]').filter(has_text='25 MiB').wait_for()
+        p.locator('[data-recovery]').filter(has_text='Spazio browser ridotto').wait_for()
+        p.keyboard.press('Escape')
+        p.click('#slidesOpen')
+        p.click('#runSlides')
+        p.wait_for_timeout(1450)
+        self.assertEqual(p.evaluate('testInputs'),[])
+        p.keyboard.press('r')
+        p.evaluate("navigator.storage.estimate=async()=>({quota:512*1048576,usage:0})")
+        p.click('#desk [data-capacity]')
+        p.locator('[data-health=reserve]').filter(has_text='512 MiB').wait_for(state='attached')
+        p.keyboard.press('Escape')
+        p.wait_for_function('testInputs.some(i=>i.camera)')
+        p.click('#abortTake')
+
+    def test_p0_revoked_folder_without_prompt(self):
+        p=self.p
+        p.evaluate("""async()=>{
+          const root=await navigator.storage.getDirectory()
+          const dir=await root.getDirectoryHandle('Riservato',{create:true})
+          await Nights.link((await Nights.list())[0].id,dir)
+        }""")
+        p.reload()
+        p.wait_for_function("document.querySelector('.whereSave').textContent.includes('Riservato')")
+        p.evaluate("""()=>{
+          window.requests=0
+          FileSystemDirectoryHandle.prototype.requestPermission=async()=>{requests++;return 'granted'}
+          FileSystemDirectoryHandle.prototype.queryPermission=async()=>'denied'
+          navigator.storage.estimate=async()=>{throw Error('n/d')}
+        }""")
+        p.keyboard.press('r')
+        p.click('#desk [data-inspect] summary')
+        p.click('#desk [data-capacity]')
+        p.locator('[data-recovery]').filter(has_text='Accesso alla cartella sospeso').wait_for()
+        self.assertEqual(p.text_content('[data-health=reserve]'),'Non disponibile')
+        self.assertEqual(p.evaluate('requests'),0)
+        self.assertNotIn('Riservato',p.text_content('#desk [data-source]'))
+        with p.expect_download() as save:
+            p.click('#desk [data-report]')
+        import json
+        raw=save.value.path().read_bytes()
+        self.assertNotIn(b'Riservato',raw)
+        data=json.loads(raw)
+        self.assertTrue(data['storageWarning'])
+        self.assertFalse(data['folderSelected'])
+        self.assertIsNone(data['availableMiB'])
+
+    def test_p0_blackout_stops_independent_camera(self):
+        p=self.p
+        p.click('#slidesOpen')
+        p.evaluate("""()=>{
+          document.getElementById('videoSec').value='1'
+          const get=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+          navigator.mediaDevices.getUserMedia=async opts=>window.activeStream=await get(opts)
+        }""")
+        p.click('#runSlides')
+        p.click('#manualVideo')
+        p.wait_for_selector('#take.red')
+        p.keyboard.press('Alt+b')
+        p.wait_for_selector('[data-blackout]:visible')
+        self.assertTrue(p.is_hidden('#take'))
+        self.assertTrue(p.evaluate("activeStream.getTracks().every(t=>t.readyState==='ended')"))
+        p.keyboard.press('Alt+b')
+        self.assertTrue(p.is_hidden('[data-blackout]'))
+        self.assertFalse(p.is_visible('#take'))
+        self.assertEqual(p.evaluate("async()=> (await Nights.list())[0].media.length"),0)
+
+    def test_p0_completed_movie_survives_blackout(self):
+        p=self.p
+        p.click('#slidesOpen')
+        p.evaluate("""()=>{
+          document.getElementById('videoSec').value='1'
+          const length=document.getElementById('duration')
+          length.add(new Option('Breve','2'));length.value='2'
+          window.MediaRecorder=class extends MediaRecorder{
+            set onstop(listener){super.onstop=()=>{window.deliverClip=listener}}
+          }
+        }""")
+        p.click('#runSlides')
+        p.click('#manualVideo')
+        p.wait_for_function('!!window.deliverClip',timeout=20000)
+        p.keyboard.press('Alt+b')
+        p.wait_for_selector('[data-blackout]:visible')
+        with p.expect_download() as video:
+            p.evaluate('()=>{deliverClip();deliverClip()}')
+        self.assertGreater(video.value.path().stat().st_size,100)
+        self.wait_saved("async()=> (await Nights.list())[0].media.length===1")
+        self.assertEqual(p.evaluate("async()=> (await CaptureRecovery.pending((await Nights.list())[0].id)).length"),1)
+
     def test_plan_hidden_screen_does_not_block_home(self):
         p=self.p
         p.evaluate("""() => {
@@ -349,6 +528,7 @@ class BrowserTests(unittest.TestCase):
             self.assertEqual(p.locator('#showScreen .win').count(),0)
             r.click('[data-show-action=close]')
             r.click('[data-show-action=reveal]')
+            p.wait_for_selector('#showScreen .win')
             self.assertEqual(p.locator('#showScreen .win').count(),1)
         r.click('[data-show-action=podium]')
         self.assertEqual(p.locator('#showScreen .win').count(),3)
@@ -380,6 +560,7 @@ class BrowserTests(unittest.TestCase):
         r.locator('[data-show-action=answer]').first.click()
         r.click('[data-show-action=close]')
         r.click('[data-show-action=reveal]')
+        p.wait_for_selector('#showScreen .win')
         self.assertIn('Verde · 1',r.text_content('[data-pane=show]'))
         self.assertEqual(p.evaluate('testInputs'),[])
         r.close()
@@ -625,7 +806,7 @@ class BrowserTests(unittest.TestCase):
 
     def test_branding_version_visible_and_consistent(self):
         p=self.p
-        label='11.0 Alpha 10'
+        label='11.0 Beta 1'
         self.assertIn(label,p.title())
         self.assertEqual(p.evaluate("async()=> (await (await fetch('build-manifest.json')).json()).version"),
                          p.evaluate("StageBrio.metrics().version"))
@@ -2605,7 +2786,7 @@ class BrowserTests(unittest.TestCase):
             if turn:
                 p.reload()
             p.wait_for_function("document.documentElement.dataset.stage==='ready'")
-            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.0-alpha.10'))"))
+            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.0-beta.1'))"))
             p.evaluate("""()=>{
               const md=navigator.mediaDevices, get=md.getUserMedia.bind(md)
               window.captured=[]

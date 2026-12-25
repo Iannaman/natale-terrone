@@ -1685,9 +1685,28 @@ function camNotice(message){
  clearTimeout(noticeJob);$('camStatus').textContent=message;$('camStatus').hidden=false
  noticeJob=setTimeout(()=>$('camStatus').hidden=true,4800)
 }
+let storageInfo={availableMiB:null,folderAccess:'none',lowQuota:false},storageTicket=0
+function lowReserve(){return storageInfo.lowQuota&&!saveDir}
+async function checkStorage(){
+ const ticket=++storageTicket,dir=saveDir
+ const info=await CaptureRecovery.capacity(dir)
+ if(ticket!==storageTicket||saveDir!==dir)return
+ const paused=lowReserve()
+ storageInfo=info
+ if(dir&&['denied','prompt'].includes(info.folderAccess)){
+  saveDir=null
+  recoveryError='Accesso alla cartella sospeso. Ricollega la cartella da Serate.'
+  whereMedia()
+ }
+ if(lowReserve()||recoveryError)clearTimeout(autoJob)
+ else if(paused)planTake()
+ if(desk.open)refreshDesk(board)
+ if(remoteBoard&&!remote.closed)refreshDesk(remoteBoard)
+}
 async function connectFolder(handle){
  saveDir=handle
  recoveryError=''
+ checkStorage()
  selectedReel=null
  if(takesDialog.open)renderTakes()
  if(!view.hidden)planTake()
@@ -1699,8 +1718,13 @@ async function restoreFolder(){
  const handle=await Nights.directory(nt.row.id).catch(()=>null)
  if(!handle||saveDir)return
  try{
-  if(await handle.queryPermission({mode:'readwrite'})==='granted'&&!saveDir){
-   saveDir=handle;whereMedia()
+  const access=await handle.queryPermission({mode:'readwrite'})
+  if(saveDir)return
+  if(access==='granted'){
+   saveDir=handle;whereMedia();checkStorage();planTake()
+  }else{
+   recoveryError='Cartella da ricollegare. Verifica il permesso in Serate.'
+   clearTimeout(autoJob)
   }
  }catch{}
 }
@@ -1775,6 +1799,7 @@ function recoverySummary(){
  const pending=savedMedia.filter(m=>!m.verified&&!m.busy)
  const temporary=pending.filter(m=>!m.staged).length
  const warnings=[]
+ if(storageInfo.lowQuota)warnings.push('Spazio browser ridotto. '+(lowReserve()?'Riprese automatiche sospese. Scegli una cartella o libera spazio.':'Controlla le copie di recupero.'))
  if(recoveryError)warnings.push(recoveryError+' Riprese automatiche sospese.')
  if(pending.length)warnings.push('Da verificare: '+pending.length+' · Copie nel browser: '+(pending.length-temporary)+'.')
  if(temporary)warnings.push('Solo nella scheda o nei Download: '+temporary+'. Scarica prima di uscire.')
@@ -2047,7 +2072,7 @@ function planTake(){
  if(showDesk?.active||mixer.black||festival?.active||inputs.blocked('video')||inputs.pending){clearTimeout(autoJob);return}
  clearTimeout(autoJob)
  if(guest?.active)return
- if(retrying||recoveryError||savedMedia.some(m=>m.busy))return
+ if(retrying||recoveryError||lowReserve()||savedMedia.some(m=>m.busy))return
  if(pendingChoice)return
  if(view.hidden||activeAlarm||currentTake||document.querySelector('dialog[open]')||document.hidden||priorTimer||film)return
  const now=Date.now()
@@ -2148,6 +2173,7 @@ function movieSource(take){
  draw()
  return output
 }
+let finishingMovies=0
 function recordMovie(take){
  try{
   if(!window.MediaRecorder)throw Error()
@@ -2156,13 +2182,23 @@ function recordMovie(take){
   const chunks=[],rec=new MediaRecorder(mixer.record(audio,movieSource(take),take),{...(mimeType?{mimeType}:{}),videoBitsPerSecond:3500000})
   take.recorder=rec
   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
-  rec.onerror=()=>failedTake(take,'Errore nella registrazione. Riprova con Chrome o Edge.')
+  rec.onerror=()=>{take.recordingFailed=true;failedTake(take,'Errore nella registrazione. Riprova con Chrome o Edge.')}
   rec.onstop=()=>{
-   if(take.cancelled||take!==currentTake)return
-   if(!take.complete||!chunks.length){failedTake(take,'Registrazione interrotta. Video non salvato.');return}
+   // stop() dispatches dataavailable and stop later. A blackout in that
+   // interval must not discard a completed clip or redirect it to another folder.
+   if(take.finalized)return
+   take.finalized=true
+   if(take.complete)finishingMovies--
+   if(take.recordingFailed||!take.complete||!chunks.length){
+    if(take.complete)lastSave='Video non valido. Controlla la webcam.'
+    if(!take.cancelled)failedTake(take,'Registrazione interrotta. Video non salvato.')
+    return
+   }
    const mime=rec.mimeType||chunks[0].type
    const blob=new Blob(chunks,{type:mime})
-   finishTake(take);saveTake(blob,take.kind==='dance'?'Dance-Cam':inHall?'Giostra':'Slideshow',mime.includes('mp4')?'mp4':'webm')
+   finishTake(take)
+   saveTake(blob,take.label,mime.includes('mp4')?'mp4':'webm',null,true,take.folder)
+    .catch(()=>{lastSave='Video non salvato. Controlla Album.'})
   }
   rec.start(1000);$('recordBadge').hidden=false
   $('taking').classList.add('recording')
@@ -2172,7 +2208,9 @@ function recordMovie(take){
    ring(seconds,duration,false)
    $('takeState').textContent=seconds+' s · '+(take.stream.getAudioTracks().length?'con audio':'senza audio')
   },()=>{
-   take.complete=true;$('recordBadge').hidden=true;$('takeState').textContent='Salvataggio…'
+   take.label=take.kind==='dance'?'Dance-Cam':inHall?'Giostra':'Slideshow'
+   take.folder=saveDir;take.complete=true;finishingMovies++
+   $('recordBadge').hidden=true;$('takeState').textContent='Salvataggio…'
    if(rec.state==='recording')rec.stop()
   })
  }catch{failedTake(take,'Registrazione video non supportata. Prova Chrome o Edge.')}
@@ -2231,6 +2269,7 @@ async function snapPhoto(take){
  finally{encodingPhotos--}
 }
 async function beginTake(movie,kind=movie?'video':'kiss',automatic=false){
+ if(automatic&&(lowReserve()||recoveryError))return
  if(showDesk?.cover||mixer.black||guest?.active||film||$('devices').open||$('desk').open)return
  if(currentTake||view.hidden||activeAlarm||document.hidden||config.open||hallSetup.open||$('intervals').open||takesDialog.open||priorTimer)return
  festival.stop(false)
@@ -2579,10 +2618,10 @@ function endConsumers(){
  if(guest?.camera)guest.stop('Webcam disattivata.')
  if(inHall){stopHallMic();micProblem('Ingressi spenti. Premi Riprova microfono per riattivarlo.')}
 }
-function releaseInputs(){
+function releaseInputs(force=false){
  const held=inputs.pending||inputs.active
  inputs.close()
- if(held)endConsumers()
+ if(held||force)endConsumers()
 }
 const inputs=StageInputs({constraints:()=>({video:camConstraints(),audio:micConstraints()}),notify:sessionUI,ended:endConsumers})
 async function toggleSession(){
@@ -2923,6 +2962,7 @@ function endDirector(win){
  pendingChoice?.cancel()
  const old=guest
  guest=remote=remoteBoard=null
+ document.body.classList.remove('separateDirector')
  old?.destroy()
  hideCommands(false)
 }
@@ -2941,6 +2981,7 @@ function detach(withGuest=false){
  const win=window.open('','_blank','popup,width=1020,height=820')
  if(!win){board.querySelector('[data-status]').textContent='Consenti i popup e riprova.';return}
  remote=win
+ document.body.classList.add('separateDirector')
  const doc=win.document;doc.documentElement.lang='it';doc.title='StageBrio '+StageBrio.label+' · Regia · '+eventName
  const style=doc.createElement('style');style.textContent=$('deskStyle').textContent;doc.head.append(style)
  const css=doc.createElement('link');css.rel='stylesheet';css.href=$('regiaCSS').href;doc.head.append(css)
@@ -3075,7 +3116,7 @@ function diagnostics(){
  const measured=(inHall||activeAlarm)&&performance.now()-frameStats.last<1600&&frameStats.rate
  return {avSession:inputs.active,crowdRecording:crowd.recording,liveGuest:guest?.status()||null,pending:savedMedia.filter(m=>!m.verified).length,source:track?.width?track.width+' × '+track.height:guest?.active?'Live Guest':null,
    profileFps:Number($('fps').value),effectFps:measured||null,scale:measured?frameStats.scale:null,
-   folderSelected:!!saveDir,storageWarning:$('nightStatus').dataset.error==='true'||!!recoveryError,
+   folderSelected:!!saveDir,availableMiB:storageInfo.availableMiB,folderAccess:saveDir?storageInfo.folderAccess:'none',lowQuota:storageInfo.lowQuota,storageWarning:storageInfo.lowQuota||$('nightStatus').dataset.error==='true'||!!recoveryError,
    scene:activeAlarm?(classic?'sbusto':'finale'):currentTake?'ripresa':inHall?'giostra':view.hidden?(classic?'albero':'inizio'):'slideshow'}
 }
 function refreshDesk(box){
@@ -3119,7 +3160,7 @@ function refreshDesk(box){
  put('[data-scene]',scene+(live&&finish&&!activeAlarm?(classic?' · Sbusto tra ':' · Finale tra ')+$('remaining').textContent:''))
  q('.onAir').toggleAttribute('data-recording',!!currentTake||!!guest?.air||crowd.recording)
  const list=[...due].filter(([k])=>check(k)).sort((a,b)=>a[1]-b[1])
- put('[data-due]',!normal?'':crowd.recording?'Registrazione della folla in corso':inputs.blocked('video')?'Riprese in pausa · riattiva la webcam':guest?.active?'Riprese sospese fino alla disconnessione':recoveryError?'Automatismi sospesi':currentTake?'Ripresa in corso':desk.open?'Automatismi in pausa con la regia aperta':list.length?list.map(([k,t])=>({hallKiss:'Kiss Cam',autoMovie:'Video',autoGames:'Sfida'})[k]+' tra '+Math.max(0,Math.ceil((Math.max(t,earliest())-Date.now())/1000))+' s').join(' · '):'Nessuna ripresa programmata')
+ put('[data-due]',!normal?'':crowd.recording?'Registrazione della folla in corso':inputs.blocked('video')?'Riprese in pausa · riattiva la webcam':guest?.active?'Riprese sospese fino alla disconnessione':(recoveryError||lowReserve())?'Automatismi sospesi':currentTake?'Ripresa in corso':desk.open?'Automatismi in pausa con la regia aperta':list.length?list.map(([k,t])=>({hallKiss:'Kiss Cam',autoMovie:'Video',autoGames:'Sfida'})[k]+' tra '+Math.max(0,Math.ceil((Math.max(t,earliest())-Date.now())/1000))+' s').join(' · '):'Nessuna ripresa programmata')
  put('[data-diag]',stats()+' · '+(wake&&!wake.released?'Schermo attivo':'Schermo automatico'))
  put('[data-count]',present.length+' / '+selection.length)
  const src=currentTake?.stream
@@ -3223,7 +3264,7 @@ function emergency(key){
   }else if(blackout.parentElement!==document.body)document.body.append(blackout)
   if(mixer.black){
    showDesk?.suspend()
-   releaseInputs();festival.disarm()
+   releaseInputs(true);festival.disarm()
    participation.arena.pause()
    guest?.stop('Proiezione oscurata. Sorgente disconnessa.')
    clearTimeout(autoJob)
@@ -3327,6 +3368,7 @@ function wireStudio(box){
 }
 
 showDesk=createShowDesk(nt,{
+ backup:()=>downloadTemp(new Blob([Nights.backup(nt.row)],{type:'application/json'}),'Serata-'+nt.row.day+'-arena.json'),
  detach:()=>{detach();remoteBoard?.openStudio('show')},photos:()=>files.length,recording:()=>!!currentTake?.recorder||crowd.recording,
  moment:()=>$('momentText').value.trim()||theme.moment||'È l’ora dello sbusto!',
  wishes:()=>$('wishes').value.trim()||theme.wishes,
@@ -3376,6 +3418,7 @@ function wireDesk(box){
  fastControls(box)
  const panel=box.querySelector('[data-inspect]')
  panel.ontoggle=()=>{if(panel.open)StageBrio.update(box,diagnostics())}
+ box.querySelector('[data-capacity]').onclick=checkStorage
  box.querySelector('[data-report]').onclick=()=>downloadTemp(new Blob([JSON.stringify({...StageBrio.metrics(),...diagnostics()},null,2)],{type:'application/json'}),'StageBrio-diagnostica.json')
  DirectorUI.bind(box,navigation)
 
@@ -3550,7 +3593,12 @@ try{
  home()
  nt.status('Ripristino parziale. Salvataggio sospeso per proteggere i dati. Apri Serate e crea una copia di sicurezza.',true)
 }
-if(!loadFailure){nt.start(snapshot);restoreCaptures();restoreFolder()}
+if(!loadFailure){
+ nt.start(snapshot);restoreCaptures();restoreFolder()
+ checkStorage()
+ setInterval(()=>{if(!document.hidden)checkStorage()},60000)
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkStorage()})
+}
 for(const name of ['change','input'])document.addEventListener(name,e=>{
  if(e.target instanceof Element&&!e.target.closest('#nights,#logoEditor,.finder,.fastFields')&&!demo)nt.dirty()
 })
@@ -3563,7 +3611,7 @@ window.bindNights(nt,{
  resume:()=>{controls();schedule()},
  rename:title=>{$('resetBrand').disabled=true;suffix.value=title;renameEvent()},brand:showBrand,decodeLogo:branding.decode,download:downloadTemp,validateSettings,validateGame,connect:connectFolder,
  safeToLeave(){
-  if(encodingPhotos||crowd?.saving||retrying||packing||savedMedia.some(m=>m.busy))throw Error('Attendi il completamento dei salvataggi.')
+  if(showDesk.confirming||encodingPhotos||finishingMovies||crowd?.saving||retrying||packing||savedMedia.some(m=>m.busy))throw Error('Attendi il completamento dei salvataggi.')
   if(savedMedia.some(m=>!m.verified)&&!confirm('Alcune riprese non sono verificate. Verifica le copie sul disco prima di lasciare la serata. Continuare?'))return false
   return true
  }

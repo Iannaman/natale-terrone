@@ -171,19 +171,31 @@ window.Nights = (() => {
       clearTimeout(timer)
       timer=setTimeout(()=>flush().catch(()=>{}),220)
     }
-    function flush() {
+    function flush(reveal=false) {
       clearTimeout(timer)
-      if (!changed) return pending
+      if (!changed && !reveal) return pending
+      if (reveal && (!snapshot || leaving || row.show?.round?.phase!=='closed'))
+        return Promise.reject(Error('Turno non disponibile.'))
       changed=false
       const next = snapshot()
-      if (!next) return pending
+      if (!next) return reveal ? Promise.reject(Error('Salvataggio sospeso.')) : pending
       row.settings=next.settings
       row.game=next.game
       const copy=structuredClone(row)
       status('Salvataggio…')
       const operation=pending.catch(()=>{}).then(async()=>{
         copy.revision=row.revision
+        // A queued autosave must see the outcome of an earlier score commit.
+        if(row.show)copy.show=structuredClone(row.show)
+        if(reveal){
+          if(copy.show.round?.phase!=='closed')throw Error('Turno già elaborato.')
+          StagePlan.reveal(copy.show)
+        }
         const saved=await write(copy)
+        if(reveal){
+          row.show.round=saved.show.round
+          row.show.history=saved.show.history
+        }
         row.revision=saved.revision
         row.updated=saved.updated
         if(!changed && pending===operation)status('Salvata su questo dispositivo')
@@ -211,7 +223,7 @@ window.Nights = (() => {
       try { localStorage.setItem(LAST,id) } catch {}
       location.assign(url)
     }
-    return {row,memory,start,dirty,flush,go,status,get leaving(){return leaving}}
+    return {row,memory,start,dirty,flush,confirmRound:()=>flush(true),go,status,get leaving(){return leaving}}
   }
   return {get,list,write,link,directory,create,duplicate,backup,unpack,today,validDay,session}
 })()

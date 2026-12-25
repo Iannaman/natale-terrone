@@ -1,8 +1,8 @@
 /* Local diagnostics. No event names, file paths, device IDs or guest data. */
 window.StageBrio=(()=>{
  const root=document.documentElement, notice=document.getElementById('boot')
- const version='11.0-alpha.10'
- const label=version.replace('-alpha.',' Alpha ')
+ const version='11.0-beta.1'
+ const label=version.replace('-beta.',' Beta ')
  root.dataset.version=version
  for(const el of document.querySelectorAll('[data-app-version]'))el.textContent=label
  const now=()=>performance.now()
@@ -50,6 +50,8 @@ window.StageBrio=(()=>{
   show('cpu',(m.logicalProcessors||'n/d')+' processori logici')
   show('delay',m.delaysOver200ms+' oltre 200 ms · picco '+m.timerPeakMs+' ms')
   show('errors',String(errors))
+  show('reserve',data.availableMiB==null?'Non disponibile':data.availableMiB+' MiB'+(data.lowQuota?' · ridotto':''))
+  show('folder',({granted:'Consentito',none:'Da scegliere',unknown:'Non verificato'})[data.folderAccess]||'Da verificare')
  }
  return {version,label,finish,update,metrics}
 })()

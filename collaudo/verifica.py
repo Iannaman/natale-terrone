@@ -45,6 +45,8 @@ def suite():
         names=[n for n in names if n.startswith('test_guest_')]
     if not names:
         raise RuntimeError('Nessuna prova individuata.')
+    # Pin the list before execution, so a truncated log or a repeated test cannot pass.
+    (out/'piano-test.json').write_text(json.dumps(names), encoding='utf-8')
     result=runner.run(unittest.TestSuite(BrowserTests(n) for n in names))
     names=sorted({t._testMethodName for t,_ in result.errors+result.failures if isinstance(t,BrowserTests)})
     if names:

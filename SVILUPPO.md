@@ -109,3 +109,9 @@ Il sorteggio storico conclude il giro tra ultimo e primo. Le nuove serate `neutr
 - **Trasporto futuro**. Autenticare la connessione e associare il posto dal lato del servizio. Non accettare identità dichiarate nel messaggio. Prima dell’apertura al pubblico occorrono limiti di frequenza e dimensione, scadenza delle sessioni e prove di rete. Il modulo non richiede microfono, webcam, album o accesso a Live Guest.
 
 Le prove `test_theme_*` esercitano i tre profili, una ripresa di partita senza i campi Alpha 9, 60 posti virtuali, risposte estranee al turno e scadenza con orologio simulato. Actions prova anche il kit estratto con tre ZIP e una simulazione di 120 secondi.
+
+## 11.0 Beta 1 · Regressioni obbligatorie
+
+Ogni funzionalità nuova o modificata deve includere nello stesso sviluppo un test automatico ripetibile, con una verifica del risultato osservabile. Per i salvataggi e i permessi coprire anche il caso di errore e la ripresa. Ogni difetto corretto richiede una prova che lo riproduca. Le prove hardware restano distinte dalle simulazioni.
+
+La suite del kit registra l’elenco selezionato in `piano-test.json` prima dell’esecuzione. Il rapporto verifica le singole identità e gli esiti. La CI verifica l’esclusione del pilota dalla distribuzione e la coerenza del numero di prove indicato dal kit. Le prove `test_p0_*` girano anche su Edge.

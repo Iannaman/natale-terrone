@@ -5,7 +5,9 @@ window.createShowDesk=(session,bridge)=>{
  const letter=i=>'ABC'[i],game=k=>['quiz','poll','mime'].includes(k)
  const time=()=>performance.now()
  let current='',since=0,until=0,auto=0,notice='',past=[],selected=Math.max(0,s.index)
- let question=0,team=0
+ let confirming=false
+ const lastOf=kind=>s.history.findLast(r=>r.kind===kind)
+ let question=((lastOf('quiz')?.number??-1)+1)%5,team=((lastOf('mime')?.team??-1)+1)%3
  const words=['Suonare la chitarra','Cercare le chiavi','Preparare la pizza','Fare il DJ','Scattare un selfie']
  if(s.round?.phase==='open')s.round.phase='paused'
  function make(parent,tag,value,prop){
@@ -108,7 +110,25 @@ window.createShowDesk=(session,bridge)=>{
    if(out.textContent!==text)out.textContent=text
   }
  }
+ async function confirmRound(){
+  if(confirming||s.round?.phase!=='closed')return
+  confirming=true
+  note('Salvataggio del turno…')
+  try{
+   await session.confirmRound()
+   if(s.round.kind==='quiz')question=(s.round.number+1)%5
+   if(s.round.kind==='mime')team=(s.round.team+1)%3
+   notice='Turno salvato.'
+  }catch{
+   notice='Esito sospeso. Risposte conservate nella scheda. Verifica lo spazio e riprova. In caso di conflitto scarica il backup del turno.'
+  }finally{
+   confirming=false
+   publicView()
+   for(const [panel,remote] of panels)render(panel,remote)
+  }
+ }
  function action(id,value){
+  if(confirming)return
   try{
    notice=''
    if(id==='detach')return bridge.detach()
@@ -154,12 +174,9 @@ window.createShowDesk=(session,bridge)=>{
     until=time()+r.left;r.phase='open'
    }
    if(id==='close'&&r&&['open','paused'].includes(r.phase))r.phase='closed'
-   if(id==='reveal'){
-    if(r?.phase!=='closed')return
-    P.reveal(s)
-    if(r.kind==='quiz')question=(r.number+1)%5
-    if(r.kind==='mime')team=(r.team+1)%3
-   }
+   if(id==='reveal')return confirmRound()
+   if(id==='backup')return bridge.backup()
+   if(id==='return-round'&&r)return scene(r.kind,s.steps.findIndex(x=>x.key===r.kind))
    if(id==='cancel'&&r?.phase!=='revealed')s.round=null
    if(id==='podium')return scene('podium')
    publish()
@@ -259,7 +276,11 @@ window.createShowDesk=(session,bridge)=>{
    if(r.phase==='open')btn(bar,'pause','Pausa')
    if(r.phase==='paused')btn(bar,'resume','Riprendi turno')
    if(r.phase!=='closed')btn(bar,'close','Chiudi risposte')
-   else btn(bar,'reveal','Mostra esito')
+   else {
+    if(current!==r.kind)btn(bar,'return-round','Riprendi tabellone')
+    btn(bar,'reveal','Mostra esito')
+    btn(bar,'backup','Backup del turno')
+   }
    btn(bar,'cancel','Annulla turno')
   }
   const history=el('details',undefined,'history')
@@ -272,5 +293,5 @@ window.createShowDesk=(session,bridge)=>{
  setInterval(tick,250)
  return {bind(box,remote){const panel=box.querySelector('[data-pane=show]');panels.set(panel,remote);render(panel,remote)},
   unbind(box){if(box)panels.delete(box.querySelector('[data-pane=show]'));suspend()},
-  suspend,get active(){return !!current},get cover(){return !screen.hidden}}
+  suspend,get confirming(){return confirming},get active(){return !!current},get cover(){return !screen.hidden}}
 }
