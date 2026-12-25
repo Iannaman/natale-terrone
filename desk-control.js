@@ -18,6 +18,10 @@ window.DeskControl=(()=>{
   }
   for(const b of modes)b.onclick=()=>box.chooseLayout(b.dataset.layout)
   change(layout)
+  const target=api.detached?q('quick'):q('options')
+  q('config').textContent=api.detached?'Regolazioni':'Impostazioni'
+  q('private-help').hidden=!api.detached
+  q('config').onclick=()=>DirectorUI.focus(target)
   const hot=[...box.querySelectorAll('[data-hot]')].map(button=>{
    const target=q('act=cam-'+button.dataset.hot)
    button.onclick=()=>target.click()
@@ -41,6 +45,7 @@ window.DeskControl=(()=>{
   }
   if(!api.detached)return
   mobile.hidden=false
+  box.clearConsent=()=>{consent.checked=false}
   const link=q('link'),approve=q('allow'),revoke=q('revoke'),status=q('pair-status')
   const local=location.hostname==='127.0.0.1'&&location.protocol==='http:'
   const help=local?'Genera un codice valido due minuti. Apri sul telefono l’indirizzo indicato.':'Usa TELEFONO.cmd nel kit Windows e separa la regia. Il sito pubblico non controlla il PC.'
@@ -79,7 +84,7 @@ window.DeskControl=(()=>{
      const note='Connesso · '+(api.capture()?'Autorizza qui le riprese se desideri.':'Per le riprese attiva prima webcam e microfono sul PC.')
      if(status.textContent!==note)status.textContent=note
      if(result.command&&performance.now()-start<1800&&state.allowed.includes(result.command)&&
-        JSON.stringify(snapshot())===JSON.stringify(state))api.dispatch(result.command)
+        JSON.stringify({...snapshot(),seconds:0})===JSON.stringify({...state,seconds:0}))api.dispatch(result.command)
     }else if(result.proof){
      proof=result.proof;approve.hidden=false
      status.textContent='Conferma solo se sul tuo telefono compare '+proof+'. Altrimenti revoca.'

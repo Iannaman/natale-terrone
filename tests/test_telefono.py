@@ -25,7 +25,7 @@ class ControlTests(unittest.TestCase):
         host=self.call(True,dict(op='open'))
         self.pin=host['code']
         self.host=host['token']
-        self.state=dict(air='Inizio',next='Quiz',phase='',allowed=['quiz'],muted=False,volume=55,hint='',epoch=0)
+        self.state=dict(air='Inizio',next='Quiz',phase='',allowed=['quiz'],muted=False,volume=55,hint='',epoch=0,seconds=0)
 
     def sync(self):
         return self.call(True,dict(op='sync',state=self.state,token=self.host))
@@ -55,6 +55,7 @@ class ControlTests(unittest.TestCase):
         self.pair()
         self.send()
         self.assertRaises(tel.Denied,self.send)
+        self.state={**self.state,'seconds':19}
         self.assertEqual(self.sync()['command'],'quiz')
         self.assertIsNone(self.sync()['command'])
         self.assertRaises(tel.Denied,self.send)
@@ -102,6 +103,8 @@ class PhoneTests(unittest.TestCase):
             self.addCleanup(server.shutdown)
 
     def test_http_separation(self):
+        with urlopen(self.local.origin+'/') as r:
+            self.assertIn(b'desk-control.js',r.read())
         url=self.mobile.origin
         with urlopen(url+'/') as r:
             self.assertIn('Regia portatile',r.read().decode())
@@ -131,6 +134,8 @@ class PhoneTests(unittest.TestCase):
                 with p.expect_popup() as pop:
                     p.click('[data-act=pop]')
                 r=pop.value
+                r.click('[data-config]')
+                r.wait_for_selector('[data-quick]:focus')
                 r.click('[data-mobile]')
                 r.click('[data-link]')
                 r.locator('[data-pair-status]').filter(has_text='Codice per').wait_for()
@@ -139,6 +144,7 @@ class PhoneTests(unittest.TestCase):
                 mobile=browser.new_page(viewport=dict(width=360,height=720),has_touch=True)
                 mobile.set_default_timeout(9000)
                 mobile.goto(self.mobile.origin)
+                self.assertTrue(mobile.evaluate('document.body.scrollWidth<=innerWidth'))
                 mobile.fill('#pin',pin)
                 mobile.click('#join button')
                 r.wait_for_selector('[data-allow]')
@@ -147,11 +153,17 @@ class PhoneTests(unittest.TestCase):
                 def press(key):
                     mobile.click('[data-key='+key+']:enabled')
                 mobile.wait_for_selector('main')
-                self.assertTrue(mobile.evaluate('document.body.scrollWidth<=innerWidth && [...document.querySelectorAll("main button")].every(e=>e.offsetHeight>=44)'))
+                self.assertTrue(mobile.evaluate('document.body.scrollWidth<=innerWidth && [...document.querySelectorAll("main button")].every(e=>!e.getClientRects().length || e.offsetHeight>=44)'))
                 press('next')
                 p.wait_for_selector('#showScreen:visible h2')
                 press('quiz')
                 p.wait_for_selector('#showScreen [data-clock]')
+                press('pick00')
+                p.locator('#showScreen output').filter(has_text='1 / 3').wait_for()
+                press('pick0x')
+                p.locator('#showScreen output').filter(has_text='0 / 3').wait_for()
+                press('pick01')
+                p.locator('#showScreen output').filter(has_text='1 / 3').wait_for()
                 press('pause')
                 p.locator('#showScreen output').filter(has_text='Pausa').wait_for()
                 press('resume')
@@ -159,8 +171,13 @@ class PhoneTests(unittest.TestCase):
                 press('close')
                 press('reveal')
                 p.wait_for_selector('#showScreen .win')
+                p.set_input_files('#filesPick',[ROOT/'assets/slitta.png',ROOT/'assets/albero.png'])
                 press('slides')
                 p.wait_for_selector('#slidesView:visible')
+                p.wait_for_selector('#memories img.lit')
+                pic=p.locator('#memories img.lit').last.get_attribute('src')
+                press('picture')
+                p.wait_for_function('prev=>document.querySelector("#memories img.lit:last-child")?.src!==prev',arg=pic)
                 press('mute')
                 r.wait_for_selector('[data-quiet][aria-pressed=true]')
                 press('sound')
@@ -181,6 +198,16 @@ class PhoneTests(unittest.TestCase):
                 press('video')
                 p.wait_for_selector('#take[data-kind=video]:visible')
                 r.keyboard.press('Escape')
+                r.click('[data-tab=show]')
+                r.select_option('[data-momento]',index=3)
+                r.click('[data-show-action=go]')
+                mobile.locator('#air').filter(has_text='Giostra').wait_for()
+                style=p.input_value('#liveStyle')
+                press('effect')
+                p.wait_for_function("v=>document.getElementById('liveStyle').value!==v",arg=style)
+                r.click('[data-session-toggle]')
+                mobile.wait_for_selector('[data-key=photo]:disabled')
+                self.assertFalse(r.is_checked('[data-consent]'))
                 r.click('[data-revoke]')
                 mobile.wait_for_selector('#join')
                 self.assertTrue(r.is_enabled('[data-quiet]'))

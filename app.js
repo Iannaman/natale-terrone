@@ -2659,6 +2659,7 @@ function endConsumers(){
  if(inHall){stopHallMic();micProblem('Ingressi spenti. Premi Riprova microfono per riattivarlo.')}
 }
 function releaseInputs(force=false){
+ remoteBoard?.clearConsent?.()
  const held=inputs.pending||inputs.active
  inputs.close()
  if(held||force)endConsumers()
@@ -3453,7 +3454,16 @@ function phoneState(consent){
   if(view.hidden||showDesk.cover||inHall)allowed.push('slides')
   if(s.next&&!['hall','finale'].includes(s.next)&&!['open','paused','closed'].includes(phase))allowed.push('next')
   if(!phase||phase==='revealed')allowed.push('quiz')
-  if(phase==='open')allowed.push('pause','close')
+  if(phase==='open'){
+   allowed.push('pause','close')
+   if(s.kind==='quiz')s.answers.forEach((v,i)=>{
+    for(const pick of v===null?'012':'x')allowed.push('pick'+i+pick)
+   })
+  }
+  if(!view.hidden&&!showDesk.cover){
+   if(inHall)allowed.push('effect')
+   if(files.length>1&&(!inHall||!$('movieOrb').hidden))allowed.push('picture')
+  }
   if(phase==='paused')allowed.push('resume')
   if(phase==='closed'&&s.key===s.kind)allowed.push('reveal')
   if(media){
@@ -3463,11 +3473,13 @@ function phoneState(consent){
  }
  const air=mixer.black?'Buio':currentTake?games[currentTake.kind].name+' in corso':film?'Proiezione':guest?.active?'Ospite':s.label||(!view.hidden?inHall?'Giostra':'Slideshow':'Inizio')
  return {allowed,air,next:s.nextLabel||'',phase,muted:mixer.quiet,volume:+$('level').value,
-  epoch:s.epoch,hint:!can?'Attendi o verifica la regia del PC.':showDesk.cover?'Vai alle foto per scattare.':!consent?'Riprese da autorizzare sul PC.':!media?'Avvia Slideshow e verifica webcam e spazio sul PC.':'Webcam del PC pronta.'}
+  epoch:s.epoch,seconds:phase==='open'?Math.ceil(s.left/1000):0,hint:!can?'Attendi o verifica la regia del PC.':showDesk.cover?'Vai alle foto per scattare.':!consent?'Riprese da autorizzare sul PC.':!media?'Avvia Slideshow e verifica webcam e spazio sul PC.':'Webcam del PC pronta.'}
 }
 function phoneCommand(key){
  if(['mute','sound'].includes(key))emergency('quiet')
  else if(['softer','louder'].includes(key))mixer.set('music',Math.min(100,Math.max(0,+$('level').value+(key==='softer'?-5:5))))
+ else if(key==='picture')$('skipSlide').click()
+ else if(key==='effect')remoteBoard?.querySelector('[data-act=visual]').click()
  else if(key==='photo'||key==='video')beginTake(key==='video',key,true)
  else showDesk.command(key)
 }

@@ -303,10 +303,11 @@ window.createShowDesk=(session,bridge)=>{
   get state(){
    const r=s.round,next=s.steps[s.index+1]?.key
    return {key:current,label:P.labels[current],next,nextLabel:P.labels[next],epoch,
-    phase:r?.phase||'',kind:r?.kind,question,canRun:bridge.ready()&&!confirming}
+    phase:r?.phase||'',kind:r?.kind,question,answers:r?.answers,left:r?.left,canRun:bridge.ready()&&!confirming}
   },
   command(id){
-   if(['next','slides','pause','resume','close','reveal'].includes(id))action(id)
+   if(/^pick[012][012x]$/.test(id))action('answer',{team:+id[4],choice:id[5]==='x'?null:+id[5]})
+   else if(['next','slides','pause','resume','close','reveal'].includes(id))action(id)
    else if(id==='quiz')action('round','quiz')
   },
   suspend,get confirming(){return confirming},get active(){return !!current},get cover(){return !screen.hidden}}

@@ -321,6 +321,7 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 <div data-cheats hidden></div>
 <div class="operating">
  <div role="group" aria-label="Vista della regia" class="viewMode"><button data-layout="simple">Semplificata</button><button data-layout="advanced">Avanzata</button></div>
+ <button data-config data-advanced>Impostazioni</button>
  <button data-hot="photo">Scatta foto · P</button><button data-hot="video">Video · V</button>
  <button data-jump hidden>Pausa e vai alle foto</button>
  <button data-mobile hidden aria-expanded="false">Telefono</button>
@@ -473,7 +474,7 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 </section>
 <section><h3>Musica</h3><div class="deskSound"><button data-act="musicQuick">Pausa musica · M</button><label>Volume <input type="range" min="0" max="100" data-volume><output data-level></output></label></div></section>
 </div><div>
-<section data-local><h3>Configurazione</h3><p data-restrictions></p>
+<section data-local data-options><h3>Configurazione</h3><p data-restrictions></p>
 <div class="consoleRow"><button data-act="settings">Tutte le opzioni</button><button data-route="logo">Titolo e logo</button><button data-act="devices">Webcam e microfono</button><button data-act="timingBtn">Intervalli e durata</button><button data-route="timer">Countdown</button><button data-route="fps">Prestazioni</button></div>
 </section>
 <section><h3>Serata e salvataggi</h3>
@@ -483,7 +484,7 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 <section><h3>Sorteggio</h3>
 <div class="consoleRow"><button data-act="people" data-local>Partecipanti</button><button data-act="nextTurn">Avanza gioco</button><button data-act="manualDraw">Estrai comunque</button><button data-act="demoMenu">Modalità demo</button><button class="stop" data-act="resetGame">Azzera sorteggio</button></div>
 <details><summary data-people></summary><p data-roster></p></details></section>
-<section data-quick><h3>Regolazioni rapide</h3><div class="fastFields"></div></section>
+<section data-quick><h3>Regolazioni rapide</h3><p data-private-help hidden>Le modifiche qui aggiornano la proiezione. Per aprire tutte le opzioni, torna alla schermata iniziale fuori diretta, chiudi la regia separata e usa R → Avanzata → Impostazioni.</p><div class="fastFields"></div></section>
 </div></div>
 <p data-tip>R apre e chiude la regia. Usa / per cercare un’opzione e ? per i tasti rapidi.</p>
 </div></dialog>

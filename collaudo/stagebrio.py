@@ -30,7 +30,7 @@ class PublicFiles(SimpleHTTPRequestHandler):
         return None
 
     def send_head(self):
-        if self.headers.get('Host')!=getattr(self.server, 'authority','127.0.0.1:8110') or not Path(self.translate_path(self.path)).resolve().is_relative_to(DIST):
+        if self.headers.get('Host')!=getattr(self.server, 'authority','127.0.0.1:8110') or not Path(self.translate_path(self.path)).resolve().is_relative_to(Path(self.directory).resolve()):
             self.send_error(403)
             return None
         return super().send_head()

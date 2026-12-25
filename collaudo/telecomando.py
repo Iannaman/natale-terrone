@@ -8,7 +8,8 @@ import ssl
 import threading
 import time
 
-ACTIONS = frozenset('slides next quiz pause resume close reveal mute sound softer louder photo video'.split())
+ACTIONS = frozenset('slides next quiz pause resume close reveal mute sound softer louder photo video effect picture'.split()) | frozenset(
+    f'pick{team}{choice}' for team in '012' for choice in '012x')
 
 
 class Denied(Exception):
@@ -63,7 +64,10 @@ class Relay:
                 state = data.get('state')
                 require(isinstance(state, dict) and isinstance(state.get('allowed'), list))
                 require(all(isinstance(a, str) and a in ACTIONS for a in state['allowed']))
-                require(set(state) == {'air','next','allowed','volume','muted','phase','hint','epoch'})
+                require(set(state) == {'air','next','allowed','volume','muted','phase','hint','epoch','seconds'})
+                # The countdown changes independently of answers and navigation.
+                if self.snapshot is not None:
+                    self.snapshot['seconds'] = state['seconds']
                 if self.snapshot != state:
                     self.revision += 1
                     self.snapshot = state

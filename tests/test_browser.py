@@ -701,6 +701,8 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(p.get_attribute('#desk [data-layout=simple]','aria-pressed'),'true')
         p.click('#desk [data-layout=advanced]')
         p.locator('#desk [data-fast=duration]').wait_for()
+        p.click('#desk [data-config]')
+        p.wait_for_selector('#desk [data-options]:focus')
         p.click('#desk [data-act=settings]')
         p.wait_for_selector('#settings[open]')
 

@@ -9,6 +9,7 @@ La versione pubblica su `main` resta in beta. Lo sviluppo e la preparazione del 
 - **Nascondi scaletta** ripiega l’elenco. **Passa a regia libera** ferma i cambi e può riattivare le riprese automatiche configurate. In caso di conflitto con il finale controlla il countdown prima della diretta.
 - **TELEFONO.cmd** avvia il kit con il telecomando facoltativo. Con Invio al posto dell’IP puoi provarlo nello stesso browser. Per una rete privata occorrono un IPv4 del PC e un certificato TLS valido per quell’indirizzo e riconosciuto dal telefono. Tieni la chiave privata fuori dalla distribuzione. Non esporre la porta 8768 su Internet.
 - Usa il desktop esteso e tieni sul PC la finestra **Separa regia → Telefono**. Genera un codice, apri l’indirizzo sul telefono e inserisci le otto cifre entro due minuti. Conferma sul PC solo se le quattro cifre coincidono. Consenti le riprese separatamente dopo aver attivato la sessione webcam sul PC. Usa **Revoca accesso** per scollegare il telefono. Chiudendo la regia separata termina il collegamento.
+- Dal telefono controlli Slideshow, foto successiva, avanzamento, quiz con risposte per le tre squadre, volume, silenzio, foto e video. Avvia Giostra e Finale sul portatile. Con Giostra attiva puoi cambiare effetto dal telefono.
 - Il sito statico e STAGEBRIO.cmd restano senza servizio LAN. Il pilota per le squadre è indipendente. La configurazione è descritta anche in [LEGGIMI](collaudo/LEGGIMI.txt).
 
 ## 11.0 Beta 2 · Recupero
