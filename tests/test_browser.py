@@ -24,7 +24,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
         # Navigating away cancels any in-flight image and audio preloads.
         try:
             super().copyfile(source, outputfile)
-        except (BrokenPipeError, ConnectionResetError):
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             pass
 
     def log_message(self, *args):
@@ -274,6 +274,22 @@ class BrowserTests(unittest.TestCase):
         desk.locator('[data-show-action=answer]').nth(1).click()
         desk.click('[data-show-action=close]')
         self.wait_saved("async()=> (await Nights.get(new URL(location.href).searchParams.get('serata')||localStorage.getItem('nt-11-active')))?.show?.round?.phase==='closed'")
+
+    def test_p0_cancelled_preload_log(self):
+        # Edge can abort an in-flight preload (WinError 10053) on navigation.
+        # Its traceback must not split a unittest result in the Windows report.
+        import io
+        from unittest.mock import Mock
+        handler=QuietHandler.__new__(QuietHandler)
+        for error in [BrokenPipeError,ConnectionResetError,ConnectionAbortedError]:
+            sink=Mock()
+            sink.write.side_effect=error('cancelled')
+            handler.copyfile(io.BytesIO(b'asset'),sink)
+            sink.write.assert_called_once_with(b'asset')
+        sink=Mock()
+        sink.write.side_effect=OSError('unrelated')
+        with self.assertRaisesRegex(OSError,'unrelated'):
+            handler.copyfile(io.BytesIO(b'asset'),sink)
 
     def test_p0_storage_script_retry(self):
         p=self.p
