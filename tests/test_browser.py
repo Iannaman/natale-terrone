@@ -260,6 +260,19 @@ class BrowserTests(unittest.TestCase):
         r.wait_for_selector('[data-show-action=go]')
         return r
 
+    def test_plan_hidden_screen_does_not_block_home(self):
+        p=self.p
+        p.evaluate("""() => {
+          document.querySelector('link[href^="style.css"]').disabled=true
+        }""")
+        try:
+            self.assertTrue(p.is_hidden('#showScreen'))
+            self.assertEqual(p.eval_on_selector('#showScreen', 'el=>getComputedStyle(el).pointerEvents'), 'none')
+        finally:
+            p.evaluate("""() => {document.querySelector('link[href^="style.css"]').disabled=false}""")
+        p.click('#nightHome')
+        p.wait_for_selector('#nights[open]')
+
     def test_plan_clean_template(self):
         p=self.open_theme('birthday')
         p.click('#join')

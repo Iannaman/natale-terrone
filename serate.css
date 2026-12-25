@@ -37,7 +37,8 @@ body:is(.play,.photograph,.singing,.inSlides,.fest) #nightHome{display:none}
 #modelSave{margin-top:14px}
 #modelSave label{display:grid;gap:6px;margin-bottom:8px}
 #nights #modelPreview{color:#a7f2ce;font-size:15px}
-#showScreen{position:fixed;inset:0;z-index:102;display:grid;align-content:center;justify-items:center;gap:3vh;padding:5vmin;background:radial-gradient(ellipse at 85% 0%,#183b6d,transparent 58%),radial-gradient(ellipse at 0% 95%,#123858,transparent 52%),#060e22;color:white;font:650 clamp(15px,3vmin,44px)/1.2 system-ui}
+#showScreen[hidden]{display:none!important;pointer-events:none}
+#showScreen:not([hidden]){position:fixed;inset:0;z-index:102;display:grid;align-content:center;justify-items:center;gap:3vh;padding:5vmin;background:radial-gradient(ellipse at 85% 0%,#183b6d,transparent 58%),radial-gradient(ellipse at 0% 95%,#123858,transparent 52%),#060e22;color:white;font:650 clamp(15px,3vmin,44px)/1.2 system-ui}
 #showScreen b{color:#82ebd1;font-size:3.3vmin;letter-spacing:.1em;text-transform:uppercase}
 #showScreen h2{color:#fff3d3;font:800 clamp(20px,6.1vmin,100px)/1.1 system-ui;margin:0;max-width:92vw;overflow-wrap:anywhere;text-wrap:balance}
 #showScreen div{display:flex;justify-content:center;gap:1.6vw;width:100%}
