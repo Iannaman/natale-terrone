@@ -55,7 +55,7 @@ window.DeskControl=(()=>{
    mobile.setAttribute('aria-expanded',String(!pair.hidden))
    if(!pair.hidden)pair.scrollIntoView({block:'nearest'})
   }
-  let token='',proof='',job=0,active=false,closed=false
+  let token='',proof='',job=0,active=false,closed=false,accepted=false
   async function post(op,data={}){
    const response=await fetch('/control',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({op,token,...data}),signal:AbortSignal.timeout(2500),keepalive:op==='stop'})
@@ -76,20 +76,24 @@ window.DeskControl=(()=>{
    const session=token
    try{
     const state=snapshot(),start=performance.now()
-    const result=await post('sync',{state})
+    const result=await post('sync',{state,accepted})
     if(!token||session!==token||closed)return
     if(result.active){
      active=true;approve.hidden=true;consent.parentElement.hidden=false
      mobile.textContent='Telefono collegato'
      const note='Connesso · '+(api.capture()?'Autorizza qui le riprese se desideri.':'Per le riprese attiva prima webcam e microfono sul PC.')
      if(status.textContent!==note)status.textContent=note
+     accepted=false
      if(result.command&&performance.now()-start<1800&&state.allowed.includes(result.command)&&
-        JSON.stringify({...snapshot(),seconds:0})===JSON.stringify({...state,seconds:0}))api.dispatch(result.command)
+        JSON.stringify({...snapshot(),seconds:0})===JSON.stringify({...state,seconds:0})){
+      api.dispatch(result.command)
+      accepted=true
+     }
     }else if(result.proof){
      proof=result.proof;approve.hidden=false
      status.textContent='Conferma solo se sul tuo telefono compare '+proof+'. Altrimenti revoca.'
     }
-    job=setTimeout(sync,350)
+    job=setTimeout(sync,result.command?0:300)
    }catch{if(session===token)stop('Collegamento terminato o scaduto. Il PC resta operativo.')}
   }
   approve.onclick=async()=>{

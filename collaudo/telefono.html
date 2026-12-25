@@ -114,14 +114,14 @@ async function poll(){
    q('#hint').textContent=s.hint
    q('#volume').textContent='Musica · '+s.volume+'%'+(s.muted?' · Silenzio':'')
    for(const b of buttons)b.disabled=r.pending||!s.allowed.includes(b.dataset.key)
-   say(r.pending?'Comando in attesa…':s.next==='Giostra'||s.next==='Finale'?'Connesso · Avvia '+s.next+' dal PC.':'Connesso · Stato del PC')
+   say(r.pending?'Comando in attesa…':r.outcome==='stale'?'Scena cambiata o comando scaduto. Verifica prima di riprovare.':s.next==='Giostra'||s.next==='Finale'?'Connesso · Avvia '+s.next+' dal PC.':'Connesso · Stato del PC')
   }
  }catch(err){
   if(id!==serial)return
   if(err.message==='access')return reset('Collegamento terminato. Genera un nuovo codice sul PC.')
   lock();say('PC non raggiungibile. Comandi sospesi.')
  }
- if(id===serial)job=setTimeout(poll,500)
+ if(id===serial)job=setTimeout(poll,400)
 }
 for(const b of buttons)b.onclick=async()=>{
  if(!token||busy||Date.now()-seen>2000||document.hidden)return

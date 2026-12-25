@@ -31,6 +31,8 @@ class Relay:
     def reset(self):
         self.host = self.phone = self.pin = self.proof = ''
         self.command = self.snapshot = None
+        self.awaiting = False
+        self.outcome = ''
         self.enabled = False
         self.revision = self.failures = 0
         self.contact = self.seen = self.deadline = 0
@@ -68,7 +70,14 @@ class Relay:
                 # The countdown changes independently of answers and navigation.
                 if self.snapshot is not None:
                     self.snapshot['seconds'] = state['seconds']
+                # Do not expose a new revision with the old scene between
+                # dispatch and the next host snapshot. The PC confirms first.
+                if self.awaiting:
+                    self.awaiting = False
+                    self.outcome = 'accepted' if data.get('accepted') is True else 'stale'
                 if self.snapshot != state:
+                    if self.command:
+                        self.outcome = 'stale'
                     self.revision += 1
                     self.snapshot = state
                     self.command = None
@@ -76,7 +85,10 @@ class Relay:
                 if command:
                     self.revision += 1
                     if now-command['at'] > 2:
+                        self.outcome = 'stale'
                         command = None
+                    else:
+                        self.awaiting = True
                 return dict(proof=self.proof, active=self.enabled, command=command and command['key'])
             if op == 'pair':
                 require(self.pin and not self.phone and self.failures < 5)
@@ -95,10 +107,11 @@ class Relay:
             if op == 'poll':
                 if not self.enabled or not self.snapshot:
                     return dict(wait=True)
-                return dict(state=self.snapshot, revision=self.revision, pending=bool(self.command))
+                return dict(state=self.snapshot, revision=self.revision, pending=bool(self.command or self.awaiting), outcome=self.outcome)
             key = data.get('key')
             require(op == 'send' and self.enabled and self.snapshot and now-self.contact < 2)
-            require(key in self.snapshot['allowed'] and not self.command and data.get('revision') == self.revision)
+            require(key in self.snapshot['allowed'] and not self.command and not self.awaiting and data.get('revision') == self.revision)
+            self.outcome = ''
             self.command = dict(at=now, key=key)
             return dict(queued=True)
 

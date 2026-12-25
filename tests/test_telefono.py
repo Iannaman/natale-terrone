@@ -57,7 +57,15 @@ class ControlTests(unittest.TestCase):
         self.assertRaises(tel.Denied,self.send)
         self.state={**self.state,'seconds':19}
         self.assertEqual(self.sync()['command'],'quiz')
-        self.assertIsNone(self.sync()['command'])
+        in_flight=self.call(False,dict(op='poll',token=self.phone))
+        self.assertTrue(in_flight['pending'])
+        self.revision=in_flight['revision']
+        self.assertRaises(tel.Denied,self.send)
+        self.state={**self.state,'air':'Quiz','epoch':1}
+        self.assertIsNone(self.call(True,dict(op='sync',state=self.state,token=self.host,accepted=True))['command'])
+        result=self.call(False,dict(op='poll',token=self.phone))
+        self.assertEqual(result['outcome'],'accepted')
+        self.assertFalse(result['pending'])
         self.assertRaises(tel.Denied,self.send)
         self.now+=6
         self.assertRaises(tel.Denied,self.sync)
@@ -67,6 +75,7 @@ class ControlTests(unittest.TestCase):
         self.send()
         self.now+=3
         self.assertIsNone(self.sync()['command'])
+        self.assertEqual(self.call(False,dict(op='poll',token=self.phone))['outcome'],'stale')
         self.revision=self.call(False,dict(op='poll',token=self.phone))['revision']
         self.send()
         self.state={**self.state,'epoch':1}
@@ -211,5 +220,13 @@ class PhoneTests(unittest.TestCase):
                 r.click('[data-revoke]')
                 mobile.wait_for_selector('#join')
                 self.assertTrue(r.is_enabled('[data-quiet]'))
+            except Exception:
+                for tab in browser.contexts:
+                    for current in tab.pages:
+                        try:
+                            print('Desk check', current.evaluate("""()=>[...document.querySelectorAll('#info,#air,#phase,[data-air],[data-note],[data-scene],#showScreen h2,[data-key]:enabled')].map(e=>e.innerText)"""))
+                        except Exception:
+                            pass
+                raise
             finally:
                 browser.close()
