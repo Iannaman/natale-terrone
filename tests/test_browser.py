@@ -11,6 +11,12 @@ class QuietHandler(SimpleHTTPRequestHandler):
     # Windows può associare file JS a un tipo MIME non eseguibile dal browser.
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, '.js':'text/javascript', '.css':'text/css', '.json':'application/json'}
 
+    def translate_path(self, path):
+        # Also mount the build at the same prefix as the GitHub project.
+        if path.startswith('/natale-terrone/'):
+            path=path[len('/natale-terrone'):]
+        return super().translate_path(path)
+
     def copyfile(self, source, outputfile):
         # Navigating away cancels any in-flight image and audio preloads.
         try:
@@ -81,7 +87,7 @@ class BrowserTests(unittest.TestCase):
         data=json.loads(save.value.path().read_bytes())
         self.assertGreater(data['startupMs'],0)
         self.assertNotIn('Natale Terrone',str(data))
-        self.assertEqual(data['version'],'11.0-beta.1')
+        self.assertEqual(data['version'],'11.0-beta.2')
         self.assertEqual(data['errors'],0)
         with p.expect_popup() as popup:
             p.click('#desk [data-act="pop"]')
@@ -265,6 +271,142 @@ class BrowserTests(unittest.TestCase):
         desk.locator('[data-show-action=answer]').nth(1).click()
         desk.click('[data-show-action=close]')
         self.wait_saved("async()=> (await Nights.get(new URL(location.href).searchParams.get('serata')||localStorage.getItem('nt-11-active')))?.show?.round?.phase==='closed'")
+
+    def test_p0_pages_upgrade_from_r3(self):
+        # The public site runs under a repository subdirectory, without the kit.
+        p=self.p
+        self.wait_saved("async()=>!!(await Nights.list())[0]?.settings")
+        event_id=p.evaluate("""async()=>{
+          const row=(await Nights.list())[0]
+          delete row.show;delete row.eventTheme;delete row.settings.eventTheme
+          delete row.settings.values.momentText
+          row.settings.values.automatic=false
+          const guests=['Ada','Bruno','Carla'].map(name=>({name,present:true,pic:''}))
+          row.settings.guests=guests
+          row.game={rosterAll:guests,order:[2,0],step:'pair',closing:false,finished:false,demo:false,method:'shake'}
+          return (await Nights.write(row)).id
+        }""")
+        prefix=self.base+'natale-terrone/'
+        p.goto(prefix,wait_until='domcontentloaded')
+        p.wait_for_selector('#next:enabled',timeout=15000)
+        self.assertIn('Carla regala a',p.text_content('#result small'))
+        self.assertEqual(p.text_content('#result h1'),'Ada')
+        self.assertEqual(p.get_attribute('html','data-event-theme'),'natale')
+        self.assertTrue(p.evaluate("base=>[...document.scripts].filter(n=>n.src).every(n=>n.src.startsWith(base))",prefix))
+        self.assertEqual(p.evaluate("async id=>(await Nights.get(id)).game.order",event_id),[2,0])
+        self.assertEqual(p.evaluate('testInputs'),[])
+
+    def test_p0_rescue_bad_plan_preserves_original(self):
+        import json
+        p=self.open_theme('birthday')
+        self.wait_saved("async()=>!!(await Nights.get(localStorage.getItem('nt-11-active')))?.settings")
+        source=p.evaluate("""async()=>{
+          const row=await Nights.get(localStorage.getItem('nt-11-active'))
+          row.settings.guests=[{name:'Ada',pic:'',present:true},{name:'Bruno',pic:'',present:true}]
+          row.settings.values.hallKiss=true
+          row.show.steps[0].key='missing-scene'
+          row.media.push({name:'foto.jpg',bytes:5,verified:true,favorite:true})
+          const root=await navigator.storage.getDirectory()
+          await Nights.link(row.id,root)
+          await CaptureRecovery.stage(row.id,'pending.jpg',new Blob(['local']))
+          return (await Nights.write(row)).id
+        }""")
+        p.reload()
+        p.wait_for_selector('html[data-stage="ready"]')
+        p.click('#nightHome')
+        p.wait_for_selector('#nights[open]:not([aria-busy])')
+        self.assertTrue(p.is_disabled('#editNight'))
+        self.assertIn('Scaletta non leggibile',p.inner_text('#nightRescue'))
+        with p.expect_download() as save:
+            p.click('#nightExport')
+        backup=json.loads(save.value.path().read_bytes())
+        self.assertEqual(backup['show']['steps'][0]['key'],'missing-scene')
+        previous=p.url
+        p.click('#recoverNight')
+        p.wait_for_function('previous=>location.href!==previous',arg=previous)
+        p.wait_for_selector('#join')
+        state=p.evaluate("""async id=>{
+          const before=await Nights.get(id),copy=await Nights.get(localStorage.getItem('nt-11-active'))
+          return [before.show.steps[0].key,before.settings.values.hallKiss,
+           copy.show.steps[0].key,copy.recovered,copy.eventTheme,copy.settings.guests.length,
+           copy.settings.values.hallKiss,copy.media[0].verified,!!await Nights.directory(copy.id),
+           (await CaptureRecovery.pending(id)).length,(await CaptureRecovery.pending(copy.id)).length]
+        }""",source)
+        self.assertEqual(state,['missing-scene',True,'welcome',True,'birthday',2,False,False,False,1,0])
+        self.assertEqual(p.evaluate('testInputs'),[])
+
+    def test_p0_rescue_conflicting_round(self):
+        p=self.p
+        r=self.show_desk()
+        self.close_quiz(r)
+        source=p.evaluate("""async()=>{
+          const row=(await Nights.list())[0]
+          row.title='Regia principale';row.show.round.answers[0]=0
+          return (await Nights.write(row)).id
+        }""")
+        r.click('[data-show-action=reveal]')
+        r.locator('[data-pane=show] [data-note]').filter(has_text='Esito sospeso').wait_for()
+        p.evaluate("document.body.className='play'")
+        self.assertTrue(p.is_hidden('#nightAlert'))
+        p.evaluate("document.body.className=''")
+        r.close()
+        p.wait_for_selector('#showScreen',state='hidden')
+        p.click('#nightHome')
+        p.wait_for_selector('#nights[open]:not([aria-busy])')
+        p.click('#recoverNight')
+        p.wait_for_url('**/*serata=*')
+        p.wait_for_selector('#join')
+        r=self.show_desk()
+        r.click('[data-show-action=return-round]')
+        r.click('[data-show-action=reveal]')
+        p.wait_for_selector('#showScreen .win')
+        state=p.evaluate("""async id=>{
+          const original=await Nights.get(id),copy=await Nights.get(localStorage.getItem('nt-11-active'))
+          return [original.title,original.show.round.answers[0],original.show.history.length,
+             copy.show.round.answers[0],copy.show.history.length,StagePlan.scores(copy.show)]
+        }""",source)
+        self.assertEqual(state,['Regia principale',0,0,1,1,[1,0,0]])
+        r.close()
+
+    def test_p0_cleanup_rechecks_disk_and_restages(self):
+        p=self.p
+        p.on('dialog',lambda d:d.accept())
+        self.wait_saved("async()=>!!(await Nights.list())[0]?.settings")
+        p.evaluate("""async()=>{
+          const row=(await Nights.list())[0],root=await navigator.storage.getDirectory()
+          const dir=await root.getDirectoryHandle('Foto',{create:true})
+          await Nights.link(row.id,dir)
+          for(const name of ['good.jpg','absent.jpg','changed.jpg'])
+            await CaptureRecovery.stage(row.id,name,new Blob(['demo']))
+        }""")
+        p.reload()
+        p.wait_for_function("document.querySelector('.whereSave').textContent.includes('Foto')")
+        p.keyboard.press('r')
+        p.locator('#desk [data-recovery]').filter(has_text='Copie nel browser: 3').wait_for()
+        p.click('#desk [data-act="media"]')
+        p.click('#retryMedia')
+        p.locator('#mediaReport').filter(has_text='Verificate su disco: 3').wait_for()
+        p.evaluate("""async()=>{
+          const dir=await Nights.directory((await Nights.list())[0].id)
+          await dir.removeEntry('absent.jpg')
+          const out=await (await dir.getFileHandle('changed.jpg')).createWritable()
+          await out.write(new Blob(['xxxx']));await out.close()
+        }""")
+        p.click('#freeMedia')
+        p.locator('#mediaReport').filter(has_text='Copie liberate: 1 · Conservate: 2').wait_for()
+        self.assertEqual(p.locator('#savedTakes a').count(),2)
+        self.assertTrue(p.is_disabled('#freeMedia'))
+        result=p.evaluate("""async()=>{
+          const row=(await Nights.list())[0],dir=await Nights.directory(row.id)
+          const staged=await CaptureRecovery.pending(row.id)
+          return [row.media.filter(m=>m.verified).map(m=>m.name),await Promise.all(staged.map(async m=>[m.name,await m.blob.text()])),
+           await (await (await dir.getFileHandle('changed.jpg')).getFile()).text()]
+        }""")
+        self.assertEqual(result,[['good.jpg'],[['absent.jpg','demo'],['changed.jpg','demo']],'xxxx'])
+        p.reload()
+        p.wait_for_selector('#join')
+        p.keyboard.press('r')
+        p.locator('#desk [data-recovery]').filter(has_text='Copie nel browser: 2').wait_for()
 
     def test_p0_arena_full_retry_and_private_backup(self):
         import json
@@ -806,7 +948,7 @@ class BrowserTests(unittest.TestCase):
 
     def test_branding_version_visible_and_consistent(self):
         p=self.p
-        label='11.0 Beta 1'
+        label='11.0 Beta 2'
         self.assertIn(label,p.title())
         self.assertEqual(p.evaluate("async()=> (await (await fetch('build-manifest.json')).json()).version"),
                          p.evaluate("StageBrio.metrics().version"))
@@ -2786,7 +2928,7 @@ class BrowserTests(unittest.TestCase):
             if turn:
                 p.reload()
             p.wait_for_function("document.documentElement.dataset.stage==='ready'")
-            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.0-beta.1'))"))
+            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.0-beta.2'))"))
             p.evaluate("""()=>{
               const md=navigator.mediaDevices, get=md.getUserMedia.bind(md)
               window.captured=[]

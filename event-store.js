@@ -54,7 +54,7 @@ window.Nights = (() => {
       const request = store.get(copy.id)
       request.onsuccess = () => {
         if ((request.result?.revision ?? 0) !== copy.revision)
-          return abort(Error('Questa serata è cambiata in un’altra scheda. Scarica un backup prima di ricaricare.'))
+          return abort(new DOMException('Questa serata è cambiata in un’altra scheda. Apri Serate per salvare una copia.', 'ConflictError'))
         copy.updated = Date.now()
         copy.revision++
         store.put(copy)
@@ -122,6 +122,22 @@ window.Nights = (() => {
     return row
   }
 
+  // A fork gets a new identity. No directory permission, in-flight timer
+  // or automatically started recording may follow it.
+  function recover(source, withoutPlan, validateSettings, validateGame) {
+    const data=JSON.parse(backup(source))
+    if(withoutPlan)delete data.show
+    const copy=unpack(data,validateSettings,validateGame)
+    if(copy.settings){
+      for(const key of ['countEnabled','autoGames','hallKiss','autoMovie','automatic'])
+        copy.settings.values[key]=false
+      copy.settings.music=false
+    }
+    if(copy.show?.round?.phase==='open')copy.show.round.phase='paused'
+    copy.recovered=true
+    return copy
+  }
+
   async function session() {
     const requested = new URLSearchParams(location.search).get('serata')
     let last, row, legacy=false, error=''
@@ -156,7 +172,7 @@ window.Nights = (() => {
       setItem(k,v) {cache.set(k,v); dirty()},
       removeItem(k) {cache.delete(k); dirty()}
     }
-    let timer, snapshot, pending = Promise.resolve(), changed=false, leaving=false
+    let timer, snapshot, pending = Promise.resolve(), changed=false, leaving=false, conflict=false
     function status(message,problem=false) {
       const text=document.getElementById('nightStatus')
       text.textContent=message
@@ -196,13 +212,15 @@ window.Nights = (() => {
           row.show.round=saved.show.round
           row.show.history=saved.show.history
         }
+        conflict=false
         row.revision=saved.revision
         row.updated=saved.updated
         if(!changed && pending===operation)status('Salvata su questo dispositivo')
       }).catch(e=>{
         if(pending!==operation)throw e
         changed=true
-        status(e.message.includes('altra scheda')?e.message:'Salvataggio non riuscito. Controlla lo spazio e scarica un backup.',true)
+        conflict=e.name==='ConflictError'
+        status(conflict?e.message:'Salvataggio non riuscito. Controlla lo spazio e scarica un backup.',true)
         throw e
       })
       pending=operation
@@ -223,7 +241,7 @@ window.Nights = (() => {
       try { localStorage.setItem(LAST,id) } catch {}
       location.assign(url)
     }
-    return {row,memory,start,dirty,flush,confirmRound:()=>flush(true),go,status,get leaving(){return leaving}}
+    return {row,memory,start,dirty,flush,confirmRound:()=>flush(true),go,status,get conflict(){return conflict},get leaving(){return leaving}}
   }
-  return {get,list,write,link,directory,create,duplicate,backup,unpack,today,validDay,session}
+  return {get,list,write,link,directory,create,duplicate,backup,unpack,recover,today,validDay,session}
 })()

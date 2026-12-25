@@ -120,7 +120,7 @@ window.createShowDesk=(session,bridge)=>{
    if(s.round.kind==='mime')team=(s.round.team+1)%3
    notice='Turno salvato.'
   }catch{
-   notice='Esito sospeso. Risposte conservate nella scheda. Verifica lo spazio e riprova. In caso di conflitto scarica il backup del turno.'
+   notice='Esito sospeso. Risposte conservate nella scheda. Verifica lo spazio e riprova. In caso di conflitto scarica il backup del turno e apri Serate per creare una copia di sicurezza.'
   }finally{
    confirming=false
    publicView()

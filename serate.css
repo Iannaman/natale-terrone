@@ -28,7 +28,7 @@ body:is(.play,.photograph,.singing,.inSlides,.fest) #nightHome{display:none}
 #nightList article small{display:block;color:#aac9df;font:14px system-ui;letter-spacing:0;text-transform:none;text-align:left;margin:0 0 6px}
 #nightList small:before,#nightList small:after{display:none}
 #nights .nightNote{font-size:14px;margin:20px 0 0}
-body.separateDirector #nightAlert{display:none!important}
+html.separateDirector #nightAlert{display:none!important}
 #nightAlert{position:fixed;bottom:2vh;left:50%;transform:translateX(-50%);z-index:90;max-width:90vw;background:#811c31;padding:10px 16px;border-radius:12px}
 #nights[aria-busy=true] :is(button,a){pointer-events:none}
 #drawHold{width:min(92vw,510px);padding:24px;line-height:1.45}

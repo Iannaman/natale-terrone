@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; worker-src 'self'; img-src 'self'; style-src 'unsafe-inline'; media-src blob: 'self'; base-uri 'none'; form-action 'none'">
-<title>StageBrio · Prova in sala 11.0 Beta 1</title>
+<title>StageBrio · Prova in sala 11.0 Beta 2</title>
 <style>
 *{box-sizing:border-box}body{margin:0 auto;padding:24px;max-width:920px;color:#18324a;background:#edf3f7;font:16px/1.44 system-ui}
 header,section{padding:18px 22px;margin-bottom:14px;background:white;border-radius:14px}header{color:white;background:#102942}
@@ -19,7 +19,7 @@ video.meterOnly,#crowdScreen[data-cam=background] video{position:absolute;width:
 [hidden]{display:none}aside{background:#fff0cd;padding:13px;border-radius:8px}article p{margin-bottom:0}
 @media(max-width:620px){body{padding:9px}article{display:block}}
 </style>
-<header><strong>StageBrio　/　Beta 1</strong><h1>Prova in sala</h1>
+<header><strong>StageBrio　/　Beta 2</strong><h1>Prova in sala</h1>
 <p>Usa il profilo abituale di Chrome o Edge. RAPIDO verifica il programma con dispositivi simulati. Qui controlli il portatile e la chiamata reale.</p></header>
 <section>
 <h2>1　Microfono e webcam · circa 5 secondi</h2>
@@ -189,7 +189,7 @@ $('reset').onclick=()=>{if(confirm('Azzerare solo gli esiti della sala?')){seria
 $('save').onclick=()=>{
  const a=document.createElement('a')
  a.download='StageBrio-Esiti-Sala.txt'
- a.href=URL.createObjectURL(new Blob(['\ufeffStageBrio 11.0 Beta 1 · Verifiche in sala\n'+lines()+'\n'+tasks.map(([name],i)=>name+' · '+controls[i].value).join('\n')],{type:'text/plain;charset=utf-8'}))
+ a.href=URL.createObjectURL(new Blob(['\ufeffStageBrio 11.0 Beta 2 · Verifiche in sala\n'+lines()+'\n'+tasks.map(([name],i)=>name+' · '+controls[i].value).join('\n')],{type:'text/plain;charset=utf-8'}))
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
 state().then(s=>{

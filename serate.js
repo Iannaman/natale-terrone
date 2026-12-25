@@ -28,7 +28,7 @@ window.bindNights = (session, hooks) => {
     const state=game?.finished?'Sorteggio concluso':game?'Estratti '+game.order.length+' di '+count:'Da iniziare'
     const checked=row.media.filter(m=>m.verified).length
     const media=row.media.length ? row.media.length+' riprese ('+checked+' verificate in scrittura)' : '0 riprese'
-    return StageThemes.get(row.eventTheme).label+' · '+count+' presenti · '+media+' · '+state
+    return (row.recovered?'Copia di sicurezza · ':'')+StageThemes.get(row.eventTheme).label+' · '+count+' presenti · '+media+' · '+state
   }
   function download(row) {
     const blob=new Blob([Nights.backup(row)],{type:'application/json'})
@@ -138,7 +138,21 @@ window.bindNights = (session, hooks) => {
     modal.showModal()
     updateTitle()
     try{await session.flush()}catch{tell('Scarica un backup prima di lasciare la serata.')}
+    const broken=!!hooks.damagedPlan
+    $('nightRescue').hidden=!broken&&!session.conflict
+    $('rescueReason').textContent=broken?
+      'Scaletta non leggibile. La copia mantiene impostazioni, rubrica, sorteggio e indice dei file. Scaletta, domande e punti ripartono da zero.':
+      'Un’altra scheda ha modificato la serata. Riprendi in una copia con le risposte di questa scheda.'
+    for(const id of ['editNight','copyNight','saveModel','reconnect'])$(id).disabled=broken
     await refresh()
+  })
+  $('recoverNight').onclick=task(async()=>{
+    if(!hooks.damagedPlan&&!session.conflict)return
+    if(!hooks.safeToLeave())return
+    const row=Nights.recover(hooks.damagedPlan||active,!!hooks.damagedPlan,hooks.validateSettings,hooks.validateGame)
+    await hooks.decodeLogo(row.settings?.logo)
+    const saved=await Nights.write(row)
+    session.go(saved.id)
   })
   $('nightHome').onclick=show
   $('nightDesk').onclick=show
@@ -152,7 +166,7 @@ window.bindNights = (session, hooks) => {
   $('showArchived').onchange=task(refresh)
   $('nightExport').onclick=task(async()=>{
     try {await session.flush()} catch {}
-    download(active)
+    download(hooks.damagedPlan||active)
   })
   $('nightRestore').onclick=()=>$('nightFile').click()
   $('nightFile').onchange=task(async()=>{

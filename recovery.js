@@ -47,6 +47,15 @@ window.CaptureRecovery = (() => {
       throw Error('Il contenuto su disco non corrisponde alla ripresa. Scegli un’altra cartella.')
   }
 
+  // Read only. Never recreate a moved file or request access while cleaning up.
+  async function stillSaved({directory,name,blob}) {
+    try {
+      if(!directory||await directory.queryPermission({mode:'read'})!=='granted')return false
+      const handle=await directory.getFileHandle(name)
+      return await MediaJobs.identical(await handle.getFile(),blob)
+    } catch {return false}
+  }
+
   function explain(e) {
     if (e.name === 'QuotaExceededError') return 'Spazio esaurito. Libera spazio o cambia cartella.'
     if (['NotAllowedError','SecurityError'].includes(e.name)) return 'Permesso negato. Ricollega la cartella.'
@@ -69,5 +78,5 @@ window.CaptureRecovery = (() => {
     } catch {}
     return {availableMiB,folderAccess,lowQuota:availableMiB!==null&&availableMiB<128}
   }
-  return {stage,pending,remove,write,explain,capacity}
+  return {stage,pending,remove,write,explain,capacity,stillSaved}
 })()

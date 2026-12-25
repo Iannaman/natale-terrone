@@ -4,7 +4,14 @@ const nt = await Nights.session()
 const theme=StageThemes.get(nt.row.eventTheme),classic=theme.rule==='chain'
 let showDesk
 const newFromModel=!!nt.row.show&&!nt.row.settings
-nt.row.show=nt.row.show?StagePlan.validate(nt.row.show,theme.id):StagePlan.fresh(StagePlan.setup(theme.id))
+let damagedPlan=null
+try{
+ nt.row.show=nt.row.show==null?StagePlan.fresh(StagePlan.setup(theme.id)):StagePlan.validate(nt.row.show,theme.id)
+}catch{
+ // Let the operator export the original before opening a repaired copy.
+ damagedPlan=structuredClone(nt.row)
+ nt.row.show=StagePlan.fresh(StagePlan.setup(theme.id))
+}
 document.documentElement.dataset.eventTheme=theme.id
 const participation=StageParticipation.create(crypto.randomUUID())
 StageBrio.participationStatus=()=>({version:StageParticipation.version,phase:participation.live.view().phase})
@@ -1773,15 +1780,28 @@ takesDialog.oncancel=e=>{if(retrying)e.preventDefault()}
 takesDialog.onclose=()=>{if(!view.hidden){controls();resumeAlbum();planTake()}}
 async function discard(verifiedOnly){
  if(retrying||packing||savedMedia.some(m=>m.busy))return
- const remove=savedMedia.filter(m=>!verifiedOnly||m.verified)
- if(!remove.length||!confirm('Rimuovere '+remove.length+' elementi dalla scheda, dallo slideshow e dal recupero del browser? I file su disco restano. Verifica prima i download.'))return
- const staged=remove.filter(m=>m.staged).map(m=>m.name)
- if(staged.length){
-  retrying=true;renderTakes()
-  try{await CaptureRecovery.remove(nt.row.id,staged)}
-  catch{$('mediaReport').textContent='Rimozione non riuscita. Riprova.';return}
-  finally{retrying=false;renderTakes()}
- }
+ const candidates=savedMedia.filter(m=>!verifiedOnly||m.verified)
+ const ask=verifiedOnly?'Ricontrollare i file nella cartella originale e liberare solo le copie identiche?':
+  'Rimuovere '+candidates.length+' elementi dalla scheda, dallo slideshow e dal recupero del browser? I file su disco restano. Verifica prima i download.'
+ if(!candidates.length||!confirm(ask))return
+ const remove=[],report=$('mediaReport')
+ retrying=true;renderTakes()
+ try{
+  for(const [index,m] of candidates.entries()){
+   if(!verifiedOnly){remove.push(m);continue}
+   report.textContent='Ricontrollo '+(index+1)+' di '+candidates.length
+   if(await CaptureRecovery.stillSaved(m)){remove.push(m);continue}
+   m.verified=false
+   if(!m.staged&&!m.demo&&!loadFailure){
+    try{await CaptureRecovery.stage(nt.row.id,m.name,m.blob);m.staged=true}catch{}
+   }
+   m.state=m.staged?'Copia nel browser · disco da verificare':'Solo nella scheda · scarica subito'
+   await indexCapture(m)
+  }
+  const staged=remove.filter(m=>m.staged).map(m=>m.name)
+  if(staged.length)await CaptureRecovery.remove(nt.row.id,staged)
+ }catch{report.textContent='Rimozione non riuscita. Riprova.';return}
+ finally{retrying=false;renderTakes()}
  for(const m of remove){
   savedMedia.splice(savedMedia.indexOf(m),1);URL.revokeObjectURL(m.url)
   if(m.slideUrl!==m.url)URL.revokeObjectURL(m.slideUrl)
@@ -1789,7 +1809,9 @@ async function discard(verifiedOnly){
   if(last===m.slideUrl){album.replaceChildren();last=''}
  }
  if(!savedMedia.length)recoveryError=''
- $('mediaReport').textContent=''
+ const kept=candidates.length-remove.length
+ if(kept)recoveryError='File spostati, modificati o non accessibili. Verifica le copie in Album.'
+ report.textContent=verifiedOnly?'Copie liberate: '+remove.length+' · Conservate: '+kept:''
  albumStatus(files.length+' foto');updateMediaLinks();renderTakes()
 }
 $('freeMedia').onclick=()=>discard(true)
@@ -1819,6 +1841,7 @@ async function indexCapture(item){
 }
 async function commitCapture(item,dir){
  await CaptureRecovery.write(dir,item)
+ item.directory=dir
  item.verified=true
  item.state='Verificato su disco'
  // Never drop the last recovery reference between writing and indexing.
@@ -2072,7 +2095,7 @@ function planTake(){
  if(showDesk?.active||mixer.black||festival?.active||inputs.blocked('video')||inputs.pending){clearTimeout(autoJob);return}
  clearTimeout(autoJob)
  if(guest?.active)return
- if(retrying||recoveryError||lowReserve()||savedMedia.some(m=>m.busy))return
+ if(loadFailure||retrying||recoveryError||lowReserve()||savedMedia.some(m=>m.busy))return
  if(pendingChoice)return
  if(view.hidden||activeAlarm||currentTake||document.querySelector('dialog[open]')||document.hidden||priorTimer||film)return
  const now=Date.now()
@@ -2269,7 +2292,7 @@ async function snapPhoto(take){
  finally{encodingPhotos--}
 }
 async function beginTake(movie,kind=movie?'video':'kiss',automatic=false){
- if(automatic&&(lowReserve()||recoveryError))return
+ if(automatic&&(loadFailure||lowReserve()||recoveryError))return
  if(showDesk?.cover||mixer.black||guest?.active||film||$('devices').open||$('desk').open)return
  if(currentTake||view.hidden||activeAlarm||document.hidden||config.open||hallSetup.open||$('intervals').open||takesDialog.open||priorTimer)return
  festival.stop(false)
@@ -2962,7 +2985,7 @@ function endDirector(win){
  pendingChoice?.cancel()
  const old=guest
  guest=remote=remoteBoard=null
- document.body.classList.remove('separateDirector')
+ document.documentElement.classList.remove('separateDirector')
  old?.destroy()
  hideCommands(false)
 }
@@ -2981,7 +3004,7 @@ function detach(withGuest=false){
  const win=window.open('','_blank','popup,width=1020,height=820')
  if(!win){board.querySelector('[data-status]').textContent='Consenti i popup e riprova.';return}
  remote=win
- document.body.classList.add('separateDirector')
+ document.documentElement.classList.add('separateDirector')
  const doc=win.document;doc.documentElement.lang='it';doc.title='StageBrio '+StageBrio.label+' · Regia · '+eventName
  const style=doc.createElement('style');style.textContent=$('deskStyle').textContent;doc.head.append(style)
  const css=doc.createElement('link');css.rel='stylesheet';css.href=$('regiaCSS').href;doc.head.append(css)
@@ -3583,7 +3606,7 @@ try{
    $('countEnabled').checked=false;$('countEnabled').onchange()
   }
  }
- if(recoveredGame && !recoveredGame.demo){
+ if(!damagedPlan && recoveredGame && !recoveredGame.demo){
   validateGame(recoveredGame)
   nt.memory.setItem(key,JSON.stringify(recoveredGame))
   restoreGame(recoveredGame)
@@ -3592,6 +3615,12 @@ try{
  loadFailure=true
  home()
  nt.status('Ripristino parziale. Salvataggio sospeso per proteggere i dati. Apri Serate e crea una copia di sicurezza.',true)
+}
+if(damagedPlan){
+ loadFailure=true
+ for(const key of ['countEnabled','autoGames','hallKiss','autoMovie'])$(key).checked=false
+ nt.status('Scaletta non leggibile. Salvataggio sospeso. Apri Serate per recuperare una copia.',true)
+ restoreCaptures()
 }
 if(!loadFailure){
  nt.start(snapshot);restoreCaptures();restoreFolder()
@@ -3606,6 +3635,7 @@ document.addEventListener('close',e=>{
  if(['setup','settings','slidesConfig','hallConfig','devices','intervals'].includes(e.target.id)&&!demo)nt.dirty()
 },true)
 window.bindNights(nt,{
+ damagedPlan,
  canOpen:()=>view.hidden&&!film&&!busy&&!currentTake&&!demo,
  pause:()=>{if(desk.open)desk.close();clearTimeout(timer);stopListening()},
  resume:()=>{controls();schedule()},
