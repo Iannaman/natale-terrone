@@ -1,0 +1,41 @@
+STAGEBRIO LIVE  /  PILOTA 01
+Prova separata di voto. Non avvia StageBrio e non comanda le scene.
+
+PROVA SUL PORTATILE
+1. Estrai la cartella, usa Python 3.12 e apri PILOTA.cmd. In alternativa
+   esegui python voto.py. Il server parte solo su 127.0.0.1:8766.
+2. Tieni privata la pagina di regia e la finestra del terminale. Apri
+   Tabellone pubblico sul proiettore. Premi Simula un telefono tre volte.
+3. Ogni capitano richiede un posto diverso. Fatti dire il numero assegnato
+   e conferma solo quel posto. Una nuova conferma sostituisce la precedente.
+4. Apri voto. Fai scegliere Ola o Mani in alto. Ricarica una scheda e
+   verifica che il voto rimanga. Prova Pausa e Passa ai cartelli. Inserisci
+   soltanto i voti mancanti. I cartelli chiudono gli invii per quel turno.
+5. Chiudi voto e poi Mostra esito. Se c'è parità sceglie chi conduce.
+   Per avviare l'attività usa la regia di StageBrio separatamente.
+6. Termina stanza elimina i dati in memoria. Ferma il programma con Ctrl+C.
+   Per un nuovo codice riavvia il programma. Nessuna cronologia su disco.
+
+PROVA FACOLTATIVA SU RETE PRIVATA DEDICATA
+Il codice locale non collega i telefoni. Per la prova su dispositivi veri
+servono un IP privato del PC raggiungibile dai telefoni e un certificato
+TLS valido per quell'IP e riconosciuto dai dispositivi. Esempio di avvio
+con certificato e chiave già disponibili fuori dalla cartella del programma
+  python voto.py --lan 192.168.1.20 --cert certificato.pem --key chiave.pem
+Sostituisci IP e percorsi con i tuoi. Non condividere la chiave privata.
+Il servizio ospiti sarà su HTTPS, porta 8767. Usa l'indirizzo e il codice
+del tabellone. Per generare il QR localmente si può installare prima
+  python -m pip install qrcode
+Non aprire il servizio a Internet. Non accettare avvisi di certificato.
+Il QR è disponibile soltanto nella modalità HTTPS con qrcode presente.
+La regia rimane su 127.0.0.1. Non è stato attivato alcun servizio cloud.
+
+LIMITI E PROVE
+Una stanza, tre squadre, massimo 50 richieste di posto conservate.
+I voti sono in RAM. Ricaricare la stessa scheda mantiene la conferma.
+Chiudere la scheda può richiedere un nuovo posto. Fermare il server cancella
+la partita. In assenza di rete fra telefoni e PC si passa ai cartelli.
+Il quiz resta nella regia manuale di Alpha 10.
+Per i test HTTP esegui python -m unittest discover -v dalla cartella.
+Per la prova dell'interfaccia, con Playwright e Chromium già installati,
+esegui python prova_browser.py.

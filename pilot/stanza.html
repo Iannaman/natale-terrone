@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StageBrio Live · Prova di voto</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:clamp(16px,5vw,65px);max-width:900px;background:#10142b;color:#f6fafc;font:1.2rem/1.45 system-ui}
+header{color:#71e8c1;font-weight:800;letter-spacing:.1em}h1{font-size:clamp(2rem,5vw,4rem);line-height:1.07}
+button,input,select,a{display:inline-block;font:inherit;font-weight:650;border:0;border-radius:.75rem;padding:.8em;margin:4px;max-width:100%;background:#293357;color:white}
+button,a{cursor:pointer;background:#75e6c6;color:#12213a}button:hover{background:#ffcb78}
+button:disabled{opacity:.6}section{margin:1rem 0}output{color:#ffcb78}img{background:white;display:block;width:min(260px,100%)}.big{display:block;width:100%;font-size:1.5rem}strong{font-size:1.4em}
+</style>
+<header>STAGEBRIO LIVE · PILOTA 01</header>
+<h1>Quale sfida facciamo?</h1>
+<form hidden id="login">
+<label>Codice <input required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" id="code"></label>
+<label>Squadra <select id="team"><option>Verde</option><option>Blu</option><option>Arancio</option></select></label>
+<button>Chiedi il posto</button>
+</form>
+<output role="status"></output><main></main>
+<script>
+const $=q=>document.querySelector(q),main=$('main'),msg=$('output')
+const fragment=location.hash.slice(1),display=fragment.startsWith('sala-')
+if(fragment.startsWith('regia-')){
+ sessionStorage.desk=fragment.slice(6)
+ history.replaceState(null,'','/?regia')
+}
+const admin=location.search==='?regia'&&sessionStorage.desk||''
+const options=['A · Ola','B · Mani in alto']
+let busy=false,last='',turn=0,ended=false,queued=null
+if(/^\d{6}$/.test(fragment))$('#code').value=fragment
+function element(tag,text,parent=main){
+ const n=document.createElement(tag);n.textContent=text;parent.append(n);return n
+}
+function button(text,action,data={},p=main){
+ const b=element('button',text,p)
+ b.onclick=()=>{if(action!=='end'||confirm('Chiudere la stanza e cancellare tutti i voti?'))send(action,data)}
+ return b
+}
+function view(s){
+ if(s.phase==='fine'){
+  ended=true;main.replaceChildren();$('#login').hidden=true
+  element('p','Stanza chiusa. Grazie per aver partecipato!')
+  delete sessionStorage.ticket;delete sessionStorage.desk;return
+ }
+ const next=JSON.stringify(s)
+ if(last===next)return
+ last=next;turn=s.turn;main.replaceChildren()
+ if(admin){
+  element('strong',s.url+' · Codice '+s.code)
+  element('p',s.url===location.origin?'Solo su questo PC. Per simulare i telefoni usa tre nuove schede indipendenti.':'Accesso HTTPS per i telefoni.')
+  const link=element('a','Apri tabellone pubblico')
+  link.target='_blank';link.rel='noopener';link.href='/#sala-'+s.code+(s.qr?'-qr':'')+'-'+encodeURIComponent(s.url)
+  if(s.url===location.origin){
+   const sim=element('a','Simula un telefono')
+   sim.href='/#'+s.code;sim.target='_blank';sim.rel='noopener'
+  }
+  for(const [ticket,team,num,approved] of s.pending){
+   const line=element('section',team+' · '+num+(approved?' ✓ ':' '))
+   if(!approved)button('Conferma','approve',{token:ticket},line)
+   button('Rimuovi','reject',{token:ticket},line)
+  }
+  element('p','Mancano '+(s.missing.join(', ')||'zero risposte'))
+  const buttons={attesa:['open'],aperto:['pause','manual','close'],pausa:['resume','manual','close'],cartelli:['close'],chiuso:['reveal'],esito:['open']}
+  const names={open:'Apri voto',pause:'Pausa',resume:'Riprendi',manual:'Passa ai cartelli',close:'Chiudi voto',reveal:'Mostra esito'}
+  for(const action of buttons[s.phase])button(names[action],action)
+  if(s.phase==='cartelli')for(const team of s.missing){
+   const row=element('section',team+' ')
+   options.forEach((v,i)=>button(v,'vote',{team,choice:'AB'[i]},row))
+  }
+  button('Termina stanza','end')
+ }else if(display){
+  const [,code,rest]=fragment.match(/^sala-(\d{6})-(.*)$/)||[]
+  if(code&&s.phase==='attesa'){
+   element('strong',decodeURIComponent(rest.replace(/^qr-/,''))+' · '+code)
+   if(rest.startsWith('qr-'))element('img','').src='/qr'
+  }
+ }else{
+  element('strong',s.team+' · Posto '+s.number)
+  if(!s.approved){element('p','Comunica il tuo numero alla regia e attendi la conferma.');return}
+  if(s.ack)element('p','Voto ricevuto · '+s.ack+' · Ora guarda lo schermo!')
+  else if(s.phase==='aperto')options.forEach((v,i)=>button(v,'vote',{choice:'AB'[i]}).className='big')
+  else if(s.phase==='cartelli')element('p','Alza il cartello della tua squadra.')
+ }
+ element('p','Turno '+turn+' · '+s.phase+' · '+s.count+'/3 voti')
+ if(display||admin||s.totals)options.forEach((option,i)=>element('h2',option+(s.totals?' · '+s.totals[i]:'')))
+ if(s.totals)element('strong',s.totals[0]===s.totals[1]?'Parità · sceglie la regia':'Scelta della sala · '+options[+(s.totals[1]>s.totals[0])])
+}
+async function send(action,fields={}){
+ if(ended)return
+ if(busy){
+  if(!['watch','state'].includes(action)&&!queued)queued={action,fields,turn}
+  return
+ }
+ busy=true
+ if(action==='vote')msg.textContent='Invio in corso…'
+ try{
+  const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({turn,action,admin,token:sessionStorage.ticket||'',...fields}),signal:AbortSignal.timeout(4500)})
+  if(!response.ok)throw Error()
+  const s=await response.json()
+  if(s.error){
+   if(s.expired){delete sessionStorage.ticket;main.replaceChildren();last='';$('#login').hidden=false}
+   msg.textContent=s.error;return
+  }
+  msg.textContent=''
+  if(s.token){sessionStorage.ticket=s.token;$('#login').hidden=true;setTimeout(refresh,0)}
+  else if(action==='vote'&&s.ack){msg.textContent='Voto registrato · '+s.ack;setTimeout(refresh,0)}
+  else view(s)
+ }catch{msg.textContent='Connessione persa. Attendi la riconnessione per verificare il voto.'}
+ finally{
+  busy=false
+  if(queued){
+   const q=queued;queued=null
+   if(q.turn===turn)send(q.action,q.fields)
+  }
+ }
+}
+function refresh(){
+ if(admin||display||sessionStorage.ticket)send(display?'watch':'state')
+ else if(!ended)$('#login').hidden=false
+}
+$('#login').onsubmit=e=>{e.preventDefault();send('join',{code:$('#code').value,team:$('#team').value})}
+refresh();setInterval(refresh,1400);addEventListener('online',refresh)
+</script>
+</html>

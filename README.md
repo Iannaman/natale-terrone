@@ -9,6 +9,10 @@
 3. Premi **Separa regia e conduci** e tieni la regia sul portatile. Prova il quiz di cinque domande con tre squadre e cartelli A/B/C, il mimo o la scelta tra due attività. Raccogli le risposte dalla regia. Verifica il punteggio, salta una tappa e torna allo slideshow.
 4. Salva un modello per riusare tema, impostazioni grafiche compatibili e scaletta su questo browser. I dati personali, i contenuti delle domande, le risposte e i punteggi restano nella serata di origine. Per conservare la partita usa il backup della serata.
 
+### Prova separata di StageBrio Live
+
+Nel repository, [pilot/LEGGIMI.txt](pilot/LEGGIMI.txt) spiega come simulare tre telefoni con **PILOTA.cmd**. Il voto fra Ola e Mani in alto funziona anche se la regia passa ai cartelli. La modalità per la rete privata richiede HTTPS. Il pilota rimane escluso dalla distribuzione e dal kit.
+
 ## Alpha 9.1 · Titoli e versione
 
 Premi **R** per leggere la versione sotto **Regia**, anche nella finestra separata. Il numero compare anche in **Impostazioni**, nella scheda del browser e nella diagnostica JSON. Resta fuori dalla proiezione e dai file multimediali.
