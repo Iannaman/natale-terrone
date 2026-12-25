@@ -1,5 +1,20 @@
 ;(async function launch(){
 document.documentElement.dataset.launch='started'
+// Retry a missing local script once, before reading or changing the active event.
+// Keep the module reference for asynchronous callbacks during navigation.
+async function ensureStorageModule(file,ready){
+ if(ready())return
+ const script=document.createElement('script')
+ script.src=file+'?v='+encodeURIComponent(StageBrio.version)+'&retry=1'
+ await new Promise(resolve=>{
+  script.onload=script.onerror=resolve
+  document.head.append(script)
+ })
+ if(!ready())throw Error('Modulo di salvataggio non disponibile ('+file+'). Verifica i file di StageBrio e ricarica.')
+}
+await ensureStorageModule('media-jobs.js',()=>typeof window.MediaJobs?.identical==='function')
+await ensureStorageModule('recovery.js',()=>['stage','pending','remove','write','explain','capacity','stillSaved'].every(k=>typeof window.CaptureRecovery?.[k]==='function'))
+const CaptureRecovery=window.CaptureRecovery
 const nt = await Nights.session()
 const theme=StageThemes.get(nt.row.eventTheme),classic=theme.rule==='chain'
 let showDesk

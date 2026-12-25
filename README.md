@@ -4,6 +4,8 @@ La versione pubblica su `main` resta in beta. Lo sviluppo e la preparazione del 
 
 ## 11.0 Beta 2 · Recupero
 
+- Se un modulo di salvataggio non si carica, la regia riprova una sola volta prima di aprire l’evento. Se il problema persiste, verifica i file e ricarica. In SALA la prova di registrazione rimane disattivata finché il modulo non è disponibile.
+
 - Se una seconda scheda ha modificato la serata, in **Serate → Apri copia di sicurezza** puoi riprendere le risposte locali senza sovrascrivere l’altra regia. In Arena chiudi la regia separata, torna alla schermata iniziale e apri Serate.
 - Una scaletta illeggibile sospende i salvataggi. Scarica il backup originale e usa **Apri copia di sicurezza**. La copia mantiene tema, rubrica, indice delle riprese e sorteggio. In questo caso ripartono da zero scaletta, domande e punti. La cartella e le copie locali dei file restano sulla serata originale.
 - **Libera file verificati** rilegge ogni file dalla cartella originale e confronta i byte. Le copie di file mancanti, diversi o non accessibili restano nell’album. Se il browser ha spazio, vengono salvate anche nel registro di recupero. Se leggi «Solo nella scheda», scarica il file prima di uscire.
@@ -55,7 +57,7 @@ Arena funziona con il voto manuale. Il kit non apre l’accesso agli smartphone.
 
 ### Verifica sul portatile
 
-Estrai il kit e apri **SALA.cmd** per la sola prova fisica. **COLLAUDO.cmd** esegue prima le 115 verifiche simulate e le prove di carico.
+Estrai il kit e apri **SALA.cmd** per la sola prova fisica. **COLLAUDO.cmd** esegue prima le 117 verifiche simulate e le prove di carico.
 
 - **Prova microfono e webcam** controlla il segnale degli ingressi predefiniti senza creare file.
 - **Scegli cartella e registra la prova** verifica anche la scrittura in una cartella locale. Riprendi solo persone consenzienti. Parla per cinque secondi. StageBrio misura il microfono, scatta una foto e registra una clip senza audio con il passaggio da sfondo a centro. La prova rilegge i file, confronta i byte e controlla la decodifica prima di confermare gli esiti.
@@ -157,7 +159,7 @@ I comandi richiedono il focus su StageBrio. Il pulsante rosso **Stop** resta nel
 
 **Interruzioni.** Riprese e cambio scena dalla regia sono sospesi dalla selezione fino alla disconnessione. Il countdown continua e lo sbusto ha la precedenza. Se la sorgente viene persa, ridimensionata o smette di produrre fotogrammi, il collegamento può interrompersi. Vale anche per una sorgente totalmente statica. Mantieni entrambe le finestre di StageBrio visibili. Dopo un'interruzione verifica la sorgente, selezionala di nuovo e ripeti il controllo privato.
 
-**Collaudo.** Nel kit, `OSPITE.cmd` esegue dodici controlli con sorgenti simulate. `RAPIDO.cmd` include tutti e 115 i test, tre esportazioni ZIP e una serata breve. `NOTTE.cmd` esegue il percorso di otto ore. Prima della festa ripeti anche una chiamata e una diretta di prova con i dispositivi della sala.
+**Collaudo.** Nel kit, `OSPITE.cmd` esegue dodici controlli con sorgenti simulate. `RAPIDO.cmd` include tutti e 117 i test, tre esportazioni ZIP e una serata breve. `NOTTE.cmd` esegue il percorso di otto ore. Prima della festa ripeti anche una chiamata e una diretta di prova con i dispositivi della sala.
 
 ## Alpha 6
 

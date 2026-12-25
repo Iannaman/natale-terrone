@@ -31,6 +31,7 @@ video.meterOnly,#crowdScreen[data-cam=background] video{position:absolute;width:
 <p>Scegli una cartella di prova locale e parla per cinque secondi. Salverò un JPEG con il watermark Biscotto e un video senza audio, prima in background e poi al centro. Il microfono serve solo a misurare il segnale.</p>
 <small>Riprendi solo persone consenzienti. I due file restano nella cartella scelta e puoi eliminarli dopo il controllo. Il rapporto contiene solo gli esiti.</small>
 <button id="files">Scegli cartella e registra la prova</button>
+<p id="storageMissing" role="alert" hidden>Modulo di salvataggio non disponibile. Ricarica la pagina o verifica i file del kit. La prova di registrazione è sospesa.</p>
 </div>
 <button id="stop" hidden>Ferma</button>
 <div id="crowdScreen"><strong id="crowdRec" hidden></strong></div>
@@ -66,6 +67,9 @@ const tasks=[
  ['Mixer e casse','A volume basso prova il cambio tra due brani. Registra una breve clip con audio e ascolta il replay. Verifica che il suo volume sia indipendente dalla musica.'],
  ['Proiezione ed emergenza','Nella regia separata prova una tendina fra Slideshow e Giostra. Premi Alt + U due volte per silenziare e riattivare StageBrio. Con Alt + B verifica il buio e il silenzio, poi premi di nuovo per tornare alla scena. L’audio esterno va gestito a parte.']
 ]
+const storageReady=typeof window.CaptureRecovery?.write==='function'&&typeof window.MediaJobs?.identical==='function'
+$('storageMissing').hidden=storageReady
+$('files').disabled=!storageReady
 let data={},running=false,serial=0,stream,ac,timer,media
 const key='stagebrio-sala-8-v1'
 try{data=JSON.parse(localStorage.getItem(key))||{}}catch{}
@@ -104,7 +108,7 @@ function release(){
 }
 function lock(on){
  running=on
- for(const id of ['go','files','save','reset','restart'])$(id).disabled=on
+ for(const id of ['go','files','save','reset','restart'])$(id).disabled=on||(id==='files'&&!storageReady)
  $('stop').hidden=!on
 }
 function cancel(reason='Interrotta'){
@@ -117,7 +121,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()})
 $('go').onclick=()=>probe(false)
 $('files').onclick=()=>probe(true)
 async function probe(full){
- if(running)return
+ if(running||full&&!storageReady)return
  lock(true)
  const id=++serial
  delete data.reload;delete data.restart;delete data.after;delete data.before;delete data.files

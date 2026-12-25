@@ -9,6 +9,10 @@ ADDRESS=('127.0.0.1',8110)
 URL='http://127.0.0.1:8110/'
 DIST=Path(__file__).resolve().parent/'dist'
 
+class LocalServer(ThreadingHTTPServer):
+    # A browser can request the script bundle, fonts and media concurrently.
+    request_queue_size=64
+
 class PublicFiles(SimpleHTTPRequestHandler):
     extensions_map={**SimpleHTTPRequestHandler.extensions_map,
                     '.js':'text/javascript','.css':'text/css','.json':'application/json'}
@@ -38,7 +42,7 @@ def main():
         print('Estrai tutto il pacchetto in una nuova cartella.')
         return 1
     try:
-        server=ThreadingHTTPServer(ADDRESS,partial(PublicFiles,directory=DIST))
+        server=LocalServer(ADDRESS,partial(PublicFiles,directory=DIST))
     except OSError:
         print('Porta 8110 non disponibile. Chiudi il precedente server locale e riprova.')
         return 1

@@ -7,6 +7,9 @@ from threading import Thread
 
 from playwright.sync_api import sync_playwright
 
+class LocalTestServer(ThreadingHTTPServer):
+    request_queue_size=64
+
 class QuietHandler(SimpleHTTPRequestHandler):
     # Windows può associare file JS a un tipo MIME non eseguibile dal browser.
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, '.js':'text/javascript', '.css':'text/css', '.json':'application/json'}
@@ -31,7 +34,7 @@ class BrowserTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         dist = Path(__file__).resolve().parents[1] / 'dist'
-        cls.http = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=dist))
+        cls.http = LocalTestServer(('127.0.0.1', 0), partial(QuietHandler, directory=dist))
         Thread(target=cls.http.serve_forever, daemon=True).start()
         cls.base = f'http://127.0.0.1:{cls.http.server_port}/'
         cls.pw = sync_playwright().start()
@@ -271,6 +274,38 @@ class BrowserTests(unittest.TestCase):
         desk.locator('[data-show-action=answer]').nth(1).click()
         desk.click('[data-show-action=close]')
         self.wait_saved("async()=> (await Nights.get(new URL(location.href).searchParams.get('serata')||localStorage.getItem('nt-11-active')))?.show?.round?.phase==='closed'")
+
+    def test_p0_storage_script_retry(self):
+        p=self.p
+        attempts=[]
+        def delayed(route):
+            attempts.append(route.request.url)
+            if len(attempts)==1:
+                route.abort()
+            else:
+                route.continue_()
+        p.route('**/recovery.js*',delayed)
+        p.reload(wait_until='domcontentloaded')
+        p.wait_for_function("document.documentElement.dataset.stage==='ready'",timeout=15000)
+        self.assertEqual(len(attempts),2)
+        self.assertIn('retry=1',attempts[-1])
+        self.assertTrue(p.evaluate("typeof CaptureRecovery.stillSaved==='function'"))
+        self.assertEqual(p.evaluate('testInputs'),[])
+
+    def test_p0_storage_unavailable_blocks_probe(self):
+        p=self.p
+        self.wait_saved("async()=>!!(await Nights.list())[0]?.settings")
+        original=p.evaluate("async()=> (await Nights.list())[0].id")
+        p.route('**/recovery.js*',lambda route:route.abort())
+        p.reload(wait_until='domcontentloaded')
+        p.locator('#boot').filter(has_text='Modulo di salvataggio non disponibile').wait_for()
+        self.assertEqual(p.get_attribute('html','data-stage'),'error')
+        self.assertEqual(p.evaluate("async()=> (await Nights.list()).map(r=>r.id)"),[original])
+        self.open_sala()
+        self.assertTrue(p.is_visible('#storageMissing'))
+        self.assertTrue(p.is_disabled('#files'))
+        self.assertFalse(p.is_disabled('#go'))
+        self.assertEqual(p.evaluate('testInputs'),[])
 
     def test_p0_pages_upgrade_from_r3(self):
         # The public site runs under a repository subdirectory, without the kit.

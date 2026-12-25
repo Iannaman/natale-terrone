@@ -165,6 +165,8 @@ def genera(out):
         parts.append(f"<p>Collegamenti con webcam simulata completati · {int(info['ospiti'])}</p>")
     if cases:
         descrizioni={
+            'p0_storage_script_retry':'Ripristino del modulo di salvataggio all’avvio',
+            'p0_storage_unavailable_blocks_probe':'Modulo mancante e blocco della prova di registrazione',
             'p0_cleanup_rechecks_disk_and_restages':'Album · file spostati o modificati dopo la scrittura',
             'p0_rescue_bad_plan_preserves_original':'Ripristino con scaletta danneggiata',
             'p0_rescue_conflicting_round':'Conflitto fra regie e copia del turno',
