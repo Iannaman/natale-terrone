@@ -745,7 +745,10 @@ class BrowserTests(unittest.TestCase):
         r.click('[data-cue-go]')
         r.click('[data-show-action=next]')
         self.assertIn('Classifica',p.inner_text('#showScreen h2'))
-        self.wait_saved("async()=> (await Nights.get(localStorage.getItem('nt-11-active'))).show.steps.length===9")
+        self.wait_saved("""async()=>{
+            const {show}=await Nights.get(localStorage.getItem('nt-11-active'))
+            return show.steps.length===9 && show.index===8
+        }""")
         r.close()
         p.reload()
         p.wait_for_selector('#join')
