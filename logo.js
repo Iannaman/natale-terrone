@@ -103,12 +103,13 @@ window.createLogoEditor = ({eventName, yearSuffix, cookie, changed}) => {
   function project(key=target){
     target=key
     const base=baseKey(key)
+    const hide=base&&$('slidesView').hasAttribute('data-hide-mark')
     for(const [id,k] of [['plinth','slides'],['orbBase','hall']])
-      $(id).classList.toggle('noTitle',!base||!title.visible[k]||EventTitle.position(title,k).mode!=='auto')
+      $(id).classList.toggle('noTitle',hide||!base||!title.visible[k]||EventTitle.position(title,k).mode!=='auto')
     // Reserve room for the live controls without shifting the saved watermark.
     const bottom=base?innerHeight:$('taking').getBoundingClientRect().top
     const compose=painter(key,bottom>0?bottom:innerHeight)
-    overlay.hidden=!compose
+    overlay.hidden=hide||!compose
     if(overlay.hidden)return
     const host=base?$('slidesView'):$('take')
     if(overlay.parentElement!==host)host.append(overlay)

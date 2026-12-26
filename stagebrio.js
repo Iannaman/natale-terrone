@@ -1,7 +1,7 @@
 /* Local diagnostics. No event names, file paths, device IDs or guest data. */
 window.StageBrio=(()=>{
  const root=document.documentElement, notice=document.getElementById('boot')
- const version='11.2-beta.1'
+ const version='11.3-beta.1'
  const label=version.replace('-beta.',' Beta ')
  root.dataset.version=version
  for(const el of document.querySelectorAll('[data-app-version]'))el.textContent=label

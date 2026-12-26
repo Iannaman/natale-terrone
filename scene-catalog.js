@@ -89,7 +89,7 @@ window.SceneCatalog=(()=>{
    const key=select.value,v=desk.preview(key,step)
    const tool=key==='guest'||key==='crowd',media=key==='slides'||key==='hall',tree=key==='backTree'
    const fromMain=!api.remote&&!step&&(media||tree)
-   const local=api.info(key)
+   const local=api.info(key,step)
    const selected=step&&v.index>=0?'Passo '+(v.index+1):'Catalogo'
    for(const b of cards){
     const value=String(b.dataset.tile===key)
@@ -97,7 +97,7 @@ window.SceneCatalog=(()=>{
     const active=b.dataset.tile===v.live&&!local.black
     if(b.hasAttribute('data-on-air')!==active)b.toggleAttribute('data-on-air',active)
    }
-   text(q('cue-source'),selected+' · '+v.count+' / 20 in scaletta')
+   text(q('cue-source'),selected+(v.privateName?' · '+v.privateName:'')+' · '+v.count+' / 20 in scaletta')
    set(preview.dataset,'mode',key)
    set(preview.dataset,'frame',local.frame)
    preview.classList.toggle('cueOrb',!!local.frame)
@@ -120,7 +120,7 @@ window.SceneCatalog=(()=>{
     key==='finale'&&v.hasFinale?'Avvia la proiezione finale con i contenuti disponibili.':
     key==='podium'?'Classifica aggiornata con gli esiti salvati.':'Mostra il messaggio sul proiettore.'
    const blocked=local.black?'Ripristina la proiezione.':tool?local.toolReason:fromMain?local.directReason:api.remote?v.reason:''
-   text(hint,blocked||note)
+   text(hint,blocked||(step?.music==='file'&&!Passage.track(step)?'Brano da ricollegare. Il passo proseguirà senza sottofondo.':note))
    set(take,'disabled',!!blocked||!tool&&active&&(api.remote||fromMain))
    text(take,key==='guest'?'Apri anteprima privata':key==='crowd'?'Apri Crowd Control':
     active&&(api.remote||fromMain)?'Già in onda':fromMain?tree?'Torna al sorteggio':'Configura e apri':

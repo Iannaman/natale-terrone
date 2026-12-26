@@ -4,7 +4,7 @@ window.StageMixer=function({level,enabled,changed}){
  const choices={duck:[0,10,18,35,60,100],fade:[0,500,1200,2500,5000],speed:[250,550,1000],effect:['cut','fade','wipe']}
  const channels={music:'Musica',fx:'Effetti',video:'Replay',guest:'Ospite',mic:'Mic · video'}
  const muted=new Set(),outputs=new Map()
- let cfg={...defaults},quiet=false,black=false,fxBus,recBus
+ let pass={},cfg={...defaults},quiet=false,black=false,fxBus,recBus
  let duck=1,target=1,duckTimer
  function validate(data){
   if(data===undefined)return {...defaults}
@@ -23,14 +23,14 @@ window.StageMixer=function({level,enabled,changed}){
  }
  function apply(){
   for(const [el,item] of outputs){
-   const value=gain(item.key)*item.weight*(item.back?duck:1)
+   const value=item.back&&pass.music?0:gain(item.key)*item.weight*(item.back||item.scene?duck:1)
    if(el.volume!==value)el.volume=value
   }
   if(fxBus)fxBus.gain.value=gain('fx')
   if(recBus)recBus.gain.value=gain('mic')
  }
- function link(el,key,weight=1,back=false){
-  outputs.set(el,{key,weight,back});apply()
+ function link(el,key,weight=1,back=false,scene=false){
+  outputs.set(el,{key,weight,back,scene});apply()
   // Native karaoke/replay controls must respect an emergency mute.
   el.addEventListener('volumechange',guard)
  }
@@ -67,7 +67,8 @@ window.StageMixer=function({level,enabled,changed}){
   },20)
  }
  function transition(node){
-  if(cfg.effect==='cut'||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  const effect=pass.effect||cfg.effect
+  if(effect==='cut'||matchMedia('(prefers-reduced-motion: reduce)').matches)return
   const overlay=!node
   if(overlay){
    document.querySelector('[data-curtain]')?.remove()
@@ -75,7 +76,7 @@ window.StageMixer=function({level,enabled,changed}){
    node.style.cssText='position:fixed;inset:0;background:#030714;z-index:2147483645;pointer-events:none'
    document.body.append(node)
   }
-  const frames=cfg.effect==='fade'?[{opacity:0},{opacity:1}]:[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}]
+  const frames=effect==='fade'?[{opacity:0},{opacity:1}]:[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}]
   if(overlay)frames.reverse()
   const a=node.animate(frames,{duration:cfg.speed,easing:'ease-in-out'})
   if(overlay)a.finished.catch(()=>{}).finally(()=>node.remove())
@@ -93,6 +94,7 @@ window.StageMixer=function({level,enabled,changed}){
   apply()
  }
  return {link,effects,record,lower,transition,apply,validate,set,toggle,raw,channels,
+  passage(value){pass=value;apply()},
   forget(el){el?.removeEventListener('volumechange',guard);outputs.delete(el)},weight(el,value){const row=outputs.get(el);if(row){row.weight=value;apply()}},
   load(data){cfg=validate(data);muted.clear();apply()},
   get config(){return {...cfg}},get quiet(){return quiet},get black(){return black},

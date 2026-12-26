@@ -301,3 +301,59 @@ body>.console :is(button,input,summary,select){scroll-margin-top:135px}
  .console .cueMonitor [data-cue-view]{width:min(100%,310px)}
  .console .cueSettings label{flex:1 1 130px}
 }
+/* Start actions are never part of a projection or a live draw. */
+#launchpad{width:205px;border:1px solid #ffffff47;border-radius:16px;background:#081729f2;box-shadow:0 12px 35px #020d2680;color:#ffdc91;font:650 15px/1.35 system-ui;text-align:left;overflow:hidden}
+#launchpad summary{cursor:pointer;padding:12px}
+#launchpad summary span{font-size:11px;color:#99eedb;float:right;margin-top:3px}
+#launchpad div{display:grid;gap:6px;padding:0 8px 8px}
+#launchpad button{color:#eef5ff;background:#172d47;min-height:39px;border:1px solid #33506e;border-radius:9px;text-align:left;font:600 14px/1.2 system-ui;padding:9px 10px}
+#launchpad #startNew{background:#96efd1;color:#0b2831}
+#launchpad button:is(:hover,:focus-visible){filter:brightness(1.17);outline:2px solid #ffdc91}
+body:is(.play,.inSlides) #launchpad,body:not(:has(#join)) #launchpad,html.separateDirector #launchpad{display:none}
+@media(max-width:839px),(max-height:679px){
+ #launchpad{position:fixed;left:2vw;top:calc(3vh + 194px);width:170px;font-size:13px;max-height:46vh;overflow:auto}
+ #launchpad summary{padding:9px}
+ #launchpad summary span{font-size:10px}
+}
+@media(max-width:700px),(max-height:535px){#launchpad{top:calc(1vh + 47px);max-height:64vh}}
+/* Keep the same actions within reach even if the list has been folded. */
+.console .viewBar,.console .quickRail,.console .runRail,.console [data-navigation],.console [data-pin-list]{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+.console .viewBar{margin:0 0 9px}
+.console .viewBar .viewMode{flex:1}
+.console .viewBar button{min-height:40px}
+.console .viewBar .viewMode button{flex:1}
+.console .viewBar [data-layout][aria-pressed=true]{color:#102b36;background:#96efd1}
+.console .operating{padding:9px 11px;gap:6px;background:#0c1e35;border-color:#416381}
+.console .quickRail,.console .runRail{flex:1 0 100%;max-width:100%}
+.console .quickRail{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.console .quickRail button{font:650 13px/1.25 system-ui;min-width:0;padding:7px 4px;white-space:normal;overflow-wrap:anywhere}
+.console .quickRail [data-hot=kiss]:enabled{background:#603651;color:#ffe7f1;border-color:#bc7199}
+.console .quickRail button[aria-pressed=true]{background:#96253f;color:white;outline:1px solid #ff9ea9}
+.console .runRail span{flex:1 1 152px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font:650 13px/1.5 system-ui;color:#ffda90}
+.console .runRail [data-live-label]{color:#99efda}
+.console .runRail button{min-height:33px;padding:6px 9px;font-size:12px;flex:0 1 auto}
+.console [data-free]{color:#ffe0a6;border-color:#9c7945}
+.console [data-return]{background:#11604e;border-color:#81e7cd}
+.console [data-navigation]{gap:5px;margin-bottom:10px}
+.console [data-navigation] button{flex:1 0 auto;padding:7px;font:600 12px system-ui;color:#c7e4ff;background:#142b45}
+.console [data-pins]{padding-top:14px;color:#ffdf9a}
+.console [data-pin-list]{padding-top:6px}
+.console [data-pin-list] button{max-width:100%;overflow-wrap:anywhere;font-size:13px}
+.console [data-step-list] button{max-width:220px;overflow-wrap:anywhere;white-space:normal}
+.console .cueHeading span,.console [data-show-line] span{overflow-wrap:anywhere;min-width:0}
+.console .passEditor{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px;padding:12px;border-radius:12px;background:#102842;border:1px solid #325271;margin:10px 0}
+.console .passEditor label{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:6px;min-width:0;color:#cbdbef;font-size:12px}
+.console .passEditor label:has(input[type=checkbox]){flex-direction:row;align-items:center;justify-content:flex-start}
+.console .passEditor :is(select,input:not([type=checkbox])){width:100%;max-width:100%;min-width:0;box-sizing:border-box;font:14px system-ui;background:#0b1c31;border:1px solid #4e708d;border-radius:8px;color:#fff;padding:8px}
+.console .passEditor .passHelp,.console .localSong{grid-column:1/-1;color:#c4deee;overflow-wrap:anywhere}
+.console .passEditor [data-pass-save]{background:#87ead2;font-size:14px;color:#0a2335;align-self:end}
+.console[data-view=simple] [data-act=cam-kiss]{display:none}
+@media(min-width:761px){.console :is(button,input,select,summary,[data-pane],[data-options]){scroll-margin-top:160px}}
+@media(max-width:760px){
+ .console .operating{position:relative;padding:6px}
+ .console .quickRail{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .console .quickRail button{padding:6px 3px;font-size:12px}
+ .console .runRail button{flex:1 1 120px}
+ .console .viewBar button{font-size:13px;padding:7px}
+ .console .viewBar .viewMode{flex:1 0 100%}
+}

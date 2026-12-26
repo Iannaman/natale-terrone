@@ -1,5 +1,6 @@
 /* Private controls live in the detached desk. Only public text enters showScreen. */
 window.createShowDesk=(session,bridge)=>{
+ const label=Passage.label
  const P=StagePlan,screen=document.getElementById('showScreen')
  const s=session.row.show,panels=new Map()
  const letter=i=>'ABC'[i],game=P.game
@@ -91,7 +92,8 @@ window.createShowDesk=(session,bridge)=>{
   if(step&&index>=0)selected=index
   notice=''
   if(game(key)&&s.round?.phase==='revealed')s.round=null
-  publicView();bridge.sceneTo(current)
+  publicView();bridge.sceneTo(current,step)
+  if(step?.music==='file'&&!Passage.track(step))notice='Brano da ricollegare. Il passo prosegue senza sottofondo.'
   const delay=step?.seconds||0
   if(delay&&!game(current)&&!['backTree','finale'].includes(current)&&s.steps[index+1])auto=since+1000*delay
   publish()
@@ -167,6 +169,14 @@ window.createShowDesk=(session,bridge)=>{
     publish(false)
     return true
    }
+   if(id==='duplicate'){
+    if(s.steps.length>=20)return note('Scaletta piena · 20 / 20')
+    const anchor=s.steps[s.index],copy=Passage.duplicate(s.steps[selected])
+    s.steps.splice(++selected,0,copy)
+    if(anchor)s.index=s.steps.indexOf(anchor)
+    past=[];auto=0;notice='Duplicato in posizione '+(selected+1)+' · Avanzamento manuale.'
+    return publish(false)
+   }
    if(['up','down','remove'].includes(id)){
     const anchor=s.steps[s.index],old=s.index
     const index=selected+(id==='up'?-1:1)
@@ -232,15 +242,15 @@ window.createShowDesk=(session,bridge)=>{
   const header=el('div',undefined,'showLine')
   make(header,'b',current?'IN ONDA':'REGIA LIBERA');make(header,'strong','…','air')
   const next=s.steps[s.index+1]?.key
-  make(header,'span',next?'Prossimo · '+P.labels[next]+(next==='slides'&&!bridge.photos()?' · nessuna foto':next==='hall'?' · microfono':''):'Fine scaletta')
+  make(header,'span',next?'Prossimo · '+label(s.steps[s.index+1])+(next==='slides'&&!bridge.photos()?' · nessuna foto':next==='hall'?' · microfono':''):'Fine scaletta')
   const bar=el('div',undefined,'showLine')
-  select(bar,s.steps.map(({key,seconds},i)=>(i+1)+' · '+P.labels[key]+(seconds?' / '+seconds+' s':'')),selected,'momento',i=>{selected=i;render(panel,remote)})
+  select(bar,s.steps.map((item,i)=>(i+1)+' · '+label(item)+(item.seconds?' / '+item.seconds+' s':'')),selected,'momento',i=>{selected=i;render(panel,remote)})
   const inspect=btn(bar,'preview','Anteprima')
   inspect.onclick=()=>panel.closest('.console').previewStep(s.steps[selected])
   if(remote){
-   btn(bar,'go','Mostra '+P.labels[s.steps[selected].key])
-   btn(bar,'next',next?'Avanti · '+P.labels[next]:'Fine scaletta',null,!next)
-   btn(bar,'skip','Salta a '+(P.labels[s.steps[selected+1]?.key]||'fine'),null,!s.steps[selected+1])
+   btn(bar,'go','Mostra '+label(s.steps[selected]))
+   btn(bar,'next',next?'Avanti · '+label(s.steps[s.index+1]):'Fine scaletta',null,!next)
+   btn(bar,'skip','Salta a '+(s.steps[selected+1]?label(s.steps[selected+1]):'fine'),null,!s.steps[selected+1])
    btn(bar,'back','Scena precedente',null,!past.length)
    btn(bar,'slides',s.round?.phase==='open'?'Pausa e vai alle foto':'Torna alle foto')
    btn(bar,'off','Passa a regia libera',null,!current)
@@ -250,8 +260,9 @@ window.createShowDesk=(session,bridge)=>{
   list.setAttribute('role','group');list.setAttribute('aria-label','Seleziona un passaggio senza cambiare la scena')
   s.steps.forEach((step,i)=>{
    const air=step===onStep,up=i===s.index+1
-   const item=btn(list,'select',String(i+1).padStart(2,'0')+'  '+P.labels[step.key])
+   const item=btn(list,'select',String(i+1).padStart(2,'0')+'  '+(step.star?'★ ':'')+label(step))
    item.setAttribute('aria-pressed',String(i===selected))
+   if(step.name)make(item,'small',P.labels[step.key])
    if(air)item.setAttribute('aria-current','step')
    const caption=air?'In onda':up?'Prossima':i===selected?'Selezionata':''
    const detail=[caption,step.seconds&&!game(step.key)&&!['backTree','finale'].includes(step.key)?step.seconds+' s':''].filter(Boolean).join(' · ')
@@ -261,24 +272,39 @@ window.createShowDesk=(session,bridge)=>{
     panel.querySelectorAll('[data-step-list] button')[i].focus({preventScroll:true})
    }
   })
+  const owner=panel.closest('.console')
+  const pins=owner.querySelector('[data-pins]'),pinList=owner.querySelector('[data-pin-list]')
+  pinList.replaceChildren()
+  s.steps.forEach((v,i)=>{
+   if(!v.star)return
+   const pin=make(pinList,'button',String(i+1).padStart(2,'0')+' · '+label(v))
+   pin.type='button';pin.dataset.pin=String(i)
+   pin.onclick=()=>owner.previewStep(v)
+  })
+  pins.hidden=!pinList.childElementCount
   const config=el('details');config.dataset.advanced='';config.open=!!wasOpen
   make(config,'summary','Modifica ordine e durate')
   const edit=make(config,'div',undefined,'showLine')
   btn(edit,'up','↑',null,!selected);btn(edit,'down','↓',null,!s.steps[selected+1])
+  btn(edit,'duplicate','Duplica',null,s.steps.length>=20)
   btn(edit,'remove','Rimuovi',null,s.steps.length===1)
   const choices=Object.keys(P.labels)
   const add=select(edit,Object.values(P.labels),0,'aggiungi',()=>{})
   const append=btn(edit,'add','Aggiungi',null,s.steps.length>=20)
   append.onclick=()=>action('add',choices[add.selectedIndex])
-  const label=make(edit,'label','Secondi · 0 manuale ')
-  const duration=make(label,'input',undefined,'duration')
+  const durationLabel=make(edit,'label','Secondi · 0 manuale ')
+  const duration=make(durationLabel,'input',undefined,'duration')
   duration.type='number';duration.min=0;duration.max=3600;duration.value=s.steps[selected].seconds
   duration.disabled=game(s.steps[selected].key)||['backTree','finale'].includes(s.steps[selected].key)
   duration.onchange=()=>{
    s.steps[selected].seconds=Math.min(3600,Math.max(0,Math.round(Number(duration.value)||0)))
    publish(false)
   }
-  make(config,'p','Giochi, Giostra e finale richiedono la regia. I giochi usano il proprio timer.')
+  make(config,'p','Giostra, Sorteggio e Finale richiedono l’ingresso manuale. I giochi usano il proprio timer.')
+  Passage.edit(config,s.steps[selected],()=>{
+   notice='Passaggio aggiornato · '+label(s.steps[selected])
+   publish(false)
+  })
   el('p',notice||(!bridge.ready()?bridge.reason():''),'note').setAttribute('role','status')
   if(!remote){el('p','Apri la regia separata sul portatile. Il tabellone mostra solo le informazioni per la sala.');return}
   const r=s.round,score=P.scores(s)
@@ -351,7 +377,7 @@ window.createShowDesk=(session,bridge)=>{
    const title=r?r.prompt:key==='welcome'?'Benvenuti!':key==='moment'?bridge.moment():
     key==='finale'&&!bridge.hasFinale()?bridge.wishes():key==='podium'?'Classifica':P.labels[key]
    const score=P.scores(s)
-   return {index,count:s.steps.length,live:current||bridge.scene(),inPlan:!!onStep,confirming,title,
+   return {index,count:s.steps.length,privateName:step?.name||'',live:current||bridge.scene(),inPlan:!!onStep,confirming,title,
     reason:stale?'Passaggio cambiato. Selezionalo di nuovo.':block(key),
     detail:r?'Turno conservato · '+seconds(r.left):key==='quiz'?'Domanda '+(question+1)+' · '+s.questions[question][0]:
      key==='mime'?'Squadra '+P.teams[team]+' · 30 s':key==='poll'?'Ola o Mani in alto · 20 s':
@@ -367,7 +393,7 @@ window.createShowDesk=(session,bridge)=>{
   unbind(box){if(box)panels.delete(box.querySelector('[data-pane=show]'));suspend()},
   get state(){
    const r=s.round,next=s.steps[s.index+1]?.key
-   return {key:current,label:P.labels[current],next,nextLabel:P.labels[next],epoch,
+   return {key:current,label:P.labels[current],saving:confirming,privateName:onStep?.name||'',privateNext:next?label(s.steps[s.index+1]):'',next,nextLabel:P.labels[next],epoch,
     phase:r?.phase||'',kind:r?.kind,team:r?.team,question,answers:r?.answers,left:r?.left,canRun:bridge.ready()&&!confirming}
   },
   command(id){

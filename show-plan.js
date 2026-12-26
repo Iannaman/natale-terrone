@@ -32,9 +32,22 @@ window.StagePlan=(()=>{
  function clean(data){
   const theme=StageThemes.get(data.theme).id
   valid(Array.isArray(data.steps)&&data.steps.length>0&&data.steps.length<=20)
-  const steps=data.steps.map(({key,seconds})=>{
+  const steps=data.steps.map(item=>{
+   const {key,seconds,name,star,effect,music,frame,scroll,decor}=item
    valid(typeof key==='string'&&Object.hasOwn(labels,key)&&integer(seconds,3600))
-   return {key,seconds}
+   const step={key,seconds}
+   if(name!==undefined){
+    valid(typeof name==='string'&&name.length<=40&&name.trim()&&!/[\u0000-\u001f]/.test(name))
+    step.name=name.trim()
+   }
+   if(star!==undefined){valid(typeof star==='boolean');if(star)step.star=true}
+   if(effect!==undefined){valid(['cut','fade','wipe'].includes(effect));step.effect=effect}
+   if(music!==undefined){valid(!manual(key)&&['mute','file'].includes(music));step.music=music}
+   if([frame,scroll,decor].some(v=>v!==undefined))valid(key==='slides'||key==='hall')
+   if(frame!==undefined){valid(frames.includes(frame));step.frame=frame}
+   if(scroll!==undefined){valid(['off','on'].includes(scroll));step.scroll=scroll}
+   if(decor!==undefined){valid(decor==='hide');step.decor=decor}
+   return step
   })
   const style={},source=data.style||{}
   for(const key of ['slideFrameStyle','hallFrameStyle'])if(frames.includes(source[key]))style[key]=source[key]
@@ -69,7 +82,9 @@ window.StagePlan=(()=>{
   const values=row.settings?.values||{},title=row.settings?.titleStyle
   const p=row.show||setup(StageThemes.get(row.eventTheme).id)
   const first=title?.overrides?.[title.theme]?.[0]||(!title?.theme||title.theme==='custom'?title?.styles[0]:null)
-  return clean({...p,style:{...values,titleTheme:title?.theme,font:first?.font,color:first?.color}})
+  // A reusable model carries presentation settings, never a private label or a local track.
+  const steps=p.steps.map(({name,...v})=>{if(v.music==='file')delete v.music;return v})
+  return clean({...p,steps,style:{...values,titleTheme:title?.theme,font:first?.font,color:first?.color}})
  }
  function apply(s,title){
   const {titleTheme,font,color,...values}=s.style

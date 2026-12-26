@@ -45,7 +45,7 @@ jobs:
       - name: Verifica tre esportazioni ZIP e simula due minuti di serata dal kit
         run: |
           python scripts/kit.py
-          python -m zipfile -e StageBrio-11.2-Beta1-Collaudo.zip "$RUNNER_TEMP/kit"
+          python -m zipfile -e StageBrio-11.3-Beta1-Collaudo.zip "$RUNNER_TEMP/kit"
           cd "$RUNNER_TEMP/kit"
           python scripts/bench_regia.py
           mkdir risultati
@@ -107,7 +107,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always() && github.event_name == 'push' && github.ref == 'refs/heads/develop'
         with:
-          name: StageBrio-11.2-Schermate
+          name: StageBrio-11.3-Schermate
           path: schermate/*.png
           if-no-files-found: warn
           retention-days: 14
@@ -125,7 +125,7 @@ jobs:
       - run: python scripts/kit.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: StageBrio-11.2-Beta1-Collaudo
-          path: StageBrio-11.2-Beta1-Collaudo.zip
+          name: StageBrio-11.3-Beta1-Collaudo
+          path: StageBrio-11.3-Beta1-Collaudo.zip
           if-no-files-found: error
           retention-days: 14

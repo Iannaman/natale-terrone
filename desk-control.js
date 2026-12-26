@@ -22,6 +22,28 @@ window.DeskControl=(()=>{
   q('config').textContent=api.detached?'Regolazioni':'Impostazioni'
   q('private-help').hidden=!api.detached
   q('config').onclick=()=>DirectorUI.focus(target)
+  const free=q('free'),back=q('return'),quick=q('quick-pause')
+  const write=(node,value)=>{if(node.textContent!==value)node.textContent=value}
+  const section=(name,action)=>{
+   const b=box.ownerDocument.createElement('button')
+   b.textContent=name;b.type='button';b.onclick=action;q('navigation').append(b)
+  }
+  const jumpTo=target=>()=>DirectorUI.focus(target)
+  const open=name=>()=>{box.openStudio(name);DirectorUI.focus(q('pane='+name))}
+  q('navigation').replaceChildren()
+  section('Evento',jumpTo(q('act=folder').closest('section')))
+  section('Grafica e titolo',jumpTo(box.querySelector('.scenePanel')))
+  section('Scene',open('scene'))
+  section('Webcam',jumpTo(q('session-toggle')))
+  section('Mixer',open('mixer'))
+  section('Scaletta e giochi',open('show'))
+  section('Automatismi',jumpTo(q('act=toggleAuto').closest('section')))
+  section('Tasti',()=>{if(q('cheats').hidden)q('keys').click();DirectorUI.focus(q('cheats'))})
+  section('Diagnostica',()=>{q('inspect').open=true;DirectorUI.focus(q('inspect'))})
+  for(const b of box.querySelectorAll('[data-shortcut]'))b.onclick=open(b.dataset.shortcut)
+  free.onclick=()=>{api.off();box.openStudio('');box.syncOperator()}
+  back.onclick=()=>{api.resume();box.openStudio('show');box.syncOperator()}
+  quick.onclick=()=>{api.pauseAuto();syncAuto()}
   const hot=[...box.querySelectorAll('[data-hot]')].map(button=>{
    const target=q('act=cam-'+button.dataset.hot)
    button.onclick=()=>target.click()
@@ -34,6 +56,9 @@ window.DeskControl=(()=>{
   const autoState=q('auto-state'),summary=q('auto-summary')
   function syncAuto(){
    const data=api.automationStatus()
+   quick.disabled=data.mode!=='ready'
+   write(quick,data.mode==='ready'?'Pausa auto':data.mode==='off'?'Auto spente':'Auto in pausa')
+   quick.title=data.mode==='off'?'Seleziona un automatismo in Avanzata':data.mode==='ready'?'Sospendi le prossime attività':data.state
    auto.hidden=data.mode==='off'
    if(auto.hidden)return
    if(auto.dataset.mode!==data.mode)auto.dataset.mode=data.mode
@@ -51,7 +76,19 @@ window.DeskControl=(()=>{
    syncAuto()
    if(box.dataset.view!==layout)change(layout)
    const state=api.state()
-   for(const {button,target} of hot)button.disabled=target.disabled
+   for(const {button,target} of hot){
+    button.disabled=target.disabled
+    const tip=target.disabled?api.hint()||target.title:target.title
+    if(button.title!==tip)button.title=tip
+    if(button.getAttribute('aria-description')!==tip)button.setAttribute('aria-description',tip)
+   }
+   write(q('live-label'),'In onda · '+q('scene').textContent+(state.privateName?' · '+state.privateName:''))
+   write(q('next-label'),state.privateNext?'Prossima · '+state.privateNext:'Fine scaletta')
+   free.hidden=!api.detached||!state.label
+   free.disabled=state.saving
+   back.hidden=!api.detached||state.phase!=='paused'
+   back.disabled=!state.canRun
+   if(!back.hidden)back.title=back.disabled?api.hint():'Torna al gioco con le risposte e il tempo rimasto'
    jump.hidden=!api.detached||!state.label||['slides','hall','finale'].includes(state.key)
    jump.disabled=!state.canRun
    const label=state.phase==='open'?'Pausa e vai alle foto':'Vai alle foto'

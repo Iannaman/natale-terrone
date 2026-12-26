@@ -90,7 +90,7 @@ class BrowserTests(unittest.TestCase):
         data=json.loads(save.value.path().read_bytes())
         self.assertGreater(data['startupMs'],0)
         self.assertNotIn('Natale Terrone',str(data))
-        self.assertEqual(data['version'],'11.2-beta.1')
+        self.assertEqual(data['version'],'11.3-beta.1')
         self.assertEqual(data['errors'],0)
         with p.expect_popup() as popup:
             p.click('#desk [data-act="pop"]')
@@ -681,6 +681,158 @@ class BrowserTests(unittest.TestCase):
         for key in ['hallKiss','autoGames','autoMovie','countEnabled']:
             self.assertFalse(p.is_checked('#'+key))
 
+    def test_p0_desk_home_choices_and_no_device_start(self):
+        p=self.p
+        p.set_viewport_size(dict(width=1280,height=800))
+        p.locator('#launchpad').evaluate('d=>d.open=true')
+        p.click('#startNew')
+        p.wait_for_selector('#nightForm')
+        p.click('#nightClose')
+        p.wait_for_selector('#nights[aria-busy]',state='detached')
+        p.click('#startResume')
+        p.wait_for_selector('#nights[open]')
+        self.assertTrue(p.is_hidden('#nightForm'))
+        p.click('#nightClose')
+        p.click('#startDemo')
+        p.wait_for_selector('.sceneChoice[open]')
+        p.locator('.sceneChoices button').first.click()
+        self.assertEqual(p.evaluate('testInputs'),[])
+        p.click('#startCheck')
+        p.wait_for_selector('#devices[open]')
+        self.assertEqual(p.evaluate('testInputs'),[])
+
+    def test_p0_desk_free_and_resume_from_folded_list(self):
+        p=self.p
+        r=self.show_desk()
+        r.set_default_timeout(10000)
+        r.click('[data-layout=simple]')
+        self.assertTrue(p.is_hidden('#launchpad'))
+        r.locator('[data-show-action=round]').first.click()
+        r.locator('[data-show-action=answer]').nth(1).click()
+        r.click('[data-tab=show]')
+        r.wait_for_selector('[data-free]:visible')
+        self.assertTrue(p.is_visible('#showScreen'))
+        self.assertIn('Quiz',r.inner_text('[data-live-label]'))
+        self.assertIn('foto',r.get_attribute('[data-hot=kiss]','title').lower())
+        r.click('[data-free]')
+        p.wait_for_selector('#showScreen',state='hidden')
+        r.click('[data-return]')
+        p.locator('#showScreen output').filter(has_text='1 / 3').wait_for()
+        self.assertTrue(r.is_visible('[data-pane=show]'))
+        self.assertEqual(p.evaluate('testInputs'),[])
+        r.close()
+
+    def test_p0_desk_navigation_and_quick_rail(self):
+        p=self.p
+        p.keyboard.press('r')
+        p.locator('[data-navigation] button').filter(has_text='Diagnostica').click()
+        self.assertTrue(p.is_visible('[data-capacity]'))
+        p.click('[data-layout=simple]')
+        self.assertTrue(p.is_hidden('[data-navigation]'))
+        self.assertEqual(p.locator('.quickRail button:visible').count(),6)
+        for key in ['palco','crowd']:
+            p.click('[data-layout=simple]')
+            p.click('[data-shortcut='+key+']')
+            p.wait_for_selector('[data-pane='+key+']')
+            self.assertEqual(p.get_attribute('[data-layout=advanced]','aria-pressed'),'true')
+        self.assertEqual(p.evaluate('testInputs'),[])
+        p.set_viewport_size(dict(width=375,height=800))
+        p.click('[data-tab=show]')
+        p.click('[data-pane=show] details:first-of-type summary')
+        self.assertTrue(p.eval_on_selector('#desk','e=>e.scrollWidth<=e.clientWidth+1'))
+
+    def test_p0_desk_pass_duplicate_star_and_private_name(self):
+        p=self.p
+        r=self.show_desk()
+        r.set_default_timeout(10000)
+        r.click('[data-pane=show] details:first-of-type summary')
+        r.fill('[data-pass-name]','Apertura riservata')
+        r.check('[data-pass-star]')
+        r.select_option('[data-pass-effect]','wipe')
+        r.click('[data-pass-save]')
+        r.click('[data-show-action=go]')
+        r.click('[data-show-action=duplicate]')
+        self.assertEqual(r.locator('[data-step-list] button').count(),7)
+        r.fill('[data-pass-name]','Bis riservato')
+        r.click('[data-pass-save]')
+        self.assertIn('Bis riservato',r.inner_text('[data-show-action=next]'))
+        r.click('[data-tab=scene]')
+        self.assertEqual(r.locator('[data-pin]').count(),2)
+        r.click('[data-pin="1"]')
+        self.assertIn('Bis riservato',r.inner_text('[data-cue-source]'))
+        self.assertIn('Benvenuti',p.inner_text('#showScreen'))
+        r.click('[data-cue-go]')
+        self.assertIn('02',r.inner_text('[aria-current=step]'))
+        self.assertNotIn('riservat',p.inner_text('body'))
+        self.wait_saved("""async()=>{
+          const {show}=await Nights.get(localStorage.getItem('nt-11-active'))
+          return show.index===1 && show.steps[1].name==='Bis riservato' && show.steps[0].name==='Apertura riservata'
+        }""")
+        r.close()
+        p.reload()
+        p.wait_for_selector('#join')
+        r=self.show_desk()
+        r.click('[data-tab=scene]')
+        self.assertIn('Bis riservato',r.inner_text('[data-pins]'))
+        r.close()
+
+    def test_p0_desk_pass_media_overrides_and_file_lifetime(self):
+        p=self.p
+        r=self.show_desk()
+        r.set_default_timeout(10000)
+        r.locator('[data-step-list] button').nth(1).click()
+        r.click('[data-pane=show] details:first-of-type summary')
+        r.select_option('[data-pass-frame]','neon')
+        r.select_option('[data-pass-decor]','hide')
+        r.select_option('[data-pass-scroll]','off')
+        r.select_option('[data-pass-music]','file')
+        r.click('[data-pass-save]')
+        self.assertIn('Scegli un brano',r.inner_text('.passHelp'))
+        music=Path(__file__).resolve().parents[1]/'dist'/'assets'/'ritornello.mp3'
+        r.set_input_files('[data-pass-file]',str(music))
+        r.click('[data-pass-save]')
+        r.click('[data-show-action=preview]')
+        self.assertEqual(r.get_attribute('[data-cue-view]','data-frame'),'neon')
+        self.assertTrue(p.is_hidden('#slidesView'))
+        r.click('[data-cue-go]')
+        p.wait_for_selector('#slidesView[data-frame=neon][data-hide-mark]')
+        self.assertTrue(p.is_hidden('#projectionLogo'))
+        r.wait_for_selector('[data-song-toggle]:visible')
+        self.wait_saved("""async()=>{
+          const row=await Nights.get(localStorage.getItem('nt-11-active'))
+          const step=row.show.steps[1]
+          return step.scroll==='off' && step.music==='file' && !JSON.stringify(row.show).includes('ritornello')
+        }""")
+        r.click('[data-free]')
+        self.assertFalse(p.locator('#slidesView[data-hide-mark],#slidesView[data-frame=neon]').count())
+        r.wait_for_selector('[data-song-toggle]',state='hidden')
+        r.close()
+        p.reload()
+        p.wait_for_selector('#join')
+        r=self.show_desk()
+        r.click('[data-show-action=preview]')
+        self.assertIn('ricollegare',r.inner_text('[data-cue-info]'))
+        r.close()
+
+    def test_p0_desk_pass_schema_and_legacy_models(self):
+        self.assertTrue(self.p.evaluate("""()=>{
+          const s=StagePlan.fresh(StagePlan.setup('neutral'))
+          const old=StagePlan.validate(s,'neutral')
+          if(JSON.stringify(old.steps)!==JSON.stringify(s.steps))return false
+          const v=s.steps[1]
+          Object.assign(v,{name:'Cena',star:true,frame:'gala',scroll:'on',effect:'fade',music:'file',decor:'hide'})
+          const copy=StagePlan.validate(s,'neutral').steps[1]
+          const model=StagePlan.template({show:s}).steps[1]
+          if(!copy.star||copy.name!=='Cena'||model.name||model.music||model.frame!=='gala')return false
+          for(const [k,bad] of Object.entries({name:'x'.repeat(41),star:'yes',frame:'mine',scroll:true,effect:'bad',music:'url',decor:'path'})){
+            const x=structuredClone(s)
+            x.steps[1][k]=bad
+            try{StagePlan.validate(x,'neutral');return false}catch{}
+          }
+          return true
+        }"""))
+
+
     def test_p0_desk_catalog_private_and_explicit_take(self):
         p=self.p
         p.keyboard.press('r')
@@ -843,7 +995,8 @@ class BrowserTests(unittest.TestCase):
         r.click('[data-auto-resume]')
         import re
         r.locator('[data-due]').filter(has_text=re.compile('Kiss Cam tra (60|5[0-9]) s')).wait_for()
-        r.click('[data-auto-pause]')
+        r.click('[data-quick-pause]')
+        r.wait_for_selector('[data-quick-pause]:disabled')
         self.assertTrue(p.is_checked('#hallKiss'))
         r.click('[data-auto-clear]')
         self.assertFalse(p.is_checked('#hallKiss'))
@@ -1310,7 +1463,7 @@ class BrowserTests(unittest.TestCase):
 
     def test_branding_version_visible_and_consistent(self):
         p=self.p
-        label='11.2 Beta 1'
+        label='11.3 Beta 1'
         self.assertIn(label,p.title())
         self.assertEqual(p.evaluate("async()=> (await (await fetch('build-manifest.json')).json()).version"),
                          p.evaluate("StageBrio.metrics().version"))
@@ -3290,7 +3443,7 @@ class BrowserTests(unittest.TestCase):
             if turn:
                 p.reload()
             p.wait_for_function("document.documentElement.dataset.stage==='ready'")
-            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.2-beta.1'))"))
+            self.assertTrue(p.evaluate("Array.from(document.scripts).some(s=>s.src.endsWith('/app.js?v=11.3-beta.1'))"))
             p.evaluate("""()=>{
               const md=navigator.mediaDevices, get=md.getUserMedia.bind(md)
               window.captured=[]
