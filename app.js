@@ -18,9 +18,6 @@ const CaptureRecovery=window.CaptureRecovery
 const nt = await Nights.session()
 const theme=StageThemes.get(nt.row.eventTheme),classic=theme.rule==='chain'
 let showDesk
-let livePass={},passSong=null,songNotice=''
-const passRoll=()=>livePass.scroll?livePass.scroll==='on':check('roll')
-const passFrame=()=>!!livePass.frame||check(inHall?'orbEnabled':'slideOrb')
 const newFromModel=!!nt.row.show&&!nt.row.settings
 let damagedPlan=null
 try{
@@ -1438,6 +1435,9 @@ let analyser,bins,raf,pulse=0,analyzed=false,lastPaint=0
 const styles10=!classic?['Rotazione automatica','Luci','Corona','Aurora','Stella','Tunnel stellare']:['Rotazione automatica','Luci di Natale','Corona di ghiaccio','Aurora boreale','Fiocco di neve','Tunnel stellare']
 const hall=$('hall'),hallSetup=$('hallConfig'),hallFloor=$('hallFloor'),hallPen=hallFloor.getContext('2d')
 let inHall=false,hallMeter=null,hallInput=null,hallStream=null,hallTicket=0,hallFrame=0,hallLast=0,styleSince=0
+let livePass={},passSong=null,songNotice=''
+const passRoll=()=>livePass.scroll?livePass.scroll==='on':check('roll')
+const passFrame=()=>!!livePass.frame||check(inHall?'orbEnabled':'slideOrb')
 for(const id of ['hallStyle','alarmStyle','liveStyle']){
  styles10.forEach((s,i)=>$(id).add(new Option(s,''+i)))
  $(id).value=styles10[pref[id]]?pref[id]:'0'

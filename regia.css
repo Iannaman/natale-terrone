@@ -348,6 +348,7 @@ body:is(.play,.inSlides) #launchpad,body:not(:has(#join)) #launchpad,html.separa
 .console .passEditor .passHelp,.console .localSong{grid-column:1/-1;color:#c4deee;overflow-wrap:anywhere}
 .console .passEditor [data-pass-save]{background:#87ead2;font-size:14px;color:#0a2335;align-self:end}
 .console[data-view=simple] [data-act=cam-kiss]{display:none}
+.console[data-view=advanced] [data-shortcut]{display:none}
 @media(min-width:761px){.console :is(button,input,select,summary,[data-pane],[data-options]){scroll-margin-top:160px}}
 @media(max-width:760px){
  .console .operating{position:relative;padding:6px}
