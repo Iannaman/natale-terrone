@@ -101,7 +101,7 @@ def capture(browser,local,phone):
     r.keyboard.press('Escape')
     r.click('[data-show-action=resume]')
     r.click('[data-show-action=close]')
-    shot(r,'closed','[data-pane=show] .showLine:has([data-show-action=reveal])')
+    shot(r,'closed','[data-pane=show] [data-show-line]:has([data-show-action=reveal])')
     r.click('[data-show-action=reveal]')
     p.wait_for_selector('#showScreen .win')
     shot(p,'result')
