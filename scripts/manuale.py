@@ -186,10 +186,10 @@ def capture(browser,local,phone):
     ctx.close()
 
 
-def capture_monitor(browser,local,phone):
+def capture_monitor(ctx,local,phone):
     # The only eligible source in this disposable Chromium profile is the
     # synthetic public StageBrio tab. No fake media API or desktop capture.
-    ctx=browser.new_context(viewport=dict(width=1152,height=648),reduced_motion='reduce')
+    browser=ctx.browser
     ctx.set_default_timeout(12000)
     p=ctx.new_page()
     p.goto(local.origin+'/')
@@ -216,6 +216,18 @@ def capture_monitor(browser,local,phone):
     r.bring_to_front()
     r.wait_for_selector('[data-monitor-switch]')
     shot(r,'share-start','[data-pair]')
+    # Observe the native track for diagnostics without logging its handle or any images.
+    r.evaluate("""()=>{
+        const devices=navigator.mediaDevices, pick=devices.getDisplayMedia.bind(devices)
+        devices.getDisplayMedia=async opts=>{
+          const stream=await pick(opts)
+          const track=stream.getVideoTracks()[0]
+          const handle=track.getCaptureHandle?.()
+          window.captureCheck={surface:track.getSettings().displaySurface,handle:!!handle,
+            sameOrigin:handle?.origin===opener.location.origin,ready:track.readyState}
+          return stream
+        }
+    }""")
     r.click('[data-monitor-switch]')
     try:
         m.wait_for_selector('#frame:visible')
@@ -269,6 +281,7 @@ def capture_monitor(browser,local,phone):
         print('OK · real tab capture, paired handset, private cue, quiz, hide, blackout, revoke')
     except Exception:
         print('Monitor PC:',r.inner_text('[data-monitor-info]'))
+        print('Capture check:',r.evaluate('window.captureCheck'))
         print('Monitor DJ:',m.inner_text('#signal'))
         print('Projection visible:',p.evaluate('!document.hidden'))
         raise
@@ -286,11 +299,15 @@ if __name__=='__main__':
         try:
             with sync_playwright() as pw:
                 if '--monitor' in sys.argv:
-                    browser=pw.chromium.launch(headless=False,args=['--auto-select-tab-capture-source-by-title=StageBrio-Sala-Test114'])
+                    # Capture Handle is private across tabs in an incognito profile.
+                    # Use a new disposable normal profile, never a user's browser.
+                    profile=pw.chromium.launch_persistent_context('',headless=False,
+                        viewport=dict(width=1152,height=648),reduced_motion='reduce',
+                        args=['--auto-select-tab-capture-source-by-title=StageBrio-Sala-Test114'])
                     try:
-                        capture_monitor(browser,local,phone)
+                        capture_monitor(profile,local,phone)
                     finally:
-                        browser.close()
+                        profile.close()
                     sys.exit(0)
                 browser=pw.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])
                 try:
