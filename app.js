@@ -3536,9 +3536,11 @@ showDesk=createShowDesk(nt,{
  },
  release(){switchPass(null);pauseAuto();hallButtons();updateOrb();resumeAlbum();planTake();schedule()}
 })
-// The handset receives only operational labels. Never send titles, answers, streams or paths.
+// The control channel carries only typed scene IDs and operational labels.
+// The optional projection monitor has its own consent and transport.
 function phoneState(consent){
  const s=showDesk.state
+ const plan=nt.row.show.steps.map(step=>[step.key,step.seconds,!!step.star])
  const phase=s.phase,allowed=[]
  const automation=automationStatus().mode
  if(automation==='ready')allowed.push('pauseAuto')
@@ -3546,9 +3548,11 @@ function phoneState(consent){
  const media=consent&&inputs.active&&!view.hidden&&!showDesk.cover&&can&&!lowReserve()&&!recoveryError
  if(!mixer.black)allowed.push(mixer.quiet?'sound':'mute','softer','louder')
  if(can){
+  if(showDesk.active)allowed.push('free')
   if(view.hidden||showDesk.cover||inHall)allowed.push('slides')
   if(s.next&&!StagePlan.manual(s.next)&&!['open','paused','closed'].includes(phase))allowed.push('next')
   if(!phase||phase==='revealed'){
+   plan.forEach(([key],i)=>{if(StagePlan.mobile.includes(key))allowed.push('step'+i)})
    for(const scene of StagePlan.mobile)if(scene!==s.key)allowed.push('cue-'+scene)
    allowed.push(s.key==='mime'||s.key==='poll'?s.key:'quiz')
   }
@@ -3566,22 +3570,28 @@ function phoneState(consent){
   if(phase==='paused')allowed.push('resume')
   if(phase==='closed'&&s.key===s.kind)allowed.push('reveal')
   if(media){
-   allowed.push('photo')
+   allowed.push('photo','kiss')
    if(!inHall||!check('clipAudio')||hallStream?.active)allowed.push('video')
   }
  }
  const air=mixer.black?'Buio':currentTake?games[currentTake.kind].name+' in corso':film?'Proiezione':guest?.active?'Ospite':s.label||(!view.hidden?inHall?'Giostra':'Slideshow':'Inizio')
- return {allowed,air,automation,next:s.nextLabel||'',phase,muted:mixer.quiet,volume:+$('level').value,
+ return {allowed,air,automation,plan,cursor:nt.row.show.index+1,next:s.nextLabel||'',phase,muted:mixer.quiet,volume:+$('level').value,
   epoch:s.epoch,seconds:phase==='open'?Math.ceil(s.left/1000):0,hint:!can?'Attendi o verifica la regia del PC.':showDesk.cover?'Vai alle foto per scattare.':!consent?'Riprese da autorizzare sul PC.':!media?'Avvia Slideshow e verifica webcam e spazio sul PC.':'Webcam del PC pronta.'}
 }
 function phoneCommand(key){
+ if(key==='free')return showDesk.suspend()
+ if(/^step\d+$/.test(key)){
+  const step=nt.row.show.steps[Number(key.slice(4))]
+  if(step&&StagePlan.mobile.includes(step.key))showDesk.take(step.key,step)
+  return
+ }
  if(key==='pauseAuto')return pauseAuto()
  if(key.startsWith('cue-')&&StagePlan.mobile.includes(key.slice(4)))return showDesk.take(key.slice(4))
  if(['mute','sound'].includes(key))emergency('quiet')
  else if(['softer','louder'].includes(key))mixer.set('music',Math.min(100,Math.max(0,+$('level').value+(key==='softer'?-5:5))))
  else if(key==='picture')$('skipSlide').click()
  else if(key==='effect')remoteBoard?.querySelector('[data-act=visual]').click()
- else if(key==='photo'||key==='video')beginTake(key==='video',key,true)
+ else if(key==='photo'||key==='video'||key==='kiss')beginTake(key==='video',key,true)
  else showDesk.command(key)
 }
 function wireDesk(box){
@@ -3597,6 +3607,7 @@ function wireDesk(box){
   automationStatus,pauseAuto,resumeAuto,
   clearAuto:()=>{if(automationStatus().canClear){disableAuto();nt.dirty()}},
   phoneState:phoneState,
+  projectionVisible:()=>!document.hidden&&!mixer.black&&!document.querySelector('dialog[open]')&&!!remoteBoard,
   dispatch:phoneCommand,
   jump:()=>showDesk.command('slides'),
   off:()=>showDesk.suspend(),

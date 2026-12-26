@@ -8,7 +8,7 @@ import unittest
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-KIT = ROOT/'StageBrio-11.3-Beta1-Collaudo.zip'
+KIT = ROOT/'StageBrio-11.4-Beta1-Collaudo.zip'
 
 
 class LauncherTests(unittest.TestCase):
@@ -29,7 +29,7 @@ class LauncherTests(unittest.TestCase):
         try:
             from rapporto import genera
             out=self.cloud
-            (out/'esiti.json').write_text(json.dumps({'kit':'B11.3','version':'11.3-beta.1',
+            (out/'esiti.json').write_text(json.dumps({'kit':'B11.4','version':'11.4-beta.1',
                 'completo':True,'esiti':{'suite':'OK'}}),encoding='utf-8')
             plan=out/'piano-test.json'
             log=out/'suite.log'
@@ -57,7 +57,7 @@ class LauncherTests(unittest.TestCase):
                 self.assertNotIn('dist/'+name,z.namelist())
             self.assertFalse(any(name.lower().endswith(('.pem','.key','.pfx')) for name in z.namelist()))
             version=json.loads(z.read('dist/build-manifest.json'))['version']
-            self.assertEqual(version,'11.3-beta.1')
+            self.assertEqual(version,'11.4-beta.1')
             tree=ast.parse(z.read('tests/test_browser.py'))
             suite=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=='BrowserTests')
             names=[n.name for n in suite.body if isinstance(n,ast.FunctionDef) and n.name.startswith('test_')]

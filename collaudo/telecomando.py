@@ -1,4 +1,4 @@
-"""One private handheld controller. No files, scene content or device permissions on the LAN."""
+"""One private handheld controller with an optional, short-lived projection monitor."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from qr_regia import address_qr, private_ip
 import json
@@ -9,7 +9,10 @@ import threading
 import time
 
 ACTIONS = frozenset('cue-welcome cue-slides cue-quiz cue-mime cue-poll cue-moment cue-podium slides next quiz poll mime pause resume close reveal mute sound softer louder pauseAuto photo video effect picture'.split()) | frozenset(
-    f'pick{team}{choice}' for team in '012' for choice in '012x')
+    f'pick{team}{choice}' for team in '012' for choice in '012x') | {'free','kiss'} | {f'step{i}' for i in range(20)}
+SCENES = frozenset('welcome slides quiz poll mime moment podium hall backTree finale'.split())
+MAX_FRAME = 65536
+MAX_AGE = 1.6
 
 
 class Denied(Exception):
@@ -36,14 +39,40 @@ class Relay:
         self.enabled = False
         self.revision = self.failures = 0
         self.contact = self.seen = self.deadline = 0
+        self.stream = self.closed = self.number = 0
+        self.watching = False
+        self.frame = None
+        self.frame_time = 0
+
+    def expire(self, now):
+        if now-self.contact > 5 or now >= self.deadline or (self.enabled and now-self.seen > 45):
+            self.reset()
+        if now-self.frame_time >= MAX_AGE or now-self.contact >= 2 or now-self.seen >= 2:
+            self.frame = None
+
+    def preview(self, desk, token, number, image=None):
+        # This channel cannot approve, queue commands, renew a session or change its revision.
+        with self.lock:
+            now = self.now()
+            self.expire(now)
+            require(self.enabled and self.stream and self.watching and self.snapshot
+                    and self.snapshot['air'] != 'Buio' and now-self.contact < 2 and now-self.seen < 2)
+            if desk:
+                require(token == self.host and number == self.stream)
+                require(isinstance(image, bytes) and 5 <= len(image) <= MAX_FRAME and
+                        image.startswith(b'\xff\xd8\xff') and image.endswith(b'\xff\xd9'))
+                self.frame_time, self.frame = now, image
+                self.number += 1
+                return b''
+            require(token == self.phone and self.frame and 0 < number <= self.number)
+            return self.frame
 
     def request(self, desk, data):
         require(isinstance(data, dict))
         op, token = data.get('op'), data.get('token')
         with self.lock:
             now = self.now()
-            if now - self.contact > 5 or now >= self.deadline or (self.enabled and now-self.seen > 45):
-                self.reset()
+            self.expire(now)
             if desk and op == 'open':
                 require(not self.host)
                 self.host = secrets.token_urlsafe(32)
@@ -57,6 +86,13 @@ class Relay:
                 if op == 'stop':
                     self.reset()
                     return {}
+                if op == 'cut':
+                    n = data.get('stream')
+                    require(self.enabled and type(n) is int and n > 0)
+                    self.closed = max(n, self.closed)
+                    if self.stream <= self.closed:
+                        self.stream, self.frame = 0, None
+                    return {}
                 if op == 'approve':
                     require(self.proof and not self.enabled and data.get('proof') == self.proof)
                     self.enabled = True
@@ -67,7 +103,21 @@ class Relay:
                 require(isinstance(state, dict) and isinstance(state.get('allowed'), list))
                 require(all(isinstance(a, str) and a in ACTIONS for a in state['allowed']))
                 require(state.get('automation','off') in ('off','plan','paused','ready'))
-                require(set(state)-{'automation'} == {'air','next','allowed','volume','muted','phase','hint','epoch','seconds'})
+                require(set(state)-{'automation','plan','cursor'} == {'air','next','allowed','volume','muted','phase','hint','epoch','seconds'})
+                if 'plan' in state or 'cursor' in state:
+                    plan = state.get('plan')
+                    require(isinstance(plan,list) and 1 <= len(plan) <= 20)
+                    require(type(state.get('cursor')) is int and 0 <= state['cursor'] <= len(plan))
+                    for row in plan:
+                        require(isinstance(row,list) and len(row)==3 and isinstance(row[0],str) and row[0] in SCENES
+                                and type(row[1]) is int and 0 <= row[1] <= 3600 and type(row[2]) is bool)
+                stream = data.get('stream',0)
+                require(type(stream) is int and 0 <= stream <= 2**31)
+                if not self.enabled or stream <= self.closed or state['air'] == 'Buio':
+                    stream = 0
+                if stream != self.stream or self.snapshot and self.snapshot['air'] != state['air']:
+                    self.frame = None
+                self.stream = stream
                 # The countdown changes independently of answers and navigation.
                 if self.snapshot is not None:
                     self.snapshot['seconds'] = state['seconds']
@@ -90,7 +140,8 @@ class Relay:
                         command = None
                     else:
                         self.awaiting = True
-                return dict(proof=self.proof, active=self.enabled, command=command and command['key'])
+                return dict(proof=self.proof, active=self.enabled, command=command and command['key'],
+                            watch=bool(self.stream and self.watching and now-self.seen < 2))
             if op == 'pair':
                 require(self.pin and not self.phone and self.failures < 5)
                 code = data.get('code')
@@ -108,7 +159,12 @@ class Relay:
             if op == 'poll':
                 if not self.enabled or not self.snapshot:
                     return dict(wait=True)
-                return dict(state=self.snapshot, revision=self.revision, pending=bool(self.command or self.awaiting), outcome=self.outcome)
+                self.watching = data.get('watch') is True
+                if not self.watching:
+                    self.frame = None
+                return dict(state=self.snapshot, revision=self.revision, pending=bool(self.command or self.awaiting),
+                            outcome=self.outcome, sharing=bool(self.stream), fresh=now-self.contact < 2,
+                            frame=self.number if self.frame else 0)
             key = data.get('key')
             require(op == 'send' and self.enabled and self.snapshot and now-self.contact < 2)
             require(key in self.snapshot['allowed'] and not self.command and not self.awaiting and data.get('revision') == self.revision)
@@ -117,7 +173,36 @@ class Relay:
             return dict(queued=True)
 
 
+def preview_post(handler, desk):
+    try:
+        require(handler.headers.get('Host') == handler.server.authority and handler.headers.get('Origin') == handler.server.origin)
+        require('Transfer-Encoding' not in handler.headers)
+        number = int(handler.headers.get('X-Preview', '0'))
+        token = handler.headers.get('X-Operator')
+        length = int(handler.headers.get('Content-Length', '0'))
+        require(0 < number and token and (5 <= length <= MAX_FRAME if desk else length == 0))
+        require(not desk or handler.headers.get_content_type() == 'image/jpeg')
+        handler.connection.settimeout(2)
+        data = handler.rfile.read(length) if desk else None
+        require(not desk or len(data) == length)
+        body = handler.server.relay.preview(desk,token,number,data)
+        code = 204 if desk else 200
+    except (Denied, ValueError, OSError, TypeError):
+        code, body = 403, b''
+    handler.send_response(code)
+    handler.send_header('Cache-Control','no-store, private')
+    handler.send_header('X-Content-Type-Options','nosniff')
+    if code != 204:
+        handler.send_header('Content-Type','image/jpeg' if code == 200 else 'text/plain')
+        handler.send_header('Content-Length',str(len(body)))
+    handler.end_headers()
+    if body:
+        handler.wfile.write(body)
+
+
 def post(handler, desk):
+    if handler.path == '/preview':
+        return preview_post(handler,desk)
     try:
         require(handler.path == '/control' and handler.headers.get('Host') == handler.server.authority)
         require(handler.headers.get('Origin') == handler.server.origin)
@@ -157,7 +242,7 @@ class Handset(BaseHTTPRequestHandler):
         for k,v in [('Content-Type','text/html; charset=utf-8'), ('Content-Length',str(len(body))),
                     ('Cache-Control','no-store'), ('X-Frame-Options','DENY'),
                     ('Permissions-Policy','camera=(), microphone=(), geolocation=()'),
-                    ('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")]:
+                    ('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")]:
             self.send_header(k,v)
         self.end_headers()
         self.wfile.write(body)

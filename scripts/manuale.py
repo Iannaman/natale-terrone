@@ -146,7 +146,15 @@ def capture(browser,local,phone):
     m.select_option('#cue','poll')
     m.wait_for_selector('#take:enabled')
     assert pin not in m.inner_text('body')
+    m.evaluate('window.scrollTo(0,0)')
     shot(m,'mobile')
+    shot(m,'mobile-cue','#catalog')
+    m.click('#plan summary')
+    m.select_option('#step','6')
+    m.wait_for_selector('#takeStep:enabled')
+    assert '★' in m.inner_text('#step')
+    shot(m,'mobile-star','#plan')
+    m.click('#plan summary')
     m.click('#take')
     m.click('[data-key=poll]:enabled')
     m.wait_for_selector('[data-key=pick00]:enabled')
@@ -178,6 +186,98 @@ def capture(browser,local,phone):
     ctx.close()
 
 
+def capture_monitor(browser,local,phone):
+    # The only eligible source in this disposable Chromium profile is the
+    # synthetic public StageBrio tab. No fake media API or desktop capture.
+    ctx=browser.new_context(viewport=dict(width=1152,height=648),reduced_motion='reduce')
+    ctx.set_default_timeout(12000)
+    p=ctx.new_page()
+    p.goto(local.origin+'/')
+    p.wait_for_selector('#join')
+    p.click('#deskHome')
+    with p.expect_popup() as pop:
+        p.click('[data-act=pop]')
+    r=pop.value
+    r.set_viewport_size(dict(width=1000,height=900))
+    r.click('[data-mobile]')
+    r.click('[data-link]')
+    status=r.locator('[data-pair-status]')
+    status.filter(has_text='Codice per').wait_for()
+    pin=re.search(r'\b[0-9]{8}\b',status.inner_text())[0]
+    m=browser.new_page(viewport=dict(width=390,height=844),device_scale_factor=2,has_touch=True)
+    m.set_default_timeout(12000)
+    m.goto(phone.origin+'/')
+    m.fill('#pin',pin)
+    m.click('#join button')
+    r.click('[data-allow]')
+    m.wait_for_selector('main')
+    p.evaluate("document.title='StageBrio-Sala-Test114'")
+    p.bring_to_front()
+    r.bring_to_front()
+    r.wait_for_selector('[data-monitor-switch]')
+    shot(r,'share-start','[data-pair]')
+    r.click('[data-monitor-switch]')
+    try:
+        m.wait_for_selector('#frame:visible')
+        assert m.evaluate('document.querySelector("#frame").naturalWidth')==480
+        assert m.evaluate('document.querySelector("#frame").naturalHeight')==270
+        assert m.is_disabled('[data-key=photo]')
+        assert pin not in m.inner_text('body')
+        shot(r,'share-on','[data-pair]')
+        shot(m,'monitor-on')
+        def src():
+            return m.get_attribute('#frame','src')
+        first=src()
+        m.click('#plan summary')
+        m.select_option('#step','2')
+        m.wait_for_selector('#takeStep:enabled')
+        assert p.is_hidden('#showScreen')
+        shot(m,'mobile-step','#plan')
+        m.click('#takeStep')
+        p.locator('#showScreen h2').filter(has_text='Quiz').wait_for()
+        m.click('[data-key=quiz]:enabled')
+        p.wait_for_selector('#showScreen [data-clock]')
+        m.click('[data-key=pick01]:enabled')
+        p.locator('#showScreen output').filter(has_text='1 / 3').wait_for()
+        m.click('[data-key=pause]:enabled')
+        p.locator('#showScreen output').filter(has_text='Pausa').wait_for()
+        m.locator('#phase').filter(has_text='in pausa').wait_for()
+        # Wait for the paused frame to replace the previous view.
+        for _ in range(2):
+            last=src()
+            m.wait_for_function("old=>{const f=document.querySelector('#frame');return !f.hidden&&f.src!==old}",arg=last)
+        assert src()!=first
+        m.evaluate('window.scrollTo(0,0)')
+        shot(m,'monitor-quiz')
+        m.click('#enlarge')
+        m.set_viewport_size(dict(width=844,height=390))
+        shot(m,'mobile-wide')
+        m.click('#enlarge')
+        m.set_viewport_size(dict(width=390,height=844))
+        m.click('#watch')
+        m.wait_for_selector('#frame',state='hidden')
+        m.click('#watch')
+        m.wait_for_selector('#frame:visible')
+        r.click('[data-black]')
+        m.wait_for_selector('#frame',state='hidden')
+        assert m.get_attribute('#frame','src') is None
+        r.click('[data-black]')
+        m.click('[data-key=resume]:enabled')
+        p.wait_for_selector('#showScreen [data-clock]')
+        r.click('[data-revoke]')
+        m.wait_for_selector('#join')
+        print('OK · real tab capture, paired handset, private cue, quiz, hide, blackout, revoke')
+    except Exception:
+        print('Monitor PC:',r.inner_text('[data-monitor-info]'))
+        print('Monitor DJ:',m.inner_text('#signal'))
+        print('Projection visible:',p.evaluate('!document.hidden'))
+        raise
+    finally:
+        m.close()
+        ctx.close()
+
+
+
 if __name__=='__main__':
     OUT.mkdir(exist_ok=True)
     with sb.LocalServer(('127.0.0.1',0),partial(sb.PublicFiles,directory=ROOT/'dist')) as local, telecomando.connect(local,port=0) as phone:
@@ -185,6 +285,13 @@ if __name__=='__main__':
             threading.Thread(target=server.serve_forever,daemon=True).start()
         try:
             with sync_playwright() as pw:
+                if '--monitor' in sys.argv:
+                    browser=pw.chromium.launch(headless=False,args=['--auto-select-tab-capture-source-by-title=StageBrio-Sala-Test114'])
+                    try:
+                        capture_monitor(browser,local,phone)
+                    finally:
+                        browser.close()
+                    sys.exit(0)
                 browser=pw.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])
                 try:
                     capture(browser,local,phone)

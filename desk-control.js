@@ -149,8 +149,22 @@ window.DeskControl=(()=>{
    if(!response.ok)throw Error('offline')
    return response.json()
   }
+  const monitor=ProjectionMonitor(box,{
+   connected:()=>active&&!closed,visible:()=>!closed&&active&&api.projectionVisible(),
+   cut:stream=>{if(token&&!closed)post('cut',{stream}).catch(()=>{})},
+   async send(stream,image,request){
+    const timer=setTimeout(()=>request.abort(),1300)
+    try{
+     const response=await fetch('/preview',{method:'POST',signal:request.signal,
+      headers:{'X-Operator':token,'X-Preview':String(stream),'Content-Type':'image/jpeg'},body:image})
+     if(!response.ok)throw Error()
+    }finally{clearTimeout(timer)}
+   }
+  })
   function stop(message){
    clearTimeout(job);clearInvite()
+   if(closed)monitor.dispose()
+   else monitor.show(false)
    const stopping=token&&post('stop').catch(()=>{})
    token=proof='';active=false;consent.checked=false
    link.hidden=!local;link.disabled=!!stopping;approve.hidden=revoke.hidden=consent.parentElement.hidden=true
@@ -163,8 +177,8 @@ window.DeskControl=(()=>{
   async function sync(){
    const session=token
    try{
-    const state=snapshot(),start=performance.now()
-    const result=await post('sync',{state,accepted})
+    const state=snapshot(),stream=monitor.stream(),start=performance.now()
+    const result=await post('sync',{state,accepted,stream})
     if(!token||session!==token||closed)return
     if(ends){
      const left=Math.max(0,Math.ceil((ends-performance.now())/1000))
@@ -172,7 +186,9 @@ window.DeskControl=(()=>{
      if(expiry.textContent!==remaining)expiry.textContent=remaining
     }
     if(result.active){
+     if(!active)monitor.show(true)
      active=true;approve.hidden=true;consent.parentElement.hidden=false
+     monitor.sample(stream,result.watch)
      mobile.textContent='Telefono collegato'
      const note='Connesso · '+(api.capture()?'Autorizza qui le riprese se desideri.':'Per le riprese attiva prima webcam e microfono sul PC.')
      if(status.textContent!==note)status.textContent=note

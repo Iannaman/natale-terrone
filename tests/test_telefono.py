@@ -51,6 +51,55 @@ class ControlTests(unittest.TestCase):
         self.call(True,dict(op='stop',token=self.host))
         self.assertRaises(tel.Denied,self.send)
 
+    def test_preview_requires_both_roles_and_consent(self):
+        image=b'\xff\xd8\xffframe\xff\xd9'
+        preview=self.call.__self__.preview
+        self.assertRaises(tel.Denied,preview,True,self.host,1,image)
+        self.pair()
+        self.assertFalse(self.call(True,dict(op='sync',state=self.state,token=self.host,stream=1))['watch'])
+        self.assertRaises(tel.Denied,preview,True,self.host,1,image)
+        def poll(watch=True):
+            return self.call(False,dict(op='poll',token=self.phone,watch=watch))
+        self.assertEqual(poll()['frame'],0)
+        self.assertRaises(tel.Denied,preview,True,self.phone,1,image)
+        self.assertRaises(tel.Denied,preview,True,self.host,1,b'corrupt')
+        self.assertRaises(tel.Denied,preview,True,self.host,1,image[:3]+b'0'*65536+image[-2:])
+        preview(True,self.host,1,image)
+        n=poll()['frame']
+        self.assertRaises(tel.Denied,preview,False,self.host,n)
+        self.assertEqual(preview(False,self.phone,n),image)
+        self.assertEqual(poll()['revision'],self.revision)
+        self.send()
+        preview(True,self.host,1,image)
+        self.assertEqual(self.call(True,dict(op='sync',state=self.state,token=self.host,stream=1))['command'],'quiz')
+        self.assertEqual(poll(False)['frame'],0)
+        self.assertRaises(tel.Denied,preview,False,self.phone,n)
+        poll()
+        preview(True,self.host,1,image)
+        self.now+=1.7
+        self.assertEqual(poll()['frame'],0)
+        self.assertRaises(tel.Denied,preview,False,self.phone,n)
+        self.call(True,dict(op='cut',token=self.host,stream=1))
+        self.assertFalse(self.call(True,dict(op='sync',state=self.state,token=self.host,stream=1))['watch'])
+        self.assertRaises(tel.Denied,preview,True,self.host,1,image)
+        self.assertTrue(self.call(True,dict(op='sync',state=self.state,token=self.host,stream=2))['watch'])
+        preview(True,self.host,2,image)
+        self.call(False,dict(op='leave',token=self.phone))
+        self.assertIsNone(self.call.__self__.frame)
+        self.assertRaises(tel.Denied,preview,False,self.phone,n)
+
+    def test_private_plan_contract_and_stale_step(self):
+        self.state.update(plan=[['quiz',0,True],['slides',15,False]],cursor=0,allowed=['step0','step1'])
+        self.pair()
+        self.send('step0')
+        self.state={**self.state,'plan':list(reversed(self.state['plan']))}
+        self.assertIsNone(self.sync()['command'])
+        self.assertEqual(self.call(False,dict(op='poll',token=self.phone))['outcome'],'stale')
+        for bad in [dict(cursor=3),dict(plan=[['quiz',0,True,'Privato']]),dict(plan=[['Privato',0,True]]),
+                    dict(plan=[['quiz',0,1]]),dict(plan=[['quiz',3601,False]]),dict(allowed=['step20'])]:
+            self.assertRaises(tel.Denied,self.call,True,dict(op='sync',state={**self.state,**bad},token=self.host))
+
+
     def test_single_delivery_and_expiry(self):
         self.pair()
         self.send()
@@ -138,6 +187,134 @@ class PhoneTests(unittest.TestCase):
             threading.Thread(target=server.serve_forever,daemon=True).start()
             self.addCleanup(server.server_close)
             self.addCleanup(server.shutdown)
+
+    def test_http_preview_is_post_only_and_isolated(self):
+        for origin in (self.local.origin,self.mobile.origin):
+            self.assertRaises(HTTPError,urlopen,origin+'/preview')
+            for size in (0,10,65537):
+                r=Request(origin+'/preview',b'm'*size,{'Content-Type':'image/jpeg','Origin':origin,
+                          'X-Operator':'unused','X-Preview':'1'})
+                with self.assertRaises(HTTPError) as err:
+                    urlopen(r)
+                self.assertEqual(err.exception.code,403)
+                self.assertIn('no-store',err.exception.headers['Cache-Control'])
+
+    def test_remote_monitor_privacy_and_scene_controls(self):
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(executable_path=os.getenv('TEST_CHROMIUM'))
+            try:
+                p=browser.new_page()
+                p.set_default_timeout(10000)
+                p.goto(self.local.origin+'/')
+                p.click('#deskHome')
+                with p.expect_popup() as pop:
+                    p.click('[data-act=pop]')
+                r=pop.value
+                r.set_default_timeout(10000)
+                r.click('[data-mobile]')
+                r.click('[data-link]')
+                r.locator('[data-pair-status]').filter(has_text='Codice per').wait_for()
+                pin=re.search(r'\b[0-9]{8}\b',r.inner_text('[data-pair-status]'))[0]
+                m=browser.new_page(viewport=dict(width=320,height=660),has_touch=True)
+                m.set_default_timeout(10000)
+                m.goto(self.mobile.origin)
+                m.fill('#pin',pin)
+                m.click('#join button')
+                r.wait_for_selector('[data-allow]')
+                self.assertTrue(r.is_hidden('[data-monitor]'))
+                r.click('[data-allow]')
+                m.wait_for_selector('main')
+                self.assertTrue(m.is_hidden('#frame'))
+                self.assertTrue(m.is_disabled('[data-key=kiss]'))
+                self.assertTrue(m.evaluate('document.body.scrollWidth<=innerWidth'))
+                m.click('#plan summary')
+                m.select_option('#step','3')
+                self.assertIn('dal PC',m.inner_text('#stepNote'))
+                self.assertTrue(m.is_disabled('#takeStep'))
+                m.select_option('#step','2')
+                self.assertTrue(p.is_hidden('#showScreen'))
+                m.click('#takeStep:enabled')
+                p.locator('#showScreen h2').filter(has_text='Quiz').wait_for()
+                m.click('[data-key=quiz]:enabled')
+                m.click('[data-key=pick00]:enabled')
+                p.locator('#showScreen output').filter(has_text='1 / 3').wait_for()
+                m.click('[data-key=free]:enabled')
+                p.wait_for_selector('#showScreen',state='hidden')
+                m.click('[data-key=resume]:enabled')
+                p.locator('#showScreen output').filter(has_text='1 / 3').wait_for()
+                m.click('[data-key=pause]:enabled')
+                # Only the browser picker is simulated. The actual encoding, transport, decoding
+                # and revocation run through both servers. No physical input is requested.
+                p.evaluate("""()=>{
+                  navigator.mediaDevices.setCaptureHandleConfig=c=>window.testHandle=c.handle
+                }""")
+                r.evaluate("""()=>{
+                  window.picked='window'
+                  navigator.mediaDevices.getDisplayMedia=async opts=>{
+                    window.options=opts
+                    if(picked==='cancel')throw new DOMException('Cancel','NotAllowedError')
+                    const c=document.createElement('canvas')
+                    c.width=640;c.height=360
+                    const ctx=c.getContext('2d')
+                    window.paint=color=>{ctx.fillStyle=color;ctx.fillRect(0,0,c.width,c.height)}
+                    const stream=c.captureStream(5)
+                    const t=window.testTrack=stream.getVideoTracks()[0]
+                    t.getSettings=()=>({displaySurface:window.picked})
+                    t.getCaptureHandle=()=>({origin:opener.location.origin,handle:window.wrong?'other':opener.testHandle})
+                    setTimeout(()=>paint('#de1542'),80)
+                    return stream
+                  }
+                }""")
+                for choice,wrong in [('cancel',False),('window',False),('browser',True)]:
+                    r.evaluate('([kind,wrong])=>{window.picked=kind;window.wrong=wrong}',[choice,wrong])
+                    r.click('[data-monitor-switch]')
+                    r.locator('[data-monitor-info]').filter(has_text='annullata' if choice=='cancel' else 'non riconosciuta').wait_for()
+                    self.assertTrue(m.is_hidden('#frame'))
+                    if choice!='cancel':
+                        self.assertEqual(r.evaluate('testTrack.readyState'),'ended')
+                r.evaluate('window.wrong=false')
+                r.click('[data-monitor-switch]')
+                m.wait_for_selector('#frame:visible')
+                self.assertFalse(r.evaluate('options.audio'))
+                self.assertTrue(m.is_disabled('[data-key=photo]'))
+                self.assertEqual(m.evaluate('[document.querySelector("#frame").naturalWidth,document.querySelector("#frame").naturalHeight]'),[480,270])
+                pixel="""()=>{let c=document.createElement('canvas').getContext('2d')
+                  c.drawImage(document.querySelector('#frame'),0,0)
+                  return Array.from(c.getImageData(1,1,1,1).data)}"""
+                self.assertGreater(m.evaluate(pixel)[0],160)
+                r.evaluate("paint('#15dd49')")
+                m.wait_for_function('()=>('+pixel+')()[1]>170')
+                m.click('#enlarge')
+                self.assertIsNotNone(m.get_attribute('#monitor','data-big'))
+                m.click('#enlarge')
+                m.click('#watch')
+                m.wait_for_selector('#frame',state='hidden')
+                self.assertIsNone(m.get_attribute('#frame','src'))
+                r.locator('[data-monitor-info]').filter(has_text='in pausa').wait_for()
+                m.click('#watch')
+                m.wait_for_selector('#frame:visible')
+                r.click('[data-monitor-switch]')
+                m.wait_for_selector('#frame',state='hidden')
+                self.assertEqual(r.evaluate('testTrack.readyState'),'ended')
+                m.click('[data-key=mute]:enabled')
+                r.wait_for_selector('[data-quiet][aria-pressed=true]')
+                r.click('[data-monitor-switch]')
+                m.wait_for_selector('#frame:visible')
+                r.evaluate('window.wrong=true')
+                m.wait_for_selector('#frame',state='hidden')
+                self.assertEqual(r.evaluate('testTrack.readyState'),'ended')
+                r.evaluate('window.wrong=false')
+                r.click('[data-monitor-switch]')
+                m.wait_for_selector('#frame:visible')
+                r.click('[data-revoke]')
+                m.wait_for_selector('#join')
+                self.assertIsNone(m.get_attribute('#frame','src'))
+                self.assertEqual(r.evaluate('testTrack.readyState'),'ended')
+                self.assertIsNone(self.mobile.relay.frame)
+            finally:
+                browser.close()
+
 
     def test_http_separation(self):
         with urlopen(self.local.origin+'/') as r:
@@ -297,6 +474,9 @@ class PhoneTests(unittest.TestCase):
                 r.check('[data-consent]')
                 press('photo')
                 p.wait_for_selector('#take[data-kind=photo]:visible')
+                r.keyboard.press('Escape')
+                press('kiss')
+                p.wait_for_selector('#take[data-kind=kiss]:visible')
                 r.keyboard.press('Escape')
                 press('video')
                 p.wait_for_selector('#take[data-kind=video]:visible')

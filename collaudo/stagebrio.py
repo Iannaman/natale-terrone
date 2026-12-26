@@ -123,7 +123,7 @@ def main():
         print('Regia portatile:',server.phone_url,'- Separa regia > Telefono')
     url=URL+('sala.html' if opts.sala else '')
     with server:
-        print('StageBrio 11.3 Beta 1 in locale', url, flush=True)
+        print('StageBrio 11.4 Beta 1 in locale', url, flush=True)
         print('Apri in Chrome o Edge. Tieni aperta questa finestra. Ctrl+C per fermare.',flush=True)
         try:
             webbrowser.open_new_tab(url)

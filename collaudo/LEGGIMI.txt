@@ -1,4 +1,19 @@
-﻿STAGEBRIO   /   11.3 BETA 1
+﻿STAGEBRIO   /   11.4 BETA 1
+
+REGIA SMARTPHONE 11.4
+Avvia TELEFONO.cmd e abbina il telefono come descritto in REGIA DEL CONDUTTORE.
+Sul PC apri Telefono > Condividi proiezione. Scegli la scheda della sala.
+Condividi solo con il conduttore autorizzato. Chi guarda il monitor vede anche
+le immagini delle persone in onda. I comandi per le riprese richiedono un
+consenso separato sul PC. Non occorre il microfono del telefono.
+La regia verifica la scheda. Se il browser non può identificarla, i comandi
+restano disponibili. Non selezionare la regia, un desktop o una finestra.
+Sul telefono usa Monitor > Ingrandisci oppure Nascondi. Il monitor mostra
+una o due immagini al secondo senza audio. Controlla In onda dopo ogni azione.
+In Scaletta seleziona un numero e conferma In onda. La stella indica i preferiti.
+Con Passa a regia libera puoi lasciare la sequenza e riprendere un turno in pausa.
+Dal PC premi Interrompi anteprima per fermare solo le immagini. Dopo Buio
+condividi di nuovo. Revoca accesso chiude anche i comandi del telefono.
 
 REGIA 11.3
 Il pannello StageBrio apre le quattro azioni di avvio.
@@ -90,7 +105,7 @@ disponibili offline oppure sposta il sorgente/kit in C:/StageBrio.
 I percorsi con spazi sono supportati. Non usare la vista interna allo ZIP.
 La build sorgente genera dist, scripts e tests dentro collaudo; non inserire
 file personali in dist. Risultati e Avvio.log restano accanto al launcher.
-Il vecchio ESITI-ALPHA8.html documenta la baseline, non i test 11.3 Beta 1.
+Il vecchio ESITI-ALPHA8.html documenta la baseline, non i test 11.4 Beta 1.
 
 Chiudi la console del kit precedente ed estrai tutto in una cartella nuova.
 Prima di provare la nuova versione esporta il backup della serata. Il browser

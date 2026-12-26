@@ -1,6 +1,17 @@
-# StageBrio · 11.3-beta.1
+# StageBrio · 11.4-beta.1
 
 La versione pubblica su `main` resta in beta. Lo sviluppo e la preparazione del kit Windows proseguono su `develop`. Prima di aggiornare, esporta il backup da **Serate** e conserva a parte le riprese.
+
+## 11.4 Beta 1 · Regia smartphone e anteprima remota
+
+- Apri **TELEFONO.cmd** e associa il telefono del DJ dalla regia separata. Il telefono dispone di accessi diretti a Monitor, Scene, Giochi e Riprese. In alto leggi la scena in onda, la prossima e il tempo del turno.
+- In **Telefono → Condividi proiezione** sul PC scegli la **scheda StageBrio della sala**. Usa un browser che permetta di identificarla. La regia rifiuta il desktop, le finestre e le altre schede. L’anteprima è facoltativa e mostra anche le persone e le foto proiettate. Condividila solo con un operatore autorizzato.
+- **Monitor** riceve immagini senza audio, 480 × 270, circa una o due al secondo. Ingrandisci, ruota il telefono o usa Nascondi per sospendere il trasferimento. Per terminare la condivisione usa **Interrompi anteprima** sul PC. Buio e interruzione della cattura richiedono una nuova condivisione. Revoca accesso termina anche i comandi.
+- **Scene** prepara un cambio libero. **Scaletta** permette di scegliere un numero e confermarlo con In onda. La stella segnala i preferiti. Il punto di ripartenza di Avanti cambia solo con il passaggio numerato. Nomi privati e percorsi non entrano nella lista del telefono. Giostra, Sorteggio e Finale richiedono ancora il PC.
+- Con **Passa a regia libera** sospendi la scaletta. Un turno aperto resta recuperabile con Riprendi turno. Il consenso sul PC per Foto, Video e Kiss Cam è separato dalla condivisione della proiezione.
+- La rete privata e il certificato per il telefono restano necessari. Il servizio mantiene solo il fotogramma più recente in memoria e scarta le immagini scadute. Il monitor non registra file. In caso di ritardo segui le indicazioni testuali e verifica la sala prima del cambio.
+
+Per ripetere la verifica con una vera scheda di esempio usa `python scripts/build.py --sala`, `python scripts/manuale.py` e, in una sessione grafica con Chromium installato da Playwright, `python scripts/manuale.py --monitor`. Su Linux senza schermo usa `xvfb-run -a`. Le immagini restano in `schermate`, fuori dal pacchetto.
 
 ## 11.3 Beta 1 · Conduzione e passaggi personalizzati
 
@@ -80,7 +91,7 @@ Il tema accompagna la serata e le copie. Per cambiare tema crea una serata e imp
 
 Arena nel kit usa il voto manuale. Il telefono abbinato è riservato al conduttore.
 
-## Kit 11.3 Beta 1 · Regia e proiezione
+## Kit 11.4 Beta 1 · Regia e proiezione
 
 - Premi **R** per aprire la regia. Scene, Videocamera e Automatismi sono raggruppati in alto. **S** apre Slideshow, **G** Giostra e **T** torna al sorteggio. **C**, **V** e **D** lanciano Kiss Cam, Video e Dance Cam. Con **Maiusc** gli stessi tasti attivano o disattivano rispettivamente Kiss Cam, video e sfide automatiche. **Alt + 0** ferma gli automatismi, inclusi Palco e Crowd. **?** mostra i tasti.
 - In Giostra **Alt + 1–8** sceglie Star, Mani, Destra e sinistra, Night, Battimani, Ola, Freeze o Cuore. **Alt + K** sceglie a caso. La registrazione richiede la selezione esplicita di una modalità in Crowd Control.
@@ -146,7 +157,7 @@ In **Scene** scegli la scena e l’ingresso con taglio, dissolvenza o tendina. L
 
 ## Kit di collaudo
 
-**Alpha 8.1 — avvio da sorgenti e kit.** Puoi scaricare il ramo develop con Code → Download ZIP, estrarre l'intero archivio e aprire `collaudo/COLLAUDO.cmd`. La distribuzione viene generata automaticamente; sul portatile serve Python 3.10–3.13 (consigliato 3.12), non Node.js né Git. In alternativa scarica l'artefatto `StageBrio-11.3-Beta1-Collaudo` da GitHub Actions, estrai lo ZIP interno, quindi avvia `COLLAUDO.cmd` nella radice del kit. Per generarlo come sviluppatore: `python scripts/kit.py` (richiede Node.js).
+**Alpha 8.1 — avvio da sorgenti e kit.** Puoi scaricare il ramo develop con Code → Download ZIP, estrarre l'intero archivio e aprire `collaudo/COLLAUDO.cmd`. La distribuzione viene generata automaticamente; sul portatile serve Python 3.10–3.13 (consigliato 3.12), non Node.js né Git. In alternativa scarica l'artefatto `StageBrio-11.4-Beta1-Collaudo` da GitHub Actions, estrai lo ZIP interno, quindi avvia `COLLAUDO.cmd` nella radice del kit. Per generarlo come sviluppatore: `python scripts/kit.py` (richiede Node.js).
 
 Prima di eseguire le prove puoi aprire `DIAGNOSTICA.cmd`: verifica struttura, build, integrità e disponibilità del browser senza installare pacchetti pip o aprire il browser. Consulta `Avvio.log` nella stessa directory. I codici di uscita sono 0 (preparazione OK), 2 (file/build), 3 (Python), 4 (dipendenze), 5 (prova/server). Su OneDrive seleziona **Conserva sempre su questo dispositivo** e attendi la sincronizzazione; ove necessario copia tutto in una cartella locale corta. I risultati restano accanto al launcher, in `Risultati`. Non inserire risorse personali nella distribuzione generata dai sorgenti; usa il selettore foto. Se RAPIDO riesce, si apre la prova guidata nello stesso sito locale di StageBrio. `SALA.cmd` avvia soltanto la seconda fase a server spento. La pagina di prova è inclusa solo nel kit.
 

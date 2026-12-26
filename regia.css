@@ -227,6 +227,10 @@ body>.console .regiaHead{padding:14px 0}
 .console [data-hint],.console [data-pair-status]{flex:1 0 100%;min-width:0;color:#d0def0;margin:0;font:13px/1.35 system-ui}
 .console [data-pair-status]{color:#a1f2de;font-size:16px;user-select:text}
 .console [data-pair] label{flex:1 0 100%;margin:2px 0}
+.console [data-monitor]{flex:1 0 100%;display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid #45637a;padding:12px 0 4px}
+.console [data-monitor]>div{flex:1 1 270px;min-width:0}
+.console [data-monitor-info]{font:14px/1.45 system-ui;color:#cce0ef;margin:5px 0 0}
+.console [data-monitor-switch][aria-pressed=true]{background:#92354e;color:white}
 .console[data-view=simple] :is([data-advanced],.fastFields,[data-quick],.scenePanel,.deskLegend,[data-inspect],.indicators,[data-tab]:not([data-tab=show],[data-tab=scene]),[data-act=resetGame],[data-act=demoMenu],[data-act=cam-dance],[data-act=cam-toast],[data-act=cam-face],[data-act=cam-freeze],[data-act=cam-mistletoe],[data-show-action=skip],section[data-local],.archiveDesk,[data-act=finale],[data-act=replay],[data-roster],.autoRow label,[data-act=visual],[data-act=retryHall]){display:none!important}
 .console[data-view=simple] .overview{grid-template-columns:24% 1fr}
 .console[data-view=simple] .deskGrid{grid-template-columns:1fr}
