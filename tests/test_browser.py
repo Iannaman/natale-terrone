@@ -794,10 +794,23 @@ class BrowserTests(unittest.TestCase):
         r.click('[data-show-action=preview]')
         self.assertEqual(r.get_attribute('[data-cue-view]','data-frame'),'neon')
         self.assertTrue(p.is_hidden('#slidesView'))
+        # Check the audio element itself. The UI can hide its button while a loop is still playing.
+        p.evaluate("""()=>{
+          const release=URL.revokeObjectURL
+          window.released=[]
+          URL.revokeObjectURL=url=>{released.push(url);release.call(URL,url)}
+          window.Audio=class extends window.Audio {
+            constructor(...args){
+              super(...args)
+              if(this.src.startsWith('blob:'))window.localTrack={audio:this,url:this.src}
+            }
+          }
+        }""")
         r.click('[data-cue-go]')
         p.wait_for_selector('#slidesView[data-frame=neon][data-hide-mark]')
         self.assertTrue(p.is_hidden('#projectionLogo'))
         r.wait_for_selector('[data-song-toggle]:visible')
+        self.assertTrue(p.evaluate("localTrack.audio.loop && !released.includes(localTrack.url)"))
         self.wait_saved("""async()=>{
           const row=await Nights.get(localStorage.getItem('nt-11-active'))
           const step=row.show.steps[1]
@@ -806,6 +819,8 @@ class BrowserTests(unittest.TestCase):
         r.click('[data-free]')
         self.assertFalse(p.locator('#slidesView[data-hide-mark],#slidesView[data-frame=neon]').count())
         r.wait_for_selector('[data-song-toggle]',state='hidden')
+        self.assertTrue(p.evaluate("""localTrack.audio.paused && !localTrack.audio.hasAttribute('src')
+          && released.filter(url=>url===localTrack.url).length===1"""))
         r.close()
         p.reload()
         p.wait_for_selector('#join')

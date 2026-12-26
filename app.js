@@ -234,7 +234,7 @@ function playback(){
 }
 // Commit a replacement only after the new decoder has started successfully.
 let fadeTimer,finishFade,candidate,trackName=''
-function discard(el){
+function disposeAudio(el){
  const src=el.src
  el.pause();mixer.forget(el);el.removeAttribute('src');el.load()
  if(src.startsWith('blob:'))URL.revokeObjectURL(src)
@@ -242,7 +242,7 @@ function discard(el){
 function settleMusic(){
  clearInterval(fadeTimer)
  const finish=finishFade;finishFade=null;finish?.()
- if(candidate){discard(candidate);candidate=null}
+ if(candidate){disposeAudio(candidate);candidate=null}
  mixer.weight(backing,1)
 }
 function pauseBacking(){settleMusic();backing.pause()}
@@ -276,14 +276,14 @@ async function chooseBacking(file){
   musicRequest++;waitingGesture=false;wantsMusic=true;pref.backgroundPaused=false;savePrefs();nt.dirty()
   indicateMusic()
   if(!on||singing||!$('hall').hidden||!$('timeUp').hidden||!$('cinema').hidden){
-   discard(old);playback()
+   disposeAudio(old);playback()
   }else{
    info.textContent='In riproduzione · '+trackName
-   fadePair(old,fresh,()=>discard(old))
+   fadePair(old,fresh,()=>disposeAudio(old))
   }
  }catch{
   if(candidate!==fresh)return
-  candidate=null;discard(fresh)
+  candidate=null;disposeAudio(fresh)
   info.textContent='Brano non riproducibile. Selezione precedente mantenuta.'
  }
 }
@@ -1796,7 +1796,7 @@ function openTakes(){
 $('showMedia').onclick=$('savedAtHome').onclick=openTakes
 takesDialog.oncancel=e=>{if(retrying)e.preventDefault()}
 takesDialog.onclose=()=>{if(!view.hidden){controls();resumeAlbum();planTake()}}
-async function discard(verifiedOnly){
+async function discardTakes(verifiedOnly){
  if(retrying||packing||savedMedia.some(m=>m.busy))return
  const candidates=savedMedia.filter(m=>!verifiedOnly||m.verified)
  const ask=verifiedOnly?'Ricontrollare i file nella cartella originale e liberare solo le copie identiche?':
@@ -1832,8 +1832,8 @@ async function discard(verifiedOnly){
  report.textContent=verifiedOnly?'Copie liberate: '+remove.length+' · Conservate: '+kept:''
  albumStatus(files.length+' foto');updateMediaLinks();renderTakes()
 }
-$('freeMedia').onclick=()=>discard(true)
-$('clearMediaLog').onclick=()=>discard(false)
+$('freeMedia').onclick=()=>discardTakes(true)
+$('clearMediaLog').onclick=()=>discardTakes(false)
 let recoveryError='',retrying=false
 function recoverySummary(){
  const pending=savedMedia.filter(m=>!m.verified&&!m.busy)
@@ -3491,7 +3491,7 @@ function playPassSong(){
  })
 }
 function switchPass(step){
- if(passSong){discard(passSong);passSong=null}
+ if(passSong){disposeAudio(passSong);passSong=null}
  livePass=step?{...step}:{}
  mixer.passage(livePass)
  view.toggleAttribute('data-hide-mark',livePass.decor==='hide')
