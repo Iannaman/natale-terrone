@@ -1,4 +1,23 @@
-﻿STAGEBRIO   /   11.4 BETA 1
+﻿STAGEBRIO   /   11.5 BETA 1
+
+STAGEBRIO LIVE 11.5 - PUBBLICO
+Apri LIVE.cmd per abilitare sia il pubblico sia il telefono del DJ.
+Premi Invio senza IP per una prova sullo stesso PC con altre finestre.
+Per i telefoni scegli l’IPv4 della rete privata e indica certificato PEM
+e chiave PEM. Usa un certificato riconosciuto dagli invitati. Non esporre
+le porte a Internet. Il telefono del DJ resta separato su 8768.
+R > Separa regia > Pubblico > Apri stanza > Mostra invito in sala.
+Il QR della porta 8767 apre la pagina ospiti. Inserisci il codice di 6 cifre.
+Chiudi gli ingressi per tenere solo i presenti. Fino a 60 posti per stanza.
+In Scaletta e giochi apri Quiz o Voto. I telefoni votano una sola volta
+per posto. Ricaricando la stessa scheda il posto resta assegnato.
+Mostra esito pubblica i totali del pubblico senza modificare i punti
+delle tre squadre. Per un sondaggio tuo apri Personalizza il prossimo voto.
+Reazioni e richieste musicali hanno comandi distinti. I testi dei brani
+restano sul PC. In coda conferma la richiesta, Archivia la chiude.
+Buio sospende le interazioni. Termina stanza elimina dalla memoria del
+servizio voti individuali, reazioni e richieste. Se manca la rete puoi
+proseguire con le squadre dalla regia del PC.
 
 REGIA SMARTPHONE 11.4
 Avvia TELEFONO.cmd e abbina il telefono come descritto in REGIA DEL CONDUTTORE.
@@ -105,7 +124,7 @@ disponibili offline oppure sposta il sorgente/kit in C:/StageBrio.
 I percorsi con spazi sono supportati. Non usare la vista interna allo ZIP.
 La build sorgente genera dist, scripts e tests dentro collaudo; non inserire
 file personali in dist. Risultati e Avvio.log restano accanto al launcher.
-Il vecchio ESITI-ALPHA8.html documenta la baseline, non i test 11.4 Beta 1.
+Il vecchio ESITI-ALPHA8.html documenta la baseline, non i test 11.5 Beta 1.
 
 Chiudi la console del kit precedente ed estrai tutto in una cartella nuova.
 Prima di provare la nuova versione esporta il backup della serata. Il browser

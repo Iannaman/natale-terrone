@@ -7,7 +7,7 @@ window.createShowDesk=(session,bridge)=>{
  const time=()=>performance.now()
  let current='',since=0,until=0,auto=0,notice='',past=[],selected=Math.max(0,s.index)
  let onStep=null
- let confirming=false,epoch=0,turnStep=s.steps[s.index]
+ let confirming=false,epoch=0,turnStep=s.steps[s.index],liveTurn=1
  const lastOf=kind=>s.history.findLast(r=>r.kind===kind)
  let question=((lastOf('quiz')?.number??-1)+1)%5,team=((lastOf('mime')?.team??-1)+1)%3
  const words=['Suonare la chitarra','Cercare le chiavi','Preparare la pizza','Fare il DJ','Scattare un selfie']
@@ -68,6 +68,7 @@ window.createShowDesk=(session,bridge)=>{
   if(project)publicView()
   save()
   for(const [panel,remote] of panels)render(panel,remote)
+  bridge.liveChanged?.()
  }
  function off(){
   onStep=null;auto=0;pauseRound();current='';since=0;past=[];publish();bridge.release()
@@ -138,6 +139,7 @@ window.createShowDesk=(session,bridge)=>{
   }finally{
    confirming=false
    publicView()
+   bridge.liveChanged?.()
    for(const [panel,remote] of panels)render(panel,remote)
   }
  }
@@ -202,6 +204,11 @@ window.createShowDesk=(session,bridge)=>{
     }
     turnStep=onStep
     P.start(s,value,question,team);until=time()+s.round.left;auto=0
+    liveTurn++
+    if(value==='poll'){
+     const custom=bridge.livePoll?.()
+     if(custom){s.round.prompt=custom.prompt;s.round.choices=custom.options.slice()}
+    }
    }
    const r=s.round
    if(id==='answer'&&r?.phase==='open'){
@@ -380,7 +387,7 @@ window.createShowDesk=(session,bridge)=>{
    return {index,count:s.steps.length,privateName:step?.name||'',live:current||bridge.scene(),inPlan:!!onStep,confirming,title,
     reason:stale?'Passaggio cambiato. Selezionalo di nuovo.':block(key),
     detail:r?'Turno conservato · '+seconds(r.left):key==='quiz'?'Domanda '+(question+1)+' · '+s.questions[question][0]:
-     key==='mime'?'Squadra '+P.teams[team]+' · 30 s':key==='poll'?'Ola o Mani in alto · 20 s':
+     key==='mime'?'Squadra '+P.teams[team]+' · 30 s':key==='poll'?(bridge.livePoll?.()?.prompt||'Ola o Mani in alto')+' · 20 s':
      key==='podium'?P.teams.map((t,i)=>t+' '+score[i]).join('   ·   '):'',
     activeTurn:!!r,hasFinale:bridge.hasFinale()}
   },
@@ -390,6 +397,15 @@ window.createShowDesk=(session,bridge)=>{
    return scene(key,s.index)
   },
   append(key){return action('add',key)},
+  // A turn is identified by its start, not by the object replaced on save.
+  get audience(){
+   const r=s.round
+   if(!r||!['quiz','poll'].includes(r.kind)||r.phase==='revealed'&&r.kind!==current)return null
+   const left=r.phase==='open'?Math.max(0,Math.min(r.left,Math.ceil(until-time()))):r.phase==='paused'?r.left:0
+   const view={turn:liveTurn,kind:r.kind,phase:r.phase,left,prompt:r.prompt,options:r.choices}
+   if(r.kind==='quiz'&&r.phase==='revealed')view.correct=r.correct
+   return view
+  },
   unbind(box){if(box)panels.delete(box.querySelector('[data-pane=show]'));suspend()},
   get state(){
    const r=s.round,next=s.steps[s.index+1]?.key

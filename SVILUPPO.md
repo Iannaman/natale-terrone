@@ -100,7 +100,13 @@ Il commit 468dd98 è il riferimento di Alpha 8.4 R3. I nomi dei file di backup e
 
 Il sorteggio storico conclude il giro tra ultimo e primo. Le nuove serate `neutral` e `birthday` usano l’ordine dei presenti, senza abbinamenti. Entrambe le regole registrano il risultato prima di mostrarlo. Il limite di 24 partecipanti riguarda il sorteggio.
 
-### StageBrio Live e Arena
+### StageBrio Live 11.5 e Arena
+
+`LIVE.cmd` avvia il servizio del pubblico e quello del DJ su origini distinte. `collaudo/pubblico.py` accetta il controllo della stanza solo dal server locale. La pagina ospiti ha accesso unicamente alla propria sessione. La regia separata usa `audience.js` per sincronizzare il turno di `show-desk.js`, identificato al suo avvio. Il servizio applica la scadenza con orologio monotono. La pubblicazione delle risposte segue la conferma di salvataggio del turno delle squadre. Nomi degli eventi, punteggi, password, flussi audiovisivi ed elenchi delle richieste sono esclusi dalla vista dei partecipanti.
+
+Esegui le prove del pubblico con `python -m unittest discover -s tests -p test_pubblico.py -v`. Verifica anche l’invito con un dispositivo fisico nella rete della sala prima di un evento. Per riprodurre le schermate imposta `STAGEBRIO_LIVE_SHOTS=1` sullo stesso comando. La simulazione non contatta l’IP dimostrativo del QR.
+
+### Prototipo storico della partecipazione
 
 `participation.js` espone `StageParticipation.create(room, now)`. La regia mantiene in memoria un’istanza per apertura, con identificatore effimero distinto dall’ID della serata. Oscuramento e uscita mettono in pausa il turno. Mancano ancora il servizio di rete, l’accesso QR, il salvataggio dei turni attraverso un riavvio e l’interfaccia dei giochi.
 

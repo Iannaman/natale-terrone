@@ -2365,6 +2365,7 @@ async function beginTake(movie,kind=movie?'video':'kiss',automatic=false){
  festival.stop(false)
  clearTimeout(autoJob);$('camStatus').hidden=true;controls()
  const take=currentTake={movie,kind}
+ remoteBoard?.audience?.changed()
  retryAt=0;$('counter').hidden=true;$('camTitle').textContent=games[kind].name
  takeBox.dataset.kind=kind;expandTools(false)
  if(kind!=='photo'&&check('camDecor'))window.camScene?.start(!classic&&kind==='mistletoe'?'kiss':kind,lowMotion,renderCap())
@@ -3063,6 +3064,7 @@ function guestChanged(){
 }
 function endDirector(win){
  if(remote!==win)return
+ remoteBoard?.audience?.close()
  remoteBoard?.stopPhone?.()
  showDesk?.unbind(remoteBoard)
  pendingChoice?.cancel()
@@ -3389,6 +3391,7 @@ function emergency(key){
    clearTimeout(autoJob)
   }else planTake()
  }
+ remoteBoard?.audience?.changed()
  redrawStudio()
 }
 function wireStudio(box){
@@ -3507,6 +3510,8 @@ function switchPass(step){
  }
 }
 showDesk=createShowDesk(nt,{
+ liveChanged:()=>remoteBoard?.audience?.changed(),
+ livePoll:()=>remoteBoard?.audience?.poll(),
  backup:()=>downloadTemp(new Blob([Nights.backup(nt.row)],{type:'application/json'}),'Serata-'+nt.row.day+'-arena.json'),
  detach:()=>{detach();remoteBoard?.openStudio('show')},photos:()=>files.length,recording:()=>!!currentTake?.recorder||crowd.recording,
  moment:()=>$('momentText').value.trim()||theme.moment||'È l’ora dello sbusto!',
@@ -3518,6 +3523,7 @@ showDesk=createShowDesk(nt,{
  ready:()=>!loadFailure&&!demo&&!guest?.active&&!pendingChoice&&!currentTake&&!film&&!activeAlarm&&!busy&&!singing&&groupBox.hidden&&
     !priorTimer&&!finish&&!check('countEnabled')&&!mixer.black&&!festival.active&&!crowd.recording&&!document.querySelector('dialog[open]:not(#desk)'),
  sceneTo(key,step){
+  remoteBoard?.audience?.hide()
   switchPass(step)
   clearTimeout(timer);pauseAuto()
   if(hearing)stopListening()
@@ -3596,6 +3602,16 @@ function phoneCommand(key){
 }
 function wireDesk(box){
  showDesk.bind(box,box!==board)
+ if(box!==board){
+  const quiet=()=>mixer.black||document.hidden
+  const free=()=>!quiet()&&!film&&!currentTake&&!activeAlarm&&!priorTimer&&!guest?.active&&!festival.active&&!busy&&!document.querySelector('dialog[open]')
+  box.audience=LiveAudience(box,{
+   game:()=>showDesk.audience,quiet,
+   onAir:()=>showDesk.cover&&showDesk.state.key===showDesk.state.kind,
+   allowInvite:()=>free()&&(!showDesk.cover||showDesk.state.key==='welcome'),
+   allowPulse:()=>free()&&!view.hidden&&!showDesk.cover
+  })
+ }
  box.syncFestival=festival.bind(box)
  box.querySelector('[data-session-toggle]').onclick=toggleSession
  box.querySelector('[data-song-toggle]').onclick=()=>{if(passSong)passSong.paused?playPassSong():passSong.pause()}
@@ -3693,6 +3709,7 @@ function wireDesk(box){
  }
 }
 wireDesk(board)
+document.addEventListener('visibilitychange',()=>remoteBoard?.audience?.changed())
 setInterval(()=>{
  festival.tick()
  if(remote?.closed)endDirector(remote)

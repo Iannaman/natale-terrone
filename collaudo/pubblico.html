@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>StageBrio Live · Pubblico</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark;--a:#9bf1d5;--soft:#bdd3ea;--gold:#ffda8c}
+body{margin:auto;max-width:510px;min-height:100dvh;background:radial-gradient(ellipse at 92% 0,#17385c,transparent 58%),#081524;color:white;font:16px/1.45 system-ui;padding:20px 17px calc(22px + env(safe-area-inset-bottom))}
+header,.line{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{margin-bottom:20px;color:var(--soft);font-size:14px}
+header strong{font-size:22px;letter-spacing:-.7px;color:white}
+header span,#state{color:var(--a)}
+h1,h2,p{margin:0 0 10px}
+h1{font-size:clamp(23px,6.6vw,32px);line-height:1.2;overflow-wrap:anywhere;letter-spacing:-.6px}
+h2{font-size:18px}
+p,small{font-size:14px;color:var(--soft)}
+section,form{padding:18px 16px;background:#102842;border:1px solid #335571;border-radius:20px;margin-bottom:14px}
+#round{background:linear-gradient(148deg,#173b58,#11253d)}
+.line{margin-bottom:14px;font-weight:700;font-size:13px;letter-spacing:1px;text-transform:uppercase}
+#time{color:var(--gold);letter-spacing:0;font:700 16px system-ui}
+input,button{width:100%;border-radius:12px;border:1px solid #547690;background:#071e35;color:white;font:inherit;min-height:52px;padding:11px 12px}
+input{margin:6px 0 12px}
+#pin{font-size:26px;letter-spacing:6px;text-align:center}
+button{background:#1b3e62;font-weight:650;cursor:pointer;touch-action:manipulation}
+button:active:enabled{background:#407292}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.primary,.choice.won{background:var(--a);border-color:var(--a);color:#082437}
+button:disabled:not(.choice){opacity:.58}
+.choice{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:center;text-align:left;margin-top:8px;overflow-wrap:anywhere}
+.choice b{background:#0003;text-align:center;padding:3px 0;border-radius:6px}
+.choice.chosen{box-shadow:inset 0 0 0 2px var(--gold)}
+.choice:disabled:not(.chosen,.won){background:#152e47;color:#adc9dd}
+#result{color:var(--gold);font-weight:600;margin:12px 0 0}
+#bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#bar button{font-size:13px;padding:8px 0}
+#bar span{display:block;font-size:25px}
+#note{margin:0 0 12px;color:var(--gold);font-size:15px}
+#note:empty{display:none}
+#songState{margin:10px 0 0;color:var(--a)}
+footer{color:#aec8dd;font-size:12px;text-align:center}
+</style>
+<header><strong>StageBrio <span>Live</span></strong><div id="seat">Pubblico</div></header>
+<p id="note" role="status"></p>
+<form id="join">
+ <h1>Entra nella serata</h1>
+ <p>Usa il codice di sei cifre mostrato in sala. Tieni aperta questa scheda per conservare il posto.</p>
+ <label>Codice pubblico<input id="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off"></label>
+ <button class="primary">Partecipa</button>
+</form>
+<main hidden>
+ <section id="round">
+  <div class="line"><span id="state"></span><span id="time"></span></div>
+  <h1 id="prompt"></h1>
+  <div id="options"></div>
+  <p id="result" role="status"></p>
+ </section>
+ <section id="reactions" hidden>
+  <h2>Fatti sentire</h2>
+  <div id="bar"><button data-kind="clap"><span>👏</span>Applausi</button><button data-kind="heart"><span>💛</span>Adoro</button><button data-kind="fire"><span>🔥</span>Carica</button></div>
+ </section>
+ <form id="request" hidden>
+  <h2>Chiedi un brano</h2>
+  <p>Il titolo arriva in privato al DJ. Evita nomi personali e recapiti.</p>
+  <label>Titolo e artista<input id="song" maxlength="80" autocomplete="off" required></label>
+  <button>Invia al DJ</button>
+  <p id="songState" role="status"></p>
+ </form>
+</main>
+<footer>Nessun account · Nessuna ripresa dal telefono<br>StageBrio Live · 11.5 Beta 1</footer>
+<script>
+const q=s=>document.querySelector(s),key='sb-live-seat'
+const labels={open:'Rispondi ora',paused:'In pausa',closed:'Risposte chiuse',revealed:'Risultato'}
+const errors={code:'Verifica il codice sullo schermo.',later:'Attendi qualche secondo prima di riprovare.',
+ locked:'Ingressi chiusi. Chiedi al conduttore.',queue:'La lista del DJ è piena.',full:'Tutti i posti sono occupati.',
+ closed:'Il turno è cambiato o è chiuso.',voted:'Hai già risposto.'}
+let token='',job=0,busy='',turn=0,cool=0,noticeTimer=0,queued=null
+function keep(value){
+ token=value
+ try{if(value)sessionStorage.setItem(key,value);else sessionStorage.removeItem(key)}catch{}
+}
+function note(text,short=false){
+ clearTimeout(noticeTimer)
+ q('#note').textContent=text
+ if(short)noticeTimer=setTimeout(()=>note(''),2400)
+}
+function render(data){
+ const game=data.game
+ q('#join').hidden=true
+ q('main').hidden=false
+ if(data.seat)q('#seat').textContent='Posto '+data.seat
+ q('#state').textContent=game?(game.kind==='poll'?'Voto':'Quiz')+' · '+labels[game.phase]:data.quiet?'Pausa':'Sei in sala'
+ q('#time').textContent=game&&['open','paused'].includes(game.phase)?Math.ceil(game.left/1000)+' s':''
+ q('#prompt').textContent=game?game.prompt:data.quiet?'La serata è in pausa':'Pronto per il prossimo turno?'
+ const choices=q('#options')
+ if(turn!==(game?.turn||0)){
+  turn=game?.turn||0
+  choices.replaceChildren()
+  game?.options.forEach((value,i)=>{
+   const b=document.createElement('button')
+   b.className='choice'
+   b.innerHTML='<b></b><span></span><strong></strong>'
+   b.firstElementChild.textContent='ABC'[i]
+   b.children[1].textContent=value
+   const id=turn
+   b.onclick=()=>send('answer',{turn:id,choice:i})
+   choices.append(b)
+  })
+ }
+ if(game){
+  Array.from(choices.children).forEach((b,i)=>{
+   b.disabled=game.phase!=='open'||game.mine!==null
+   b.classList.toggle('chosen',game.mine===i)
+   b.classList.toggle('won',game.correct===i)
+   b.setAttribute('aria-pressed',String(game.mine===i))
+   b.lastElementChild.textContent=game.totals?String(game.totals[i]):''
+  })
+ }
+ let text=game?(game.mine===null?'Scegli una risposta. La prima scelta è definitiva.':'Risposta '+ 'ABC'[game.mine]+' registrata.'):
+  'Quando il conduttore avvia un quiz o un voto, le opzioni compaiono qui.'
+ if(data.quiet)text='Attendi la riapertura dal PC.'
+ if(game?.phase==='closed')text='Attendi che il conduttore mostri il risultato.'
+ if(game?.phase==='paused')text=game.mine===null?'Attendi la ripresa del turno.':text
+ if(game?.totals)text=(game.kind==='quiz'?'Soluzione '+ 'ABC'[game.correct]+'. ':'')+'Voti del pubblico · '+game.totals.reduce((a,b)=>a+b,0)
+ if(q('#result').textContent!==text)q('#result').textContent=text
+ q('#reactions').hidden=!data.cheers
+ q('#request').hidden=!data.songs
+ for(const btn of q('#bar').children)btn.disabled=Date.now()<cool
+ const waiting=['queued','new'].includes(data.song)||data.cooldown>0
+ q('#request button').disabled=!!waiting
+ q('#song').disabled=!!waiting
+ q('#songState').textContent=data.song==='queued'?'Il DJ ha messo il brano in coda.':data.song==='new'?'Richiesta inviata al DJ.':
+  data.cooldown?'Nuova richiesta tra '+data.cooldown+' s.':data.song==='archive'?'Richiesta archiviata.':''
+}
+async function send(op,extra={}){
+ if(busy==='poll'&&op!=='poll'){queued??=[op,extra];return}
+ if(busy||(!token&&op!=='join'))return
+ clearTimeout(job);busy=op
+ if(op!=='poll')note('')
+ if(op==='join')q('#join button').disabled=true
+ if(op==='answer')for(const b of q('#options').children)b.disabled=true
+ try{
+  const res=await fetch('/live',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,token,...extra}),signal:AbortSignal.timeout(3000)})
+  if(!res.ok){
+   keep('');render({});q('main').hidden=true;q('#join').hidden=false
+   q('#seat').textContent='Pubblico';q('#song').value=''
+   note('Accesso terminato. Verifica il codice in sala.');return
+  }
+  const data=await res.json()
+  if(data.error){note(errors[data.error]||'Verifica la serata.',true);return}
+  if(op==='join'){keep(data.token);q('#pin').value='';render(data);return}
+  if(op==='cheer'&&!data.quiet){cool=Date.now()+2000;note('Reazione inviata!',true)}
+  if(op==='song'&&!data.quiet)q('#song').value=''
+  if(q('#note').dataset.retry){delete q('#note').dataset.retry;note('')}
+  render(data)
+ }catch{
+  note(token?'Collegamento interrotto. Riprovo…':'Connessione non disponibile. Riprova.')
+  q('#note').dataset.retry='1'
+  for(const b of document.querySelectorAll('main button'))b.disabled=true
+ }finally{
+  busy='';q('#join button').disabled=false
+  const next=queued;queued=null
+  if(next&&token&&!document.hidden)send(...next)
+  else if(token&&!document.hidden)job=setTimeout(()=>send('poll'),op==='join'?0:850+Math.random()*180)
+ }
+}
+q('#join').onsubmit=e=>{e.preventDefault();send('join',{code:q('#pin').value})}
+q('#request').onsubmit=e=>{e.preventDefault();const title=q('#song').value.trim();if(title)send('song',{title})}
+for(const btn of q('#bar').children)btn.onclick=()=>send('cheer',{kind:btn.dataset.kind})
+document.addEventListener('visibilitychange',()=>{clearTimeout(job);if(!document.hidden)send('poll')})
+try{token=sessionStorage.getItem(key)||''}catch{}
+if(token)send('poll')
+</script>
+</html>

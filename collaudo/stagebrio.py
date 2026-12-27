@@ -8,6 +8,7 @@ import argparse
 import threading
 import socket
 import telecomando
+import pubblico
 
 ADDRESS=('127.0.0.1',8110)
 URL='http://127.0.0.1:8110/'
@@ -22,6 +23,8 @@ class PublicFiles(SimpleHTTPRequestHandler):
                     '.js':'text/javascript','.css':'text/css','.json':'application/json'}
 
     def do_POST(self):
+        if self.path=='/live' and hasattr(self.server,'audience'):
+            return pubblico.post(self, True)
         if not getattr(self.server, 'relay', None):
             return self.send_error(404)
         telecomando.post(self, True)
@@ -92,13 +95,14 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--sala',action='store_true')
     parser.add_argument('--telefono',action='store_true')
+    parser.add_argument('--live',action='store_true')
     parser.add_argument('--prova-telefono',action='store_true')
     parser.add_argument('--lan')
     parser.add_argument('--cert')
     parser.add_argument('--key')
     opts=parser.parse_args()
-    mobile=None
-    if opts.telefono:
+    mobile=audience=None
+    if opts.telefono or (opts.live and not opts.lan and not opts.prova_telefono):
         print('Solo rete privata. Usa un certificato riconosciuto dal telefono.')
         opts.lan=choose_address()
         if opts.lan:
@@ -115,15 +119,22 @@ def main():
                 if arg and Path(arg).resolve().is_relative_to(DIST.resolve()):
                     raise ValueError('Tieni i certificati fuori da dist.')
             mobile=telecomando.connect(server,opts.lan,opts.cert,opts.key)
+            if opts.live:
+                audience=pubblico.connect(server,mobile)
         except (ValueError,OSError) as exc:
-            print('Avvio telefono non riuscito.',exc)
+            if mobile:
+                mobile.server_close()
+            print('Avvio telefono o pubblico non riuscito.',exc)
             server.server_close()
             return 1
         threading.Thread(target=mobile.serve_forever,daemon=True).start()
         print('Regia portatile:',server.phone_url,'- Separa regia > Telefono')
+        if audience:
+            threading.Thread(target=audience.serve_forever,daemon=True).start()
+            print('Pubblico Live:',server.audience_url,'- Separa regia > Pubblico')
     url=URL+('sala.html' if opts.sala else '')
     with server:
-        print('StageBrio 11.4 Beta 1 in locale', url, flush=True)
+        print('StageBrio 11.5 Beta 1 in locale', url, flush=True)
         print('Apri in Chrome o Edge. Tieni aperta questa finestra. Ctrl+C per fermare.',flush=True)
         try:
             webbrowser.open_new_tab(url)
@@ -131,6 +142,9 @@ def main():
         except KeyboardInterrupt:
             pass
         finally:
+            if audience:
+                audience.shutdown()
+                audience.server_close()
             if mobile:
                 mobile.shutdown()
                 mobile.server_close()

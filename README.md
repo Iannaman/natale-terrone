@@ -1,6 +1,17 @@
-# StageBrio · 11.4-beta.1
+# StageBrio · 11.5-beta.1
 
 La versione pubblica su `main` resta in beta. Lo sviluppo e la preparazione del kit Windows proseguono su `develop`. Prima di aggiornare, esporta il backup da **Serate** e conserva a parte le riprese.
+
+## 11.5 Beta 1 · StageBrio Live
+
+- Apri **LIVE.cmd**. Con Invio simuli gli invitati sullo stesso PC in finestre separate. Per telefoni reali scegli la rete privata della sala, indica il certificato PEM riconosciuto dai dispositivi e la chiave PEM tenuta fuori dal kit. Usa HTTPS sulla rete locale senza esporre le porte a Internet.
+- In **R → Separa regia → Pubblico → Apri stanza** premi **Mostra invito in sala**. Su rete privata gli invitati inquadrano il QR e inseriscono le sei cifre. Il QR contiene solo l’indirizzo. La porta 8767 è per il pubblico. La regia del DJ conserva la porta 8768 e richiede otto cifre e approvazione dal PC. **TELEFONO.cmd** conserva la modalità solo DJ.
+- Togli la spunta a **Ingressi aperti** per nascondere l’invito e bloccare i nuovi ingressi. Fino a 60 posti per stanza. Una scheda conserva il proprio posto alla ricarica. Usare più schede può occupare più posti. Non si verifica l’identità personale.
+- Da **Scaletta e giochi** avvia Quiz o Voto. Il titolo lascia tempo per le istruzioni. Le opzioni arrivano quando apri il turno. La prima risposta per posto è definitiva. Il cambio alle foto sospende il turno. I conteggi per opzione arrivano solo con **Mostra esito**. I voti del pubblico rimangono separati dalle tre squadre. Il mimo resta riservato. Puoi personalizzare la domanda e le due opzioni dei voti successivi in Pubblico.
+- Le reazioni sono aggregate in regia. Per proiettarle spunta **Mostra in Slideshow e Giostra**. Attiva a parte le **Richieste musicali**. Il testo arriva solo alla regia sul portatile. Mettere un brano in coda notifica il richiedente. Per riprodurlo usa la tua sorgente audio. Archivia libera il posto in coda. Blocca posto esclude quella sessione.
+- **Buio** sospende le interazioni. **Termina stanza** o la chiusura della regia separata eliminano gli accessi, i voti individuali, le reazioni e le richieste dalla memoria del servizio. La cronologia ordinaria delle squadre conserva i turni confermati, compreso il testo dei sondaggi. Se la rete cade puoi proseguire con le squadre dal PC.
+
+Il pilota storico resta indipendente. Per verificare Live dopo la build usa `python -m unittest discover -s tests -p test_pubblico.py -v`. Per acquisire le schermate dimostrative imposta `STAGEBRIO_LIVE_SHOTS=1` prima della prova. Gli indirizzi di esempio nelle schermate non vengono contattati. Il kit contiene la suite Live separata dalle 135 prove browser standard.
 
 ## 11.4 Beta 1 · Regia smartphone e anteprima remota
 
@@ -91,7 +102,7 @@ Il tema accompagna la serata e le copie. Per cambiare tema crea una serata e imp
 
 Arena nel kit usa il voto manuale. Il telefono abbinato è riservato al conduttore.
 
-## Kit 11.4 Beta 1 · Regia e proiezione
+## Kit 11.5 Beta 1 · Regia e proiezione
 
 - Premi **R** per aprire la regia. Scene, Videocamera e Automatismi sono raggruppati in alto. **S** apre Slideshow, **G** Giostra e **T** torna al sorteggio. **C**, **V** e **D** lanciano Kiss Cam, Video e Dance Cam. Con **Maiusc** gli stessi tasti attivano o disattivano rispettivamente Kiss Cam, video e sfide automatiche. **Alt + 0** ferma gli automatismi, inclusi Palco e Crowd. **?** mostra i tasti.
 - In Giostra **Alt + 1–8** sceglie Star, Mani, Destra e sinistra, Night, Battimani, Ola, Freeze o Cuore. **Alt + K** sceglie a caso. La registrazione richiede la selezione esplicita di una modalità in Crowd Control.
@@ -157,7 +168,7 @@ In **Scene** scegli la scena e l’ingresso con taglio, dissolvenza o tendina. L
 
 ## Kit di collaudo
 
-**Alpha 8.1 — avvio da sorgenti e kit.** Puoi scaricare il ramo develop con Code → Download ZIP, estrarre l'intero archivio e aprire `collaudo/COLLAUDO.cmd`. La distribuzione viene generata automaticamente; sul portatile serve Python 3.10–3.13 (consigliato 3.12), non Node.js né Git. In alternativa scarica l'artefatto `StageBrio-11.4-Beta1-Collaudo` da GitHub Actions, estrai lo ZIP interno, quindi avvia `COLLAUDO.cmd` nella radice del kit. Per generarlo come sviluppatore: `python scripts/kit.py` (richiede Node.js).
+**Alpha 8.1 — avvio da sorgenti e kit.** Puoi scaricare il ramo develop con Code → Download ZIP, estrarre l'intero archivio e aprire `collaudo/COLLAUDO.cmd`. La distribuzione viene generata automaticamente; sul portatile serve Python 3.10–3.13 (consigliato 3.12), non Node.js né Git. In alternativa scarica l'artefatto `StageBrio-11.5-Beta1-Collaudo` da GitHub Actions, estrai lo ZIP interno, quindi avvia `COLLAUDO.cmd` nella radice del kit. Per generarlo come sviluppatore: `python scripts/kit.py` (richiede Node.js).
 
 Prima di eseguire le prove puoi aprire `DIAGNOSTICA.cmd`: verifica struttura, build, integrità e disponibilità del browser senza installare pacchetti pip o aprire il browser. Consulta `Avvio.log` nella stessa directory. I codici di uscita sono 0 (preparazione OK), 2 (file/build), 3 (Python), 4 (dipendenze), 5 (prova/server). Su OneDrive seleziona **Conserva sempre su questo dispositivo** e attendi la sincronizzazione; ove necessario copia tutto in una cartella locale corta. I risultati restano accanto al launcher, in `Risultati`. Non inserire risorse personali nella distribuzione generata dai sorgenti; usa il selettore foto. Se RAPIDO riesce, si apre la prova guidata nello stesso sito locale di StageBrio. `SALA.cmd` avvia soltanto la seconda fase a server spento. La pagina di prova è inclusa solo nel kit.
 

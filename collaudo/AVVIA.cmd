@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 pushd "%~dp0" || (echo CARTELLA_NON_ACCESSIBILE & exit /b 1)
-title StageBrio - Collaudo 11.4 Beta 1
+title StageBrio - Collaudo 11.5 Beta 1
 set "PYTHONUTF8=1"
 set "PYTHONPATH="
 set "PYTHONHOME="
@@ -12,12 +12,14 @@ set "DIAG="
 if /i "%~1"=="DIAGNOSTICA" set "DIAG=1"
 if not exist "prepara.py" goto :estrai
 echo.
-echo   STAGEBRIO   /   11.4 BETA 1
+echo   STAGEBRIO   /   11.5 BETA 1
 echo   Collaudo locale di Regia e proiezione
 echo.
 set "SALA="
 set "COMPLETO="
 if defined DIAG goto :diagnostica
+if /i "%~1"=="LIVE" set "SALA=--live"
+if /i "%~1"=="LIVE" goto :app
 if /i "%~1"=="TELEFONO" set "SALA=--telefono"
 if /i "%~1"=="TELEFONO" goto :app
 if /i "%~1"=="SALA" set "SALA=--sala"
@@ -156,7 +158,7 @@ goto :pause
 :estrai
 set "RC=2"
 echo FILE_MANCANTE: prepara.py nella cartella del launcher.
-echo Estrai tutti i file dello ZIP 11.4 Beta 1 mantenendo la struttura.
+echo Estrai tutti i file dello ZIP 11.5 Beta 1 mantenendo la struttura.
 goto :pause
 :pythonHelp
 set "RC=3"
