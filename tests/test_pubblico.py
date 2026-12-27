@@ -521,9 +521,11 @@ class LiveIntegration(unittest.TestCase):
                 r.locator('.arGuide').filter(has_text='Verde · B').wait_for()
                 self.assertTrue(guests[0].is_hidden('#score'))
                 r.click('[data-show-action=reveal]:enabled')
-                guests[0].locator('#score').filter(has_text='Verde 1').wait_for()
-                self.assertIn('Blu 0',guests[1].inner_text('#score'))
-                self.assertIn('Arancio 1',guests[2].inner_text('#score'))
+                # Each guest polls on its own schedule. Wait for every handset.
+                for m in guests:
+                    m.locator('#score').filter(has_text='Verde 1').wait_for()
+                    self.assertIn('Blu 0',m.inner_text('#score'))
+                    self.assertIn('Arancio 1',m.inner_text('#score'))
                 shot(guests[0],'result')
                 r.click('[data-show-action=podium]')
                 p.locator('#showScreen h2').filter(has_text='Classifica').wait_for()
