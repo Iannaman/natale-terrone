@@ -18,10 +18,7 @@ window.DeskControl=(()=>{
   }
   for(const b of modes)b.onclick=()=>box.chooseLayout(b.dataset.layout)
   change(layout)
-  const target=api.detached?q('quick'):q('options')
-  q('config').textContent=api.detached?'Regolazioni':'Impostazioni'
   q('private-help').hidden=!api.detached
-  q('config').onclick=()=>DirectorUI.focus(target)
   const free=q('free'),back=q('return'),quick=q('quick-pause')
   const write=(node,value)=>{if(node.textContent!==value)node.textContent=value}
   const section=(name,action)=>{
@@ -31,14 +28,10 @@ window.DeskControl=(()=>{
   const jumpTo=target=>()=>DirectorUI.focus(target)
   const open=name=>()=>{box.openStudio(name);DirectorUI.focus(q('pane='+name))}
   q('navigation').replaceChildren()
-  section('Evento',jumpTo(q('act=folder').closest('section')))
-  section('Grafica e titolo',jumpTo(box.querySelector('.scenePanel')))
-  section('Scene',open('scene'))
-  section('Webcam',jumpTo(q('session-toggle')))
-  section('Mixer',open('mixer'))
-  section('Scaletta e giochi',open('show'))
-  section('Automatismi',jumpTo(q('act=toggleAuto').closest('section')))
-  section('Tasti',()=>{if(q('cheats').hidden)q('keys').click();DirectorUI.focus(q('cheats'))})
+  section('Scene e proiezione',jumpTo(q('act=slides').closest('section')))
+  section('Foto e video',()=>box.openOptions('capture'))
+  section('Audio e dispositivi',()=>box.openOptions('devices'))
+  section('Serata e file',()=>box.openOptions('event'))
   section('Diagnostica',()=>{q('inspect').open=true;DirectorUI.focus(q('inspect'))})
   for(const b of box.querySelectorAll('[data-shortcut]'))b.onclick=open(b.dataset.shortcut)
   free.onclick=()=>{api.off();box.openStudio('');box.syncOperator()}
@@ -58,7 +51,7 @@ window.DeskControl=(()=>{
    const data=api.automationStatus()
    quick.disabled=data.mode!=='ready'
    write(quick,data.mode==='ready'?'Pausa auto':data.mode==='off'?'Auto spente':'Auto in pausa')
-   quick.title=data.mode==='off'?'Seleziona un automatismo in Avanzata':data.mode==='ready'?'Sospendi le prossime attività':data.state
+   quick.title=data.mode==='off'?'Impostazioni → Foto e video':data.mode==='ready'?'Sospendi le prossime attività':data.state
    auto.hidden=data.mode==='off'
    if(auto.hidden)return
    if(auto.dataset.mode!==data.mode)auto.dataset.mode=data.mode

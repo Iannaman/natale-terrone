@@ -410,6 +410,11 @@ class PhoneTests(unittest.TestCase):
                 def press(key):
                     mobile.click('[data-key='+key+']:enabled')
                 mobile.wait_for_selector('main')
+                self.assertEqual(mobile.locator('nav a').all_text_contents(),['Monitor','Scene','Giochi','Riprese','Audio'])
+                mobile.click('nav a[href="#volume"]')
+                mobile.wait_for_selector('nav a[href="#volume"][aria-current=location]')
+                self.assertTrue(mobile.eval_on_selector('#volume','e=>e.getBoundingClientRect().bottom<=innerHeight'))
+                mobile.click('nav a[href="#scenes"]')
                 self.assertTrue(mobile.evaluate('document.body.scrollWidth<=innerWidth && [...document.querySelectorAll("main button")].every(e=>!e.getClientRects().length || e.offsetHeight>=44)'))
                 press('next')
                 p.wait_for_selector('#showScreen:visible h2')

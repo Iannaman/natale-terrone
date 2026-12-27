@@ -231,7 +231,7 @@ body>.console .regiaHead{padding:14px 0}
 .console [data-monitor]>div{flex:1 1 270px;min-width:0}
 .console [data-monitor-info]{font:14px/1.45 system-ui;color:#cce0ef;margin:5px 0 0}
 .console [data-monitor-switch][aria-pressed=true]{background:#92354e;color:white}
-.console[data-view=simple] :is([data-advanced],.fastFields,[data-quick],.scenePanel,.deskLegend,[data-inspect],.indicators,[data-tab]:not([data-tab=show],[data-tab=scene]),[data-act=resetGame],[data-act=demoMenu],[data-act=cam-dance],[data-act=cam-toast],[data-act=cam-face],[data-act=cam-freeze],[data-act=cam-mistletoe],[data-show-action=skip],section[data-local],.archiveDesk,[data-act=finale],[data-act=replay],[data-roster],.autoRow label,[data-act=visual],[data-act=retryHall]){display:none!important}
+.console[data-view=simple] :is([data-advanced],.fastFields,[data-fast-section],.scenePanel,.deskLegend,[data-inspect],.indicators,[data-tab]:not([data-tab=show],[data-tab=scene]),[data-act=resetGame],[data-act=demoMenu],[data-act=cam-dance],[data-act=cam-toast],[data-act=cam-face],[data-act=cam-freeze],[data-act=cam-mistletoe],[data-show-action=skip],section[data-local],.archiveDesk,[data-act=finale],[data-act=replay],[data-roster],.autoRow label,[data-act=visual],[data-act=retryHall]){display:none!important}
 .console[data-view=simple] .overview{grid-template-columns:24% 1fr}
 .console[data-view=simple] .deskGrid{grid-template-columns:1fr}
 .console[data-view=simple] .deskGrid button{min-height:44px}
@@ -415,3 +415,85 @@ body:is(.play,.inSlides) #launchpad,body:not(:has(#join)) #launchpad,html.separa
 .console [data-pane=show] .evoConfig label{flex-wrap:wrap}
 .console [data-show-line] strong,.console [data-show-line] button{overflow-wrap:anywhere}
 .console [data-catalog] [data-tile]{overflow-wrap:anywhere}
+
+/* The operator can always return to the current scene without sending a cue. */
+.console .runRail [data-config],.settingsNav [data-hub-home]{
+ background:#183e4c;color:#a6f6e2;border-color:#589d9b;font:700 14px/1.2 system-ui;
+ padding:9px 14px;min-height:40px
+}
+.console .runRail [data-config][aria-expanded=true]{background:#99efd6;color:#0b2831}
+.console .runRail [data-config]:enabled:hover{background:#c1fae9;color:#0b2831}
+.console [data-group-link]{border-color:#49777e;color:#b9f4e3;background:#132f43}
+.console[data-configuring]>:is(.overview,.studioTools,.deskGrid,.deskLegend,[data-tip],[data-navigation],[data-inspect],[data-pair],[data-live-panel],[data-automation],[data-cheats],[data-guest-intro]){display:none!important}
+.console [data-hub]{
+ display:grid;grid-template-columns:clamp(222px,23%,270px) minmax(0,1fr);align-items:start;
+ gap:14px;scroll-margin-top:155px;min-width:0;overflow-wrap:anywhere;outline-offset:-2px!important
+}
+.console [data-hub] :is(button,label,select){min-width:0;max-width:100%;margin:0;white-space:normal;scroll-margin-top:164px}
+.console [data-hub] h3{
+ color:#f3f8ff;font:700 19px/1.3 system-ui;text-transform:none;letter-spacing:0;margin:0 0 12px
+}
+.console .optionSide,.console .optionBody{min-width:0}
+.console .optionSide{background:#0d1e34;border:1px solid #2d4764;border-radius:14px;padding:12px}
+.console .optionSide h3{margin-left:7px}
+.console .optionMenu{display:grid;gap:3px}
+.console .optionMenu button{
+ display:grid;gap:3px;text-align:left;background:transparent;border:1px solid transparent;
+ padding:9px;font-size:14px;color:#edfafc;min-height:50px
+}
+.console .optionMenu button small{font:12px/1.25 system-ui;color:#b2c7df}
+.console .optionMenu button[aria-pressed=true]{color:#a7fce5;background:#153e49;border-color:#5bb7ad}
+.console .optionMenu button[aria-pressed=true] small{color:#c3e9e1}
+.console .optionBody{padding-top:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.console .optionBody>:is(.optionNote,.optionTitle){grid-column:1/-1;margin:0}
+.console .optionBody .optionNote{margin:0 0 3px}
+.console .optionCard{min-width:0;border:1px solid #31516d;border-radius:13px;background:#10243e;padding:12px}
+.console .optionCard h4{font:700 15px/1.3 system-ui;color:#ffdd97;margin:0 0 10px}
+.console .optionFields{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+.console .optionFields label{
+ display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;min-height:41px;
+ padding:7px 9px;border-radius:8px;font:550 13px/1.3 system-ui;color:#e1ecff;background:#0b1b31
+}
+.console .optionFields label:has(input[type=checkbox]){justify-content:flex-start;cursor:pointer}
+.console .optionFields label:has(:disabled){color:#a8bed6;cursor:default}
+.console .optionFields input[type=checkbox]{width:19px;height:19px;accent-color:#81e7cd}
+.console .optionFields select{background:#1b3653;color:#f6f9ff;font:14px/1.3 system-ui;padding:7px 5px;border:1px solid #547395;border-radius:7px}
+.console .optionFields .optionLink{
+ display:grid;grid-template-columns:minmax(0,1fr) 12px;gap:2px 6px;align-items:center;text-align:left;
+ color:#d5ecff;background:#183352;border-color:#355577;min-height:40px;padding:9px
+}
+.console .optionLink:enabled::after{content:'›';font:20px/1 system-ui;color:#90e8d0}
+.console .optionFields .optionLink:disabled{opacity:1;filter:none;background:#0e2036;border-color:#29425e;color:#9eb5cf}
+.console .optionLink small{grid-column:1/-1;color:#e9c692;font:12px/1.3 system-ui}
+.console .optionLink small:empty{display:none}
+.console .optionFields .optionLink:hover:enabled{background:#28517b}
+.console .optionFoot{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-bottom:12px}
+.console .optionFoot p{flex:1 1 270px}
+.console .optionFoot button{flex:none;min-height:42px}
+#captureOptions .captureBlock{display:grid;gap:6px;min-width:0;padding:12px;border-radius:14px;background:#0c1e35;border:1px solid #34516e}
+#captureOptions .captureBlock h3{text-align:left;color:#ffdd97;margin:0 0 5px;font:700 16px system-ui}
+@media(max-width:980px){
+ .console .optionBody{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:760px){
+ .console [data-hub]{grid-template-columns:minmax(0,1fr);scroll-margin-top:0;gap:4px}
+ .console .optionSide{padding:9px}
+ .console .optionSide h3{font-size:16px;margin:2px 0 8px}
+ .console .optionMenu{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ .console .optionMenu button{border-color:#2b4662;font-size:13px;padding:6px 8px;align-content:center;min-height:44px}
+ .console .optionMenu button small{display:none}
+ .console .runRail [data-config]{flex:1 0 100%;min-height:44px}
+ .console .optionFields .optionLink{min-height:44px}
+ .console .optionFoot button{flex:1 1 140px}
+ .console [data-hub] :is(button,label,select){scroll-margin-top:8px}
+ .console .optionBody h3{font-size:18px;margin:5px 0 0}
+}
+.console .fastFields h4{grid-column:1/-1;color:#9bead6;font:650 13px/1.3 system-ui;margin:6px 0 0}
+.console :is(.fastFields,.optionFields) input[type=number]{background:#102641;border:1px solid #597490;color:#f5fbff;border-radius:7px;min-width:0;max-width:100%;width:6em;padding:8px;font:14px system-ui;flex:0 1 auto}
+.console .optionFields label:has(input[type=number]){justify-content:space-between}
+
+.console .regiaHead .deskPreview{display:block;color:#ffdd97;font:600 11px/1.35 system-ui;letter-spacing:0}
+#settings .settingsHead h2{font-size:clamp(20px,3vw,26px);max-width:48%}
+#settings .settingsNav [data-hub-home]{flex-basis:100%}
+.console .optionSide button,.console .optionFields button{overflow-wrap:anywhere}
+.console .optionFields input[type=number]{cursor:text}

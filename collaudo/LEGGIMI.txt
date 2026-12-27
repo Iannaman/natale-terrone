@@ -1,5 +1,27 @@
 ﻿STAGEBRIO   /   11.8 BETA 1
 
+PROVA DELLA NUOVA REGIA
+Estrai l'intera cartella e apri STAGEBRIO.cmd. Premi R e scegli Impostazioni.
+La sezione è disponibile anche in Semplificata e nella regia separata.
+Torna alla regia o Esc ripristina la console. L'ultima categoria resta
+selezionata finché usi la stessa finestra. Per cercare premi /.
+
+Foto e video           Kiss Cam, intervalli, preavvisi, durata e messaggi
+Slideshow e Giostra    Foto, cornici, effetti, meme e ospiti
+Audio e dispositivi    Mixer, webcam, microfono, prestazioni e diagnostica
+Titolo e grafica       Nome, logo, stile e posizione
+Scaletta e giochi      Scene, squadre, tornei, telefono e pubblico
+Sorteggio              Partecipanti, regole, applausometro e personaggi
+Countdown e finale     Orario, annuncio, musica e luci
+Serata e file          Cartelle, album e backup
+
+Per provare senza riprese, lascia deselezionati gli automatismi.
+Cambia l'intervallo Kiss Cam e il preavviso foto. Passa a un'altra
+categoria e torna su Foto e video per controllare i valori.
+Prima di proiettare, usa Separa regia e lascia sul portatile i comandi.
+Durante la serata, gli automatismi della regia separata restano attivi.
+Sul telefono del DJ, il collegamento Audio porta al volume della musica.
+
 ARENA EVOLUTION 11.8
 Apri LIVE.cmd e scegli R, Separa regia, Scaletta e giochi.
 Personalizza squadre modifica i tre gruppi. Per spostare un invitato
@@ -95,7 +117,7 @@ Giostra, Sorteggio e Finale richiedono un cambio manuale sul PC.
 Sul telefono apri Scene per preparare un cambio e confermare la diretta.
 
 REGIA 11.2
-R > Semplificata per la conduzione, Avanzata per la configurazione.
+R > Impostazioni in entrambe le viste. Avanzata offre anche mixer e diagnostica.
 P scatta una foto neutra, C avvia Kiss Cam, V registra un video.
 In regia separata Nascondi scaletta lascia la scena in onda.
 Passa a regia libera ferma l’avanzamento e tiene gli automatismi in pausa.
@@ -232,7 +254,7 @@ Collaudo in un’unica sessione
 ------------------------------
 
 1. Estrai in una cartella nuova. Chiudi la console del vecchio kit.
-   Esegui COLLAUDO.cmd. Parte RAPIDO (135 test, 3 ZIP, 2 minuti di serata).
+   Esegui COLLAUDO.cmd. Parte RAPIDO (138 test, 3 ZIP, 2 minuti di serata).
    Se le prove tecniche riescono, si apre la pagina di sala nel browser.
    Consulta Rapporto.html in Risultati. Se c'è un errore, guarda prima
    il dettaglio. OSPITE.cmd è un sottoinsieme, non serve ripeterlo.
@@ -329,11 +351,11 @@ Per partire
    tramite WinGet per il tuo utente. In alternativa installa Python 3.12
    da https://www.python.org/downloads/windows/ e riapri RAPIDO.cmd.
    Playwright e psutil si installano nell'ambiente locale tramite pip.
-3. I 135 test funzionali e le prove ZIP girano senza finestre visibili.
+3. I 138 test funzionali e le prove ZIP girano senza finestre visibili.
    Può trascorrere qualche minuto prima che si apra la simulazione.
    La finestra dei comandi mostra l'avanzamento circa ogni 15 secondi.
    Aspetta l'apertura del rapporto. Leggi eventuali avvisi e controlla
-   che tutti e 135 i test siano riusciti e sia stato eseguito almeno un ciclo.
+   che tutti e 138 i test siano riusciti e sia stato eseguito almeno un ciclo.
 4. Per il collaudo lungo fai doppio clic su NOTTE.cmd. Dopo la prima
    configurazione la prova può girare senza interventi. Con l'ambiente
    pronto il kit usa i file della distribuzione inclusa anche offline.
@@ -342,7 +364,7 @@ Per partire
 Durate e profili
 ----------------
 
-RAPIDO.cmd   135 verifiche, tre ZIP da 64 MiB e 2 minuti di serata a 30 fps.
+RAPIDO.cmd   138 verifiche, tre ZIP da 64 MiB e 2 minuti di serata a 30 fps.
 NOTTE.cmd    Stesse verifiche e 8 ore di serata a 30 fps.
 OSPITE.cmd   12 controlli della funzione Live Guest.
 AVVIA.cmd    Menu per scegliere anche 30 minuti, test funzionali soltanto,

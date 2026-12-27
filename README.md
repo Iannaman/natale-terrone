@@ -2,6 +2,25 @@
 
 La versione pubblica su `main` resta in beta. Lo sviluppo e la preparazione del kit Windows proseguono su `develop`. Prima di aggiornare, esporta il backup da **Serate** e conserva a parte le riprese.
 
+## Prova di usabilità della regia
+
+Premi **R → Impostazioni** nella vista Semplificata o Avanzata. **Torna alla regia** riporta alla posizione precedente. La stessa finestra ricorda l’ultima categoria. La ricerca con **/** indica anche dove trovare la voce e quando è disponibile.
+
+| Categoria | Cosa puoi preparare |
+| --- | --- |
+| Foto e video | Kiss Cam, video casuali, sfide, intervalli, preavvisi e messaggi |
+| Slideshow e Giostra | Foto da mostrare, scorrimento, cornici, visualizzatore e meme |
+| Audio e dispositivi | Volume, mixer, microfono, webcam e prestazioni |
+| Titolo e grafica | Nome, logo, stile e posizione del titolo |
+| Scaletta e giochi | Scene, passaggi, squadre, tornei e accesso dal telefono |
+| Sorteggio | Presenze, regole, effetti e applausometro |
+| Countdown e finale | Orario, annuncio, musica e luci |
+| Serata e file | Destinazione delle riprese, album e backup |
+
+Per impostare una foto automatica ogni tre minuti, vai in **Foto e video → Foto e Kiss Cam** e scegli **Ogni 3 min**. L’intervallo si può preparare con la casella deselezionata. Spuntala solo quando vuoi attivare gli scatti automatici in Slideshow o Giostra.
+
+La regia separata conserva i comandi operativi e segnala le opzioni che richiedono la finestra principale. Durante una proiezione continua a usare il portatile con schermo esteso. Il telefono del conduttore ha cinque collegamenti rapidi. **Audio** porta ai controlli del volume. Le impostazioni della webcam restano sul PC.
+
 ## 11.8 Beta 1 · Arena Evolution
 
 Avvia **LIVE.cmd**, premi **R → Separa regia** e usa **Scaletta e giochi**. In **Personalizza squadre** assegna nome, colore e simbolo ai tre gruppi. Le posizioni mantengono i punti anche dopo un cambio di nome. In **Pubblico → Assegna i posti alle squadre** puoi sostituire la rotazione automatica con una scelta per posto, valida nella stanza attuale. Durante un turno la composizione è bloccata.
@@ -46,7 +65,7 @@ Il pilota storico resta indipendente. Per verificare Live dopo la build usa `pyt
 
 ## 11.4 Beta 1 · Regia smartphone e anteprima remota
 
-- Apri **TELEFONO.cmd** e associa il telefono del DJ dalla regia separata. Il telefono dispone di accessi diretti a Monitor, Scene, Giochi e Riprese. In alto leggi la scena in onda, la prossima e il tempo del turno.
+- Apri **TELEFONO.cmd** e associa il telefono del DJ dalla regia separata. Il telefono dispone di accessi diretti a Monitor, Scene, Giochi, Riprese e Audio. In alto leggi la scena in onda, la prossima e il tempo del turno.
 - In **Telefono → Condividi proiezione** sul PC scegli la **scheda StageBrio della sala**. Usa un browser che permetta di identificarla. La regia rifiuta il desktop, le finestre e le altre schede. L’anteprima è facoltativa e mostra anche le persone e le foto proiettate. Condividila solo con un operatore autorizzato.
 - **Monitor** riceve immagini senza audio, 480 × 270, circa una o due al secondo. Ingrandisci, ruota il telefono o usa Nascondi per sospendere il trasferimento. Per terminare la condivisione usa **Interrompi anteprima** sul PC. Buio e interruzione della cattura richiedono una nuova condivisione. Revoca accesso termina anche i comandi.
 - **Scene** prepara un cambio libero. **Scaletta** permette di scegliere un numero e confermarlo con In onda. La stella segnala i preferiti. Il punto di ripartenza di Avanti cambia solo con il passaggio numerato. Nomi privati e percorsi non entrano nella lista del telefono. Giostra, Sorteggio e Finale richiedono ancora il PC.
@@ -80,7 +99,7 @@ Per ripetere la verifica con una vera scheda di esempio usa `python scripts/buil
 - **Riattiva automatismi** sul PC riparte con intervalli interi dopo la pausa o l’uscita dalla scaletta. Controlla prima il riepilogo di Kiss Cam, video, sfide, Palco e Crowd. Puoi continuare a scattare manualmente in Slideshow e Giostra. **Disattiva tutto** cancella le selezioni automatiche.
 - Le selezioni della webcam e la loro pausa seguono il salvataggio della serata. Palco e Crowd restano legati alla sessione della Giostra. Il passaggio al tabellone azzera il consenso per la ripresa della folla. Quando esci dalla Giostra vengono rimosse anche le relative code.
 
-- **R → Semplificata** riduce i comandi alla conduzione. **Avanzata** mostra mixer, contenuti, impostazioni, diagnostica e modifica della scaletta. Per tutte le opzioni usa la finestra principale prima di proiettare. La scelta resta nel browser.
+- **R → Semplificata** riduce i comandi alla conduzione. **Impostazioni** è sempre disponibile. **Avanzata** mostra anche mixer, contenuti, diagnostica e modifica della scaletta. Per tutte le opzioni usa la finestra principale prima di proiettare. La scelta resta nel browser.
 - **Scatta foto · P** avvia il conto alla rovescia senza attività a tema. **C** resta Kiss Cam e **V** registra un video. In Slideshow e Giostra puoi usare la barra della regia. Dal quiz premi **Pausa e vai alle foto**, scatta e scegli **Riprendi turno**.
 - **Nascondi scaletta** ripiega l’elenco. **Passa a regia libera** ferma i cambi e lascia in pausa gli automatismi configurati. In caso di conflitto con il finale controlla il countdown prima della diretta.
 - **TELEFONO.cmd** avvia il kit con il telecomando facoltativo. Con Invio al posto dell’IP puoi provarlo nello stesso browser. Per una rete privata occorrono un IPv4 del PC e un certificato TLS valido per quell’indirizzo e riconosciuto dal telefono. Tieni la chiave privata fuori dalla distribuzione. Non esporre la porta 8768 su Internet.

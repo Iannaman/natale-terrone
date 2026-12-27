@@ -49,7 +49,9 @@ def capture(browser,local,phone):
     p.wait_for_selector('#join')
     p.keyboard.press('r')
     shot(p,'local','#desk .regiaHead')
+    p.click('#desk [data-config]')
     shot(p,'config','#desk [data-options]')
+    p.click('#desk [data-config]')
     with p.expect_popup() as pop:
         p.click('#desk [data-act=pop]')
     r=pop.value

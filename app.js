@@ -3042,7 +3042,7 @@ function hideCommands(hide){
 function openDesk(){
  if(mixer.black&&!remoteBoard)return
  if(remote&&!remote.closed){remote.focus();return}
- if(desk.open){desk.close();return}
+ if(desk.open){board.closeOptions?.(false);desk.close();return}
  if(document.querySelector('dialog[open]')||film||currentTake||singing||!groupBox.hidden)return
  clearTimeout(autoJob);clearTimeout(timer);pauseAlbum();desk.showModal();refreshDesk(board)
 }
@@ -3089,6 +3089,8 @@ function endDirector(win){
  hideCommands(false)
 }
 function openGuest(){
+ const activeDesk=remoteBoard||board
+ activeDesk.closeOptions?.(false)
  if(remoteBoard&&remote&&!remote.closed){remote.focus();guest?.show();return}
  if(settings.open)settings.close()
  if(!desk.open)openDesk()
@@ -3099,6 +3101,7 @@ function openGuest(){
  DirectorUI.focus(intro.querySelector('button'))
 }
 function detach(withGuest=false){
+ board.closeOptions?.(false)
  if(remote?.closed)endDirector(remote)
  const win=window.open('','_blank','popup,width=1020,height=820')
  if(!win){board.querySelector('[data-status]').textContent='Consenti i popup e riprova.';return}
@@ -3139,10 +3142,22 @@ function detach(withGuest=false){
  win.addEventListener('pagehide',()=>endDirector(win),{once:true})
  desk.close();hideCommands(true);refreshDesk(remoteBoard)
 }
-const quickFields={duration:'Durata video (s)',fps:'Profilo grafico',quality:'Qualità webcam',hallDelay:'Intervallo Kiss Cam',movieDelay:'Intervallo video',gamesDelay:'Intervallo sfide',clipAudio:'Audio nei video',mirror:'Specchio',beeps:'Suono countdown',snapLight:'Lampo foto',
- holdPhoto:'Anteprima foto',every:'Cambio foto',roll:'Scorrimento automatico',wholePicture:'Foto senza ritaglio',
- addAlbum:'Aggiungi scatti',camDecor:'Scenografie webcam',awake:'Schermo attivo'}
+const quickFields={
+ hallDelay:'Intervallo Kiss Cam',photoSec:'Preavviso foto (s)',holdPhoto:'Anteprima foto (s)',snapLight:'Lampo foto',
+ movieDelay:'Intervallo video',videoSec:'Preavviso video (s)',duration:'Durata video (s)',clipAudio:'Audio nei video',
+ gamesDelay:'Intervallo sfide',rest:'Pausa minima (s)',beeps:'Suono countdown',camDecor:'Scenografie webcam',
+ every:'Cambio foto',roll:'Scorrimento automatico',wholePicture:'Foto senza ritaglio',addAlbum:'Aggiungi scatti',
+ quality:'Qualità webcam',mirror:'Anteprima a specchio',fps:'Profilo grafico',awake:'Schermo attivo'
+}
 function unavailable(item,root){
+ if(item.panel==='desk'){
+  if(['phone','audience','clubs','cups'].includes(item.key)&&root!==remoteBoard)return 'Usa Separa regia'
+  if(['clubs','cups'].includes(item.key)&&showDesk?.locked)return 'Concludi il turno'
+  if(item.key==='destination'&&(currentTake||film||busy||guest?.active||showDesk?.cover||mixer.black))return 'Attendi la fine dell’attività'
+  return ''
+ }
+ if(mixer.black&&root!==settings&&item.panel!=='guest'&&item.target!=='snap')return 'Ripristina la proiezione'
+ if(!view.hidden&&root!==settings&&(['hallFrameStyle','orb'].includes(item.key)&&!inHall||['slideFrameStyle','slideOrb'].includes(item.key)&&inHall))return 'Cambia scena o torna alla schermata iniziale'
  if(['guest','studio'].includes(item.panel))return ''
  if(['photos','orb','slideOrb','slideFrameStyle','hallFrameStyle','placement','theme'].includes(item.key)&&root!==settings)return currentTake||film||activeAlarm||guest?.active?'Attendi la fine dell’attività':''
  if(guest?.active&&!quickFields[item.target])return 'Disconnetti l’ospite'
@@ -3150,7 +3165,8 @@ function unavailable(item,root){
  const live=!view.hidden
  if(root===remoteBoard){
   if(document.querySelector('dialog[open]'))return 'Chiudi il pannello principale'
-  return quickFields[item.target]||root.querySelector('[data-auto-id="'+item.target+'"]')&&live?'':'Nella finestra principale'
+  if(root.querySelector('[data-auto-id="'+item.target+'"]'))return live?'':'Avvia Slideshow o Giostra'
+  return quickFields[item.target]?'':'Finestra principale'
  }
  if(live&&['nights','roster','settings'].includes(item.panel))return backLabel
  if(live&&(item.panel==='hall'&&!inHall||item.panel==='slides'&&inHall&&!['every','folderBtn','wholePicture'].includes(item.target)))return 'Cambia scena o torna alla schermata iniziale'
@@ -3161,18 +3177,42 @@ function unavailable(item,root){
 function goOption(item,root){
  const {panel,target}=item
  if(panel==='guest')return openGuest()
+ if(panel==='desk'){
+  if(settings.open)settings.close()
+  if(!remoteBoard&&!desk.open)openDesk()
+  const box=remoteBoard||board
+  box.closeOptions(false)
+  const q=attr=>box.querySelector('[data-'+attr+']')
+  if(target==='phone'||target==='audience'){
+   const button=q(target==='phone'?'mobile':'audience')
+   if(button.getAttribute('aria-expanded')!=='true')button.click()
+   DirectorUI.focus(q(target==='phone'?'pair':'live-panel'))
+  }else if(target==='destination'){
+   DirectorUI.focus(q('act=folder'))
+  }else if(target==='diagnostics'){
+   box.chooseLayout('advanced');q('inspect').open=true;DirectorUI.focus(q('inspect'))
+  }else{
+   if(target==='steps')box.chooseLayout('advanced')
+   box.openStudio('show')
+   const section=target==='steps'?q('pane=show').querySelector('details'):q(target==='clubs'?'edit-clubs':'cups')
+   if(section){section.open=true;DirectorUI.focus(section.querySelector('summary'))}
+   else DirectorUI.focus(q('tab=show'))
+  }
+  return
+ }
  if(panel==='studio'){
   if(settings.open)settings.close()
   if(!remoteBoard&&!desk.open)openDesk()
   const box=remoteBoard||board
+  box.closeOptions(false)
   if(target==='snap'){DirectorUI.focus(box.querySelector('[data-hot=photo]:enabled')||box.querySelector('[data-hint]'));return}
   box.openStudio(target)
   DirectorUI.focus(box.querySelector('[data-tab="'+target+'"]'))
   return
  }
- if(root!==settings)root.chooseLayout?.('advanced')
  const localTarget={photos:'pick="folder"',orb:'display-orb',slideOrb:'display-orb',slideFrameStyle:'frames',hallFrameStyle:'frames',placement:'position',theme:'theme'}[item.key]
  if(localTarget&&root!==settings){
+  root.closeOptions(false);root.chooseLayout('advanced')
   if(view.hidden&&['orb','slideOrb','hallFrameStyle','slideFrameStyle'].includes(item.key)){
    const mode=root.querySelector('[data-scene-target]')
    mode.value=item.panel==='hall'?'hall':'slides';mode.onchange()
@@ -3180,10 +3220,12 @@ function goOption(item,root){
   DirectorUI.focus(root.querySelector('[data-'+localTarget+']'));return
  }
  if(root===remoteBoard){
+  if(root.dataset.view==='simple')root.openOptions(item.category)
   DirectorUI.focus(root.querySelector('[data-fast="'+target+'"],[data-auto-id="'+target+'"]'))
   return
  }
  const fromDesk=desk.open
+ const origin=board.hasAttribute('data-configuring')?document.activeElement:null
  if(fromDesk)desk.close()
  if(settings.open&&panel!=='settings'&&panel!=='devices'&&panel!=='logo'&&panel!=='album'&&panel!=='intervals')settings.close()
  let dest
@@ -3201,11 +3243,17 @@ function goOption(item,root){
    prepareProjection(useHall)
   }
  }
- if(!dest?.open)return
+ if(!dest?.open){
+  if(fromDesk&&!document.querySelector('dialog[open]'))openDesk()
+  return
+ }
  if(fromDesk){
   const before=view.hidden,scene=inHall
   dest.addEventListener('close',()=>{
-   if(before===view.hidden&&scene===inHall&&!activeAlarm&&!priorTimer&&!nt.leaving&&!document.querySelector('dialog[open]'))openDesk()
+   if(before===view.hidden&&scene===inHall&&!activeAlarm&&!priorTimer&&!nt.leaving&&!document.querySelector('dialog[open]')){
+    if(!desk.open)openDesk()
+    if(desk.open&&origin?.isConnected&&board.contains(origin))origin.focus()
+   }else if(!desk.open)board.closeOptions(false)
   },{once:true})
  }
  // Do not turn on a camera or a countdown implicitly when its fields are hidden.
@@ -3218,20 +3266,30 @@ StageThemes.configure(theme)
 if(newFromModel){StagePlan.apply(nt.row.show,branding.title());showBrand()}
 sync()
 DirectorUI.bind(settings,navigation)
+settings.querySelector('[data-hub-home]').onclick=()=>{
+ settings.close()
+ if(!desk.open&&!remoteBoard)openDesk()
+ if(desk.open||remoteBoard)(remoteBoard||board).openOptions()
+}
 function fastControls(box){
  const out=box.querySelector('.fastFields'),doc=box.ownerDocument
+ const headings={hallDelay:'Foto e Kiss Cam',movieDelay:'Registrazione video',gamesDelay:'Sfide e riprese',every:'Slideshow',quality:'Webcam e schermo'}
  out.replaceChildren()
  for(const [id,title] of Object.entries(quickFields)){
   const source=$(id),label=doc.createElement('label')
+  if(headings[id]){
+   const h=doc.createElement('h4');h.textContent=headings[id];out.append(h)
+  }
   const field=doc.importNode(source,true)
   field.removeAttribute('id');field.dataset.fast=id
   if(field.type==='checkbox')label.append(field,title)
   else label.append(title,field)
   field.onchange=()=>{
-   if(currentTake||film||busy||activeAlarm||document.querySelector('dialog[open]:not(#desk)'))return refreshDesk(box)
+   if(currentTake||film||busy||activeAlarm||priorTimer||document.querySelector('dialog[open]:not(#desk)'))return refreshDesk(box)
    if(field.type==='checkbox')source.checked=field.checked
    else source.value=field.value
    source.dispatchEvent(new Event('change',{bubbles:true}))
+   if(field.type==='number')field.value=source.value
    if(id==='wholePicture')album.classList.toggle('whole',source.checked)
    if(['every','roll'].includes(id)&&!desk.open)resumeAlbum()
    nt.dirty()
@@ -3283,12 +3341,15 @@ function refreshDesk(box){
  put('[data-act=backTree]',(phase==='home'?initialScene:phase==='end'?'Riepilogo':demo?'Riprendi demo':'Riprendi sorteggio')+' · T')
  put('[data-act=nextTurn]',phase==='home'?'Avvia sorteggio · '+present.length:phase==='ready'?methods[method]:phase==='stage'?'Applausi!':$('next')?.textContent||'Avanza gioco')
  put('[data-status]',!$('camStatus').hidden?$('camStatus').textContent:inHall&&!$('micNotice').hidden?$('micNote').textContent:'')
+ const preparing=box===board&&!live&&box.hasAttribute('data-configuring')&&!busy&&!activeAlarm&&!priorTimer&&!mixer.black
  for(const toggle of box.querySelectorAll('[data-auto-id]')){
-  reflect(toggle,'checked',check(toggle.dataset.autoId));reflect(toggle,'disabled',locked||!normal||!!guest?.active)
+  reflect(toggle,'checked',check(toggle.dataset.autoId));reflect(toggle,'disabled',locked||(!normal&&!preparing)||!!guest?.active)
  }
  for(const field of box.querySelectorAll('[data-fast]')){
   const src=$(field.dataset.fast),key=field.type==='checkbox'?'checked':'value'
-  reflect(field,key,src[key]);reflect(field,'disabled',locked||busy||activeAlarm||!!priorTimer)
+  const disabled=locked||busy||activeAlarm||!!priorTimer
+  if(disabled||field.type!=='number'||field.ownerDocument.activeElement!==field)reflect(field,key,src[key])
+  reflect(field,'disabled',disabled)
  }
  for(const btn of box.querySelectorAll('[data-route]')){
   reflect(btn,'disabled',locked||busy||activeAlarm||!!priorTimer)
@@ -3380,6 +3441,7 @@ function refreshDesk(box){
  reflect(song,'hidden',!passSong)
  if(passSong)setText(song,passSong.paused?'Riproduci brano':'Pausa brano')
  box.syncOperator?.()
+ box.syncOptions?.(preparing)
 }
 function switchScene(mode,instant){
  goToScene(mode==='hall',instant,instant&&remote&&!remote.closed?remote:window)
@@ -3692,7 +3754,8 @@ function wireDesk(box){
  panel.ontoggle=()=>{if(panel.open)StageBrio.update(box,diagnostics())}
  box.querySelector('[data-capacity]').onclick=checkStorage
  box.querySelector('[data-report]').onclick=()=>downloadTemp(new Blob([JSON.stringify({...StageBrio.metrics(),...diagnostics()},null,2)],{type:'application/json'}),'StageBrio-diagnostica.json')
- DirectorUI.bind(box,navigation)
+ DirectorUI.bind(box,{...navigation,refresh:()=>refreshDesk(box)})
+ if(box===board)desk.querySelector('.close').addEventListener('click',()=>box.closeOptions(false))
 
  const choose=box.querySelector('[data-act=folder]'),host=box.ownerDocument.defaultView
  const input=box.querySelector('[data-reel-files]')
@@ -3709,8 +3772,12 @@ function wireDesk(box){
   }catch(err){if(err.name!=='AbortError')camNotice('Cartella non accessibile. Riprova con una cartella dedicata alla festa.')}
  }
  for(const toggle of box.querySelectorAll('[data-auto-id]'))toggle.onchange=()=>{
-  if(guest?.active||currentTake||film||activeAlarm||view.hidden)return
-  const id=toggle.dataset.autoId;$(id).checked=toggle.checked;$(id).onchange();initCameraMode();nt.dirty()
+  if(toggle.disabled||guest?.active||currentTake||film||activeAlarm||priorTimer)return refreshDesk(box)
+  if(view.hidden&&(box!==board||busy||mixer.black||!box.hasAttribute('data-configuring')))return refreshDesk(box)
+  const id=toggle.dataset.autoId
+  $(id).checked=toggle.checked;$(id).onchange()
+  if(!view.hidden)initCameraMode()
+  nt.dirty();refreshDesk(box)
  }
  box.querySelector('[data-volume]').oninput=e=>{
   $('level').value=e.target.value;nt.dirty();mix();setText(box.querySelector('[data-level]'),e.target.value+'%');
@@ -3762,6 +3829,11 @@ function shortcuts(e){
   return
  }
  if(mixer.black&&e.view!==remote){e.preventDefault();e.stopImmediatePropagation();return}
+ const deskRoot=remoteBoard||board
+ if(e.key==='Escape'&&deskRoot.hasAttribute('data-configuring')&&(remoteBoard||desk.open)&&!pendingChoice&&!currentTake&&!film&&!festival.active&&!guest?.air){
+  if(e.target.closest?.('[data-find]')&&!deskRoot.querySelector('.matches').hidden)return
+  e.preventDefault();e.stopImmediatePropagation();deskRoot.closeOptions();return
+ }
  if(showDesk?.cover){
   if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();showDesk.suspend()}
   else if(!e.target.matches?.('input,textarea,select,button'))e.stopImmediatePropagation()
