@@ -197,6 +197,71 @@ class LiveRoomTests(unittest.TestCase):
 
 
 
+
+    def test_receipt_reuses_confirmed_vote_with_closed_admissions_and_full_room(self):
+        def join():
+            return self.room.request(False,dict(op='join',room=self.room.lobby,
+                                     code=self.code,receipt='4'*32))
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            result=list(pool.map(lambda _:join(),range(12)))
+        token=result[0]['token']
+        self.assertEqual({row['token'] for row in result},{token})
+        self.assertEqual(sum(r.get('resumed',False) for r in result),11)
+        self.post(token,'answer',turn=1,choice=2)
+        for _ in range(59):
+            self.join()
+        self.assertEqual(self.room.request(False,dict(op='lobby'))['state'],'full')
+        self.assertEqual(join()['seat'],1)
+        self.sync(admit=False)
+        self.assertTrue(join()['resumed'])
+        self.assertEqual(self.post(token)['game']['mine'],2)
+        self.assertEqual(self.sync()['answered'],1)
+        self.assertNotIn('receipt',json.dumps(self.post(token)))
+        self.assertNotIn('4'*32,json.dumps(self.sync()))
+
+    def test_receipt_rejects_revoked_or_wrong_room_and_requires_pin(self):
+        lobby=self.room.request(False,dict(op='lobby'))
+        self.assertEqual(set(lobby),{'room','state'})
+        self.assertEqual(lobby['state'],'open')
+        data=dict(op='join',room=lobby['room'],code=self.code,receipt='b'*32)
+        token=self.room.request(False,data)['token']
+        self.assertEqual(self.room.request(False,{**data,'code':'bad'})['error'],'code')
+        for bad in [None,123,'f'*31,'g'*32,{'x':1}]:
+            self.assertRaises(tel.Denied,self.room.request,False,{**data,'receipt':bad})
+        self.post(token,'song',title='Musica')
+        self.sync(review=dict(id=1,status='block'))
+        self.assertEqual(self.room.request(False,data)['error'],'blocked')
+        self.assertEqual(self.sync()['away'],0)
+        self.room.request(True,dict(op='stop',token=self.host))
+        self.assertEqual(self.room.request(False,dict(op='lobby')),dict(room='',state='waiting'))
+        self.assertFalse(self.room.receipts)
+        new=self.room.request(True,dict(op='open'))
+        self.assertEqual(self.room.request(False,{**data,'code':new['code']})['error'],'changed')
+        self.assertFalse(self.room.seats)
+
+    def test_background_seat_expiry_and_board_catchup(self):
+        data=dict(op='join',code=self.code,room=self.room.lobby,receipt='a'*32)
+        token=self.room.request(False,data)['token']
+        board=dict(id='d'*36,drawn=[])
+        self.sync(game=None,board=board)
+        card=self.post(token)['board']['card']
+        self.now+=10
+        board['drawn']=[x for x in card[0] if x][:2]
+        status=self.sync(game=None,board=board,admit=False)
+        self.assertEqual((status['online'],status['away']),(0,1))
+        self.assertEqual(self.room.request(False,dict(op='lobby'))['state'],'locked')
+        self.assertEqual(self.room.request(False,data)['token'],token)
+        got=self.post(token)['board']
+        self.assertEqual(got['card'],card)
+        self.assertEqual(got['prizes'][0]['seats'],[1])
+        self.assertEqual(self.sync(game=None,board=board,quiet=True)['away'],0)
+        self.assertEqual(self.room.request(False,data)['error'],'locked')
+        self.now+=13
+        self.assertRaises(tel.Denied,self.post,token)
+        self.assertFalse(self.room.receipts or self.room.board.cards)
+
+
+
 class LiveIntegration(unittest.TestCase):
     def setUp(self):
         self.pc=sb.LocalServer(('127.0.0.1',0),partial(sb.PublicFiles,directory=ROOT/'dist'))
@@ -611,5 +676,177 @@ class LiveIntegration(unittest.TestCase):
                             pass
                 print('Arena errors',errors)
                 raise
+            finally:
+                browser.close()
+
+    def test_live_desk_rejoin_after_lost_reply_offline_and_closed_tab(self):
+        from playwright.sync_api import sync_playwright
+        room=self.pub.audience
+        room.now=lambda:200
+        access=room.request(True,dict(op='open'))
+        # A leading zero, formatted like a copied code, must survive entry.
+        room.code='012304'
+        game=dict(turn=1,kind='quiz',phase='open',left=20000,prompt='Due più due?',options=['4','5','6'])
+        def sync(**changes):
+            data=dict(op='sync',token=access['token'],game=game,admit=True,quiet=False,songs=False,cheers=False)
+            return room.request(True,{**data,**changes})
+        sync()
+        out=ROOT/'schermate'
+        def shot(m,label):
+            if os.getenv('STAGEBRIO_LIVE_SHOTS')=='1':
+                out.mkdir(exist_ok=True)
+                m.mouse.move(1,1)
+                m.screenshot(path=out/('live-'+label+'.png'),animations='disabled',caret='hide',timeout=10000)
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(executable_path=os.getenv('TEST_CHROMIUM'))
+            try:
+                ctx=browser.new_context(viewport=dict(width=390,height=844),has_touch=True,device_scale_factor=2)
+                ctx.set_default_timeout(10000)
+                errors=[]
+                def phone():
+                    m=ctx.new_page()
+                    m.on('pageerror',lambda e:errors.append(str(e)))
+                    m.goto(self.pub.origin+'/')
+                    return m
+                interrupted=set()
+                calls=[]
+                def route(req):
+                    op=req.request.post_data_json['op']
+                    calls.append(op)
+                    if op in interrupted:
+                        if op in ['join','answer']:
+                            req.fetch()   # server has accepted it, only the reply is lost
+                        req.fulfill(status=503,body='Unavailable')
+                    else:
+                        req.continue_()
+                ctx.route('**/live',route)
+                m=phone()
+                m.wait_for_selector('#join button:enabled')
+                self.assertFalse(m.is_checked('#remember'))
+                m.fill('#pin','012 304')
+                self.assertEqual(m.input_value('#pin'),'012304')
+                m.check('#remember')
+                shot(m,'remember')
+                interrupted.update(['join','lobby'])
+                m.click('#join button')
+                m.wait_for_selector('#connection')
+                self.assertEqual(len(room.seats),1)
+                interrupted.clear()
+                m.click('#retry')
+                m.click('#join button:enabled')
+                m.wait_for_selector('.choice:enabled')
+                self.assertEqual(len(room.seats),1)
+                self.assertEqual(m.inner_text('#seat'),'Posto 1')
+                saved=m.evaluate("localStorage.getItem('sb-live-receipt')")
+                self.assertEqual(set(json.loads(saved)),{'id','room','until','remember'})
+                self.assertNotIn(next(iter(room.seats)),saved)
+                interrupted.add('answer')
+                m.click('.choice:first-child')
+                m.wait_for_selector('.choice.chosen')
+                self.assertEqual(calls.count('answer'),1)
+                self.assertEqual(sync()['answered'],1)
+                interrupted.clear()
+                ctx.set_offline(True)
+                m.wait_for_selector('#connection')
+                self.assertTrue(m.is_disabled('.choice:last-child'))
+                shot(m,'offline')
+                board=dict(id='c'*36,drawn=[])
+                sync(game=None,board=board,admit=False)
+                ctx.set_offline(False)
+                m.wait_for_selector('#ticket')
+                card=m.locator('#numbers span').all_text_contents()
+                self.assertEqual(len([v for v in card if v]),15)
+                m.close()
+                board['drawn']=[n for n in room.board.cards[1][0] if n][:2]
+                sync(game=None,board=board,admit=False)
+                m=phone()
+                m.locator('#join button').filter(has_text='Riprendi').wait_for()
+                m.fill('#pin',room.code)
+                shot(m,'return')
+                m.click('#join button')
+                m.locator('#prize').filter(has_text='Ambo').wait_for()
+                self.assertEqual(m.inner_text('#seat'),'Posto 1')
+                self.assertEqual(m.locator('#numbers span').all_text_contents(),card)
+                self.assertEqual(m.locator('#numbers .hit').count(),2)
+                self.assertEqual(len(room.seats),1)
+                m.click('#forget')
+                self.assertIsNone(m.evaluate("localStorage.getItem('sb-live-receipt')"))
+                m.reload()
+                m.wait_for_selector('#ticket')
+                self.assertEqual(m.inner_text('#seat'),'Posto 1')
+                other=phone()
+                other.locator('#entry').filter(has_text='Ingressi chiusi').wait_for()
+                self.assertTrue(other.is_disabled('#join button'))
+                room.request(True,dict(op='stop',token=access['token']))
+                m.wait_for_selector('#join')
+                self.assertIsNone(m.evaluate("sessionStorage.getItem('sb-live-seat')"))
+                self.assertEqual(errors,[])
+            finally:
+                browser.close()
+
+    def test_live_desk_resync_without_destroying_board(self):
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(executable_path=os.getenv('TEST_CHROMIUM'))
+            try:
+                ctx=browser.new_context(viewport=dict(width=1280,height=800))
+                ctx.set_default_timeout(10000)
+                failures=[]
+                actions=[]
+                def route(req):
+                    op=req.request.post_data_json['op']
+                    actions.append(op)
+                    if op=='sync' and failures:
+                        req.fulfill(status=503,body='Unavailable')
+                    else:
+                        req.continue_()
+                ctx.route('**/live',route)
+                p=ctx.new_page()
+                p.goto(self.pc.origin+'/')
+                p.click('#deskHome')
+                with p.expect_popup() as pop:
+                    p.click('[data-act=pop]')
+                r=pop.value
+                r.set_viewport_size(dict(width=1024,height=1200))
+                r.on('dialog',lambda dialog:dialog.accept())
+                r.click('[data-layout=simple]')
+                r.click('[data-audience]')
+                r.click('[data-live-open]')
+                r.locator('[data-live-status]').filter(has_text='Stanza attiva').wait_for()
+                room=self.pub.audience
+                seat=room.request(False,dict(op='join',code=room.code))['token']
+                r.locator('[data-live-count]').filter(has_text='1 online').wait_for()
+                r.click('[data-audience]')
+                r.click('[data-tab=scene]')
+                r.click('[data-tile=tombola]')
+                r.click('[data-cue-go]')
+                r.locator('.arNotice').filter(has_text='1 cartella digitale').wait_for()
+                r.click('[data-draw]:enabled')
+                r.wait_for_selector('[data-draw]:enabled')
+                r.click('[data-audience]')
+                before=room.request(False,dict(op='poll',token=seat))['board']
+                self.assertEqual(len(before['drawn']),1)
+                with room.lock:
+                    room.seats[seat]['seen']-=11
+                r.wait_for_selector('[data-live-away]')
+                failures.append(True)
+                r.wait_for_selector('[data-live-network]')
+                self.assertTrue(r.is_disabled('[data-draw]'))
+                self.assertTrue(r.is_disabled('[data-new-board]'))
+                self.assertTrue(r.is_disabled('[data-live-invite]'))
+                self.assertNotIn('Riconnessione',p.inner_text('body'))
+                if os.getenv('STAGEBRIO_LIVE_SHOTS')=='1':
+                    out=ROOT/'schermate'
+                    out.mkdir(exist_ok=True)
+                    r.locator('[data-live-panel]').screenshot(path=out/'live-retry.png',animations='disabled')
+                failures.clear()
+                r.wait_for_selector('[data-live-network]',state='hidden')
+                r.wait_for_selector('[data-draw]:enabled')
+                self.assertNotIn('stop',actions)
+                self.assertEqual(before,room.request(False,dict(op='poll',token=seat))['board'])
+                r.wait_for_selector('[data-live-away]',state='hidden')
+                r.click('[data-live-end]')
+                r.wait_for_selector('[data-live-open]')
+                self.assertRaises(tel.Denied,room.request,False,dict(op='poll',token=seat))
             finally:
                 browser.close()

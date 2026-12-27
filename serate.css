@@ -51,6 +51,9 @@ html.separateDirector #nightAlert{display:none!important}
 #liveInvite b{font-size:4vmin;color:#96efd1}
 #liveInvite h2{font:800 5.2vmin/1.1 system-ui;letter-spacing:-.03em;margin:2vh 0 3vh;color:white;text-wrap:balance}
 #liveInvite p{font-size:3vmin;color:#c2dcec;margin:0 0 5vh}
+#liveInvite #liveSteps{font-size:clamp(13px,3.35vmin,44px);color:white;margin:1vh 0 2vh}
+#liveInvite #liveAddress{font-size:clamp(12px,2.7vmin,38px);overflow-wrap:anywhere;margin-bottom:3vh}
+#liveInvite>div:last-child{min-width:0}
 #liveInvite span{font-size:3vmin;text-transform:uppercase;letter-spacing:.11em}
 #liveInvite strong{display:block;color:#ffdd91;font:800 10vmin/1.2 system-ui;letter-spacing:.09em}
 #liveQr canvas{position:static;display:block;width:min(42vw,68vh);height:auto;image-rendering:pixelated;border-radius:2.5vmin}

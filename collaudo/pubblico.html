@@ -22,7 +22,21 @@ section,form{padding:18px 16px;background:#102842;border:1px solid #335571;borde
 #time{color:var(--gold);letter-spacing:0;font:700 16px system-ui}
 input,button{width:100%;border-radius:12px;border:1px solid #547690;background:#071e35;color:white;font:inherit;min-height:52px;padding:11px 12px}
 input{margin:6px 0 12px}
-#pin{font-size:26px;letter-spacing:6px;text-align:center}
+#pin{font-size:26px;letter-spacing:6px;text-align:center;font-variant-numeric:tabular-nums}
+#pin::placeholder{color:#809bb4}
+#entry{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--a);font-weight:600;margin-bottom:12px}
+#entry::before{content:"";width:9px;height:9px;background:currentColor;border-radius:50%;flex:none}
+#entry.wait{color:var(--gold)}
+#opt{display:flex;align-items:flex-start;gap:10px;font-size:15px;margin-bottom:16px}
+#opt small{display:block;font-size:13px;margin-top:3px}
+#remember{accent-color:var(--a);flex:none;width:21px;height:21px;min-height:0;margin:1px 0}
+#connection{border-color:#b6924b;background:#34281e}
+#connection h2{color:#ffe0a6}
+#connection p{color:#ffebcd}
+#connection button{background:transparent;color:#ffe0a6;border-color:#b6924b;min-height:44px}
+#forget{font-size:14px;color:var(--soft);background:transparent;margin:0 0 16px;min-height:44px}
+#accessInfo{font-size:13px;text-align:center;margin:0 0 10px}
+#accessInfo:empty{display:none}
 button{background:#1b3e62;font-weight:650;cursor:pointer;touch-action:manipulation}
 button:active:enabled{background:#407292}
 button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -61,11 +75,17 @@ footer{color:#aec8dd;font-size:12px;text-align:center}
 </style>
 <header><strong>StageBrio <span>Live</span></strong><div id="seat">Pubblico</div></header>
 <p id="note" role="status"></p>
+<section id="connection" role="status" hidden>
+ <h2>Riconnessione in corso</h2>
+ <p id="recovery"></p>
+ <button id="retry" type="button">Riprova ora</button>
+</section>
 <form id="join">
  <h1>Entra nella serata</h1>
- <p>Usa il codice di sei cifre mostrato in sala. Tieni aperta questa scheda per conservare il posto.</p>
- <label>Codice pubblico<input id="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off"></label>
- <button class="primary">Partecipa</button>
+ <div id="entry" class="wait" role="status">Controllo la stanza…</div>
+ <label>Codice di 6 cifre in sala<input id="pin" inputmode="numeric" pattern="[0-9]{6}" required autocomplete="off" placeholder="······" enterkeyhint="go"></label>
+ <label id="opt"><input type="checkbox" id="remember"><span>Ricorda il posto<small>Solo sul tuo telefono. Se chiudi la scheda, riapri qui e usa il codice della sala.</small></span></label>
+ <button class="primary" disabled>Partecipa</button>
 </form>
 <main hidden>
  <div id="side" hidden><strong></strong><small>Sfida a squadre</small></div>
@@ -92,10 +112,73 @@ footer{color:#aec8dd;font-size:12px;text-align:center}
   <button>Invia al DJ</button>
   <p id="songState" role="status"></p>
  </form>
+ <p id="accessInfo" role="status"></p>
+ <button type="button" id="forget" hidden>Dimentica il posto su questo telefono</button>
 </main>
-<footer>Nessun account · Nessuna ripresa dal telefono<br>StageBrio Live · 11.6 Beta 1</footer>
+<footer>Nessun account · Nessuna ripresa dal telefono<br>StageBrio Live · 11.7 Beta 1</footer>
 <script>
 const q=s=>document.querySelector(s),key='sb-live-seat'
+const receiptKey='sb-live-receipt'
+let lobby='',receipt=null,failures=0,uncertain='',ready=false
+const entry=q('#entry'),connection=q('#connection'),pin=q('#pin'),submit=q('#join button')
+function readReceipt(store){
+ try{
+  const item=JSON.parse(window[store].getItem(receiptKey))
+  if(item&&item.until>Date.now()&&/^[a-f0-9]{32}$/.test(item.id)&&/^[a-f0-9]{24}$/.test(item.room))return item
+  window[store].removeItem(receiptKey)
+ }catch{}
+ return null
+}
+function rememberHere(){
+ // The persistent receipt is useless outside this room or without its PIN.
+ // Neither the PIN nor the session token goes into localStorage.
+ try{
+  const stored=readReceipt('localStorage')
+  if(receipt?.remember) localStorage.setItem(receiptKey,JSON.stringify(receipt))
+  else if(stored&&stored.id===receipt?.id)localStorage.removeItem(receiptKey)
+ }catch{if(receipt)receipt.remember=false}
+ try{sessionStorage.setItem(receiptKey,JSON.stringify(receipt))}catch{}
+ q('#forget').hidden=!receipt?.remember
+ q('#accessInfo').textContent=receipt?.remember?'Posto memorizzato per questa serata.':'Per conservare il posto tieni aperta questa scheda.'
+}
+q('#forget').onclick=()=>{
+ if(!receipt)return
+ receipt.remember=false
+ rememberHere()
+ note('Posto dimenticato. Questa scheda resta collegata.',true)
+}
+function newReceipt(){
+ const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
+ return {id,room:lobby,until:Date.now()+8*3600000,remember:false}
+}
+function displayLobby(data){
+ if(lobby!==data.room||receipt&&receipt.until<=Date.now()){
+  if(lobby)pin.value=''
+  lobby=data.room
+  const saved=readReceipt('localStorage')
+  if(saved&&saved.room!==lobby){
+   try{localStorage.removeItem(receiptKey)}catch{}
+  }
+  receipt=[readReceipt('sessionStorage'),saved].find(v=>v?.room===lobby)||null
+  q('#remember').checked=!!receipt?.remember
+ }
+ const state=data.state
+ const recover=!!receipt
+ ready=state==='open'||recover&&['full','locked'].includes(state)
+ const label=ready?(recover?'Rientra con il codice della sala':'Stanza aperta'):{
+  waiting:'In attesa del conduttore',paused:'Stanza in pausa. Attendi la ripresa.',
+  locked:'Ingressi chiusi. Avvisa il conduttore.',full:'Tutti i posti sono occupati.'
+ }[state]
+ if(entry.textContent!==label)entry.textContent=label
+ entry.classList.toggle('wait',!ready)
+ submit.textContent=recover?'Riprendi il posto':'Partecipa'
+ submit.disabled=!ready
+}
+pin.oninput=()=>{
+ pin.value=pin.value.replace(/[\s-]/g,'').slice(0,12)
+ pin.setCustomValidity('')
+}
+pin.oninvalid=()=>pin.setCustomValidity('Inserisci le sei cifre mostrate in sala.')
 const labels={open:'Rispondi ora',paused:'In pausa',closed:'Risposte chiuse',revealed:'Risultato'}
 const errors={code:'Verifica il codice sullo schermo.',later:'Attendi qualche secondo prima di riprovare.',
  locked:'Ingressi chiusi. Chiedi al conduttore.',queue:'La lista del DJ è piena.',full:'Tutti i posti sono occupati.',
@@ -202,43 +285,137 @@ function render(data){
  q('#songState').textContent=data.song==='queued'?'Il DJ ha messo il brano in coda.':data.song==='new'?'Richiesta inviata al DJ.':
   data.cooldown?'Nuova richiesta tra '+data.cooldown+' s.':data.song==='archive'?'Richiesta archiviata.':''
 }
+function offline(op){
+ failures++
+ ready=false
+ queued=null
+ if(op==='answer')uncertain='answer'
+ if(op==='song'||op==='cheer')uncertain='action'
+ if(op==='join'){uncertain='join';rememberHere()}
+ note('')
+ connection.hidden=false
+ q('#recovery').textContent=token?
+  'Tieni aperta questa scheda e controlla il Wi-Fi. Le informazioni mostrate potrebbero essere superate.':
+  'Controlla il Wi-Fi della sala. Riprovo automaticamente.'
+ if(!token){
+  entry.textContent='Collegamento interrotto'
+  entry.classList.add('wait')
+ }
+ submit.disabled=true
+ q('#time').textContent=''
+ for(const b of document.querySelectorAll('main button:not(#forget)'))b.disabled=true
+}
+function connected(){
+ failures=0
+ connection.hidden=true
+}
+function expired(){
+ keep('')
+ if(receipt){receipt.remember=false;rememberHere()}
+ try{sessionStorage.removeItem(receiptKey)}catch{}
+ lobby='';receipt=null;ready=false;uncertain='';queued=null
+ render({})
+ q('main').hidden=true;q('#join').hidden=false
+ q('#seat').textContent='Pubblico';q('#song').value=pin.value=''
+ q('#remember').checked=false
+ entry.textContent='Controllo la stanza…'
+ submit.disabled=true
+ note('Accesso terminato. Verifica il codice in sala.')
+}
+function check(){send(token?'poll':'lobby')}
+function schedule(delay){
+ clearTimeout(job)
+ if(!document.hidden)job=setTimeout(check,delay)
+}
 async function send(op,extra={}){
- if(busy==='poll'&&op!=='poll'){queued??=[op,extra];return}
- if(busy||(!token&&op!=='join'))return
+ const read=op==='poll'||op==='lobby'
+ if(busy){
+  if(!read&&['poll','lobby'].includes(busy))queued??=[op,extra]
+  return
+ }
+ if(!read&&failures)return
+ if(op==='join'){
+  if(!ready||token)return
+  receipt??=newReceipt()
+  receipt.remember=q('#remember').checked
+  // Write before the request so even a lost reply can be retried after a reload.
+  try{sessionStorage.setItem(receiptKey,JSON.stringify(receipt))}catch{}
+  extra={...extra,receipt:receipt.id,room:lobby}
+ }else if(op!=='lobby'&&!token)return
  clearTimeout(job);busy=op
- if(op!=='poll')note('')
- if(op==='join')q('#join button').disabled=true
+ if(!read)note('')
+ if(op==='join')submit.disabled=true
  if(op==='answer')for(const b of q('#options').children)b.disabled=true
  try{
-  const res=await fetch('/live',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,token,...extra}),signal:AbortSignal.timeout(3000)})
-  if(!res.ok){
-   keep('');render({});q('main').hidden=true;q('#join').hidden=false
-   q('#seat').textContent='Pubblico';q('#song').value=''
-   note('Accesso terminato. Verifica il codice in sala.');return
+  const res=await fetch('/live',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({op,token,...extra}),signal:AbortSignal.timeout(3000)})
+  if(res.status===403){
+   connected();queued=null
+   if(op==='poll'||op==='join')expired()
+   else note('Invio non riuscito. Controlla il contenuto o attendi la regia.',true)
+   return
   }
+  if(!res.ok)throw Error('offline')
   const data=await res.json()
-  if(data.error){note(errors[data.error]||'Verifica la serata.',true);return}
-  if(op==='join'){keep(data.token);q('#pin').value='';render(data);return}
+  connected()
+  if(data.error){
+   queued=null
+   if(data.error==='changed'){pin.value='';ready=false}
+   note(({blocked:'Posto disabilitato. Rivolgiti al conduttore.',changed:'La stanza è cambiata. Verifica il nuovo codice.'})[data.error]||errors[data.error]||'Verifica la serata.',true)
+   return
+  }
+  if(op==='lobby'){
+   displayLobby(data)
+   if(uncertain==='join'){
+    note('Ingresso da confermare. Riprova con lo stesso codice.')
+    uncertain=''
+   }
+   return
+  }
+  if(op==='join'){
+   keep(data.token);rememberHere();pin.value='';render(data)
+   if(data.resumed)note('Bentornato al posto '+data.seat+'.',true)
+   return
+  }
   if(op==='cheer'&&!data.quiet){cool=Date.now()+2000;note('Reazione inviata!',true)}
   if(op==='song'&&!data.quiet)q('#song').value=''
-  if(q('#note').dataset.retry){delete q('#note').dataset.retry;note('')}
   render(data)
+  if(uncertain){
+   const msg=uncertain==='answer'?
+    (data.game?.mine!=null?'Risposta registrata.':'Verifica la risposta. Se il turno è aperto, puoi ancora votare.'):
+    'Collegamento ripristinato. Controlla l’esito prima di riprovare.'
+   note(msg,true);uncertain=''
+  }
  }catch{
-  note(token?'Collegamento interrotto. Riprovo…':'Connessione non disponibile. Riprova.')
-  q('#note').dataset.retry='1'
-  for(const b of document.querySelectorAll('main button'))b.disabled=true
+  offline(op)
  }finally{
-  busy='';q('#join button').disabled=false
+  busy=''
+  submit.disabled=!ready
   const next=queued;queued=null
-  if(next&&token&&!document.hidden)send(...next)
-  else if(token&&!document.hidden)job=setTimeout(()=>send('poll'),op==='join'?0:850+Math.random()*180)
+  if(next&&!document.hidden&&!failures&&(next[0]==='join'?ready:token)){
+   send(...next)
+  }else{
+   const delay=failures?Math.min(8000,800*2**Math.min(4,failures-1))+Math.random()*200:
+    op==='join'||!token&&op!=='lobby'?0:token?850+Math.random()*180:3900+Math.random()*200
+   schedule(delay)
+  }
  }
 }
-q('#join').onsubmit=e=>{e.preventDefault();send('join',{code:q('#pin').value})}
+q('#join').onsubmit=e=>{e.preventDefault();send('join',{code:pin.value})}
 q('#request').onsubmit=e=>{e.preventDefault();const title=q('#song').value.trim();if(title)send('song',{title})}
 for(const btn of q('#bar').children)btn.onclick=()=>send('cheer',{kind:btn.dataset.kind})
-document.addEventListener('visibilitychange',()=>{clearTimeout(job);if(!document.hidden)send('poll')})
+q('#retry').onclick=check
+window.addEventListener('online',()=>{if(!document.hidden)check()})
+window.addEventListener('offline',()=>{if(!busy){offline('poll');schedule(1000)}})
+document.addEventListener('visibilitychange',()=>{clearTimeout(job);if(!document.hidden)check()})
+window.addEventListener('pageshow',e=>{if(e.persisted)check()})
 try{token=sessionStorage.getItem(key)||''}catch{}
-if(token)send('poll')
+if(token){
+ receipt=readReceipt('sessionStorage')
+ q('#join').hidden=true
+ q('#forget').hidden=!receipt?.remember
+ q('#accessInfo').textContent=receipt?.remember?'Posto memorizzato per questa serata.':'Per conservare il posto tieni aperta questa scheda.'
+}
+check()
 </script>
 </html>

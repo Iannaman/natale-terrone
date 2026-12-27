@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 
-VERSION = '11.6-beta.1'
+VERSION = '11.7-beta.1'
 TOOLS = ('avvia.py', 'stagebrio.py','telecomando.py','qr_regia.py','telefono.html','LIVE.cmd','arena.py','pubblico.py','pubblico.html','TELEFONO.cmd', 'rapporto.py', 'risorse.py', 'serata.py',
          'verifica.py', 'copertura.py', 'requirements.txt', 'prepara.py')
 TESTS = ('tests/test_browser.py', 'scripts/bench_regia.py')

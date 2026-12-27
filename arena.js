@@ -76,13 +76,14 @@ window.StageArena=(()=>{
   display(area,board,status)
   const next=area.querySelector('[data-draw]')
   next.disabled=!enabled
+  area.querySelector('[data-new-board]').disabled=!!live?.reconnecting
   const won=status?.prizes.length===5
-  const text=won?'Tombola! Controlla i posti vincitori prima di avviare una nuova partita.':
+  const text=live?.reconnecting?'Riconnessione in corso. Estrazioni sospese.':won?'Tombola! Controlla i posti vincitori prima di avviare una nuova partita.':
    board.drawn.length===90?'Tutti i 90 numeri sono usciti.':
    !live?'Modalità cartelle di carta. Per i telefoni apri Pubblico prima della prima estrazione.':
    !status?'Collegamento delle cartelle…':
    !status.count&&board.drawn.length?'Partita su carta. Per distribuire cartelle digitali scegli Nuova partita.':
-   status.count+' cartelle digitali · '+(board.drawn.length?'Ingressi successivi come spettatori.':'Controlla i posti prima di estrarre. I premi sono automatici.')
+   (status.count===1?'1 cartella digitale':status.count+' cartelle digitali')+' · '+(board.drawn.length?'Ingressi successivi come spettatori.':'Controlla i posti prima di estrarre. I premi sono automatici.')
   const notice=area.querySelector('.arNotice')
   if(notice.textContent!==text)notice.textContent=text
  }

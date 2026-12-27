@@ -1,4 +1,4 @@
-"""Simulazione ripetibile su una sola scheda della build 11.6-beta.1."""
+"""Simulazione ripetibile su una sola scheda della build 11.7-beta.1."""
 import csv
 import json
 import os

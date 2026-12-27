@@ -100,6 +100,14 @@ Il commit 468dd98 è il riferimento di Alpha 8.4 R3. I nomi dei file di backup e
 
 Il sorteggio storico conclude il giro tra ultimo e primo. Le nuove serate `neutral` e `birthday` usano l’ordine dei presenti, senza abbinamenti. Entrambe le regole registrano il risultato prima di mostrarlo. Il limite di 24 partecipanti riguarda il sorteggio.
 
+### Accesso Live 11.7
+
+La richiesta pubblica `lobby` restituisce solo un identificativo casuale di stanza e lo stato degli ingressi. Il client genera un codice di recupero casuale da 128 bit per il tentativo di ingresso e lo invia con `room` e `receipt` in `join`. Il servizio verifica il codice pubblico anche per il rientro e riconosce le ripetizioni sotto il lock della stanza. La stessa coppia riutilizza il posto, anche dopo la chiusura degli ingressi. Buio, blocco e revoca prevalgono. Le richieste dei client precedenti senza i due campi rimangono valide.
+
+Il browser conserva il token nella sessione della scheda e salva in modo persistente solo il recupero su richiesta esplicita, con scadenza massima di otto ore e controllo della stanza. I dati scaduti vengono scartati alla lettura. Il servizio dimentica le associazioni alla chiusura. Nessuna credenziale si trova nel QR o nelle esportazioni. Le perdite di rete comportano riletture dello stato, con ritardo progressivo fino a circa otto secondi. Gli invii non confermati non vengono ripetuti. Il termine del turno resta sul server.
+
+La regia ritenta le sincronizzazioni interrotte, conserva il riferimento della stanza, nasconde l’invito e sospende le estrazioni fino alla risposta. Il rifiuto del servizio chiude la sessione. Restano valide le scadenze di 12 secondi senza sincronizzazioni della regia e otto ore complessive. I test in `tests/test_pubblico.py` simulano perdita della conferma, sospensione della rete, ricarica, rientro da nuova scheda, scadenza e revoca.
+
 ### Arena 11.6
 
 Le scene `sfida` e `tombola` sono passaggi della scaletta a conduzione manuale, disponibili anche al DJ. Solo il PC può ricominciare la tombola, previa conferma. La stanza assegna una squadra ai posti a rotazione. Per la sfida il servizio calcola la risposta prevalente per squadra solo a turno chiuso. La regia congela il conteggio prima di confermare la scrittura del turno. Senza conteggio valido il turno può essere annullato. Ogni squadra può guadagnare al massimo un punto per sfida.

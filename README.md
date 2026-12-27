@@ -1,6 +1,14 @@
-# StageBrio · 11.6-beta.1
+# StageBrio · 11.7-beta.1
 
 La versione pubblica su `main` resta in beta. Lo sviluppo e la preparazione del kit Windows proseguono su `develop`. Prima di aggiornare, esporta il backup da **Serate** e conserva a parte le riprese.
+
+## 11.7 Beta 1 · Accesso e rientro del pubblico
+
+- Apri **LIVE.cmd** e usa **R → Separa regia → Pubblico → Apri stanza → Mostra invito in sala**. I telefoni devono raggiungere il PC sulla rete privata e riconoscere il certificato HTTPS. Il QR apre l’indirizzo. La pagina segnala se la stanza è aperta, in pausa, piena o chiusa ai nuovi ingressi. Inserisci il codice di sei cifre e premi **Partecipa**.
+- Se il Wi-Fi cade, lascia aperta la scheda. Il telefono riprova e recupera dal server il turno, la risposta accettata, la squadra e la cartella aggiornata. **Riprova ora** anticipa il controllo. Nessun voto, applauso o brano viene reinviato automaticamente. Il tempo del turno continua a scorrere.
+- Sul telefono personale puoi selezionare **Ricorda il posto** prima di entrare. Se chiudi la scheda, torna allo stesso indirizzo con lo stesso browser e profilo, inserisci di nuovo il codice pubblico e scegli **Riprendi il posto**. Funziona anche con gli ingressi chiusi o tutti i posti occupati. Se il QR è nascosto chiedi indirizzo e codice al conduttore. **Dimentica il posto su questo telefono** disattiva il rientro da una nuova scheda e mantiene attiva quella corrente.
+- La regia indica quanti posti non si aggiornano da almeno 10 secondi. Una scheda in secondo piano può apparire assente. Se il collegamento tra regia e servizio locale si interrompe brevemente, la regia sospende le estrazioni e riprova. Lascia aperte le due finestre e la console. **Termina stanza**, la chiusura della regia, un riavvio del servizio o oltre 12 secondi senza aggiornamenti dal PC fanno scadere gli accessi, le cartelle e i premi. L’assenza del singolo telefono non chiude la stanza.
+- Il recupero facoltativo usa un identificativo casuale nel browser per la sola stanza, valido al massimo otto ore. Il codice pubblico non viene memorizzato. La sessione resta nella scheda. Se il browser impedisce la memorizzazione, tieni aperta la scheda. Su un dispositivo condiviso lascia disattivata l’opzione e chiudi la scheda al termine.
 
 ## 11.6 Beta 1 · Arena
 
@@ -111,7 +119,7 @@ Il tema accompagna la serata e le copie. Per cambiare tema crea una serata e imp
 
 Arena nel kit usa il voto manuale. Il telefono abbinato è riservato al conduttore.
 
-## Kit 11.6 Beta 1 · Regia e proiezione
+## Kit 11.7 Beta 1 · Regia e proiezione
 
 - Premi **R** per aprire la regia. Scene, Videocamera e Automatismi sono raggruppati in alto. **S** apre Slideshow, **G** Giostra e **T** torna al sorteggio. **C**, **V** e **D** lanciano Kiss Cam, Video e Dance Cam. Con **Maiusc** gli stessi tasti attivano o disattivano rispettivamente Kiss Cam, video e sfide automatiche. **Alt + 0** ferma gli automatismi, inclusi Palco e Crowd. **?** mostra i tasti.
 - In Giostra **Alt + 1–8** sceglie Star, Mani, Destra e sinistra, Night, Battimani, Ola, Freeze o Cuore. **Alt + K** sceglie a caso. La registrazione richiede la selezione esplicita di una modalità in Crowd Control.

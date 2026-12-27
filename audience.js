@@ -8,6 +8,7 @@ window.LiveAudience=function(box,api){
  const room=id('Invite'),result=id('Result'),pulse=id('Pulse')
  const local=location.hostname==='127.0.0.1'&&location.protocol==='http:'
  let token='',job=0,stopped=false,pending=false,again=false,queue='',review=null
+ let disconnectedAt=null,snapshot=null
  let roomKey=null,draft=null,last=null,sequence=0,flash=0,opening=false
  const write=(el,text)=>{if(el.textContent!==text)el.textContent=text}
  button.hidden=false
@@ -35,7 +36,7 @@ window.LiveAudience=function(box,api){
  async function send(op,data={}){
   const res=await fetch('/live',{method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify({op,token,...data}),signal:AbortSignal.timeout(2400),keepalive:op==='stop'})
-  if(!res.ok)throw Error('offline')
+  if(!res.ok)throw Object.assign(Error('offline'),{status:res.status})
   return res.json()
  }
  function paintQR(rows){
@@ -63,6 +64,9 @@ window.LiveAudience=function(box,api){
  function finish(text){
   clearTimeout(job);clear();sequence++
   const closing=token&&send('stop').catch(()=>{})
+  disconnectedAt=snapshot=null
+  q('network').hidden=q('away').hidden=true
+  q('away').textContent=''
   token='';roomKey=null;api.syncArena(null,null);draft=null;queue='';review=null;fields()
   for(const k of ['Code','Address','Result','Pulse'])id(k).textContent=''
   paintQR(null)
@@ -75,7 +79,7 @@ window.LiveAudience=function(box,api){
  }
  function close(){stopped=true;finish('Stanza terminata.');window.removeEventListener('pagehide',close)}
  window.addEventListener('pagehide',close)
- end.onclick=()=>{if(doc.defaultView.confirm('Terminare la stanza e cancellare voti del pubblico, reazioni e richieste?'))finish('Stanza terminata. I telefoni sono scollegati.')}
+ end.onclick=()=>{if(doc.defaultView.confirm('Terminare la stanza? I telefoni perderanno posti, cartelle e premi. Voti del pubblico, reazioni e richieste saranno eliminati.'))finish('Stanza terminata. I telefoni sono scollegati.')}
  function moderation(items){
   const key=JSON.stringify(items)
   if(key===queue)return
@@ -101,11 +105,15 @@ window.LiveAudience=function(box,api){
   }
  }
  function render(data,game){
+  disconnectedAt=null;snapshot=data
+  q('network').hidden=true
+  q('away').hidden=!data.away
+  write(q('away'),data.away?(data.away===1?'1 posto senza aggiornamenti':'Posti senza aggiornamenti · '+data.away)+' da almeno 10 s. Il rientro conserva il posto anche a ingressi chiusi.':'')
   write(button,'Pubblico · '+data.online)
   write(q('count'),data.online+' online · '+data.seats+'/60 posti')
   api.syncArena(data,roomKey)
   const quiet=api.quiet()
-  write(status,quiet?'Interazioni sospese. Ripristina la proiezione.':'Stanza attiva · I voti del pubblico sono separati dai punti delle squadre.')
+  write(status,quiet?'Interazioni sospese. Ripristina la proiezione.':'Stanza attiva · In Sfida a squadre contano i voti dei telefoni. Nel Quiz decide il capitano.')
   invite.disabled=quiet||!q('admit').checked||!api.allowInvite()
   if(invite.disabled&&!room.hidden)toggle(false)
   const hearts=data.reactions,labels={clap:'👏',heart:'💛',fire:'🔥'}
@@ -139,11 +147,24 @@ window.LiveAudience=function(box,api){
    if(current!==token||stopped)return
    if(action)review=null
    if(!again)render(data,game)
-  }catch{
-   if(current===token)finish('Collegamento Live interrotto. Verifica LIVE.cmd e riapri la stanza.')
+  }catch(error){
+   if(current!==token||stopped)return
+   disconnectedAt??=performance.now()
+   if(error.status===403||performance.now()-disconnectedAt>=12000){
+    finish('Stanza non disponibile. Verifica LIVE.cmd e riapri la stanza. Cartelle e premi digitali sono scaduti.')
+    return
+   }
+   // Retain the current room identity and the last confirmed board. Never
+   // turn a temporary network failure into a stop request or a paper game.
+   clear()
+   invite.disabled=true
+   q('network').hidden=false
+   write(button,'Pubblico · Riconnessione')
+   write(status,'Collegamento Live interrotto. Riprovo automaticamente.')
+   api.syncArena({...snapshot,reconnecting:true,answers:null},roomKey)
   }finally{
    pending=false
-   if(token&&!stopped)job=setTimeout(refresh,again?0:500)
+   if(token&&!stopped)job=setTimeout(refresh,disconnectedAt!==null?750:again?0:500)
   }
  }
  function changed(){
@@ -170,6 +191,7 @@ window.LiveAudience=function(box,api){
    q('songs').checked=q('project').checked=false
    q('code').textContent='Codice pubblico · '+data.code
    q('url').textContent=data.qr?data.url:'Simulazione sul PC · '+data.url
+   id('Steps').textContent=data.qr?'Collegati al Wi-Fi della sala. Inquadra il QR e inserisci il codice.':'Apri l’indirizzo sullo stesso PC e inserisci il codice.'
    id('Code').textContent=data.code
    id('Address').textContent=data.qr?data.url:'Prova sullo stesso PC · '+data.url
    paintQR(data.qr)

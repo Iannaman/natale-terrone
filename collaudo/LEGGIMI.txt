@@ -1,4 +1,16 @@
-﻿STAGEBRIO   /   11.6 BETA 1
+﻿STAGEBRIO   /   11.7 BETA 1
+
+LIVE 11.7 - RIENTRA NELLA SERATA
+Sul telefono personale puoi attivare Ricorda il posto prima di entrare.
+Se chiudi la scheda riapri lo stesso indirizzo con lo stesso browser,
+inserisci il codice pubblico e premi Riprendi il posto. Sul telefono
+condiviso lascia la spunta disattivata. Il QR contiene solo l'indirizzo.
+Se il Wi-Fi cade, resta sulla pagina. Il telefono recupera il posto,
+la risposta registrata e la cartella. I comandi non vengono reinviati.
+In regia controlla i posti senza aggiornamenti da almeno 10 secondi.
+Se la regia perde il servizio locale attendi la riconnessione. Dopo
+12 secondi senza contatto dal PC scadono stanza, cartelle e premi.
+La disconnessione di un telefono non fa scadere la stanza.
 
 ARENA 11.6 - GIOCHI COLLETTIVI
 Apri LIVE.cmd e invita il pubblico prima dei giochi. In Scene scegli
@@ -136,7 +148,7 @@ disponibili offline oppure sposta il sorgente/kit in C:/StageBrio.
 I percorsi con spazi sono supportati. Non usare la vista interna allo ZIP.
 La build sorgente genera dist, scripts e tests dentro collaudo; non inserire
 file personali in dist. Risultati e Avvio.log restano accanto al launcher.
-Il vecchio ESITI-ALPHA8.html documenta la baseline, non i test 11.5 Beta 1.
+Il vecchio ESITI-ALPHA8.html documenta la baseline, non i test 11.7 Beta 1.
 
 Chiudi la console del kit precedente ed estrai tutto in una cartella nuova.
 Prima di provare la nuova versione esporta il backup della serata. Il browser

@@ -373,6 +373,9 @@ body:is(.play,.inSlides) #launchpad,body:not(:has(#join)) #launchpad,html.separa
 .console [data-live-panel] .liveAccess small{display:block;user-select:text}
 .console [data-live-panel] summary{font-weight:bold;cursor:pointer;padding:7px 0}
 .console [data-live-panel] input[type=text]{min-height:42px;width:100%;margin-top:5px;background:#102842;border:1px solid #4d7193;color:white;padding:8px;border-radius:8px;font:16px system-ui;box-sizing:border-box}
+.console [data-live-network]{padding:10px 12px;border-radius:10px;background:#472e1c;border:1px solid #ae7544;color:#fff4d9}
+.console [data-live-network] strong,.console [data-live-panel] [data-live-away]{color:#ffdc91;display:block}
+.console [data-live-panel] [hidden]{display:none!important}
 .console [data-live-panel] button{min-height:44px}
 .console [data-live-panel] :is([data-live-open],[data-live-invite],[data-live-apply]){background:#96efd1;color:#102339}
 .console [data-live-panel] :is([data-live-end],[data-review=block]){background:#50253a;color:#ffdedc}

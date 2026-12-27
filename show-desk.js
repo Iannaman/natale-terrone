@@ -8,10 +8,10 @@ window.createShowDesk=(session,bridge)=>{
  let current='',since=0,until=0,auto=0,notice='',past=[],selected=Math.max(0,s.index)
  let onStep=null
  let live=null,room=null,playing=null
- const challenge=()=>!!live?.online
+ const challenge=()=>!!live?.online&&!live.reconnecting
  const linked=()=>s.round?.kind!=='sfida'||!!room&&room===playing
  const canReveal=()=>s.round?.kind!=='sfida'||s.round.sealed===true
- const canDraw=()=>current==='tombola'&&s.board.drawn.length<90&&
+ const canDraw=()=>!live?.reconnecting&&current==='tombola'&&s.board.drawn.length<90&&
    (!live||live.board?.id===s.board.id&&live.board.step===s.board.drawn.length&&live.board.prizes.length<5)
  function updateBoard(panel){
   if(current==='tombola')StageArena.sync(screen,panel,s.board,live,canDraw())
@@ -20,12 +20,12 @@ window.createShowDesk=(session,bridge)=>{
   const start=panel.querySelector('[data-challenge]')
   if(!start)return
   start.disabled=!challenge()
-  panel.querySelector('.arGuide').textContent=live?
+  panel.querySelector('.arGuide').textContent=live?.reconnecting?'Attendi la riconnessione del pubblico.':live?
    'Online · '+P.teams.map((n,i)=>n+' '+live.teams[i]).join('   /   ')+' · Conta la risposta più scelta in ogni squadra. Parità o nessun voto = 0 punti.':
    'Apri Pubblico e fai entrare gli invitati. Ogni telefono riceve una squadra.'
  }
  function syncArena(data,key){
-  const before=JSON.stringify([live?.teams,live?.board])
+  const before=JSON.stringify([live?.teams,live?.board,live?.reconnecting])
   room=key;live=data
   const r=s.round
   if(r?.kind==='sfida'&&linked()&&r.phase==='closed'&&!r.sealed&&data?.turn===liveTurn&&data.answers){
@@ -33,7 +33,7 @@ window.createShowDesk=(session,bridge)=>{
    publish()
    return
   }
-  if(before!==JSON.stringify([data?.teams,data?.board])){
+  if(before!==JSON.stringify([data?.teams,data?.board,data?.reconnecting])){
    for(const [panel,remote] of panels)if(remote){
     if(current==='tombola')updateBoard(panel)
     else if(panel.querySelector('[data-challenge]'))updateTeams(panel)
@@ -231,7 +231,7 @@ window.createShowDesk=(session,bridge)=>{
     return publish(false)
    }
    if(id==='draw'||id==='new-board'){
-    if(current!=='tombola'||!bridge.ready())return
+    if(current!=='tombola'||!bridge.ready()||live?.reconnecting)return
     if(id==='new-board')s.board=StageArena.fresh()
     else if(canDraw())StageArena.draw(s.board)
     else return

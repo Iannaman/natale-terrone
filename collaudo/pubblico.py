@@ -1,6 +1,7 @@
 """Live audience. The dedicated listener serves no director assets, commands or previews."""
 import json
 from arena import Tombola, team_of, tally
+import re
 import secrets
 import threading
 import time
@@ -49,7 +50,8 @@ class Room:
         self.reset()
 
     def reset(self):
-        self.host=self.code=''
+        self.host=self.code=self.lobby=''
+        self.receipts={}
         self.last=self.until=self.deadline=0
         self.seats={}
         self.attempts={}
@@ -103,6 +105,7 @@ class Room:
         if op=='open':
             require(not self.host)
             self.host=secrets.token_urlsafe(32)
+            self.lobby=secrets.token_hex(12)
             self.code=f'{secrets.randbelow(1000000):06d}'
             self.last,self.until=now,now+8*3600
             return dict(token=self.host,code=self.code)
@@ -132,19 +135,28 @@ class Room:
         game=self.game
         answers=tally(self.votes) if game and game['kind']=='sfida' and game['phase']=='closed' else None
         online=[s['seat'] for s in self.seats.values() if now-s['seen']<10 and not s['blocked']]
-        return dict(online=len(online),teams=[sum(team_of(n)==i for n in online) for i in range(3)],
+        away=sum(not s['blocked'] for s in self.seats.values())-len(online)
+        return dict(online=len(online),away=away,teams=[sum(team_of(n)==i for n in online) for i in range(3)],
                     answers=answers,board=self.board.status(),
                     seats=len(self.seats),requests=list(self.requests),reactions=self.hearts.copy(),
                     turn=self.turn,answered=len(self.votes),totals=self.totals())
 
     def guest(self, data, now, address):
-        require(self.host)
         op=data.get('op')
+        if op=='lobby':
+            # Public readiness only. The room id scopes retries and changes on each opening.
+            state=('waiting' if not self.host else 'paused' if self.quiet or now-self.last>3
+                   else 'locked' if not self.admit else 'full' if len(self.seats)>=LIMIT else 'open')
+            return dict(room=self.lobby,state=state)
+        require(self.host)
         if op=='join':
-            if not self.admit or self.quiet or now-self.last>3:
+            receipt=data.get('receipt')
+            if 'receipt' in data or 'room' in data:
+                require(isinstance(receipt,str) and re.fullmatch('[a-f0-9]{32}',receipt))
+                if data.get('room')!=self.lobby:
+                    return dict(error='changed')
+            if self.quiet or now-self.last>3:
                 return dict(error='locked')
-            if len(self.seats)>=LIMIT:
-                return dict(error='full')
             if len(self.attempts)>256:
                 self.attempts={ip:v for ip,v in self.attempts.items() if now-v[0]<60}
                 require(len(self.attempts)<=256 or address in self.attempts)
@@ -157,7 +169,22 @@ class Room:
             if not isinstance(code,str) or not code.isascii() or not secrets.compare_digest(code,self.code):
                 self.attempts[address]=(start,tries+1)
                 return dict(error='code')
+            # Under the room lock a repeated join can only reclaim its own seat.
+            # Verify the PIN first, even when admissions are closed or all seats taken.
+            if receipt in self.receipts:
+                token=self.receipts[receipt]
+                user=self.seats[token]
+                if user['blocked']:
+                    return dict(error='blocked')
+                user['seen']=now
+                return dict(token=token,seat=user['seat'],resumed=True)
+            if not self.admit:
+                return dict(error='locked')
+            if len(self.seats)>=LIMIT:
+                return dict(error='full')
             token=secrets.token_urlsafe(32)
+            if receipt:
+                self.receipts[receipt]=token
             seat=len(self.seats)+1
             self.seats[token]=dict(seat=seat,seen=now,blocked=False,song='',reactAt=0,songAt=0,
                                    window=now,traffic=0)
