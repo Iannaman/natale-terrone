@@ -46,12 +46,12 @@ window.createShowDesk=(session,bridge)=>{
    const lines=make(screen,'div')
    r.choices.forEach((value,i)=>{
     const count=r.answers.filter(a=>a===i).length
-    const option=make(lines,'span',letter(i)+'  '+value+(revealed&&r.kind==='poll'?'\n'+count+' voti':''))
+    const option=make(lines,'span',letter(i)+'  '+value+(revealed&&r.kind==='poll'?'\nSquadre · '+count:''))
     if(revealed&&r.kind!=='poll'&&i===r.correct)option.className='win'
    })
    const n=r.answers.filter(a=>a!==null).length
    const info=revealed?(r.kind==='poll'?'Scelta alla regia':P.teams.map((t,i)=>t+' '+score[i]).join('   ·   ')):
-     r.phase==='closed'?'Risposte chiuse':r.phase==='paused'?'Pausa':n+' / '+(r.kind==='mime'?1:3)+' risposte'
+     r.phase==='closed'?'Risposte chiuse':r.phase==='paused'?'Pausa':r.kind==='mime'?n+' / 1 risposte':'Squadre · '+n+' / 3 risposte'
    make(screen,'output',info)
    if(r.phase==='open')make(screen,'strong',seconds(r.left),'clock')
   }
