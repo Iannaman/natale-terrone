@@ -8,6 +8,10 @@ window.SceneCatalog=(()=>{
   quiz:'M8 8a4 4 0 1 1 6 3.5q-2 .8-2 3 M12 19h.1 M3 4v16 M21 4v16',
   poll:'M3 20h18 M5 16v-6h3v6z M11 16V4h3v12z M17 16V7h3v9z',
   mime:'M8 6a2.5 2.5 0 1 1 5 0a2.5 2.5 0 1 1-5 0 M3 5l2 6 6-1 6 2 4-6 M11 10l1 5-6 6 M12 15l5 2 1 5',
+  lampo:'M13 2L4 14h7l-1 8 10-13h-8z',
+  canzone:'M9 18V5l12-3v13M9 9l12-3M9 18a3 3 0 1 1-3-3h3 M21 15a3 3 0 1 1-3-3h3',
+  duello:'M3 4l16 16M5 19L21 3M3 14l7 7M14 21l7-7',
+  premi:'M8 3l4 7 4-7 M4 3l5 8 M20 3l-5 8 M18 16a6 6 0 1 1-12 0 6 6 0 1 1 12 0',
   sfida:'M8 3h8v6a4 4 0 0 1-8 0z M8 5H3v2a5 5 0 0 0 5 5 M16 5h5v2a5 5 0 0 1-5 5 M12 13v6 M7 20h10',
   tombola:'M3 3h18v18H3z M9 3v18 M15 3v18 M3 9h18 M3 15h18',
   podium:'M2 20V10h6V4h8v9h6v7z M8 10v10 M16 13v7 M11 8l1-1v5',
@@ -19,7 +23,8 @@ window.SceneCatalog=(()=>{
  const items=[
   ['welcome','Benvenuto','salute'],['slides','Slideshow','media'],['hall','Giostra','media'],
   ['quiz','Quiz','game'],['poll','Voto','game'],['mime','Mimo','game'],
-  ['sfida','Sfida a squadre','game'],['tombola','Tombola','game'],
+  ['sfida','Sfida a squadre','game'],['lampo','Quiz lampo','game'],['canzone','Indovina la canzone','game'],
+  ['duello','Duello','game'],['tombola','Tombola','game'],['premi','Premiazione','salute'],
   ['backTree','Sorteggio','salute'],['moment','Annuncio','salute'],['podium','Podio','salute'],
   ['finale','Finale','media'],['guest','Live Guest','tool'],['crowd','Crowd Control','tool']
  ]
@@ -119,6 +124,10 @@ window.SceneCatalog=(()=>{
     key==='crowd'?'Scegli un gioco nel pannello Crowd. Richiede la Giostra.':
     key==='hall'||key==='slides'?local.info:
     tree?'Torna al sorteggio. Estrazione e avanzamento restano manuali.':
+    key==='lampo'?'10 secondi. Vale la prima risposta di ogni squadra. La più rapida tra quelle corrette prende due punti.':
+    key==='canzone'?'Prepara tre titoli e scegli la sorgente sulla regia PC. Il pubblico vota dal telefono.':
+    key==='duello'?'Due squadre, 30 secondi. Alla fine assegna il punto o dichiara parità.':
+    key==='premi'?'Mostra i vincitori della serata e l’ultimo torneo. La premiazione non chiude il torneo.':
     key==='tombola'?'Estrai a mano. Per le cartelle digitali apri Pubblico prima del primo numero.':
     key==='sfida'?'Gli invitati di Live rispondono in squadra. Apri la sfida quando sono pronti.':
     game?v.activeTurn?'Torna al turno in sospeso. I dati restano memorizzati.':'Prima il titolo, poi apri il turno dalla scaletta.':

@@ -8,9 +8,9 @@ import ssl
 import threading
 import time
 
-ACTIONS = frozenset('cue-sfida cue-tombola sfida draw cue-welcome cue-slides cue-quiz cue-mime cue-poll cue-moment cue-podium slides next quiz poll mime pause resume close reveal mute sound softer louder pauseAuto photo video effect picture'.split()) | frozenset(
+ACTIONS = frozenset('cue-lampo cue-canzone cue-duello cue-premi lampo canzone duello judge0 judge1 judge2 cue-sfida cue-tombola sfida draw cue-welcome cue-slides cue-quiz cue-mime cue-poll cue-moment cue-podium slides next quiz poll mime pause resume close reveal mute sound softer louder pauseAuto photo video effect picture'.split()) | frozenset(
     f'pick{team}{choice}' for team in '012' for choice in '012x') | {'free','kiss'} | {f'step{i}' for i in range(20)}
-SCENES = frozenset('welcome slides quiz poll mime sfida tombola moment podium hall backTree finale'.split())
+SCENES = frozenset('welcome slides quiz poll mime sfida tombola lampo canzone duello premi moment podium hall backTree finale'.split())
 MAX_FRAME = 65536
 MAX_AGE = 1.6
 
@@ -103,7 +103,15 @@ class Relay:
                 require(isinstance(state, dict) and isinstance(state.get('allowed'), list))
                 require(all(isinstance(a, str) and a in ACTIONS for a in state['allowed']))
                 require(state.get('automation','off') in ('off','plan','paused','ready'))
-                require(set(state)-{'automation','plan','cursor'} == {'air','next','allowed','volume','muted','phase','hint','epoch','seconds'})
+                if 'teams' in state:
+                    names=state['teams']
+                    require(isinstance(names,list) and len(names)==3 and
+                            all(isinstance(n,str) and 0<len(n)<=20 and n.isprintable() for n in names))
+                if 'duel' in state:
+                    pair=state['duel']
+                    require(isinstance(pair,list) and len(pair)==2 and
+                            all(type(n) is int and 0<=n<=2 for n in pair) and pair[0]!=pair[1])
+                require(set(state)-{'automation','plan','cursor','teams','duel'} == {'air','next','allowed','volume','muted','phase','hint','epoch','seconds'})
                 if 'plan' in state or 'cursor' in state:
                     plan = state.get('plan')
                     require(isinstance(plan,list) and 1 <= len(plan) <= 20)

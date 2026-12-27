@@ -1,4 +1,18 @@
-﻿STAGEBRIO   /   11.7 BETA 1
+﻿STAGEBRIO   /   11.8 BETA 1
+
+ARENA EVOLUTION 11.8
+Apri LIVE.cmd e scegli R, Separa regia, Scaletta e giochi.
+Personalizza squadre modifica i tre gruppi. Per spostare un invitato
+apri Pubblico, Assegna i posti alle squadre, tra due turni.
+In Tornei scegli almeno due discipline. Avvia torneo include i prossimi
+risultati confermati di quei giochi. Chiudi torneo fissa la classifica.
+Quiz lampo accetta la prima risposta di ogni squadra entro 10 secondi.
+Indovina la canzone richiede tre titoli e una sorgente audio sul PC
+o sulla console DJ. Conferma il brano prima del turno di 20 secondi.
+In Duello scegli le squadre, avvia la prova e indica il verdetto.
+Mostra esito conferma i punti. Premiazione mostra i vincitori.
+Le impostazioni delle squadre e i risultati restano nella serata.
+Il brano va ricollegato sul PC. I posti scadono con la stanza.
 
 LIVE 11.7 - RIENTRA NELLA SERATA
 Sul telefono personale puoi attivare Ricorda il posto prima di entrare.
@@ -148,7 +162,7 @@ disponibili offline oppure sposta il sorgente/kit in C:/StageBrio.
 I percorsi con spazi sono supportati. Non usare la vista interna allo ZIP.
 La build sorgente genera dist, scripts e tests dentro collaudo; non inserire
 file personali in dist. Risultati e Avvio.log restano accanto al launcher.
-Il vecchio ESITI-ALPHA8.html documenta la baseline, non i test 11.7 Beta 1.
+Il vecchio ESITI-ALPHA8.html documenta la baseline, non i test 11.8 Beta 1.
 
 Chiudi la console del kit precedente ed estrai tutto in una cartella nuova.
 Prima di provare la nuova versione esporta il backup della serata. Il browser

@@ -20,17 +20,30 @@ def clean(value, size):
     return value.strip()
 
 
+CONTESTS = ('sfida','lampo','canzone')
+
+
+def check_clubs(clubs):
+    require(isinstance(clubs,list) and len(clubs)==3)
+    for row in clubs:
+        require(isinstance(row,list) and len(row)==3)
+        clean(row[0],16)
+        require(isinstance(row[1],str) and re.fullmatch('#[a-f0-9]{6}',row[1]))
+        require(row[2] in ('','★','◆','●','▲','♥','☀','♞','⚡'))
+    require(len({c[0].lower() for c in clubs})==3)
+
+
 def check_game(game):
     if game is None:
         return
     require(isinstance(game, dict))
     keys = {'turn','kind','phase','left','prompt','options'}
-    require(game.get('kind') in ('quiz','poll','sfida') and game.get('phase') in ('open','paused','closed','revealed'))
+    require(game.get('kind') in ('quiz','poll')+CONTESTS and game.get('phase') in ('open','paused','closed','revealed'))
     count = 2 if game['kind']=='poll' else 3
     if count==3 and game['phase']=='revealed':
-        if game['kind']=='sfida':
+        if game['kind'] in CONTESTS:
             keys.update(('scores','answers'))
-            for field,limit in [('scores',500),('answers',2)]:
+            for field,limit in [('scores',1000),('answers',2)]:
                 require(isinstance(game.get(field),list) and len(game[field])==3 and
                         all((field=='answers' and v is None) or (type(v) is int and 0<=v<=limit) for v in game[field]))
         keys.add('correct')
@@ -52,6 +65,8 @@ class Room:
     def reset(self):
         self.host=self.code=self.lobby=''
         self.receipts={}
+        self.clubs=None
+        self.moves={}
         self.last=self.until=self.deadline=0
         self.seats={}
         self.attempts={}
@@ -64,6 +79,9 @@ class Room:
         self.admit=self.songs=self.cheers=False
         self.quiet=True
 
+    def team(self, seat):
+        return self.moves.get(seat,team_of(seat))
+
     def expire(self, now):
         if self.host and (now-self.last>12 or now>=self.until):
             self.reset()
@@ -73,6 +91,9 @@ class Room:
     def update(self, data, now):
         game=data.get('game')
         check_game(game)
+        clubs=data.get('clubs')
+        if clubs is not None:
+            check_clubs(clubs)
         flags=('admit','songs','cheers','quiet')
         require(all(type(data.get(k)) is bool for k in flags))
         require(not (game and data.get('board') is not None))
@@ -92,6 +113,7 @@ class Room:
                         end=min(end,self.deadline)
                 self.deadline=end
         self.game=game
+        self.clubs=clubs
         self.admit,self.songs,self.cheers,self.quiet=(data[k] for k in flags)
         self.expire(now)
 
@@ -133,10 +155,30 @@ class Room:
                 if owner:
                     owner['song']=action['status']
         game=self.game
-        answers=tally(self.votes) if game and game['kind']=='sfida' and game['phase']=='closed' else None
+        locked=bool(game and game['phase']!='revealed' or data.get('lockTeams'))
+        members=[s['seat'] for s in self.seats.values() if not s['blocked']]
+        move=data.get('move')
+        moved=None
+        if move is not None:
+            require(isinstance(move,list) and len(move)==2 and all(type(x) is int for x in move))
+            n,group=move
+            require(-1<=group<=2)
+            moved=not locked and n in members
+            if moved:
+                if group==-1:
+                    self.moves.pop(n,None)
+                else:
+                    self.moves[n]=group
+        answers=order=None
+        if game and game['kind'] in CONTESTS and game['phase']=='closed':
+            answers=tally(self.votes,self.team)
+            if game['kind']=='lampo':
+                order=[self.team(n) for n in self.votes]
         online=[s['seat'] for s in self.seats.values() if now-s['seen']<10 and not s['blocked']]
         away=sum(not s['blocked'] for s in self.seats.values())-len(online)
-        return dict(online=len(online),away=away,teams=[sum(team_of(n)==i for n in online) for i in range(3)],
+        return dict(online=len(online),away=away,order=order,moved=moved,locked=locked,
+                    lineup=[[n,self.moves.get(n,-1)] for n in members],
+                    teams=[sum(self.team(n)==i for n in online) for i in range(3)],
                     answers=answers,board=self.board.status(),
                     seats=len(self.seats),requests=list(self.requests),reactions=self.hearts.copy(),
                     turn=self.turn,answered=len(self.votes),totals=self.totals())
@@ -208,6 +250,9 @@ class Room:
             if not g or g['phase']!='open' or type(data.get('turn')) is not int or data['turn']!=self.turn:
                 return dict(error='closed')
             require(set(data)=={'op','token','turn','choice'} and type(choice) is int and 0<=choice<len(g['options']))
+            if g['kind']=='lampo' and seat not in self.votes and any(
+                    self.team(n)==self.team(seat) for n in self.votes):
+                return dict(error='taken')
             if self.votes.setdefault(seat,choice)!=choice:
                 return dict(error='voted')
         elif op=='cheer':
@@ -233,9 +278,11 @@ class Room:
         if g:
             left=max(0,round((self.deadline-now)*1000)) if g['phase']=='open' else g['left']
             public={**g,'left':left,'mine':self.votes.get(seat)}
+            if g['kind']=='lampo':
+                public['taken']=any(self.team(n)==self.team(seat) for n in self.votes)
             if g['phase']=='revealed':
                 public['totals']=self.totals()
-        return dict(seat=seat,team=team_of(seat),board=self.board.guest(seat),game=public,cheers=self.cheers,songs=self.songs,song=user['song'],
+        return dict(seat=seat,team=self.team(seat),clubs=self.clubs,board=self.board.guest(seat),game=public,cheers=self.cheers,songs=self.songs,song=user['song'],
                     cooldown=max(0,round(user['songAt']-now)))
 
     def request(self, desk, data, address='local'):

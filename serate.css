@@ -83,3 +83,17 @@ html.separateDirector #nightAlert{display:none!important}
  #showScreen .arStage em{font-size:8vw;width:15vw;margin:0}
  #showScreen .arStage p{display:none}
 }
+
+#showScreen [data-awards]{position:relative;display:grid;justify-items:center;gap:1.55vmin;width:min(92vw,155vh);text-align:center;overflow-wrap:anywhere}
+#showScreen [data-awards]>*{max-width:100%;margin:0}
+#showScreen [data-awards] small{font-weight:750;letter-spacing:.11em;color:#ffda8b;font-size:2.7vmin}
+#showScreen [data-awards] h2{color:#fff3cb;font-size:6.5vmin;text-shadow:0 0 3vmin #ffbf7133}
+#showScreen [data-awards] h3{font-size:4.7vmin;color:#96f4d0}
+#showScreen [data-awards] p{font-size:2.7vmin;color:#cce0f9}
+#showScreen [data-awards] div{margin:1vh 0 2vh}
+#showScreen [data-awards] span{border-top-width:.8vmin;padding:2.2vmin 1.4vmin}
+#showScreen output{max-width:90vw;overflow-wrap:anywhere;text-align:center;text-wrap:balance}
+@media(prefers-reduced-motion:no-preference){
+ #showScreen [data-awards] h2{animation:award-in .65s ease-out}
+ @keyframes award-in{from{opacity:0;transform:translateY(1.7vmin)}to{opacity:1;transform:none}}
+}

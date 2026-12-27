@@ -10,11 +10,11 @@ def team_of(seat):
     return (seat - 1) % 3
 
 
-def tally(votes):
+def tally(votes, team=team_of):
     """One response per team. A shared lead or an empty team abstains."""
     counts = [[0] * 3 for _ in range(3)]
     for seat, choice in votes.items():
-        counts[team_of(seat)][choice] += 1
+        counts[team(seat)][choice] += 1
     return [row.index(max(row)) if row.count(max(row)) == 1 else None for row in counts]
 
 

@@ -3,14 +3,38 @@ window.createShowDesk=(session,bridge)=>{
  const label=Passage.label
  const P=StagePlan,screen=document.getElementById('showScreen')
  const s=session.row.show,panels=new Map()
+ const E=StageEvolution
+ let evo=s.evo||E.defaults(),names=E.names(evo.clubs)
+ let clip=null,songReady=false,sound=null
+ const liveGame=E.online
+ const openRound=()=>s.round&&s.round.phase!=='revealed'
+ function music(){
+  const active=current==='canzone'&&s.round?.kind==='canzone'&&s.round.phase==='open'
+  if(active&&clip){
+   sound??=bridge.song(clip)
+   const player=sound
+   player.play().catch(e=>{if(player===sound&&e.name!=='AbortError')note('Audio non disponibile. Annulla il turno e verifica il file sul PC.')})
+  }else if(sound){
+   sound.pause()
+   if(s.round?.kind!=='canzone'||s.round.phase!=='paused'){bridge.dispose(sound);sound=null}
+  }
+ }
+ function commit(change,message,steps=[]){
+  if(confirming||openRound())throw Error('Concludi il turno prima di modificare Arena.')
+  const model=E.validate({...evo,...change},s.history.length)
+  if(steps.length+s.steps.length>20)throw Error('Scaletta piena. Libera spazio o avvia senza aggiungere i passi.')
+  s.evo=evo=model;names=E.names(evo.clubs)
+  for(const key of steps)s.steps.push({key,seconds:0})
+  notice=message;publish()
+ }
  const letter=i=>'ABC'[i],game=P.game
  const time=()=>performance.now()
  let current='',since=0,until=0,auto=0,notice='',past=[],selected=Math.max(0,s.index)
  let onStep=null
  let live=null,room=null,playing=null
- const challenge=()=>!!live?.online&&!live.reconnecting
- const linked=()=>s.round?.kind!=='sfida'||!!room&&room===playing
- const canReveal=()=>s.round?.kind!=='sfida'||s.round.sealed===true
+ const challenge=()=>!!live?.online&&!live.reconnecting&&(current!=='canzone'||songReady)
+ const linked=()=>!liveGame(s.round?.kind)||!!room&&room===playing
+ const canReveal=()=>s.round?.kind==='duello'?s.round.judge!==undefined:!liveGame(s.round?.kind)||s.round.sealed===true
  const canDraw=()=>!live?.reconnecting&&current==='tombola'&&s.board.drawn.length<90&&
    (!live||live.board?.id===s.board.id&&live.board.step===s.board.drawn.length&&live.board.prizes.length<5)
  function updateBoard(panel){
@@ -21,15 +45,16 @@ window.createShowDesk=(session,bridge)=>{
   if(!start)return
   start.disabled=!challenge()
   panel.querySelector('.arGuide').textContent=live?.reconnecting?'Attendi la riconnessione del pubblico.':live?
-   'Online · '+P.teams.map((n,i)=>n+' '+live.teams[i]).join('   /   ')+' · Conta la risposta più scelta in ogni squadra. Parità o nessun voto = 0 punti.':
+   'Online · '+names.map((n,i)=>n+' '+live.teams[i]).join('   /   ')+(current==='lampo'?' · Prima risposta per squadra. 2 punti alla più rapida corretta, 1 alle altre corrette.':current==='canzone'&&!songReady?' · Prepara la sorgente audio e i tre titoli.':' · Conta la risposta più scelta in ogni squadra. Parità o nessun voto = 0 punti.'):
    'Apri Pubblico e fai entrare gli invitati. Ogni telefono riceve una squadra.'
  }
  function syncArena(data,key){
   const before=JSON.stringify([live?.teams,live?.board,live?.reconnecting])
   room=key;live=data
   const r=s.round
-  if(r?.kind==='sfida'&&linked()&&r.phase==='closed'&&!r.sealed&&data?.turn===liveTurn&&data.answers){
+  if(liveGame(r?.kind)&&linked()&&r.phase==='closed'&&!r.sealed&&data?.turn===liveTurn&&data.answers){
    r.answers=data.answers.slice();r.sealed=true
+   if(r.kind==='lampo')r.order=data.order.slice()
    publish()
    return
   }
@@ -37,13 +62,13 @@ window.createShowDesk=(session,bridge)=>{
    for(const [panel,remote] of panels)if(remote){
     if(current==='tombola')updateBoard(panel)
     else if(panel.querySelector('[data-challenge]'))updateTeams(panel)
-    else if(r?.kind==='sfida'&&r.phase!=='revealed')render(panel,remote)
+    else if(liveGame(r?.kind)&&r.phase!=='revealed')render(panel,remote)
    }
   }
  }
  let confirming=false,epoch=0,turnStep=s.steps[s.index],liveTurn=1
  const lastOf=kind=>s.history.findLast(r=>r.kind===kind)
- let question=((s.history.findLast(r=>['quiz','sfida'].includes(r.kind))?.number??-1)+1)%5,team=((lastOf('mime')?.team??-1)+1)%3
+ let question=((s.history.findLast(r=>['quiz','sfida','lampo'].includes(r.kind))?.number??-1)+1)%5,team=((lastOf('mime')?.team??-1)+1)%3
  const words=['Suonare la chitarra','Cercare le chiavi','Preparare la pizza','Fare il DJ','Scattare un selfie']
  if(s.round?.phase==='open')s.round.phase='paused'
  function make(parent,tag,value,prop){
@@ -66,14 +91,21 @@ window.createShowDesk=(session,bridge)=>{
   const r=s.round,score=P.scores(s)
   make(screen,'b',session.row.title)
   if(current==='tombola'){StageArena.projection(screen,s.board);return}
+  if(current==='premi'){E.awards(screen,s,evo,make);return}
   if(current==='podium'){
    make(screen,'h2','Classifica')
    const group=make(screen,'div')
    for(const i of [0,1,2].sort((a,b)=>score[b]-score[a])){
-    const n=make(group,'span',P.teams[i]+'\n'+score[i]+' pt')
+    const n=make(group,'span',names[i]+'\n'+score[i]+' pt')
+    n.style.borderColor=evo.clubs[i][1]
     if(score[i]===Math.max(...score))n.className='win'
    }
   }else if(!game(current)||!r){
+   if(current==='duello'){
+    make(screen,'h2','Duello')
+    make(screen,'output',names[evo.duel[1]]+'  /  '+names[evo.duel[2]])
+    return
+   }
    make(screen,'h2',current==='finale'?bridge.wishes():current==='moment'?bridge.moment():current==='welcome'?'Benvenuti!':P.labels[current])
   }else{
    const revealed=r.phase==='revealed'
@@ -82,12 +114,14 @@ window.createShowDesk=(session,bridge)=>{
    r.choices.forEach((value,i)=>{
     const count=r.answers.filter(a=>a===i).length
     const option=make(lines,'span',letter(i)+'  '+value+(revealed&&r.kind==='poll'?'\nSquadre · '+count:''))
-    if(revealed&&r.kind!=='poll'&&i===r.correct)option.className='win'
+    if(revealed&&r.kind!=='poll'&&i===(r.kind==='duello'?r.judge:r.correct))option.className='win'
    })
    const n=r.answers.filter(a=>a!==null).length
-   const info=revealed?(r.kind==='poll'?'Scelta alla regia':P.teams.map((t,i)=>t+' '+score[i]).join('   ·   ')):
+   const info=revealed?(r.kind==='poll'?'Scelta alla regia':names.map((t,i)=>t+' '+score[i]).join('   ·   ')):
      r.phase==='closed'?'Risposte chiuse':r.phase==='paused'?'Pausa':r.kind==='mime'?n+' / 1 risposte':'Squadre · '+n+' / 3 risposte'
-   make(screen,'output',r.kind==='sfida'&&r.phase==='open'?'Rispondi sul telefono per la tua squadra':info)
+   const instruction=r.kind==='lampo'?'Prima risposta per squadra · 2 punti alla più veloce corretta':liveGame(r.kind)?'Rispondi sul telefono per la tua squadra':r.kind==='duello'?'Sfida in sala':info
+   const verdict=r.kind==='duello'&&revealed?(r.judge===2?'Parità · Nessun punto':'Vince '+r.choices[r.judge]):info
+   make(screen,'output',r.phase==='open'?instruction:verdict)
    if(r.phase==='open')make(screen,'strong',seconds(r.left),'clock')
   }
  }
@@ -100,6 +134,7 @@ window.createShowDesk=(session,bridge)=>{
  }
  function publish(project=true){
   epoch++
+  music()
   if(project)publicView()
   save()
   for(const [panel,remote] of panels)render(panel,remote)
@@ -132,7 +167,7 @@ window.createShowDesk=(session,bridge)=>{
   publicView();bridge.sceneTo(current,step)
   if(step?.music==='file'&&!Passage.track(step))notice='Brano da ricollegare. Il passo prosegue senza sottofondo.'
   const delay=step?.seconds||0
-  if(delay&&!game(current)&&!['backTree','finale','tombola'].includes(current)&&s.steps[index+1])auto=since+1000*delay
+  if(delay&&!game(current)&&!['backTree','finale','tombola','premi'].includes(current)&&s.steps[index+1])auto=since+1000*delay
   publish()
   return true
  }
@@ -167,7 +202,7 @@ window.createShowDesk=(session,bridge)=>{
   note('Salvataggio del turno…')
   try{
    await session.confirmRound()
-   if(['quiz','sfida'].includes(s.round.kind))question=(s.round.number+1)%5
+   if(['quiz','sfida','lampo'].includes(s.round.kind))question=(s.round.number+1)%5
    if(s.round.kind==='mime')team=(s.round.team+1)%3
    notice='Turno salvato.'
   }catch{
@@ -238,7 +273,8 @@ window.createShowDesk=(session,bridge)=>{
     return publish()
    }
    if(id==='round'){
-    if(value==='sfida'&&!challenge())return note('Apri Pubblico e attendi gli invitati.')
+    if(value==='canzone'&&!songReady)return note('Scegli la sorgente e conferma i tre titoli sul PC.')
+    if(liveGame(value)&&!challenge())return note('Apri Pubblico e attendi gli invitati.')
     if(!bridge.ready())return note(bridge.reason())
     if(s.round&&s.round.phase!=='revealed')return note('Chiudi e rivela il turno, o annullalo.')
     if(s.history.length>=500)return note('Storico completo.')
@@ -248,7 +284,7 @@ window.createShowDesk=(session,bridge)=>{
     }
     turnStep=onStep
     P.start(s,value,question,team);until=time()+s.round.left;auto=0
-    liveTurn++;playing=value==='sfida'?room:null
+    liveTurn++;playing=liveGame(value)?room:null
     if(value==='poll'){
      const custom=bridge.livePoll?.()
      if(custom){s.round.prompt=custom.prompt;s.round.choices=custom.options.slice()}
@@ -266,10 +302,12 @@ window.createShowDesk=(session,bridge)=>{
     until=time()+r.left;r.phase='open'
    }
    if(id==='close'&&r&&['open','paused'].includes(r.phase))r.phase='closed'
+   if(id==='judge'&&r?.kind==='duello'&&r.phase==='closed'&&[0,1,2].includes(value))r.judge=value
    if(id==='reveal')return confirmRound()
    if(id==='backup')return bridge.backup()
    if(id==='return-round'&&r)return restoreTurn(r)
    if(id==='cancel'&&r?.phase!=='revealed')s.round=null
+   if(id==='premi')return scene('premi',s.index)
    if(id==='podium')return scene('podium',s.index)
    publish()
   }catch(e){note(e.message)}
@@ -316,7 +354,7 @@ window.createShowDesk=(session,bridge)=>{
    if(step.name)make(item,'small',P.labels[step.key])
    if(air)item.setAttribute('aria-current','step')
    const caption=air?'In onda':up?'Prossima':i===selected?'Selezionata':''
-   const detail=[caption,step.seconds&&!game(step.key)&&!['backTree','finale','tombola'].includes(step.key)?step.seconds+' s':''].filter(Boolean).join(' · ')
+   const detail=[caption,step.seconds&&!game(step.key)&&!['backTree','finale','tombola','premi'].includes(step.key)?step.seconds+' s':''].filter(Boolean).join(' · ')
    if(detail)make(item,'small',detail)
    item.onclick=()=>{
     selected=i;render(panel,remote)
@@ -346,7 +384,7 @@ window.createShowDesk=(session,bridge)=>{
   const durationLabel=make(edit,'label','Secondi · 0 manuale ')
   const duration=make(durationLabel,'input',undefined,'duration')
   duration.type='number';duration.min=0;duration.max=3600;duration.value=s.steps[selected].seconds
-  duration.disabled=game(s.steps[selected].key)||['backTree','finale','tombola'].includes(s.steps[selected].key)
+  duration.disabled=game(s.steps[selected].key)||['backTree','finale','tombola','premi'].includes(s.steps[selected].key)
   duration.onchange=()=>{
    s.steps[selected].seconds=Math.min(3600,Math.max(0,Math.round(Number(duration.value)||0)))
    publish(false)
@@ -361,29 +399,79 @@ window.createShowDesk=(session,bridge)=>{
   const r=s.round,score=P.scores(s)
   const summary=el('div',undefined,'showLine')
   make(summary,'b','ARENA')
-  P.teams.forEach((name,i)=>make(summary,'strong',name+' · '+score[i]))
+  names.forEach((name,i)=>make(summary,'strong',name+' · '+score[i]).style.color=evo.clubs[i][1])
   btn(summary,'podium','Podio')
+  btn(summary,'premi','Premiazione')
+  const last=evo.cups.at(-1)
+  if(last){
+   const totals=E.standings(s,last)
+   el('p',last.name+' · '+(last.to===null?'In corso':'Concluso')+' · '+names.map((n,i)=>n+' '+totals.scores[i]).join(' / '),'cupScores')
+  }
   if(current==='tombola'){
    StageArena.controls(panel,s.board,action)
    updateBoard(panel)
+  }else if(!openRound()&&current==='duello'){
+   const setup=el('section');setup.className='evoConfig'
+   const input=make(make(setup,'label','Prova in sala'),'input',undefined,'duelPrompt')
+   input.type='text';input.maxLength=80;input.value=evo.duel[0]
+   const row=make(setup,'div',undefined,'showLine')
+   const left=select(row,names,evo.duel[1],'duelLeft',()=>{})
+   const right=select(row,names,evo.duel[2],'duelRight',()=>{})
+   const save=make(row,'button','Salva duello','duelSave')
+   save.onclick=()=>{
+    try{commit({duel:[input.value.trim(),left.selectedIndex,right.selectedIndex]},'Duello pronto.')}
+    catch(err){note(err.message)}
+   }
+   const start=btn(row,'round','Avvia duello · 30 s','duello')
+   setup.oninput=()=>{start.disabled=true;note('Salva le modifiche prima di avviare il duello.')}
+   make(setup,'p','Alla fine dei 30 secondi assegna il punto alla squadra vincitrice oppure scegli Parità.')
   }else if(!r||r.phase==='revealed'){
    const games=el('div',undefined,'showLine')
    select(games,s.questions.map((_,i)=>'Domanda '+(i+1)),question,'domanda',i=>{question=i;render(panel,remote)})
    btn(games,'round','Apri domanda '+(question+1)+' · Quiz 20 s','quiz')
    btn(games,'round','Voto · 20 s','poll')
-   select(games,P.teams,team,'squadra',i=>{team=i})
+   select(games,names,team,'squadra',i=>{team=i})
    btn(games,'round','Mimo · 30 s','mime')
    for(const [i,b] of [...games.querySelectorAll('button')].entries()){
     const match=['quiz','poll','mime'][i]===current
     b.toggleAttribute('data-for-air',match)
    }
-   if(current==='sfida'){
-    for(const node of [...games.children].slice(1))node.hidden=true
-    const start=btn(games,'round','Apri sfida · 20 s','sfida',!challenge())
+   if(liveGame(current)){
+    for(const node of [...games.children].slice(current==='canzone'?0:1))node.hidden=true
+    const caption={sfida:'Apri sfida · 20 s',lampo:'Apri Quiz lampo · 10 s',canzone:'Avvia canzone · 20 s'}
+    const start=btn(games,'round',caption[current],current,!challenge())
     start.dataset.challenge=''
     el('p').className='arGuide'
     updateTeams(panel)
    }
+   if(current==='canzone'){
+    const setup=el('section',undefined,'songSetup');setup.className='evoConfig'
+    make(setup,'strong',songReady?(clip?'File pronto · '+clip.name:'Sorgente pronta · Console DJ'):'Prepara il brano · Solo regia')
+    const row=make(setup,'div');row.className='evoFields'
+    const fields=[0,1,2].map(i=>{
+     const f=make(make(row,'label','Titolo '+letter(i)),'input',undefined,'songTitle')
+     f.type='text';f.maxLength=42;f.value=evo.song?.[i]||'';return f
+    })
+    const line=make(setup,'div',undefined,'showLine')
+    const correct=select(line,['Corretta A','Corretta B','Corretta C'],evo.song?.[3]||0,'songCorrect',()=>{})
+    const file=make(make(setup,'label','File locale · facoltativo'),'input',undefined,'songFile')
+    file.type='file';file.accept='audio/*'
+    const source=select(line,['Console DJ esterna','File sul PC'],clip?1:0,'songSource',i=>{file.hidden=!i})
+    file.onchange=()=>{if(file.files[0])source.selectedIndex=1}
+    make(setup,'p','Con un file, avvia il turno per ascoltare i primi 20 secondi. Con la console esterna fai partire tu la musica. Ricollega il file a ogni riapertura.')
+    const save=make(setup,'button','Conferma brano','songSave')
+    save.onclick=()=>{
+     const media=source.selectedIndex?(file.files[0]||clip):null
+     if(source.selectedIndex&&!media)return note('Scegli il file sul portatile.')
+     const song=[...fields.map(f=>f.value.trim()),correct.selectedIndex]
+     try{
+      E.validate({...evo,song},s.history.length)
+      if(openRound()||confirming)return
+      clip=media;songReady=true;commit({song},'Brano pronto. Controlla il volume Musica.')
+     }catch(err){note(err.message)}
+    }
+    setup.oninput=()=>{songReady=false;updateTeams(panel)}
+   }else{
    const details=el('details');details.dataset.advanced=''
    make(details,'summary','Prepara la domanda '+(question+1)+' · solo regia')
    const fields=s.questions[question].slice(0,4).map((text,i)=>{
@@ -398,14 +486,21 @@ window.createShowDesk=(session,bridge)=>{
     if(values.some(v=>!v)||new Set(values.slice(1)).size!==3)return note('Completa il testo e inserisci tre risposte diverse.')
     s.questions[question]=[...values,correct.selectedIndex];notice='Domanda salvata.';publish()
    }
+   }
   }else{
    el('strong',r.prompt+' · '+({open:'Risposte aperte',paused:'Pausa',closed:'Risposte chiuse'})[r.phase])
    if(r.kind==='mime')el('p','Solo per il mimo · '+words[s.history.filter(x=>x.kind==='mime').length%words.length])
-   if(r.kind==='sfida'){
+   if(r.kind==='duello'){
+    el('p',r.choices.join('  /  ')+(r.phase==='closed'?' · Scegli il risultato, poi premi Mostra esito.':' · Attendi lo zero o chiudi il turno.'))
+    if(r.phase==='closed'){
+     const verdict=el('div',undefined,'showLine')
+     ;[...r.choices,'Parità'].forEach((n,i)=>btn(verdict,'judge',n,i).setAttribute('aria-pressed',String(r.judge===i)))
+    }
+   }else if(liveGame(r.kind)){
     el('p',!linked()&&!r.sealed?'Stanza scollegata. Annulla il turno e apri una nuova sfida.':r.sealed?
-     P.teams.map((name,i)=>name+' · '+(r.answers[i]===null?'Astenuta':letter(r.answers[i]))).join('   /   '):
+     names.map((name,i)=>name+' · '+(r.answers[i]===null?'Astenuta':letter(r.answers[i]))).join('   /   '):
      r.phase==='closed'?'Attendo il conteggio…':'I telefoni votano per la propria squadra. Un punto per la scelta corretta.').className='arGuide'
-   }else P.teams.forEach((name,i)=>{
+   }else names.forEach((name,i)=>{
     if(r.kind==='mime'&&i!==r.team)return
     const row=el('div',undefined,'showLine');make(row,'b',name)
     r.choices.forEach((choice,j)=>{
@@ -426,9 +521,10 @@ window.createShowDesk=(session,bridge)=>{
    }
    btn(bar,'cancel','Annulla turno')
   }
+  if(!openRound())E.settings(panel,s,evo,make,commit)
   const history=el('details',undefined,'history');history.dataset.advanced=''
   make(history,'summary','Storico · '+s.history.length+' turni')
-  s.history.forEach((item,i)=>make(history,'p',(i+1)+'. '+item.prompt+' · '+item.answers.map((a,j)=>P.teams[j]+' '+(a===null?'—':letter(a))).join(' / ')))
+  s.history.forEach((item,i)=>make(history,'p',(i+1)+'. '+item.prompt+' · '+(item.kind==='duello'?(item.choices[item.judge]||'Parità'):item.answers.map((a,j)=>names[j]+' '+(a===null?'—':letter(a))).join(' / '))))
  }
  function suspend(){if(!current&&!auto)return;off()}
  window.addEventListener('pagehide',suspend)
@@ -445,8 +541,8 @@ window.createShowDesk=(session,bridge)=>{
    return {index,count:s.steps.length,privateName:step?.name||'',live:current||bridge.scene(),inPlan:!!onStep,confirming,title,
     reason:stale?'Passaggio cambiato. Selezionalo di nuovo.':block(key),
     detail:r?'Turno conservato · '+seconds(r.left):key==='quiz'?'Domanda '+(question+1)+' · '+s.questions[question][0]:
-     key==='mime'?'Squadra '+P.teams[team]+' · 30 s':key==='poll'?(bridge.livePoll?.()?.prompt||'Ola o Mani in alto')+' · 20 s':
-     key==='podium'?P.teams.map((t,i)=>t+' '+score[i]).join('   ·   '):'',
+     key==='mime'?'Squadra '+names[team]+' · 30 s':key==='poll'?(bridge.livePoll?.()?.prompt||'Ola o Mani in alto')+' · 20 s':
+     key==='podium'?names.map((t,i)=>t+' '+score[i]).join('   ·   '):'',
     activeTurn:!!r,hasFinale:bridge.hasFinale()}
   },
   take(key,step){
@@ -457,20 +553,22 @@ window.createShowDesk=(session,bridge)=>{
   append(key){return action('add',key)},
   // A turn is identified by its start, not by the object replaced on save.
   syncArena,
+  get clubs(){return evo.clubs},
+  get locked(){return !!openRound()},
   get board(){return current==='tombola'?s.board:null},
   get audience(){
    const r=s.round
-   if(!r||!linked()||!['quiz','sfida','poll'].includes(r.kind)||r.phase==='revealed'&&r.kind!==current)return null
+   if(!r||!linked()||!['quiz','poll'].includes(r.kind)&&!liveGame(r.kind)||r.phase==='revealed'&&r.kind!==current)return null
    const left=r.phase==='open'?Math.max(0,Math.min(r.left,Math.ceil(until-time()))):r.phase==='paused'?r.left:0
    const view={turn:liveTurn,kind:r.kind,phase:r.phase,left,prompt:r.prompt,options:r.choices}
    if(r.phase==='revealed'&&r.kind!=='poll')view.correct=r.correct
-   if(r.kind==='sfida'&&r.phase==='revealed'){view.scores=P.scores(s);view.answers=r.answers}
+   if(liveGame(r.kind)&&r.phase==='revealed'){view.scores=P.scores(s);view.answers=r.answers}
    return view
   },
   unbind(box){if(box)panels.delete(box.querySelector('[data-pane=show]'));suspend()},
   get state(){
    const r=s.round,next=s.steps[s.index+1]?.key
-   return {canDraw:canDraw(),linked:linked(),canChallenge:challenge(),canReveal:canReveal(),
+   return {teams:names,duel:r?.kind==='duello'?[r.team,r.other]:null,canDraw:canDraw(),linked:linked(),canChallenge:challenge(),canReveal:canReveal(),
     boardHint:current==='tombola'?'Estratti '+s.board.drawn.length+' / 90 · Ultimo '+(s.board.drawn.at(-1)||'—'):'',
     key:current,label:P.labels[current],saving:confirming,privateName:onStep?.name||'',privateNext:next?label(s.steps[s.index+1]):'',next,nextLabel:P.labels[next],epoch,
     phase:r?.phase||'',kind:r?.kind,team:r?.team,question,answers:r?.answers,left:r?.left,canRun:bridge.ready()&&!confirming}
@@ -478,7 +576,8 @@ window.createShowDesk=(session,bridge)=>{
   command(id){
    if(/^pick[012][012x]$/.test(id))action('answer',{team:+id[4],choice:id[5]==='x'?null:+id[5]})
    else if(['next','slides','pause','resume','close','reveal','draw'].includes(id))action(id)
-   else if(id==='sfida'&&current==='sfida'||id==='quiz'||id==='poll'&&current==='poll'||id==='mime'&&current==='mime')action('round',id)
+   else if(/^judge[012]$/.test(id))action('judge',+id.at(-1))
+   else if((liveGame(id)||id==='duello')&&current===id||id==='quiz'||id==='poll'&&current==='poll'||id==='mime'&&current==='mime')action('round',id)
   },
   suspend,get confirming(){return confirming},get active(){return !!current},get cover(){return !screen.hidden}}
 }

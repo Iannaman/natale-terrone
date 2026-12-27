@@ -100,6 +100,14 @@ Il commit 468dd98 è il riferimento di Alpha 8.4 R3. I nomi dei file di backup e
 
 Il sorteggio storico conclude il giro tra ultimo e primo. Le nuove serate `neutral` e `birthday` usano l’ordine dei presenti, senza abbinamenti. Entrambe le regole registrano il risultato prima di mostrarlo. Il limite di 24 partecipanti riguarda il sorteggio.
 
+### Arena Evolution 11.8
+
+`evolution.js` valida il blocco opzionale `show.evo`. Le tre posizioni di squadra sono stabili. Un torneo seleziona le discipline e un intervallo della cronologia confermata, inclusivo all’inizio ed esclusivo alla fine. Un estremo finale nullo indica il torneo corrente. I punteggi si ricalcolano senza accumulare due volte lo stesso turno. Il modello pulito e le serate precedenti continuano a funzionare senza questo blocco.
+
+`lampo` e `canzone` usano la stanza Live. Le assegnazioni di posto sono temporanee. Nel lampo il servizio serializza la prima risposta per squadra e trasmette l’ordine alla regia solo a turno chiuso. L’esito e il punteggio sono pubblicati dopo la scrittura confermata. Per il duello il verdetto esplicito precede la conferma. La scena `premi` è di sola lettura. Il brano locale passa dal mixer e viene rilasciato al termine del turno. Il canale del DJ riceve le etichette delle squadre e la coppia del duello, senza nomi dei file o soluzione.
+
+Le prove `test_evolution_*` e `test_live_desk_evolution_*` in `tests/test_pubblico.py` coprono assegnazioni, concorrenza, risultati, backup, scaletta, audio sintetico e conduzione via telefono. Esegui lo stesso comando delle prove Live. La raccolta schermate include i file `evo-*.png`.
+
 ### Accesso Live 11.7
 
 La richiesta pubblica `lobby` restituisce solo un identificativo casuale di stanza e lo stato degli ingressi. Il client genera un codice di recupero casuale da 128 bit per il tentativo di ingresso e lo invia con `room` e `receipt` in `join`. Il servizio verifica il codice pubblico anche per il rientro e riconosce le ripetizioni sotto il lock della stanza. La stessa coppia riutilizza il posto, anche dopo la chiusura degli ingressi. Buio, blocco e revoca prevalgono. Le richieste dei client precedenti senza i due campi rimangono valide.

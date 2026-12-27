@@ -3537,6 +3537,14 @@ function switchPass(step){
  }
 }
 showDesk=createShowDesk(nt,{
+ song(file){
+  const node=new Audio(URL.createObjectURL(file))
+  node.id='arenaAudio';node.hidden=true
+  document.body.append(node)
+  mixer.link(node,'music',1,false,true)
+  return node
+ },
+ dispose(node){disposeAudio(node);node.remove()},
  liveChanged:()=>remoteBoard?.audience?.changed(),
  livePoll:()=>remoteBoard?.audience?.poll(),
  backup:()=>downloadTemp(new Blob([Nights.backup(nt.row)],{type:'application/json'}),'Serata-'+nt.row.day+'-arena.json'),
@@ -3551,7 +3559,7 @@ showDesk=createShowDesk(nt,{
     !priorTimer&&!finish&&!check('countEnabled')&&!mixer.black&&!festival.active&&!crowd.recording&&!document.querySelector('dialog[open]:not(#desk)'),
  sceneTo(key,step){
   remoteBoard?.audience?.hide()
-  switchPass(step)
+  switchPass(key==='canzone'?{...step,music:'mute'}:step)
   clearTimeout(timer);pauseAuto()
   if(hearing)stopListening()
   if(key==='backTree'){
@@ -3588,12 +3596,13 @@ function phoneState(consent){
    plan.forEach(([key],i)=>{if(StagePlan.mobile.includes(key))allowed.push('step'+i)})
    for(const scene of StagePlan.mobile)if(scene!==s.key)allowed.push('cue-'+scene)
    if(s.key==='tombola'){if(s.canDraw)allowed.push('draw')}
-   else if(s.key==='sfida'){if(s.canChallenge)allowed.push('sfida')}
-   else allowed.push(s.key==='mime'||s.key==='poll'?s.key:'quiz')
+   else if(StageEvolution.online(s.key)){if(s.canChallenge)allowed.push(s.key)}
+   else if(s.key==='duello')allowed.push('duello')
+   else if(s.key!=='premi')allowed.push(s.key==='mime'||s.key==='poll'?s.key:'quiz')
   }
   if(phase==='open'){
    allowed.push('pause','close')
-   if(s.kind!=='sfida')s.answers.forEach((v,i)=>{
+   if(!StageEvolution.online(s.kind)&&s.kind!=='duello')s.answers.forEach((v,i)=>{
     if(s.kind==='mime'&&s.team!==i)return
     for(const pick of v===null?(s.kind==='quiz'?'012':'01'):'x')allowed.push('pick'+i+pick)
    })
@@ -3603,6 +3612,7 @@ function phoneState(consent){
    if(files.length>1&&(!inHall||!$('movieOrb').hidden))allowed.push('picture')
   }
   if(phase==='paused'&&s.linked)allowed.push('resume')
+  if(phase==='closed'&&s.key==='duello'&&s.kind==='duello')allowed.push('judge0','judge1','judge2')
   if(phase==='closed'&&s.key===s.kind&&s.canReveal)allowed.push('reveal')
   if(media){
    allowed.push('photo','kiss')
@@ -3610,8 +3620,8 @@ function phoneState(consent){
   }
  }
  const air=mixer.black?'Buio':currentTake?games[currentTake.kind].name+' in corso':film?'Proiezione':guest?.active?'Ospite':s.label||(!view.hidden?inHall?'Giostra':'Slideshow':'Inizio')
- return {allowed,air,automation,plan,cursor:nt.row.show.index+1,next:s.nextLabel||'',phase,muted:mixer.quiet,volume:+$('level').value,
-  epoch:s.epoch,seconds:phase==='open'?Math.ceil(s.left/1000):0,hint:!can?'Attendi o verifica la regia del PC.':s.key==='tombola'?s.boardHint:s.key==='sfida'&&!s.canChallenge?'Controlla la stanza Pubblico sul PC.':showDesk.cover?'Vai alle foto per scattare.':!consent?'Riprese da autorizzare sul PC.':!media?'Avvia Slideshow e verifica webcam e spazio sul PC.':'Webcam del PC pronta.'}
+ return {allowed,air,automation,plan,teams:s.teams,...(s.duel?{duel:s.duel}:{}),cursor:nt.row.show.index+1,next:s.nextLabel||'',phase,muted:mixer.quiet,volume:+$('level').value,
+  epoch:s.epoch,seconds:phase==='open'?Math.ceil(s.left/1000):0,hint:!can?'Attendi o verifica la regia del PC.':s.key==='tombola'?s.boardHint:StageEvolution.online(s.key)&&!s.canChallenge?'Verifica Pubblico e preparazione del gioco sul PC.':showDesk.cover?'Vai alle foto per scattare.':!consent?'Riprese da autorizzare sul PC.':!media?'Avvia Slideshow e verifica webcam e spazio sul PC.':'Webcam del PC pronta.'}
 }
 function phoneCommand(key){
  if(key==='free')return showDesk.suspend()
@@ -3635,7 +3645,7 @@ function wireDesk(box){
   const quiet=()=>mixer.black||document.hidden
   const free=()=>!quiet()&&!film&&!currentTake&&!activeAlarm&&!priorTimer&&!guest?.active&&!festival.active&&!busy&&!document.querySelector('dialog[open]')
   box.audience=LiveAudience(box,{
-   game:()=>showDesk.audience,board:()=>showDesk.board,syncArena:showDesk.syncArena,quiet,
+   clubs:()=>showDesk.clubs,lockTeams:()=>showDesk.locked,game:()=>showDesk.audience,board:()=>showDesk.board,syncArena:showDesk.syncArena,quiet,
    onAir:()=>showDesk.cover&&showDesk.state.key===showDesk.state.kind,
    allowInvite:()=>free()&&(!showDesk.cover||showDesk.state.key==='welcome'),
    allowPulse:()=>free()&&!view.hidden&&!showDesk.cover

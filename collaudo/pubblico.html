@@ -56,7 +56,7 @@ button:disabled:not(.choice){opacity:.58}
 footer{color:#aec8dd;font-size:12px;text-align:center}
 #side{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;border-radius:12px;background:#153250;padding:10px 13px;font-size:14px}
 #side strong{color:var(--team);font-size:16px}
-#side small{font-size:12px}
+#side small{font-size:12px;text-align:right}#side{gap:10px;overflow-wrap:anywhere}#score{overflow-wrap:anywhere}
 #score{font-weight:650;line-height:1.55;margin-top:12px;color:#dcf4ff}
 #score:empty{display:none}
 #ticket{padding:16px 10px;background:linear-gradient(145deg,#193952,#102237)}
@@ -115,7 +115,7 @@ footer{color:#aec8dd;font-size:12px;text-align:center}
  <p id="accessInfo" role="status"></p>
  <button type="button" id="forget" hidden>Dimentica il posto su questo telefono</button>
 </main>
-<footer>Nessun account · Nessuna ripresa dal telefono<br>StageBrio Live · 11.7 Beta 1</footer>
+<footer>Nessun account · Nessuna ripresa dal telefono<br>StageBrio Live · 11.8 Beta 1</footer>
 <script>
 const q=s=>document.querySelector(s),key='sb-live-seat'
 const receiptKey='sb-live-receipt'
@@ -182,7 +182,7 @@ pin.oninvalid=()=>pin.setCustomValidity('Inserisci le sei cifre mostrate in sala
 const labels={open:'Rispondi ora',paused:'In pausa',closed:'Risposte chiuse',revealed:'Risultato'}
 const errors={code:'Verifica il codice sullo schermo.',later:'Attendi qualche secondo prima di riprovare.',
  locked:'Ingressi chiusi. Chiedi al conduttore.',queue:'La lista del DJ è piena.',full:'Tutti i posti sono occupati.',
- closed:'Il turno è cambiato o è chiuso.',voted:'Hai già risposto.'}
+ taken:'La tua squadra ha già risposto.',closed:'Il turno è cambiato o è chiuso.',voted:'Hai già risposto.'}
 let token='',job=0,busy='',turn=0,cool=0,noticeTimer=0,queued=null
 function keep(value){
  token=value
@@ -193,7 +193,7 @@ function note(text,short=false){
  q('#note').textContent=text
  if(short)noticeTimer=setTimeout(()=>note(''),2400)
 }
-const teams=['Verde','Blu','Arancio']
+let teams=['Verde','Blu','Arancio']
 let ticketKey=''
 function ticket(data){
  const b=data.board
@@ -230,15 +230,18 @@ function ticket(data){
 function render(data){
  const game=data.game
  ticket(data)
- const challenge=game?.kind==='sfida'
+ if(data.clubs)teams=data.clubs.map(([n,,icon])=>(icon?icon+' ':'')+n)
+ const challenge=['sfida','lampo','canzone'].includes(game?.kind)
+ const mode=({lampo:'Quiz lampo',canzone:'Indovina la canzone'})[game?.kind]||'Sfida'
  q('#side').hidden=data.team===undefined||!!data.board||!!game&&!challenge
+ q('#side small').textContent=challenge?mode:'Sfida a squadre'
  q('#side strong').textContent='Squadra '+(teams[data.team]||'')
- q('#side').style.setProperty('--team',['#9bf1d5','#94d2ff','#ffbf80'][data.team]||'white')
+ q('#side').style.setProperty('--team',data.clubs?.[data.team]?.[1]||['#9bf1d5','#94d2ff','#ffbf80'][data.team]||'white')
  q('#score').textContent=challenge&&game.scores?teams.map((t,i)=>t+' '+game.scores[i]).join('   ·   '):''
  q('#join').hidden=true
  q('main').hidden=false
  if(data.seat)q('#seat').textContent='Posto '+data.seat
- q('#state').textContent=game?(challenge?'Sfida':game.kind==='poll'?'Voto':'Quiz')+' · '+labels[game.phase]:data.quiet?'Pausa':'Sei in sala'
+ q('#state').textContent=game?(challenge?mode:game.kind==='poll'?'Voto':'Quiz')+' · '+labels[game.phase]:data.quiet?'Pausa':'Sei in sala'
  q('#time').textContent=game&&['open','paused'].includes(game.phase)?Math.ceil(game.left/1000)+' s':''
  q('#prompt').textContent=game?game.prompt:data.quiet?'La serata è in pausa':'Pronto per il prossimo turno?'
  const choices=q('#options')
@@ -258,7 +261,7 @@ function render(data){
  }
  if(game){
   Array.from(choices.children).forEach((b,i)=>{
-   b.disabled=game.phase!=='open'||game.mine!==null
+   b.disabled=game.phase!=='open'||game.mine!==null||!!game.taken
    b.classList.toggle('chosen',game.mine===i)
    b.classList.toggle('won',game.correct===i)
    b.setAttribute('aria-pressed',String(game.mine===i))
@@ -267,13 +270,14 @@ function render(data){
  }
  let text=game?(game.mine===null?'Scegli una risposta. La prima scelta è definitiva.':'Risposta '+ 'ABC'[game.mine]+' registrata.'):
   'Quando il conduttore avvia un quiz o un voto, le opzioni compaiono qui.'
+ if(game?.kind==='lampo'&&game.phase==='open'&&game.mine===null)text=game.taken?'La tua squadra ha già risposto.':'Conta la prima risposta della squadra. La più veloce tra quelle corrette vale 2 punti.'
  if(data.quiet)text='Attendi la riapertura dal PC.'
  if(game?.phase==='closed')text='Attendi che il conduttore mostri il risultato.'
  if(game?.phase==='paused')text=game.mine===null?'Attendi la ripresa del turno.':text
  if(game?.totals)text=(game.kind==='quiz'?'Soluzione '+ 'ABC'[game.correct]+'. ':'')+'Voti del pubblico · '+game.totals.reduce((a,b)=>a+b,0)
  if(challenge&&game.answers){
   const pick=game.answers[data.team]
-  text='Soluzione '+ 'ABC'[game.correct]+' · '+teams[data.team]+(pick===null?' si astiene':' sceglie '+'ABC'[pick]+(pick===game.correct?' · +1 punto':' · 0 punti'))
+  text='Soluzione '+ 'ABC'[game.correct]+' · '+teams[data.team]+(pick===null?' si astiene':' sceglie '+'ABC'[pick]+(pick===game.correct?(game.kind==='lampo'?' · Corretta':' · +1 punto'):' · 0 punti'))
  }
  if(q('#result').textContent!==text)q('#result').textContent=text
  q('#reactions').hidden=!data.cheers

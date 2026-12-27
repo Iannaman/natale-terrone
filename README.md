@@ -1,6 +1,18 @@
-# StageBrio · 11.7-beta.1
+# StageBrio · 11.8-beta.1
 
 La versione pubblica su `main` resta in beta. Lo sviluppo e la preparazione del kit Windows proseguono su `develop`. Prima di aggiornare, esporta il backup da **Serate** e conserva a parte le riprese.
+
+## 11.8 Beta 1 · Arena Evolution
+
+Avvia **LIVE.cmd**, premi **R → Separa regia** e usa **Scaletta e giochi**. In **Personalizza squadre** assegna nome, colore e simbolo ai tre gruppi. Le posizioni mantengono i punti anche dopo un cambio di nome. In **Pubblico → Assegna i posti alle squadre** puoi sostituire la rotazione automatica con una scelta per posto, valida nella stanza attuale. Durante un turno la composizione è bloccata.
+
+- **Tornei**. Dai un nome al torneo e scegli almeno due discipline. Se vuoi, aggiungi alla scaletta un passo per gioco e la premiazione. Premi **Avvia torneo**. La sala continua a vedere la scena corrente. Dal prossimo turno contano tutti gli esiti confermati delle discipline scelte, anche fuori scaletta. **Chiudi torneo** fissa il risultato. Il podio generale continua a sommare i punti della serata.
+- **Quiz lampo**. Prepara una domanda come nel Quiz. Nei 10 secondi disponibili il servizio accetta la prima risposta di ciascuna squadra. La prima risposta corretta in ordine di ricezione vale 2 punti. Le altre risposte corrette valgono 1. La latenza del Wi-Fi può incidere sull’ordine.
+- **Indovina la canzone**. Inserisci tre titoli e scegli la soluzione. Usa la console DJ esterna oppure un file audio del PC. Premi **Conferma brano**, poi avvia il turno di 20 secondi. Il file locale parte dal primo secondo e rispetta il canale Musica. Il DJ aziona l’eventuale sorgente esterna. Stesse regole di maggioranza della Sfida. I file restano sul PC e vanno ricollegati a ogni riapertura.
+- **Duello**. Sul PC scegli due squadre e descrivi la prova. Salva e avvia i 30 secondi. A tempo scaduto o dopo la chiusura anticipata scegli la squadra vincitrice dal PC o dal telefono del DJ. Un punto alla vincitrice, zero a entrambe in caso di parità. Premi **Mostra esito** per confermare.
+- **Premiazione**. Mostra i vincitori della serata e il riepilogo dell’ultimo torneo, compresi i pari merito. Un torneo ancora aperto rimane in corso. Il voto e la tombola restano indipendenti dai punteggi.
+
+I nuovi giochi sono scene disponibili anche da scaletta e regia portatile. La preparazione dei contenuti, delle squadre e dei tornei resta sul PC. Il backup della serata conserva configurazione e risultati. I modelli riutilizzabili escludono nomi, assegnazioni, titoli dei brani e risultati.
 
 ## 11.7 Beta 1 · Accesso e rientro del pubblico
 
@@ -119,7 +131,7 @@ Il tema accompagna la serata e le copie. Per cambiare tema crea una serata e imp
 
 Arena nel kit usa il voto manuale. Il telefono abbinato è riservato al conduttore.
 
-## Kit 11.7 Beta 1 · Regia e proiezione
+## Kit 11.8 Beta 1 · Regia e proiezione
 
 - Premi **R** per aprire la regia. Scene, Videocamera e Automatismi sono raggruppati in alto. **S** apre Slideshow, **G** Giostra e **T** torna al sorteggio. **C**, **V** e **D** lanciano Kiss Cam, Video e Dance Cam. Con **Maiusc** gli stessi tasti attivano o disattivano rispettivamente Kiss Cam, video e sfide automatiche. **Alt + 0** ferma gli automatismi, inclusi Palco e Crowd. **?** mostra i tasti.
 - In Giostra **Alt + 1–8** sceglie Star, Mani, Destra e sinistra, Night, Battimani, Ola, Freeze o Cuore. **Alt + K** sceglie a caso. La registrazione richiede la selezione esplicita di una modalità in Crowd Control.

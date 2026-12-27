@@ -8,6 +8,7 @@ window.LiveAudience=function(box,api){
  const room=id('Invite'),result=id('Result'),pulse=id('Pulse')
  const local=location.hostname==='127.0.0.1'&&location.protocol==='http:'
  let token='',job=0,stopped=false,pending=false,again=false,queue='',review=null
+ let lineup='',move=null
  let disconnectedAt=null,snapshot=null
  let roomKey=null,draft=null,last=null,sequence=0,flash=0,opening=false
  const write=(el,text)=>{if(el.textContent!==text)el.textContent=text}
@@ -64,6 +65,7 @@ window.LiveAudience=function(box,api){
  function finish(text){
   clearTimeout(job);clear();sequence++
   const closing=token&&send('stop').catch(()=>{})
+  lineup='';move=null;q('rows').replaceChildren()
   disconnectedAt=snapshot=null
   q('network').hidden=q('away').hidden=true
   q('away').textContent=''
@@ -104,7 +106,36 @@ window.LiveAudience=function(box,api){
    q('queue').append(row)
   }
  }
+ function seats(data){
+  const clubs=api.clubs(),names=StageEvolution.names(clubs)
+  const key=JSON.stringify([data.lineup,clubs,data.locked])
+  if(key!==lineup){
+   lineup=key
+   q('rows').replaceChildren()
+   for(const [seat,team] of data.lineup){
+    const row=doc.createElement('label')
+    row.textContent='Posto '+seat
+    row.style.borderColor=clubs[team<0?(seat-1)%3:team][1]
+    const select=doc.createElement('select')
+    select.dataset.assign=seat
+    for(const label of ['Auto · '+names[(seat-1)%3],...names]){
+     const option=doc.createElement('option');option.textContent=label;select.append(option)
+    }
+    select.selectedIndex=team+1
+    select.onchange=()=>{
+     move=[seat,select.selectedIndex-1]
+     for(const el of q('rows').querySelectorAll('select'))el.disabled=true
+     refresh()
+    }
+    row.append(select);q('rows').append(row)
+   }
+  }
+  write(q('help'),data.locked?'Attendi la fine del turno per spostare i posti.':!data.lineup.length?'In attesa degli invitati.':
+   'Auto assegna la squadra in ordine di ingresso. La scelta manuale vale per questa stanza.')
+  for(const el of q('rows').querySelectorAll('select'))el.disabled=data.locked||!!move
+ }
  function render(data,game){
+  seats(data)
   disconnectedAt=null;snapshot=data
   q('network').hidden=true
   q('away').hidden=!data.away
@@ -113,7 +144,7 @@ window.LiveAudience=function(box,api){
   write(q('count'),data.online+' online · '+data.seats+'/60 posti')
   api.syncArena(data,roomKey)
   const quiet=api.quiet()
-  write(status,quiet?'Interazioni sospese. Ripristina la proiezione.':'Stanza attiva · In Sfida a squadre contano i voti dei telefoni. Nel Quiz decide il capitano.')
+  write(status,quiet?'Interazioni sospese. Ripristina la proiezione.':'Stanza attiva · I telefoni giocano in Sfida, Quiz lampo e Indovina la canzone.')
   invite.disabled=quiet||!q('admit').checked||!api.allowInvite()
   if(invite.disabled&&!room.hidden)toggle(false)
   const hearts=data.reactions,labels={clap:'👏',heart:'💛',fire:'🔥'}
@@ -128,7 +159,7 @@ window.LiveAudience=function(box,api){
   }
   last=hearts
   const match=game&&data.turn===game.turn
-  const msg=!match?'Online · Verde '+data.teams[0]+' · Blu '+data.teams[1]+' · Arancio '+data.teams[2]:game.phase==='revealed'&&data.totals?
+  const msg=!match?'Online · '+StageEvolution.names(api.clubs()).map((n,i)=>n+' '+data.teams[i]).join(' · '):game.phase==='revealed'&&data.totals?
    'Pubblico · '+data.totals.map((v,i)=>'ABC'[i]+'  '+v).join('     '):'Pubblico · '+data.answered+(data.answered===1?' risposta':' risposte')
   write(q('votes'),msg)
   result.hidden=!match||quiet||!api.onAir()||!room.hidden
@@ -139,12 +170,13 @@ window.LiveAudience=function(box,api){
   if(!token||stopped)return
   clearTimeout(job)
   if(pending){again=true;return}
-  const current=token,game=api.game(),action=review
+  const current=token,game=api.game(),action=review,assignment=move
   pending=true;again=false
   try{
-   const data=await send('sync',{game,board:api.board(),quiet:api.quiet(),songs:q('songs').checked,
+   const data=await send('sync',{game,clubs:api.clubs(),lockTeams:api.lockTeams(),move:assignment,board:api.board(),quiet:api.quiet(),songs:q('songs').checked,
     cheers:q('cheers').checked,admit:q('admit').checked,review:action})
    if(current!==token||stopped)return
+   if(assignment){move=null;lineup=''}
    if(action)review=null
    if(!again)render(data,game)
   }catch(error){
@@ -158,6 +190,7 @@ window.LiveAudience=function(box,api){
    // turn a temporary network failure into a stop request or a paper game.
    clear()
    invite.disabled=true
+   for(const el of q('rows').querySelectorAll('select'))el.disabled=true
    q('network').hidden=false
    write(button,'Pubblico · Riconnessione')
    write(status,'Collegamento Live interrotto. Riprovo automaticamente.')

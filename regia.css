@@ -397,3 +397,21 @@ body:is(.play,.inSlides) #launchpad,body:not(:has(#join)) #launchpad,html.separa
 .console .arPrizes :is(strong,small){display:block;font:700 15px/1.5 system-ui;color:inherit}
 .console .arPrizes small{font-size:13px;font-weight:600}
 .console .arGuide{color:#a7eeda;line-height:1.4}
+
+/* Arena Evolution */
+.console [data-live-rows]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:7px;max-height:320px;overflow:auto}
+.console [data-live-rows] label,.console .evoFields{background:#122c48;padding:9px 12px;border-radius:8px;border-left:4px solid #68c7b1;margin:4px 0}
+.console [data-live-rows] select{background:#081b30;color:white;padding:9px 4px;min-width:0;flex:1;border:1px solid #456b89;border-radius:7px;font:14px system-ui}
+.console [data-pane=show] .evoConfig{background:#0d243c;padding:12px 14px;border:1px solid #335677;border-radius:14px;overflow-wrap:anywhere}
+.console [data-pane=show] .evoConfig summary{color:#bcf9e8;font-size:15px;margin-top:0;padding:4px}
+.console .evoConfig :is(input,select){min-width:0;min-height:40px}
+.console .evoConfig .evoFields,.console .evoKinds{display:grid;gap:8px 14px;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}
+.console [data-pane=show] .evoFields label{flex-direction:column;gap:4px;align-items:stretch}
+.console [data-pane=show] .evoConfig input[type=checkbox]{width:20px;min-height:20px;height:20px;flex:none;accent-color:#90efd1}
+.console [data-pane=show] .evoConfig button,.console [data-show-action=judge][aria-pressed=true]{background:#99f2d4;color:#062039;font-weight:700;min-height:44px}
+.console [data-cup-scores]{color:#ffdc91;padding:7px 11px;background:#21334e;border-radius:8px}
+.console .evoConfig [role=status]{color:#ffdc91}
+.console [data-live-panel] details+details{margin-top:7px;border-top:1px solid #364d67}
+.console [data-pane=show] .evoConfig label{flex-wrap:wrap}
+.console [data-show-line] strong,.console [data-show-line] button{overflow-wrap:anywhere}
+.console [data-catalog] [data-tile]{overflow-wrap:anywhere}

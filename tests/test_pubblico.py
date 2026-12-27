@@ -262,6 +262,66 @@ class LiveRoomTests(unittest.TestCase):
 
 
 
+
+    def test_evolution_roster_and_restored_seat_never_change_a_live_turn(self):
+        clubs=[['Soli','#9bf1d5','★'],['Lune','#94d2ff','◆'],['Comete','#ffe488','⚡']]
+        key=self.join()
+        self.assertFalse(self.sync(clubs=clubs,move=[1,2])['moved'])
+        self.assertEqual(self.post(key)['team'],0)
+        data=self.sync(clubs=clubs,game=None,move=[1,2])
+        self.assertEqual((data['lineup'],data['teams']),([[1,2]],[0,0,1]))
+        self.assertEqual(self.post(key)['clubs'],clubs)
+        self.assertNotIn('lineup',self.post(key))
+        self.game.update(turn=2,kind='sfida')
+        self.sync(clubs=clubs)
+        self.post(key,'answer',turn=2,choice=2)
+        self.game['phase']='closed'
+        data=self.sync(move=[1,0])
+        self.assertEqual(data['answers'],[None,None,2])
+        self.assertFalse(data['moved'])
+        self.assertTrue(self.sync(game=None,move=[1,-1])['moved'])
+        self.assertEqual(self.post(key)['team'],0)
+        self.assertFalse(self.sync(game=None,move=[55,0])['moved'])
+        for bad in [clubs[:2],clubs[:2]+[clubs[0]],clubs[:2]+[['X','bogus','◆']]]:
+            self.assertRaises(tel.Denied,self.sync,clubs=bad)
+        self.assertRaises(tel.Denied,self.sync,move=[1,3])
+
+    def test_evolution_speed_serializes_first_response_per_team(self):
+        tokens=[self.join() for _ in range(60)]
+        self.game.update(turn=2,kind='lampo',left=10000)
+        self.sync()
+        def answer(i):
+            return self.post(tokens[i],'answer',turn=2,choice=i%3)
+        self.assertNotIn('taken',self.sync())
+        answer(2)
+        with ThreadPoolExecutor(max_workers=12) as pool:
+            result=list(pool.map(answer,[i for i in range(60) if i!=2]))
+        self.assertEqual(sum(r.get('error')=='taken' for r in result),57)
+        self.assertTrue(self.post(tokens[5])['game']['taken'])
+        self.assertNotIn('order',self.post(tokens[5])['game'])
+        self.assertIsNone(self.sync()['order'])
+        self.game.update(phase='closed')
+        data=self.sync()
+        self.assertEqual((data['answered'],data['answers'],data['order'][0]),(3,[0,1,2],2))
+        self.assertEqual(sorted(data['order']),[0,1,2])
+        self.assertEqual(self.sync()['order'],data['order'])
+        self.assertNotIn('correct',self.post(tokens[5])['game'])
+
+    def test_evolution_song_tie_and_late_answer(self):
+        keys=[self.join() for _ in range(4)]
+        self.game.update(turn=2,kind='canzone',options=['Brano A','Brano B','Brano C'])
+        self.sync()
+        for i,k in enumerate(keys):
+            self.post(k,'answer',turn=2,choice=int(i>0))
+        self.game['phase']='closed'
+        self.assertEqual(self.sync()['answers'],[None,1,1])
+        self.assertEqual(self.post(keys[0],'answer',turn=2,choice=1)['error'],'closed')
+        self.game.update(phase='revealed',answers=[None,1,1],scores=[0,1,1],correct=1)
+        self.sync()
+        self.assertEqual(self.post(keys[0])['game']['totals'],[1,3,0])
+
+
+
 class LiveIntegration(unittest.TestCase):
     def setUp(self):
         self.pc=sb.LocalServer(('127.0.0.1',0),partial(sb.PublicFiles,directory=ROOT/'dist'))
@@ -861,5 +921,223 @@ class LiveIntegration(unittest.TestCase):
                 r.click('[data-live-end]')
                 r.wait_for_selector('[data-live-open]')
                 self.assertRaises(tel.Denied,room.request,False,dict(op='poll',token=seat))
+            finally:
+                browser.close()
+
+    def test_evolution_result_history_and_migration(self):
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(executable_path=os.getenv('TEST_CHROMIUM'))
+            try:
+                p=browser.new_page()
+                p.goto(self.pc.origin+'/')
+                result=p.evaluate("""()=>{
+ const E=StageEvolution,P=StagePlan,s=P.fresh(P.setup('natale'))
+ const legacy=P.validate(structuredClone(s),'natale')
+ const evo=s.evo=E.defaults()
+ evo.clubs[0]=['Soli','#ffadca','★']
+ evo.cups.push({name:'Coppa',from:0,to:null,games:['lampo','canzone']})
+ evo.song=['Onda','Luce','Estate',1]
+ const close=(kind,props)=>{
+  P.start(s,kind,0,0)
+  Object.assign(s.round,{phase:'closed',...props})
+  P.reveal(s);P.reveal(s)
+ }
+ close('lampo',{answers:[1,1,0],order:[2,1,0],sealed:true})
+ close('canzone',{answers:[1,null,1],sealed:true})
+ evo.cups[0].to=s.history.length
+ close('lampo',{answers:[1,null,null],order:[0],sealed:true})
+ close('duello',{judge:1})
+ close('duello',{judge:2})
+ close('poll',{answers:[0,0,0]})
+ close('quiz',{answers:[0,1,1]})
+ const restored=P.validate(JSON.parse(JSON.stringify(s)),s.theme)
+ const bad=[
+  t=>t.evo.clubs[1][0]='Soli', t=>t.evo.clubs[0][1]='red',
+  t=>t.evo.cups[0].to=50, t=>t.evo.cups[0].games=['lampo','lampo'],
+  t=>t.evo.cups.push({name:'X',from:1,to:null,games:['quiz','mime']}),
+  t=>t.history[0].order=[1,1,2],t=>t.history[3].judge=4,t=>t.history[1].sealed=false,
+  t=>t.evo.song[2]='Luce', t=>t.evo.duel[1]=1
+ ]
+ const rejected=bad.filter(fn=>{const t=structuredClone(s);fn(t);try{P.validate(t,t.theme);return false}catch{return true}})
+ return [legacy.evo===undefined,P.scores(restored),E.standings(restored,restored.evo.cups[0]),
+  restored.history.length,rejected.length,P.template({show:s}).evo===undefined]
+}""")
+                self.assertEqual(result,[True,[4,4,2],dict(scores=[2,2,1],count=2),7,10,True])
+            finally:
+                browser.close()
+
+    def test_live_desk_evolution_tournament_dj_and_music(self):
+        from playwright.sync_api import sync_playwright
+        import wave,io
+        out=ROOT/'schermate'
+        def shot(target,label):
+            if os.getenv('STAGEBRIO_LIVE_SHOTS')=='1':
+                out.mkdir(exist_ok=True)
+                target.screenshot(path=out/('evo-'+label+'.png'),animations='disabled',caret='hide',timeout=12000)
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(executable_path=os.getenv('TEST_CHROMIUM'))
+            errors=[]
+            def page(server,w=390,h=846):
+                p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<500,
+                                   device_scale_factor=2 if w<500 else 1,reduced_motion='reduce')
+                p.set_default_timeout(12000)
+                p.on('pageerror',lambda e:errors.append(str(e)))
+                p.goto(server.origin+'/')
+                return p
+            try:
+                p=page(self.pc,1280,800)
+                p.click('#deskHome')
+                with p.expect_popup() as pop:
+                    p.click('[data-act=pop]')
+                r=pop.value
+                r.on('dialog',lambda dialog:dialog.accept())
+                r.on('pageerror',lambda e:errors.append(str(e)))
+                r.set_viewport_size(dict(width=1080,height=1280))
+                r.click('[data-layout=simple]')
+                if r.is_hidden('[data-pane=show]'):
+                    r.click('[data-tab=show]')
+                r.click('[data-edit-clubs] summary')
+                for i,(name,icon,color) in enumerate([('Soli',1,0),('Lune',2,4),('Comete',8,5)]):
+                    r.locator('[data-club-name]').nth(i).fill(name)
+                    r.locator('[data-club-icon]').nth(i).select_option(index=icon)
+                    r.locator('[data-club-color]').nth(i).select_option(index=color)
+                shot(r.locator('[data-edit-clubs]'),'clubs')
+                r.click('[data-save-clubs]')
+                r.locator('[data-note]').filter(has_text='Squadre aggiornate').wait_for()
+                r.click('[data-cups] summary')
+                r.fill('[data-cup-name]','Coppa della serata')
+                r.check('[data-cup-game=lampo]')
+                r.click('[data-start-cup]')
+                self.assertIn('almeno due',r.inner_text('[data-cups]'))
+                r.check('[data-cup-game=canzone]')
+                r.check('[data-cup-queue]')
+                shot(r.locator('[data-cups]'),'setup')
+                count=r.locator('[data-step-list] button').count()
+                r.click('[data-start-cup]')
+                self.assertEqual(r.locator('[data-step-list] button').count(),count+3)
+                self.assertIn('Premiazione',r.locator('[data-step-list] button').last.inner_text())
+                r.click('[data-audience]')
+                r.click('[data-live-open]')
+                r.locator('[data-live-status]').filter(has_text='Stanza attiva').wait_for()
+                pin=re.search(r'\b[0-9]{6}\b',r.inner_text('[data-live-code]'))[0]
+                guests=[]
+                for name in ['Soli','Lune','Comete']:
+                    m=page(self.pub)
+                    m.fill('#pin',pin)
+                    m.click('#join button:enabled')
+                    m.locator('#side strong').filter(has_text=name).wait_for()
+                    guests.append(m)
+                r.click('[data-live-assign] summary')
+                for seat,idx,name in [(1,3,'Comete'),(3,1,'Soli')]:
+                    r.locator('[data-assign="'+str(seat)+'"]:enabled').select_option(index=idx)
+                    guests[seat-1].locator('#side strong').filter(has_text=name).wait_for()
+                self.assertEqual(r.locator('[data-assign]').count(),3)
+                shot(r.locator('[data-live-assign]'),'roster')
+                r.click('[data-audience]')
+                r.click('[data-mobile]')
+                r.click('[data-link]')
+                r.locator('[data-pair-status]').filter(has_text='Codice per').wait_for()
+                code=re.search(r'\b[0-9]{8}\b',r.inner_text('[data-pair-status]'))[0]
+                dj=page(self.dj)
+                dj.fill('#pin',code)
+                dj.click('#join button')
+                r.click('[data-allow]')
+                dj.wait_for_selector('main')
+                r.click('[data-mobile]')
+                def cue(name):
+                    if r.is_hidden('[data-pane=scene]'):
+                        r.click('[data-tab=scene]')
+                    r.click('[data-tile='+name+']')
+                    if name=='lampo':
+                        shot(r.locator('[data-pane=scene]'),'catalog')
+                    r.click('[data-cue-go]:enabled')
+                    r.wait_for_selector('[data-pane=show]')
+                def vote(m,idx):
+                    m.locator('.choice:enabled').nth(idx).click()
+                    m.wait_for_selector('.choice.chosen')
+                def reveal():
+                    r.click('[data-show-action=close]')
+                    r.click('[data-show-action=reveal]:enabled')
+                    r.locator('[data-note]').filter(has_text='Turno salvato').wait_for()
+                cue('lampo')
+                dj.click('[data-key=lampo]:enabled')
+                guests[0].locator('#state').filter(has_text='Quiz lampo').wait_for()
+                self.assertTrue(p.is_visible('#showScreen [data-clock]'))
+                shot(guests[0],'speed')
+                for m,idx in zip(guests,[1,1,0]):
+                    vote(m,idx)
+                self.assertTrue(dj.is_hidden('#teams'))
+                reveal()
+                guests[0].locator('#score').filter(has_text='Comete 2').wait_for()
+                self.assertIn('Lune 1',r.inner_text('[data-cup-scores]'))
+                shot(guests[0],'result')
+                cue('canzone')
+                self.assertTrue(r.is_disabled('[data-challenge]'))
+                for i,title in enumerate(['Festa in piazza','Ritmo di dicembre','Luci di sera']):
+                    r.locator('[data-song-title]').nth(i).fill(title)
+                r.select_option('[data-song-correct]',index=1)
+                buf=io.BytesIO()
+                with wave.open(buf,'wb') as audio:
+                    audio.setparams((1,1,8000,0,'NONE',''))
+                    audio.writeframes(bytes([127,128,129,130,129,128,127,126])*24000)
+                r.set_input_files('[data-song-file]',dict(name='esempio.wav',mimeType='audio/wav',buffer=buf.getvalue()))
+                shot(r.locator('[data-song-setup]'),'music')
+                r.click('[data-song-save]')
+                r.click('[data-challenge]:enabled')
+                p.wait_for_function("document.querySelector('#arenaAudio')?.currentTime>0")
+                r.click('[data-show-action=pause]')
+                self.assertTrue(p.evaluate("document.querySelector('#arenaAudio').paused"))
+                r.click('[data-show-action=resume]')
+                p.wait_for_function("document.querySelector('#arenaAudio')?.paused===false")
+                guests[0].locator('#state').filter(has_text='Indovina la canzone').wait_for()
+                shot(p,'song')
+                for m,idx in zip(guests,[0,1,2]):
+                    vote(m,idx)
+                self.assertNotIn('esempio.wav',guests[0].inner_text('body'))
+                reveal()
+                self.assertEqual(p.locator('#arenaAudio').count(),0)
+                self.assertIn('Lune 2',r.inner_text('[data-cup-scores]'))
+                r.click('[data-cups] summary')
+                r.click('[data-finish-cup]')
+                r.locator('[data-cup-scores]').filter(has_text='Concluso').wait_for()
+                cue('duello')
+                r.fill('[data-duel-prompt]','Chi inventa il balletto più divertente?')
+                r.click('[data-duel-save]')
+                dj.click('[data-key=duello]:enabled')
+                p.locator('#showScreen h2').filter(has_text='balletto').wait_for()
+                shot(p,'duel')
+                dj.click('[data-key=close]:enabled')
+                dj.wait_for_selector('[data-key=judge1]:enabled')
+                self.assertTrue(dj.is_disabled('[data-key=reveal]'))
+                dj.locator('#game').evaluate("e=>e.scrollIntoView({block:'start'})")
+                shot(dj,'referee')
+                dj.click('[data-key=judge1]:enabled')
+                dj.click('[data-key=reveal]:enabled')
+                p.locator('#showScreen output').filter(has_text='Lune').wait_for()
+                self.assertIn('Lune 2',r.inner_text('[data-cup-scores]'))
+                dj.click('#catalog summary')
+                dj.select_option('#cue','premi')
+                dj.click('#take:enabled')
+                p.wait_for_selector('[data-awards]')
+                self.assertIn('Lune',p.inner_text('[data-awards] h2'))
+                self.assertNotIn('Comete',p.inner_text('[data-awards] h2'))
+                self.assertIn('Comete',p.inner_text('[data-awards] h3'))
+                self.assertIn('Lune',p.inner_text('[data-awards] h3'))
+                self.assertIn('3 pt',p.inner_text('[data-awards]'))
+                self.assertTrue(p.evaluate("document.querySelector('[data-awards]').getBoundingClientRect().bottom<=innerHeight"))
+                shot(p,'awards')
+                self.assertEqual(errors,[])
+            except Exception:
+                for ctx in browser.contexts:
+                    for current in ctx.pages:
+                        try:
+                            print('Evolution',current.evaluate("""()=>[...document.querySelectorAll(
+                             '#state,#prompt,#air,#info,#game,#note,[data-live-status],[data-note],[data-cup-scores],.arGuide,#showScreen h2,#result'
+                            )].filter(el=>el.getClientRects().length).map(el=>el.innerText)"""))
+                        except Exception:
+                            pass
+                print('Evolution errors',errors)
+                raise
             finally:
                 browser.close()
