@@ -1151,13 +1151,38 @@ class BrowserTests(unittest.TestCase):
         r=self.show_desk()
         r.click('[data-show-action=slides]')
         r.wait_for_selector('[data-hot=photo]:enabled')
+        # Hold a real fake-device stream until after Esc and the next shortcut.
+        p.evaluate("""()=>{
+          const md=navigator.mediaDevices,get=md.getUserMedia.bind(md)
+          window.photoStreams=[]
+          md.getUserMedia=async o=>{
+            const s=await get(o)
+            photoStreams.push(s)
+            await new Promise(resolve=>window.releasePhoto=resolve)
+            return s
+          }
+        }""")
         r.keyboard.press('p')
         p.wait_for_selector('#take[data-kind=photo]:visible')
+        p.wait_for_function('photoStreams.length===1')
         r.keyboard.press('Escape')
         p.wait_for_selector('#take',state='hidden')
         r.keyboard.press('c')
         p.wait_for_selector('#take[data-kind=kiss]:visible')
+        p.evaluate('releasePhoto()')
+        p.wait_for_selector('#take[data-kind=kiss] #cue:visible')
+        self.assertEqual(p.evaluate('testInputs.length'),1)
         r.keyboard.press('Escape')
+        p.wait_for_selector('#take',state='hidden')
+        p.wait_for_function("photoStreams[0].getTracks().every(t=>t.readyState==='ended')")
+        # With no successor a late stream must be stopped immediately.
+        r.keyboard.press('p')
+        p.wait_for_function('photoStreams.length===2')
+        r.keyboard.press('Escape')
+        p.wait_for_selector('#take',state='hidden')
+        p.evaluate('releasePhoto()')
+        p.wait_for_function("photoStreams[1].getTracks().every(t=>t.readyState==='ended')")
+        self.assertTrue(p.is_hidden('#take'))
         r.close()
 
     def test_plan_birthday_skip_return(self):

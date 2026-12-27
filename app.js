@@ -2358,6 +2358,7 @@ async function snapPhoto(take){
  }catch{lastSave='Foto non salvata. Verifica la webcam e lo spazio disponibile.';failedTake(take,lastSave)}
  finally{encodingPhotos--}
 }
+let manualPhotoOpening=null
 async function beginTake(movie,kind=movie?'video':'kiss',automatic=false){
  if(automatic&&(loadFailure||lowReserve()||recoveryError))return
  if(showDesk?.cover||mixer.black||guest?.active||film||$('devices').open||$('desk').open)return
@@ -2386,7 +2387,19 @@ async function beginTake(movie,kind=movie?'video':'kiss',automatic=false){
    await audio.resume()
    if(take!==currentTake)return
   }
-  const stream=await inputs.get({video:camConstraints(),audio:movie&&!inHall&&check('clipAudio')?selectedInput('micChoice'):false},automatic)
+  const options={video:camConstraints(),audio:movie&&!inHall&&check('clipAudio')?selectedInput('micChoice'):false}
+  let stream
+  if(!movie&&!automatic){
+   // Esc can close a photo before getUserMedia resolves. Only another explicit
+   // photo with identical settings can take ownership of that pending request.
+   const key=JSON.stringify(options)
+   if(manualPhotoOpening?.key!==key)manualPhotoOpening={key,request:inputs.get(options)}
+   const opening=manualPhotoOpening
+   opening.owner=take
+   try{stream=await opening.request}
+   finally{if(manualPhotoOpening===opening)manualPhotoOpening=null}
+   if(opening.owner!==take)return
+  }else stream=await inputs.get(options,automatic)
   if(currentTake!==take){stream.getTracks().forEach(t=>t.stop());return}
   take.stream=stream
   if(movie&&inHall&&check('clipAudio')){
@@ -2711,6 +2724,7 @@ function endConsumers(){
  if(inHall){stopHallMic();micProblem('Ingressi spenti. Premi Riprova microfono per riattivarlo.')}
 }
 function releaseInputs(force=false){
+ manualPhotoOpening=null
  remoteBoard?.clearConsent?.()
  const held=inputs.pending||inputs.active
  inputs.close()
