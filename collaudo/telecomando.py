@@ -8,9 +8,9 @@ import ssl
 import threading
 import time
 
-ACTIONS = frozenset('cue-welcome cue-slides cue-quiz cue-mime cue-poll cue-moment cue-podium slides next quiz poll mime pause resume close reveal mute sound softer louder pauseAuto photo video effect picture'.split()) | frozenset(
+ACTIONS = frozenset('cue-sfida cue-tombola sfida draw cue-welcome cue-slides cue-quiz cue-mime cue-poll cue-moment cue-podium slides next quiz poll mime pause resume close reveal mute sound softer louder pauseAuto photo video effect picture'.split()) | frozenset(
     f'pick{team}{choice}' for team in '012' for choice in '012x') | {'free','kiss'} | {f'step{i}' for i in range(20)}
-SCENES = frozenset('welcome slides quiz poll mime moment podium hall backTree finale'.split())
+SCENES = frozenset('welcome slides quiz poll mime sfida tombola moment podium hall backTree finale'.split())
 MAX_FRAME = 65536
 MAX_AGE = 1.6
 

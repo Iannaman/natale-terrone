@@ -59,3 +59,24 @@ html.separateDirector #nightAlert{display:none!important}
 @media (prefers-reduced-motion:no-preference){#livePulse:not([hidden]){animation:live-cheers .3s ease-out}}
 @keyframes live-cheers{from{opacity:0;transform:translate(-50%,35%)}}
 @media(orientation:portrait){#liveInvite{flex-direction:column;gap:4vh}#liveQr canvas{width:min(55vw,43vh)}}
+
+/* Arena · projection */
+#showScreen .arStage{display:grid;grid-template-columns:29% 1fr;width:min(92vw,151vh);gap:3vmin;align-items:center}
+#showScreen .arStage h2{font-size:5.1vmin}
+.arStage em{display:grid;place-items:center;aspect-ratio:1;width:min(23vw,29vh);border-radius:50%;margin:3vmin auto;font:850 14vmin/1 system-ui;font-variant-numeric:tabular-nums;color:#0a1934;background:linear-gradient(145deg,#fff1bc,#ffc565);box-shadow:0 1vmin 0 #905025,0 1vmin 6vmin #f2b34e33}
+.arStage p{font-size:2.5vmin;color:#abcee9;margin:1vh 0;min-height:1.4em}
+.arStage .arNumbers,.arStage .arPrizes{display:grid;list-style:none;padding:0;margin:0;gap:.56vmin}
+.arStage .arNumbers{grid-template-columns:repeat(10,1fr)}
+.arNumbers li{background:#1b3251;border-radius:1vmin;font:650 3.2vmin/1.76 system-ui;color:#bcd3ec;font-variant-numeric:tabular-nums}
+.arNumbers .marked{background:#8ff0ce;color:#081b32}
+.arNumbers .latest{color:#081b32;background:#ffda8f;outline:.28vmin solid white}
+.arStage .arPrizes{grid-template-columns:repeat(5,minmax(0,1fr));grid-column:1/-1}
+.arStage .arPrizes li{background:#162e4e;color:#bcd3ec;border-radius:1.45vmin;padding:1.3vmin .2vw;font-size:2.5vmin;display:grid;place-content:center}
+.arStage .arPrizes .awarded{color:#0a2033;background:#8ff0ce}
+.arPrizes small{display:block}
+@media (orientation:portrait){
+ #showScreen .arStage{grid-template-columns:1fr}
+ #showScreen .arStage section{display:flex;align-items:center;justify-content:center;gap:3vw}
+ #showScreen .arStage em{font-size:8vw;width:15vw;margin:0}
+ #showScreen .arStage p{display:none}
+}

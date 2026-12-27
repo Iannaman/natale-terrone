@@ -134,7 +134,7 @@ def main():
             print('Pubblico Live:',server.audience_url,'- Separa regia > Pubblico')
     url=URL+('sala.html' if opts.sala else '')
     with server:
-        print('StageBrio 11.5 Beta 1 in locale', url, flush=True)
+        print('StageBrio 11.6 Beta 1 in locale', url, flush=True)
         print('Apri in Chrome o Edge. Tieni aperta questa finestra. Ctrl+C per fermare.',flush=True)
         try:
             webbrowser.open_new_tab(url)

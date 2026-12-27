@@ -8,7 +8,7 @@ window.LiveAudience=function(box,api){
  const room=id('Invite'),result=id('Result'),pulse=id('Pulse')
  const local=location.hostname==='127.0.0.1'&&location.protocol==='http:'
  let token='',job=0,stopped=false,pending=false,again=false,queue='',review=null
- let draft=null,last=null,sequence=0,flash=0,opening=false
+ let roomKey=null,draft=null,last=null,sequence=0,flash=0,opening=false
  const write=(el,text)=>{if(el.textContent!==text)el.textContent=text}
  button.hidden=false
  open.disabled=!local
@@ -63,7 +63,7 @@ window.LiveAudience=function(box,api){
  function finish(text){
   clearTimeout(job);clear();sequence++
   const closing=token&&send('stop').catch(()=>{})
-  token='';draft=null;queue='';review=null;fields()
+  token='';roomKey=null;api.syncArena(null,null);draft=null;queue='';review=null;fields()
   for(const k of ['Code','Address','Result','Pulse'])id(k).textContent=''
   paintQR(null)
   q('queue').replaceChildren()
@@ -103,6 +103,7 @@ window.LiveAudience=function(box,api){
  function render(data,game){
   write(button,'Pubblico · '+data.online)
   write(q('count'),data.online+' online · '+data.seats+'/60 posti')
+  api.syncArena(data,roomKey)
   const quiet=api.quiet()
   write(status,quiet?'Interazioni sospese. Ripristina la proiezione.':'Stanza attiva · I voti del pubblico sono separati dai punti delle squadre.')
   invite.disabled=quiet||!q('admit').checked||!api.allowInvite()
@@ -119,7 +120,7 @@ window.LiveAudience=function(box,api){
   }
   last=hearts
   const match=game&&data.turn===game.turn
-  const msg=!match?'In attesa di Quiz o Voto':game.phase==='revealed'&&data.totals?
+  const msg=!match?'Online · Verde '+data.teams[0]+' · Blu '+data.teams[1]+' · Arancio '+data.teams[2]:game.phase==='revealed'&&data.totals?
    'Pubblico · '+data.totals.map((v,i)=>'ABC'[i]+'  '+v).join('     '):'Pubblico · '+data.answered+(data.answered===1?' risposta':' risposte')
   write(q('votes'),msg)
   result.hidden=!match||quiet||!api.onAir()||!room.hidden
@@ -133,7 +134,7 @@ window.LiveAudience=function(box,api){
   const current=token,game=api.game(),action=review
   pending=true;again=false
   try{
-   const data=await send('sync',{game,quiet:api.quiet(),songs:q('songs').checked,
+   const data=await send('sync',{game,board:api.board(),quiet:api.quiet(),songs:q('songs').checked,
     cheers:q('cheers').checked,admit:q('admit').checked,review:action})
    if(current!==token||stopped)return
    if(action)review=null
@@ -164,7 +165,7 @@ window.LiveAudience=function(box,api){
   try{
    const data=await send('open')
    if(stopped||sequence!==count){send('stop',{token:data.token}).catch(()=>{});return}
-   token=data.token
+   token=data.token;roomKey={}
    q('admit').checked=q('cheers').checked=true
    q('songs').checked=q('project').checked=false
    q('code').textContent='Codice pubblico · '+data.code

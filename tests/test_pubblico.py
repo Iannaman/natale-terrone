@@ -123,6 +123,80 @@ class LiveRoomTests(unittest.TestCase):
         self.assertFalse(self.room.host or self.room.seats)
 
 
+
+    def test_team_plurality_abstention_and_reveal(self):
+        seats=[self.join() for _ in range(9)]
+        self.game.update(turn=2,kind='sfida')
+        self.assertEqual(self.sync()['teams'],[3]*3)
+        for i,k in enumerate(seats):
+            self.assertEqual(self.post(k)['team'],i%3)
+        for i,choice in [(0,2),(3,2),(6,1),(1,0),(4,1)]:
+            answer=self.post(seats[i],'answer',turn=2,choice=choice)['game']
+            self.assertNotIn('answers',answer)
+            self.assertNotIn('scores',answer)
+        self.assertIsNone(self.sync()['answers'])
+        self.game.update(phase='closed')
+        self.assertEqual(self.sync()['answers'],[2,None,None])
+        self.assertNotIn('answers',self.post(seats[0])['game'])
+        self.game.update(phase='revealed',answers=[2,None,None],scores=[3,0,1],correct=2)
+        self.sync()
+        self.assertEqual(self.post(seats[2])['game']['scores'],[3,0,1])
+        self.assertRaises(tel.Denied,self.sync,game={**self.game,'answers':[2,4,0]})
+
+    def test_card_layout_sixty_seats_and_no_client_draw(self):
+        board=dict(id='a'*36,drawn=[])
+        self.sync(game=None,board=board)
+        seats=[self.join() for _ in range(60)]
+        cards=[self.post(k)['board']['card'] for k in seats]
+        self.assertEqual(self.sync(game=None,board=board)['board']['count'],60)
+        self.assertEqual(len(set(map(str,cards))),60)
+        for card in cards:
+            self.assertEqual(len(card),3)
+            self.assertEqual(len({n for row in card for n in row if n}),15)
+            for row in card:
+                self.assertEqual(len(row),9)
+                self.assertEqual(sum(bool(n) for n in row),5)
+            for c,col in enumerate(zip(*card)):
+                numbers=[n for n in col if n]
+                self.assertTrue(numbers)
+                self.assertTrue(all(1<=n<=90 and min(n//10,8)==c for n in numbers))
+                self.assertEqual(numbers,sorted(numbers))
+        self.assertRaises(tel.Denied,self.post,seats[0],'draw',n=90)
+        for drawn in ([1,1],[False],[0],[91]):
+            self.assertRaises(tel.Denied,self.sync,game=None,board=dict(board,drawn=drawn))
+        self.assertIsNone(self.sync(game=None)['board'])
+        self.assertIsNone(self.post(seats[0])['board'])
+        self.sync(game=None,board=board)
+        self.assertEqual(self.post(seats[0])['board']['card'],cards[0])
+        self.sync(game=None,board=board,quiet=True)
+        self.assertEqual(self.post(seats[0]),{'quiet':True})
+
+    def test_tombola_shared_prizes_late_entry_and_restart(self):
+        first,second=self.join(),self.join()
+        board=dict(id='b'*36,drawn=[])
+        self.sync(game=None,board=board)
+        # Controlled cards share a complete row to exercise simultaneous prizes.
+        self.room.board.cards[1]=[[1,10,20,30,40],[2,11,21,31,41],[3,12,22,32,42]]
+        self.room.board.cards[2]=[[1,10,20,30,40],[4,14,24,34,44],[5,15,25,35,45]]
+        board['drawn']=[1]
+        self.sync(game=None,board=board)
+        late=self.join()
+        self.assertIsNone(self.post(late)['board']['card'])
+        board['drawn']+=list(range(2,91))
+        for _ in range(2):
+            data=self.sync(game=None,board=board)['board']
+            self.assertEqual([p['name'] for p in data['prizes']],['Ambo','Terno','Quaterna','Cinquina','Tombola'])
+            self.assertEqual(data['prizes'][0]['seats'],[1,2])
+            self.assertEqual(data['prizes'][-1],dict(name='Tombola',at=42,seats=[1]))
+        self.assertRaises(tel.Denied,self.sync,game=None,board=dict(board,drawn=[3]))
+        self.assertEqual(set(self.post(second)['board']),{'card','drawn','prizes'})
+        data=self.sync(game=None,board=dict(id='d'*36,drawn=[]))['board']
+        self.assertEqual((data['count'],data['prizes']),(3,[]))
+        self.room.request(True,dict(op='stop',token=self.host))
+        self.assertFalse(self.room.board.cards)
+
+
+
 class LiveIntegration(unittest.TestCase):
     def setUp(self):
         self.pc=sb.LocalServer(('127.0.0.1',0),partial(sb.PublicFiles,directory=ROOT/'dist'))
@@ -332,6 +406,185 @@ class LiveIntegration(unittest.TestCase):
                         except Exception:
                             pass
                 print('Live errors',errors)
+                raise
+            finally:
+                browser.close()
+
+    def test_arena_board_backup_full_draw_and_legacy_event(self):
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(executable_path=os.getenv('TEST_CHROMIUM'))
+            try:
+                p=browser.new_page()
+                p.goto(self.pc.origin+'/')
+                data=p.evaluate("""()=>{
+                  const plan=StagePlan.fresh(StagePlan.setup('natale'))
+                  const old=StagePlan.validate(plan,'natale')
+                  plan.steps.push({key:'sfida',seconds:0},{key:'tombola',seconds:0})
+                  plan.board=StageArena.fresh()
+                  for(let i=0;i<95;i++)StageArena.draw(plan.board)
+                  const restored=StagePlan.validate(JSON.parse(JSON.stringify(plan)),'natale')
+                  const template=StagePlan.template({show:plan})
+                  let failed=0
+                  for(const drawn of [[1,1],[0],[91],[1.5],['1']]){
+                    try{StagePlan.validate({...plan,board:{...plan.board,drawn}},'natale')}catch{failed++}
+                  }
+                  StagePlan.start(plan,'sfida',0,0)
+                  StagePlan.answer(plan,1,1)
+                  const guarded=plan.round.answers[1]===null
+                  plan.round.phase='closed'
+                  try{StagePlan.reveal(plan)}catch{failed++}
+                  plan.round.answers=[1,null,0];plan.round.sealed=true
+                  StagePlan.reveal(plan);StagePlan.reveal(plan)
+                  const copy=StagePlan.validate(structuredClone(plan),'natale')
+                  return [old.board===undefined,template.board===undefined,restored.board.drawn.length,
+                    new Set(restored.board.drawn).size,failed,guarded,copy.history.length,StagePlan.scores(copy)]
+                }""")
+                self.assertEqual(data,[True,True,90,90,6,True,1,[1,0,0]])
+            finally:
+                browser.close()
+
+    def test_live_desk_arena_teams_cards_and_dj(self):
+        from playwright.sync_api import sync_playwright
+        def shot(target,label):
+            if os.getenv('STAGEBRIO_LIVE_SHOTS')!='1':
+                return
+            out=ROOT/'schermate'
+            out.mkdir(exist_ok=True)
+            target.screenshot(path=out/('arena-'+label+'.png'),animations='disabled',caret='hide',timeout=12000)
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(executable_path=os.getenv('TEST_CHROMIUM'))
+            errors=[]
+            def page(server,w,h):
+                t=browser.new_page(viewport=dict(width=w,height=h),reduced_motion='reduce',
+                                   has_touch=w<500,device_scale_factor=2 if w<500 else 1)
+                t.on('pageerror',lambda e:errors.append(str(e)))
+                t.set_default_timeout(12000)
+                t.goto(server.origin+'/')
+                return t
+            try:
+                p=page(self.pc,1280,800)
+                p.click('#deskHome')
+                with p.expect_popup() as pop:
+                    p.click('[data-act=pop]')
+                r=pop.value
+                r.set_viewport_size(dict(width=1024,height=1200))
+                r.on('pageerror',lambda e:errors.append(str(e)))
+                r.on('dialog',lambda dialog:dialog.accept())
+                r.click('[data-layout=simple]')
+                r.click('[data-audience]')
+                r.click('[data-live-open]')
+                r.locator('[data-live-status]').filter(has_text='Stanza attiva').wait_for()
+                pin=re.search(r'\b[0-9]{6}\b',r.inner_text('[data-live-code]'))[0]
+                guests=[]
+                for width,name in [(390,'Verde'),(320,'Blu'),(365,'Arancio')]:
+                    m=page(self.pub,width,840)
+                    m.fill('#pin',pin)
+                    m.click('#join button')
+                    m.locator('#side strong').filter(has_text=name).wait_for()
+                    guests.append(m)
+                r.locator('[data-live-count]').filter(has_text='3 online').wait_for()
+                r.click('[data-audience]')
+                r.click('[data-mobile]')
+                r.click('[data-link]')
+                r.locator('[data-pair-status]').filter(has_text='Codice per').wait_for()
+                code=re.search(r'\b[0-9]{8}\b',r.inner_text('[data-pair-status]'))[0]
+                dj=page(self.dj,390,840)
+                dj.fill('#pin',code)
+                dj.click('#join button')
+                r.click('[data-allow]')
+                dj.wait_for_selector('main')
+                r.click('[data-mobile]')
+                r.click('[data-tab=scene]')
+                for scene in ['sfida','tombola']:
+                    r.click('[data-tile='+scene+']')
+                    r.click('[data-cue-add]')
+                self.assertTrue(p.is_hidden('#showScreen'))
+                r.click('[data-tile=sfida]')
+                shot(r.locator('[data-pane=scene]'),'catalog')
+                r.click('[data-cue-go]')
+                p.locator('#showScreen h2').filter(has_text='Sfida a squadre').wait_for()
+                self.assertTrue(p.is_hidden('#showScreen [data-clock]'))
+                dj.click('[data-key=sfida]:enabled')
+                guests[0].wait_for_selector('.choice:enabled')
+                shot(guests[0],'challenge')
+                self.assertTrue(dj.is_hidden('#teams'))
+                self.assertEqual(r.locator('[data-show-action=answer]').count(),0)
+                for m,choice in zip(guests,[1,0,1]):
+                    m.locator('.choice').nth(choice).click()
+                    m.wait_for_selector('.chosen')
+                p.locator('#liveResult').filter(has_text='3 risposte').wait_for()
+                r.click('[data-show-action=pause]')
+                guests[1].locator('#state').filter(has_text='In pausa').wait_for()
+                r.click('[data-show-action=resume]')
+                dj.click('[data-key=close]:enabled')
+                r.locator('.arGuide').filter(has_text='Verde · B').wait_for()
+                self.assertTrue(guests[0].is_hidden('#score'))
+                r.click('[data-show-action=reveal]:enabled')
+                guests[0].locator('#score').filter(has_text='Verde 1').wait_for()
+                self.assertIn('Blu 0',guests[1].inner_text('#score'))
+                self.assertIn('Arancio 1',guests[2].inner_text('#score'))
+                shot(guests[0],'result')
+                r.click('[data-show-action=podium]')
+                p.locator('#showScreen h2').filter(has_text='Classifica').wait_for()
+                self.assertEqual(p.locator('#showScreen .win').count(),2)
+                shot(p,'podium')
+                dj.click('#plan summary')
+                dj.locator('#step option').filter(has_text='Tombola').wait_for(state='attached')
+                dj.select_option('#step',index=dj.locator('#step option').count()-1)
+                dj.click('#takeStep:enabled')
+                p.wait_for_selector('.arStage')
+                r.locator('.arNotice').filter(has_text='3 cartelle').wait_for()
+                self.assertEqual(p.locator('.arNumbers li').count(),90)
+                guests[0].wait_for_selector('#numbers span')
+                card=guests[0].locator('#numbers span').all_text_contents()
+                self.assertEqual(sum(bool(n) for n in card),15)
+                guests[0].reload()
+                guests[0].wait_for_selector('#numbers span')
+                self.assertEqual(card,guests[0].locator('#numbers span').all_text_contents())
+                dj.click('#plan summary')
+                dj.click('[data-key=draw]:enabled')
+                p.wait_for_selector('.arNumbers .latest')
+                for _ in range(16):
+                    r.click('[data-draw]:enabled')
+                guests[0].locator('#drawn').filter(has_text='17 / 90').wait_for()
+                dj.locator('#drawInfo').filter(has_text='17 / 90').wait_for()
+                r.wait_for_selector('[data-draw]:enabled')
+                called=p.locator('.arNumbers .marked,.arNumbers .latest').all_text_contents()
+                self.assertEqual(len(set(called)),17)
+                self.assertEqual(set(card)&set(called),set(guests[0].locator('#numbers .hit').all_text_contents()))
+                self.assertTrue(guests[1].evaluate('document.body.scrollWidth<=innerWidth'))
+                self.assertTrue(p.evaluate("document.querySelector('.arPrizes').getBoundingClientRect().bottom<=innerHeight"))
+                shot(p,'board')
+                shot(guests[0],'ticket')
+                shot(r.locator('.arPanel'),'desk')
+                dj.locator('#game').evaluate("e=>e.scrollIntoView({block:'start'})")
+                shot(dj,'dj')
+                r.click('[data-show-action=slides]')
+                guests[0].wait_for_selector('#ticket',state='hidden')
+                r.click('[data-show-action=back]')
+                guests[0].locator('#drawn').filter(has_text='17 / 90').wait_for()
+                self.assertEqual(card,guests[0].locator('#numbers span').all_text_contents())
+                r.click('[data-new-board]')
+                guests[0].locator('#drawn').filter(has_text='0 / 90').wait_for()
+                self.assertEqual(p.locator('.arNumbers .marked,.arNumbers .latest').count(),0)
+                r.click('[data-audience]')
+                r.click('[data-live-end]')
+                guests[0].wait_for_selector('#join')
+                self.assertFalse(self.pub.audience.board.cards)
+                r.click('[data-draw]:enabled')
+                p.wait_for_selector('.arNumbers .latest')
+                self.assertEqual(errors,[])
+            except Exception:
+                for ctx in browser.contexts:
+                    for current in ctx.pages:
+                        try:
+                            print('Arena check',current.evaluate("""()=>[...document.querySelectorAll(
+                              '#state,#note,#result,#score,#air,#info,#showScreen h2,#drawInfo,.arNotice,.arGuide,[data-note],[data-live-status],[data-live-votes]'
+                            )].filter(el=>el.getClientRects().length).map(el=>el.innerText)"""))
+                        except Exception:
+                            pass
+                print('Arena errors',errors)
                 raise
             finally:
                 browser.close()

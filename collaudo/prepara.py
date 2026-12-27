@@ -8,12 +8,12 @@ import subprocess
 import sys
 import tempfile
 
-VERSION = '11.5-beta.1'
-TOOLS = ('avvia.py', 'stagebrio.py','telecomando.py','qr_regia.py','telefono.html','LIVE.cmd','pubblico.py','pubblico.html','TELEFONO.cmd', 'rapporto.py', 'risorse.py', 'serata.py',
+VERSION = '11.6-beta.1'
+TOOLS = ('avvia.py', 'stagebrio.py','telecomando.py','qr_regia.py','telefono.html','LIVE.cmd','arena.py','pubblico.py','pubblico.html','TELEFONO.cmd', 'rapporto.py', 'risorse.py', 'serata.py',
          'verifica.py', 'copertura.py', 'requirements.txt', 'prepara.py')
 TESTS = ('tests/test_browser.py', 'scripts/bench_regia.py')
 # Fixed minimum; the build manifest additionally covers all shipped assets.
-MIN_DIST = ('index.html', 'sala.html', 'sala-media.js', 'app.js', 'stagebrio.js', 'stage-themes.js','show-plan.js','passage.js','show-desk.js','scene-catalog.js','projection-monitor.js', 'desk-control.js','audience.js', 'themes.css', 'participation.js', 'mixer.js',
+MIN_DIST = ('index.html', 'sala.html', 'sala-media.js', 'app.js', 'stagebrio.js', 'stage-themes.js','arena.js','show-plan.js','passage.js','show-desk.js','scene-catalog.js','projection-monitor.js', 'desk-control.js','audience.js', 'themes.css', 'participation.js', 'mixer.js',
             'style.css', 'immagini/index.json')
 
 

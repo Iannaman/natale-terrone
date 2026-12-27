@@ -378,3 +378,14 @@ body:is(.play,.inSlides) #launchpad,body:not(:has(#join)) #launchpad,html.separa
 .console [data-live-panel] :is([data-live-end],[data-review=block]){background:#50253a;color:#ffdedc}
 .console [data-live-queue] .liveRow{margin-top:10px;background:#16314a;padding:9px;border-radius:12px}
 .console [data-audience][aria-expanded=true]{background:#285b53;color:#c9ffee}
+
+.console .arPanel{background:linear-gradient(130deg,#142c4c,#0d2138);border:1px solid #42657f;padding:14px;border-radius:15px;margin-block:12px}
+.console .arActions{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.console .arActions strong{margin-right:auto;font-size:17px}
+.console .arPanel [data-draw],.console [data-challenge]{background:#98f1d4;color:#082338;font-weight:750}
+.console .arPanel p{color:#d4e4f2;margin:10px 0}
+.console .arPrizes{list-style:none;padding:0;margin:8px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:5px}
+.console .arPrizes li{background:#081b32;padding:8px;border-radius:7px;color:#c3d6e8;text-align:center;font-size:13px}
+.console .arPrizes li.awarded{background:#98f1d4;color:#082338}
+.console .arPrizes small{font-size:12px;color:inherit}
+.console .arGuide{color:#a7eeda;line-height:1.4}

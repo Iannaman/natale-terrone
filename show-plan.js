@@ -1,10 +1,10 @@
 /* A reusable setup contains only typed styling, scene IDs and durations.
    Questions, answers, scores, names and media stay on the event record. */
 window.StagePlan=(()=>{
- const labels={welcome:'Benvenuto',slides:'Slideshow',quiz:'Quiz',mime:'Mimo a staffetta',poll:'Cosa scegliamo?',moment:'Momento speciale',hall:'Giostra',backTree:'Sorteggio',podium:'Podio',finale:'Finale'}
+ const labels={welcome:'Benvenuto',slides:'Slideshow',quiz:'Quiz',mime:'Mimo a staffetta',poll:'Cosa scegliamo?',moment:'Momento speciale',hall:'Giostra',backTree:'Sorteggio',podium:'Podio',finale:'Finale',sfida:'Sfida a squadre',tombola:'Tombola'}
  const manual=key=>['hall','finale','backTree'].includes(key)
- const game=key=>['quiz','poll','mime'].includes(key)
- const mobile=['welcome','slides','quiz','poll','mime','moment','podium']
+ const game=key=>['quiz','poll','mime','sfida'].includes(key)
+ const mobile=['welcome','slides','quiz','poll','mime','moment','podium','sfida','tombola']
  const presets={
   neutral:['Festa neutra','neutral','welcome slides poll mime hall finale'],
   birthday:['Compleanno','birthday','welcome slides quiz moment hall finale'],
@@ -68,15 +68,16 @@ window.StagePlan=(()=>{
     Array.isArray(row)&&row.length===5&&row.slice(0,4).every((v,i)=>typeof v==='string'&&v.trim()&&v.length<=(i?42:120))&&integer(row[4],2)))
   valid(Array.isArray(s.history)&&s.history.length<=500)
   function check(r,done){
-   valid(['quiz','mime','poll'].includes(r.kind)&&integer(r.number,4)&&integer(r.team,2))
-   valid(Array.isArray(r.answers)&&r.answers.length===3&&r.answers.every(a=>a===null||integer(a,r.kind==='quiz'?2:1)))
+   if(r.kind==='sfida')valid(r.sealed===undefined&&r.phase!=='revealed'||r.sealed===true&&['closed','revealed'].includes(r.phase))
+   valid(game(r.kind)&&integer(r.number,4)&&integer(r.team,2))
+   valid(Array.isArray(r.answers)&&r.answers.length===3&&r.answers.every(a=>a===null||integer(a,['quiz','sfida'].includes(r.kind)?2:1)))
    valid((done?r.phase==='revealed':['open','closed','paused','revealed'].includes(r.phase))&&integer(r.left,30000))
-   valid(typeof r.prompt==='string'&&r.prompt.length<=120&&Array.isArray(r.choices)&&r.choices.length===(r.kind==='quiz'?3:2)
+   valid(typeof r.prompt==='string'&&r.prompt.length<=120&&Array.isArray(r.choices)&&r.choices.length===(['quiz','sfida'].includes(r.kind)?3:2)
      &&r.choices.every(c=>typeof c==='string'&&c.length<=42)&&integer(r.correct,r.choices.length-1))
   }
   s.history.forEach(r=>check(r,true))
   if(s.round)check(s.round,false)
-  return {...plan,index:s.index,questions:s.questions,round:s.round,history:s.history}
+  return {...plan,index:s.index,questions:s.questions,round:s.round,history:s.history,...(s.board!==undefined?{board:StageArena.validate(s.board)}:{})}
  }
  function template(row){
   const values=row.settings?.values||{},title=row.settings?.titleStyle
@@ -112,19 +113,20 @@ window.StagePlan=(()=>{
   if(s.round&&s.round.phase!=='revealed')throw Error('Completa o annulla il turno in corso.')
   if(s.history.length>=500)throw Error('Storico completo. Crea una nuova serata.')
   const [prompt,a,b,c,correct]=s.questions[number]
-  const mime=kind==='mime',quiz=kind==='quiz'
+  const mime=kind==='mime',quiz=kind==='quiz'||kind==='sfida'
   s.round={kind,number,team,phase:'open',left:mime?30000:20000,answers:[null,null,null],
    prompt:quiz?prompt:mime?'Mimo · Squadra '+teams[team]:'Quale sfida facciamo?',
    choices:quiz?[a,b,c]:mime?['Indovinato','Passo']:['Ola','Mani in alto'],correct:quiz?correct:0}
  }
  function answer(s,team,value){
   const r=s.round
-  if(!r||r.phase!=='open'||!integer(team,2)||r.kind==='mime'&&team!==r.team)return
+  if(!r||r.kind==='sfida'||r.phase!=='open'||!integer(team,2)||r.kind==='mime'&&team!==r.team)return
   if(value===null||integer(value,r.choices.length-1)&&r.answers[team]===null)r.answers[team]=value
  }
  function reveal(s){
   const r=s.round
   if(!r||r.phase!=='closed')return
+  if(r.kind==='sfida'&&r.sealed!==true)throw Error('Attendi il conteggio della stanza.')
   r.phase='revealed'
   s.history.push(structuredClone(r))
  }

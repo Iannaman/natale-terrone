@@ -40,6 +40,24 @@ button:disabled:not(.choice){opacity:.58}
 #note:empty{display:none}
 #songState{margin:10px 0 0;color:var(--a)}
 footer{color:#aec8dd;font-size:12px;text-align:center}
+#side{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;border-radius:12px;background:#153250;padding:10px 13px;font-size:14px}
+#side strong{color:var(--team);font-size:16px}
+#side small{font-size:12px}
+#score{font-weight:650;line-height:1.55;margin-top:12px;color:#dcf4ff}
+#score:empty{display:none}
+#ticket{padding:16px 10px;background:linear-gradient(145deg,#193952,#102237)}
+#ticket .line{padding:0 6px}
+#ticket .line span:last-child{font-size:12px;letter-spacing:0;color:var(--soft)}
+#lastBall{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 6px 15px}
+#lastBall p{margin:0;font-size:14px}
+#lastBall strong{font-size:18px}
+#lastBall b{display:grid;place-items:center;flex:none;border-radius:50%;background:#ffdf97;color:#071733;font-size:32px;width:66px;aspect-ratio:1}
+#numbers{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}
+#numbers span{display:grid;place-items:center;min-height:37px;border-radius:5px;font-weight:750;background:#234760;font-size:clamp(13px,4vw,19px);font-variant-numeric:tabular-nums}
+#numbers span:empty{background:#0b1c2f}
+#numbers .hit{background:var(--a);color:#082239;text-decoration:line-through}
+#numbers .ball{background:var(--gold);color:#071733}
+#prize{margin:14px 5px 0;color:#ffdd92;font-weight:600;line-height:1.6}
 </style>
 <header><strong>StageBrio <span>Live</span></strong><div id="seat">Pubblico</div></header>
 <p id="note" role="status"></p>
@@ -50,11 +68,18 @@ footer{color:#aec8dd;font-size:12px;text-align:center}
  <button class="primary">Partecipa</button>
 </form>
 <main hidden>
+ <div id="side" hidden><strong></strong><small>Sfida a squadre</small></div>
+ <section id="ticket" hidden>
+  <div class="line"><span>Tombola</span><span id="drawn"></span></div>
+  <div id="lastBall"><div><strong id="ticketName"></strong><p id="hits"></p></div><b aria-label="Ultimo estratto"></b></div>
+  <div id="numbers" aria-label="Cartella"></div>
+  <p id="prize" role="status"></p>
+ </section>
  <section id="round">
   <div class="line"><span id="state"></span><span id="time"></span></div>
   <h1 id="prompt"></h1>
   <div id="options"></div>
-  <p id="result" role="status"></p>
+  <p id="result" role="status"></p><div id="score"></div>
  </section>
  <section id="reactions" hidden>
   <h2>Fatti sentire</h2>
@@ -68,7 +93,7 @@ footer{color:#aec8dd;font-size:12px;text-align:center}
   <p id="songState" role="status"></p>
  </form>
 </main>
-<footer>Nessun account · Nessuna ripresa dal telefono<br>StageBrio Live · 11.5 Beta 1</footer>
+<footer>Nessun account · Nessuna ripresa dal telefono<br>StageBrio Live · 11.6 Beta 1</footer>
 <script>
 const q=s=>document.querySelector(s),key='sb-live-seat'
 const labels={open:'Rispondi ora',paused:'In pausa',closed:'Risposte chiuse',revealed:'Risultato'}
@@ -85,12 +110,52 @@ function note(text,short=false){
  q('#note').textContent=text
  if(short)noticeTimer=setTimeout(()=>note(''),2400)
 }
+const teams=['Verde','Blu','Arancio']
+let ticketKey=''
+function ticket(data){
+ const b=data.board
+ q('#ticket').hidden=!b
+ q('#round').hidden=!!b
+ const stamp=JSON.stringify(b||null)
+ if(stamp===ticketKey)return
+ ticketKey=stamp
+ q('#numbers').replaceChildren()
+ q('#prize').textContent=''
+ if(!b)return
+ const last=b.drawn.at(-1),hits=new Set(b.drawn)
+ q('#drawn').textContent=b.drawn.length+' / 90 estratti'
+ q('#lastBall b').textContent=last||'–'
+ q('#ticketName').textContent=b.card?'Cartella '+data.seat:'Spettatore'
+ let total=0
+ if(b.card)for(const n of b.card.flat()){
+  const cell=document.createElement('span')
+  if(n){
+   cell.textContent=n
+   if(hits.has(n)){
+    total++;cell.className=n===last?'hit ball':'hit'
+    cell.setAttribute('aria-label',n+' uscito')
+   }
+  }else cell.setAttribute('aria-hidden','true')
+  q('#numbers').append(cell)
+ }
+ q('#hits').textContent=b.card?total+' su 15 · Segni automatici':'Cartelle chiuse per questa partita'
+ const winners=b.prizes.filter(p=>p.seats.includes(data.seat))
+ const next=['Ambo','Terno','Quaterna','Cinquina','Tombola','Partita conclusa'][b.prizes.length]
+ q('#prize').textContent=(winners.length?'Hai vinto · '+winners.map(p=>p.name).join(', ')+' · ':'')+
+  (b.prizes.length===5?next:'In gioco · '+next)
+}
 function render(data){
  const game=data.game
+ ticket(data)
+ const challenge=game?.kind==='sfida'
+ q('#side').hidden=data.team===undefined||!!data.board||!!game&&!challenge
+ q('#side strong').textContent='Squadra '+(teams[data.team]||'')
+ q('#side').style.setProperty('--team',['#9bf1d5','#94d2ff','#ffbf80'][data.team]||'white')
+ q('#score').textContent=challenge&&game.scores?teams.map((t,i)=>t+' '+game.scores[i]).join('   ·   '):''
  q('#join').hidden=true
  q('main').hidden=false
  if(data.seat)q('#seat').textContent='Posto '+data.seat
- q('#state').textContent=game?(game.kind==='poll'?'Voto':'Quiz')+' · '+labels[game.phase]:data.quiet?'Pausa':'Sei in sala'
+ q('#state').textContent=game?(challenge?'Sfida':game.kind==='poll'?'Voto':'Quiz')+' · '+labels[game.phase]:data.quiet?'Pausa':'Sei in sala'
  q('#time').textContent=game&&['open','paused'].includes(game.phase)?Math.ceil(game.left/1000)+' s':''
  q('#prompt').textContent=game?game.prompt:data.quiet?'La serata è in pausa':'Pronto per il prossimo turno?'
  const choices=q('#options')
@@ -123,6 +188,10 @@ function render(data){
  if(game?.phase==='closed')text='Attendi che il conduttore mostri il risultato.'
  if(game?.phase==='paused')text=game.mine===null?'Attendi la ripresa del turno.':text
  if(game?.totals)text=(game.kind==='quiz'?'Soluzione '+ 'ABC'[game.correct]+'. ':'')+'Voti del pubblico · '+game.totals.reduce((a,b)=>a+b,0)
+ if(challenge&&game.answers){
+  const pick=game.answers[data.team]
+  text='Soluzione '+ 'ABC'[game.correct]+' · '+teams[data.team]+(pick===null?' si astiene':' sceglie '+'ABC'[pick]+(pick===game.correct?' · +1 punto':' · 0 punti'))
+ }
  if(q('#result').textContent!==text)q('#result').textContent=text
  q('#reactions').hidden=!data.cheers
  q('#request').hidden=!data.songs

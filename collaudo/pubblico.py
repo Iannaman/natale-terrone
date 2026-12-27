@@ -1,5 +1,6 @@
 """Live audience. The dedicated listener serves no director assets, commands or previews."""
 import json
+from arena import Tombola, team_of, tally
 import secrets
 import threading
 import time
@@ -23,9 +24,14 @@ def check_game(game):
         return
     require(isinstance(game, dict))
     keys = {'turn','kind','phase','left','prompt','options'}
-    require(game.get('kind') in ('quiz','poll') and game.get('phase') in ('open','paused','closed','revealed'))
-    count = 3 if game['kind']=='quiz' else 2
+    require(game.get('kind') in ('quiz','poll','sfida') and game.get('phase') in ('open','paused','closed','revealed'))
+    count = 2 if game['kind']=='poll' else 3
     if count==3 and game['phase']=='revealed':
+        if game['kind']=='sfida':
+            keys.update(('scores','answers'))
+            for field,limit in [('scores',500),('answers',2)]:
+                require(isinstance(game.get(field),list) and len(game[field])==3 and
+                        all((field=='answers' and v is None) or (type(v) is int and 0<=v<=limit) for v in game[field]))
         keys.add('correct')
         require(type(game.get('correct')) is int and 0 <= game['correct'] < count)
     require(set(game)==keys and type(game['turn']) is int and game['turn']>0)
@@ -49,6 +55,7 @@ class Room:
         self.attempts={}
         self.requests=[]
         self.number=self.turn=0
+        self.board=Tombola()
         self.game=None
         self.votes={}
         self.hearts=dict.fromkeys(REACTIONS,0)
@@ -66,6 +73,8 @@ class Room:
         check_game(game)
         flags=('admit','songs','cheers','quiet')
         require(all(type(data.get(k)) is bool for k in flags))
+        require(not (game and data.get('board') is not None))
+        self.board.sync(data.get('board'),self.seats.values())
         if game:
             turn=game['turn']
             require(turn>=self.turn)
@@ -117,9 +126,14 @@ class Room:
                     self.requests.remove(item)
                     if owner and action['status']=='block':
                         owner['blocked']=True
+                        self.board.cards.pop(owner['seat'],None)
                 if owner:
                     owner['song']=action['status']
-        return dict(online=sum(now-s['seen']<10 and not s['blocked'] for s in self.seats.values()),
+        game=self.game
+        answers=tally(self.votes) if game and game['kind']=='sfida' and game['phase']=='closed' else None
+        online=[s['seat'] for s in self.seats.values() if now-s['seen']<10 and not s['blocked']]
+        return dict(online=len(online),teams=[sum(team_of(n)==i for n in online) for i in range(3)],
+                    answers=answers,board=self.board.status(),
                     seats=len(self.seats),requests=list(self.requests),reactions=self.hearts.copy(),
                     turn=self.turn,answered=len(self.votes),totals=self.totals())
 
@@ -147,6 +161,7 @@ class Room:
             seat=len(self.seats)+1
             self.seats[token]=dict(seat=seat,seen=now,blocked=False,song='',reactAt=0,songAt=0,
                                    window=now,traffic=0)
+            self.board.enroll(seat)
             return dict(token=token,seat=seat)
         user=self.seats.get(data.get('token'))
         require(user and not user['blocked'])
@@ -193,7 +208,7 @@ class Room:
             public={**g,'left':left,'mine':self.votes.get(seat)}
             if g['phase']=='revealed':
                 public['totals']=self.totals()
-        return dict(seat=seat,game=public,cheers=self.cheers,songs=self.songs,song=user['song'],
+        return dict(seat=seat,team=team_of(seat),board=self.board.guest(seat),game=public,cheers=self.cheers,songs=self.songs,song=user['song'],
                     cooldown=max(0,round(user['songAt']-now)))
 
     def request(self, desk, data, address='local'):

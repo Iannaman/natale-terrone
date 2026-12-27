@@ -57,7 +57,7 @@ body:has(#monitor[data-big]){overflow:hidden}
 @media(max-height:500px){article{position:static}[id]{scroll-margin-top:6px}}
 @media(max-width:355px){body{padding-left:9px;padding-right:9px}summary{font-size:14px}nav a{font-size:13px}}
 </style>
-<header><b>StageBrio <small>11.5 Beta 1</small></b>Regia portatile</header>
+<header><b>StageBrio <small>11.6 Beta 1</small></b>Regia portatile</header>
 <form id="join">
 <h1>Collega il portatile</h1>
 <p>In regia separata scegli Telefono e genera il codice. Non usare il codice del pubblico.</p>
@@ -82,6 +82,7 @@ body:has(#monitor[data-big]){overflow:hidden}
 <label>Scelta privata<select id="cue">
 <option value="welcome">Benvenuto</option><option value="slides">Slideshow</option>
 <option value="quiz">Quiz</option><option value="poll">Voto</option><option value="mime">Mimo</option>
+<option value="sfida">Sfida a squadre</option><option value="tombola">Tombola</option>
 <option value="moment">Annuncio</option><option value="podium">Podio</option>
 </select></label>
 <p id="cueNote"></p>
@@ -95,6 +96,9 @@ body:has(#monitor[data-big]){overflow:hidden}
 </details>
 <button data-key="free" hidden>Passa a regia libera</button>
 <h2 id="game">Gioco</h2>
+<p id="drawInfo" hidden></p>
+<button data-key="draw" class="go" hidden>Estrai numero</button>
+<button data-key="sfida" class="go" hidden>Apri sfida a squadre</button>
 <section><button data-key="quiz">Apri domanda quiz</button><button data-key="poll" hidden>Apri voto</button><button data-key="mime" hidden>Avvia mimo</button><button data-key="pause">Pausa</button>
 <button data-key="resume">Riprendi turno</button><button data-key="close">Chiudi risposte</button>
 <button data-key="reveal">Mostra esito</button></section>
@@ -123,7 +127,7 @@ for(const [team,name] of ['Verde','Blu','Arancio'].entries()){
 const buttons=[...document.querySelectorAll('[data-key]')]
 let token='',rev=0,job=0,serial=0,busy=false,seen=0,proof=''
 const sceneNames={welcome:'Benvenuto',slides:'Slideshow',hall:'Giostra',backTree:'Sorteggio',finale:'Finale',
- quiz:'Quiz',poll:'Voto',mime:'Mimo',moment:'Annuncio',podium:'Podio'}
+ quiz:'Quiz',poll:'Voto',mime:'Mimo',sfida:'Sfida a squadre',tombola:'Tombola',moment:'Annuncio',podium:'Podio'}
 const step=q('#step'),toStep=q('#takeStep')
 let order='',rows=[],anchor=0
 function previewStep(){
@@ -134,7 +138,7 @@ function previewStep(){
  toStep.textContent=row?'In onda · passo '+(i+1):'Conferma passaggio'
  q('#stepNote').textContent=!row?'Scegli un numero per prepararlo. La sala resta invariata.':
   manual?'Avvia questa scena dal PC.':(anchor===i+1?'Riparti da qui. ':'')+
-  (['quiz','poll','mime'].includes(row[0])?'Apri il turno dopo il cambio. ':row[1]?'Durata impostata · '+row[1]+' s. ':'Avanzamento manuale. ')+
+  (['quiz','poll','mime','sfida'].includes(row[0])?'Apri il turno dopo il cambio. ':row[1]?'Durata impostata · '+row[1]+' s. ':'Avanzamento manuale. ')+
   (rows[i+1]?'Poi · '+sceneNames[rows[i+1][0]]:'Ultimo passo.')
 }
 step.onchange=previewStep
@@ -216,7 +220,7 @@ function previewCue(){
  take.dataset.key='cue-'+cue.value
  take.textContent='Metti in onda · '+cue.selectedOptions[0].text
  take.disabled=true
- q('#cueNote').textContent=['quiz','poll','mime'].includes(cue.value)?
+ q('#cueNote').textContent=['quiz','poll','mime','sfida'].includes(cue.value)?
   'Prima mostra il titolo. Poi avvia il turno in Gioco.':'Il cambio conserva il punto in scaletta.'
 }
 cue.onchange=previewCue
@@ -272,9 +276,13 @@ async function poll(){
     const b=row.querySelectorAll('button')
     b[2].hidden=['Mimo a staffetta','Cosa scegliamo?'].includes(s.air)
    }
+   const bingo=s.air==='Tombola',contest=s.air==='Sfida a squadre'
+   q('[data-key=draw]').hidden=q('#drawInfo').hidden=!bingo
+   q('#drawInfo').textContent=bingo?s.hint:''
+   q('[data-key=sfida]').hidden=!contest||!!s.phase&&s.phase!=='revealed'
    for(const key of ['quiz','poll','mime']){
     const b=q('[data-key='+key+']')
-    b.hidden=key==='quiz'?s.allowed.includes('poll')||s.allowed.includes('mime'):!s.allowed.includes(key)
+    b.hidden=key==='quiz'?bingo||contest||s.allowed.includes('poll')||s.allowed.includes('mime'):!s.allowed.includes(key)
    }
    q('#next').textContent=s.next?'Prossima · '+s.next:'Fine scaletta'
    q('[data-key=slides]').textContent=s.phase==='open'?'Pausa e vai alle foto':'Vai alle foto'

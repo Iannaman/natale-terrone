@@ -1,4 +1,16 @@
-﻿STAGEBRIO   /   11.5 BETA 1
+﻿STAGEBRIO   /   11.6 BETA 1
+
+ARENA 11.6 - GIOCHI COLLETTIVI
+Apri LIVE.cmd e invita il pubblico prima dei giochi. In Scene scegli
+Sfida a squadre o Tombola, poi Metti in onda o Aggiungi in coda.
+Apri sfida dà 20 secondi per rispondere da ogni telefono. In ogni
+squadra conta la risposta più votata. Una scelta corretta vale 1 punto.
+In parità la squadra si astiene. Premi Mostra esito per salvare.
+In Tombola controlla le cartelle e premi Estrai numero. Dopo la prima
+estrazione i nuovi arrivati sono spettatori. I premi sono automatici.
+Puoi fare una pausa foto e tornare al tabellone. Termina stanza elimina
+cartelle e premi. I numeri restano nella serata. Usa Nuova partita sul
+PC per azzerarli e distribuire le cartelle o prosegui su carta.
 
 STAGEBRIO LIVE 11.5 - PUBBLICO
 Apri LIVE.cmd per abilitare sia il pubblico sia il telefono del DJ.

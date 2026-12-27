@@ -8,6 +8,8 @@ window.SceneCatalog=(()=>{
   quiz:'M8 8a4 4 0 1 1 6 3.5q-2 .8-2 3 M12 19h.1 M3 4v16 M21 4v16',
   poll:'M3 20h18 M5 16v-6h3v6z M11 16V4h3v12z M17 16V7h3v9z',
   mime:'M8 6a2.5 2.5 0 1 1 5 0a2.5 2.5 0 1 1-5 0 M3 5l2 6 6-1 6 2 4-6 M11 10l1 5-6 6 M12 15l5 2 1 5',
+  sfida:'M8 3h8v6a4 4 0 0 1-8 0z M8 5H3v2a5 5 0 0 0 5 5 M16 5h5v2a5 5 0 0 1-5 5 M12 13v6 M7 20h10',
+  tombola:'M3 3h18v18H3z M9 3v18 M15 3v18 M3 9h18 M3 15h18',
   podium:'M2 20V10h6V4h8v9h6v7z M8 10v10 M16 13v7 M11 8l1-1v5',
   backTree:'M4 13h16v8H4z M2 9h20v4H2z M12 9v12 M12 9C-2 9 7-4 12 9C17-4 26 9 12 9',
   finale:'M10 15l-7 6 3-10z M12 11l6-6 M10 7V2 M16 14l5 1 M19 10h3 M14 4l1-2 M13 18v3',
@@ -17,6 +19,7 @@ window.SceneCatalog=(()=>{
  const items=[
   ['welcome','Benvenuto','salute'],['slides','Slideshow','media'],['hall','Giostra','media'],
   ['quiz','Quiz','game'],['poll','Voto','game'],['mime','Mimo','game'],
+  ['sfida','Sfida a squadre','game'],['tombola','Tombola','game'],
   ['backTree','Sorteggio','salute'],['moment','Annuncio','salute'],['podium','Podio','salute'],
   ['finale','Finale','media'],['guest','Live Guest','tool'],['crowd','Crowd Control','tool']
  ]
@@ -116,6 +119,8 @@ window.SceneCatalog=(()=>{
     key==='crowd'?'Scegli un gioco nel pannello Crowd. Richiede la Giostra.':
     key==='hall'||key==='slides'?local.info:
     tree?'Torna al sorteggio. Estrazione e avanzamento restano manuali.':
+    key==='tombola'?'Estrai a mano. Per le cartelle digitali apri Pubblico prima del primo numero.':
+    key==='sfida'?'Gli invitati di Live rispondono in squadra. Apri la sfida quando sono pronti.':
     game?v.activeTurn?'Torna al turno in sospeso. I dati restano memorizzati.':'Prima il titolo, poi apri il turno dalla scaletta.':
     key==='finale'&&v.hasFinale?'Avvia la proiezione finale con i contenuti disponibili.':
     key==='podium'?'Classifica aggiornata con gli esiti salvati.':'Mostra il messaggio sul proiettore.'

@@ -1,6 +1,15 @@
-# StageBrio · 11.5-beta.1
+# StageBrio · 11.6-beta.1
 
 La versione pubblica su `main` resta in beta. Lo sviluppo e la preparazione del kit Windows proseguono su `develop`. Prima di aggiornare, esporta il backup da **Serate** e conserva a parte le riprese.
+
+## 11.6 Beta 1 · Arena
+
+- Avvia **LIVE.cmd** e apri **R → Separa regia → Pubblico → Apri stanza**. Mostra l’invito prima dei giochi. Il posto di ciascun invitato determina la squadra a rotazione fra Verde, Blu e Arancio.
+- Da **Scene** scegli **Sfida a squadre** o **Tombola**. Usa **Aggiungi in coda** per inserirle nella scaletta o **Metti in onda** per un cambio libero. La regia portatile può richiamare entrambe le scene, avviare le sfide ed estrarre i numeri.
+- Per la sfida scegli una domanda del quiz e premi **Apri sfida**. Gli invitati hanno 20 secondi e una scelta definitiva. La risposta più votata in ciascuna squadra vale un punto se corretta. In caso di parità o assenza di voti la squadra si astiene. **Mostra esito** salva il turno e pubblica il risultato. **Podio** somma quiz, mimo e sfide. Il quiz classico e il voto mantengono le regole della 11.5.
+- In Tombola attendi le cartelle, poi premi **Estrai numero**. I posti entrati prima del primo numero ricevono una cartella. I successivi sono spettatori. Ogni premio, dall’ambo alla tombola, va ai primi posti che lo raggiungono, compresi gli ex aequo. Le vincite sono indipendenti dal podio.
+- Per una pausa passa a Slideshow e torna a Tombola nella stessa stanza. La serata conserva i numeri estratti. Le cartelle e i premi digitali restano solo in memoria fino alla chiusura della stanza. Se riapri dopo un’interruzione, prosegui su carta oppure scegli **Nuova partita** sul PC per distribuire nuove cartelle e azzerare il tabellone. Puoi usare il tabellone anche senza Live.
+- Se la stanza termina prima del conteggio di una sfida, annulla quel turno dal PC e ripetilo con la nuova stanza. Per provare tutte le funzioni Live e Arena esegui la suite del pubblico indicata sotto.
 
 ## 11.5 Beta 1 · StageBrio Live
 
@@ -102,7 +111,7 @@ Il tema accompagna la serata e le copie. Per cambiare tema crea una serata e imp
 
 Arena nel kit usa il voto manuale. Il telefono abbinato è riservato al conduttore.
 
-## Kit 11.5 Beta 1 · Regia e proiezione
+## Kit 11.6 Beta 1 · Regia e proiezione
 
 - Premi **R** per aprire la regia. Scene, Videocamera e Automatismi sono raggruppati in alto. **S** apre Slideshow, **G** Giostra e **T** torna al sorteggio. **C**, **V** e **D** lanciano Kiss Cam, Video e Dance Cam. Con **Maiusc** gli stessi tasti attivano o disattivano rispettivamente Kiss Cam, video e sfide automatiche. **Alt + 0** ferma gli automatismi, inclusi Palco e Crowd. **?** mostra i tasti.
 - In Giostra **Alt + 1–8** sceglie Star, Mani, Destra e sinistra, Night, Battimani, Ola, Freeze o Cuore. **Alt + K** sceglie a caso. La registrazione richiede la selezione esplicita di una modalità in Crowd Control.
@@ -168,7 +177,7 @@ In **Scene** scegli la scena e l’ingresso con taglio, dissolvenza o tendina. L
 
 ## Kit di collaudo
 
-**Alpha 8.1 — avvio da sorgenti e kit.** Puoi scaricare il ramo develop con Code → Download ZIP, estrarre l'intero archivio e aprire `collaudo/COLLAUDO.cmd`. La distribuzione viene generata automaticamente; sul portatile serve Python 3.10–3.13 (consigliato 3.12), non Node.js né Git. In alternativa scarica l'artefatto `StageBrio-11.5-Beta1-Collaudo` da GitHub Actions, estrai lo ZIP interno, quindi avvia `COLLAUDO.cmd` nella radice del kit. Per generarlo come sviluppatore: `python scripts/kit.py` (richiede Node.js).
+**Alpha 8.1 — avvio da sorgenti e kit.** Puoi scaricare il ramo develop con Code → Download ZIP, estrarre l'intero archivio e aprire `collaudo/COLLAUDO.cmd`. La distribuzione viene generata automaticamente; sul portatile serve Python 3.10–3.13 (consigliato 3.12), non Node.js né Git. In alternativa scarica l'artefatto `StageBrio-11.6-Beta1-Collaudo` da GitHub Actions, estrai lo ZIP interno, quindi avvia `COLLAUDO.cmd` nella radice del kit. Per generarlo come sviluppatore: `python scripts/kit.py` (richiede Node.js).
 
 Prima di eseguire le prove puoi aprire `DIAGNOSTICA.cmd`: verifica struttura, build, integrità e disponibilità del browser senza installare pacchetti pip o aprire il browser. Consulta `Avvio.log` nella stessa directory. I codici di uscita sono 0 (preparazione OK), 2 (file/build), 3 (Python), 4 (dipendenze), 5 (prova/server). Su OneDrive seleziona **Conserva sempre su questo dispositivo** e attendi la sincronizzazione; ove necessario copia tutto in una cartella locale corta. I risultati restano accanto al launcher, in `Risultati`. Non inserire risorse personali nella distribuzione generata dai sorgenti; usa il selettore foto. Se RAPIDO riesce, si apre la prova guidata nello stesso sito locale di StageBrio. `SALA.cmd` avvia soltanto la seconda fase a server spento. La pagina di prova è inclusa solo nel kit.
 
