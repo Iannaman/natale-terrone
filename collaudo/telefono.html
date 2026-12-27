@@ -52,6 +52,7 @@ nav a:active,nav a:focus-visible{background:#244465;border-radius:8px}
 #monitor[data-big] img{max-height:calc(100dvh - 106px)}
 body:has(#monitor[data-big]){overflow:hidden}
 #cueNote,#stepNote{color:#a7d9df}
+#drawInfo{font-size:18px;font-weight:700;color:#ffdd97;margin-bottom:12px}
 [data-key=free]{border-color:#95774b;color:#ffdf9a;margin-top:10px}
 [data-key=kiss]{color:#ffdaec;border-color:#985576;background:#4b2741;grid-column:span 2}
 @media(max-height:500px){article{position:static}[id]{scroll-margin-top:6px}}
@@ -99,7 +100,7 @@ body:has(#monitor[data-big]){overflow:hidden}
 <p id="drawInfo" hidden></p>
 <button data-key="draw" class="go" hidden>Estrai numero</button>
 <button data-key="sfida" class="go" hidden>Apri sfida a squadre</button>
-<section><button data-key="quiz">Apri domanda quiz</button><button data-key="poll" hidden>Apri voto</button><button data-key="mime" hidden>Avvia mimo</button><button data-key="pause">Pausa</button>
+<section id="roundControl"><button data-key="quiz">Apri domanda quiz</button><button data-key="poll" hidden>Apri voto</button><button data-key="mime" hidden>Avvia mimo</button><button data-key="pause">Pausa</button>
 <button data-key="resume">Riprendi turno</button><button data-key="close">Chiudi risposte</button>
 <button data-key="reveal">Mostra esito</button></section>
 <div id="teams" hidden></div>
@@ -277,6 +278,8 @@ async function poll(){
     b[2].hidden=['Mimo a staffetta','Cosa scegliamo?'].includes(s.air)
    }
    const bingo=s.air==='Tombola',contest=s.air==='Sfida a squadre'
+   q('#roundControl').hidden=bingo
+   q('#game').textContent=bingo?'Tombola':contest?'Sfida a squadre':'Gioco'
    q('[data-key=draw]').hidden=q('#drawInfo').hidden=!bingo
    q('#drawInfo').textContent=bingo?s.hint:''
    q('[data-key=sfida]').hidden=!contest||!!s.phase&&s.phase!=='revealed'
@@ -287,7 +290,7 @@ async function poll(){
    q('#next').textContent=s.next?'Prossima · '+s.next:'Fine scaletta'
    q('[data-key=slides]').textContent=s.phase==='open'?'Pausa e vai alle foto':'Vai alle foto'
    q('[data-key=next]').textContent=s.next?'Avanti · '+s.next:'Fine scaletta'
-   q('#hint').textContent=s.hint
+   q('#hint').textContent=bingo?'Vai alle foto per scattare. Nuova partita è disponibile sul PC.':s.hint
    const info={ready:'Automatismi abilitati',plan:'Automatismi in pausa · scaletta attiva',paused:'Automatismi in pausa · riattiva dal PC'}[s.automation]||''
    q('#automation').hidden=!info
    if(q('#autoState').textContent!==info)q('#autoState').textContent=info

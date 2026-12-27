@@ -477,13 +477,15 @@ class LiveIntegration(unittest.TestCase):
                 r.locator('[data-live-status]').filter(has_text='Stanza attiva').wait_for()
                 pin=re.search(r'\b[0-9]{6}\b',r.inner_text('[data-live-code]'))[0]
                 guests=[]
-                for width,name in [(390,'Verde'),(320,'Blu'),(365,'Arancio')]:
+                def enter(width,name):
                     m=page(self.pub,width,840)
                     m.fill('#pin',pin)
                     m.click('#join button')
                     m.locator('#side strong').filter(has_text=name).wait_for()
                     guests.append(m)
-                r.locator('[data-live-count]').filter(has_text='3 online').wait_for()
+                enter(390,'Verde')
+                enter(320,'Blu')
+                r.locator('[data-live-count]').filter(has_text='2 online').wait_for()
                 r.click('[data-audience]')
                 r.click('[data-mobile]')
                 r.click('[data-link]')
@@ -505,6 +507,16 @@ class LiveIntegration(unittest.TestCase):
                 r.click('[data-cue-go]')
                 p.locator('#showScreen h2').filter(has_text='Sfida a squadre').wait_for()
                 self.assertTrue(p.is_hidden('#showScreen [data-clock]'))
+                # A roster refresh must not replace the operator's unsaved question.
+                r.click('[data-layout=advanced]')
+                editor=r.locator('[data-pane=show] details').filter(has_text='Prepara la domanda')
+                editor.locator('summary').click()
+                editor.locator('input').first.fill('Bozza privata')
+                enter(365,'Arancio')
+                r.locator('.arGuide').filter(has_text='Arancio 1').wait_for()
+                self.assertEqual(editor.locator('input').first.input_value(),'Bozza privata')
+                self.assertNotIn('Bozza privata',p.inner_text('body'))
+                r.click('[data-layout=simple]')
                 dj.click('[data-key=sfida]:enabled')
                 guests[0].wait_for_selector('.choice:enabled')
                 shot(guests[0],'challenge')
@@ -547,13 +559,24 @@ class LiveIntegration(unittest.TestCase):
                 dj.click('#plan summary')
                 dj.click('[data-key=draw]:enabled')
                 p.wait_for_selector('.arNumbers .latest')
+                self.assertTrue(dj.is_hidden('[data-key=pause]'))
+                self.assertTrue(dj.is_hidden('[data-key=close]'))
                 for _ in range(16):
                     r.click('[data-draw]:enabled')
-                guests[0].locator('#drawn').filter(has_text='17 / 90').wait_for()
-                dj.locator('#drawInfo').filter(has_text='17 / 90').wait_for()
                 r.wait_for_selector('[data-draw]:enabled')
+                count=17
+                while not p.locator('.arPrizes .awarded').count() and count<79:
+                    r.click('[data-draw]:enabled')
+                    r.wait_for_selector('[data-draw]:enabled')
+                    count+=1
+                progress=f'{count} / 90'
+                guests[0].locator('#drawn').filter(has_text=progress).wait_for()
+                dj.locator('#drawInfo').filter(has_text=progress).wait_for()
+                for surface in (r,p):
+                    self.assertTrue(surface.locator('.arPrizes .awarded').first.evaluate("""row=>
+                      ['small','strong'].every(tag=>getComputedStyle(row.querySelector(tag)).color===getComputedStyle(row).color)"""))
                 called=p.locator('.arNumbers .marked,.arNumbers .latest').all_text_contents()
-                self.assertEqual(len(set(called)),17)
+                self.assertEqual(len(set(called)),count)
                 self.assertEqual(set(card)&set(called),set(guests[0].locator('#numbers .hit').all_text_contents()))
                 self.assertTrue(guests[1].evaluate('document.body.scrollWidth<=innerWidth'))
                 self.assertTrue(p.evaluate("document.querySelector('.arPrizes').getBoundingClientRect().bottom<=innerHeight"))
@@ -565,7 +588,7 @@ class LiveIntegration(unittest.TestCase):
                 r.click('[data-show-action=slides]')
                 guests[0].wait_for_selector('#ticket',state='hidden')
                 r.click('[data-show-action=back]')
-                guests[0].locator('#drawn').filter(has_text='17 / 90').wait_for()
+                guests[0].locator('#drawn').filter(has_text=progress).wait_for()
                 self.assertEqual(card,guests[0].locator('#numbers span').all_text_contents())
                 r.click('[data-new-board]')
                 guests[0].locator('#drawn').filter(has_text='0 / 90').wait_for()

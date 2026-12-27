@@ -382,10 +382,13 @@ body:is(.play,.inSlides) #launchpad,body:not(:has(#join)) #launchpad,html.separa
 .console .arPanel{background:linear-gradient(130deg,#142c4c,#0d2138);border:1px solid #42657f;padding:14px;border-radius:15px;margin-block:12px}
 .console .arActions{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
 .console .arActions strong{margin-right:auto;font-size:17px}
-.console .arPanel [data-draw],.console [data-challenge]{background:#98f1d4;color:#082338;font-weight:750}
+.console .arPanel button,.console button[data-challenge]{min-height:44px}
+.console [data-pane=show] button:is([data-draw],[data-challenge]){background:#98f1d4;color:#082338;font-weight:750}
+.console [data-pane=show] button:is([data-draw],[data-challenge]):enabled:hover{background:#b5ffe4;color:#07192a}
 .console .arPanel p{color:#d4e4f2;margin:10px 0}
 .console .arPrizes{list-style:none;padding:0;margin:8px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:5px}
 .console .arPrizes li{background:#081b32;padding:8px;border-radius:7px;color:#c3d6e8;text-align:center;font-size:13px}
 .console .arPrizes li.awarded{background:#98f1d4;color:#082338}
-.console .arPrizes small{font-size:12px;color:inherit}
+.console .arPrizes :is(strong,small){display:block;font:700 15px/1.5 system-ui;color:inherit}
+.console .arPrizes small{font-size:13px;font-weight:600}
 .console .arGuide{color:#a7eeda;line-height:1.4}

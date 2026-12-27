@@ -16,6 +16,14 @@ window.createShowDesk=(session,bridge)=>{
  function updateBoard(panel){
   if(current==='tombola')StageArena.sync(screen,panel,s.board,live,canDraw())
  }
+ function updateTeams(panel){
+  const start=panel.querySelector('[data-challenge]')
+  if(!start)return
+  start.disabled=!challenge()
+  panel.querySelector('.arGuide').textContent=live?
+   'Online · '+P.teams.map((n,i)=>n+' '+live.teams[i]).join('   /   ')+' · Conta la risposta più scelta in ogni squadra. Parità o nessun voto = 0 punti.':
+   'Apri Pubblico e fai entrare gli invitati. Ogni telefono riceve una squadra.'
+ }
  function syncArena(data,key){
   const before=JSON.stringify([live?.teams,live?.board])
   room=key;live=data
@@ -28,7 +36,8 @@ window.createShowDesk=(session,bridge)=>{
   if(before!==JSON.stringify([data?.teams,data?.board])){
    for(const [panel,remote] of panels)if(remote){
     if(current==='tombola')updateBoard(panel)
-    else if(current==='sfida'||r?.kind==='sfida'&&r.phase!=='revealed')render(panel,remote)
+    else if(panel.querySelector('[data-challenge]'))updateTeams(panel)
+    else if(r?.kind==='sfida'&&r.phase!=='revealed')render(panel,remote)
    }
   }
  }
@@ -372,7 +381,8 @@ window.createShowDesk=(session,bridge)=>{
     for(const node of [...games.children].slice(1))node.hidden=true
     const start=btn(games,'round','Apri sfida · 20 s','sfida',!challenge())
     start.dataset.challenge=''
-    el('p',live?'Online · '+P.teams.map((n,i)=>n+' '+live.teams[i]).join('   /   ')+' · Vince la risposta più scelta in ogni squadra. Parità o nessun voto = 0 punti.':'Apri Pubblico e fai entrare gli invitati. Ogni telefono riceve una squadra.').className='arGuide'
+    el('p').className='arGuide'
+    updateTeams(panel)
    }
    const details=el('details');details.dataset.advanced=''
    make(details,'summary','Prepara la domanda '+(question+1)+' · solo regia')
