@@ -12,14 +12,15 @@ window.StageEvolution=(()=>{
  })
  const names=clubs=>clubs.map(([name,,icon])=>(icon?icon+' ':'')+name)
  const valid=(ok,msg='Dati Arena non validi.')=>{if(!ok)throw Error(msg)}
- const text=(x,max)=>typeof x==='string'&&x.trim()===x&&x.length>0&&x.length<=max&&!/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(x)
+ // Match the Live service's printable text rule before saving the configuration.
+ const text=(x,max)=>typeof x==='string'&&x.trim()===x&&x.length>0&&x.length<=max&&!/[\p{C}\p{Z}]/u.test(x.replaceAll(' ',''))
  const index=i=>Number.isInteger(i)&&i>=0&&i<3
  const unique=list=>new Set(list.map(s=>s.toLocaleLowerCase('it'))).size===list.length
  function validate(value,length){
   const {clubs,cups,song,duel}=value
   valid(Array.isArray(clubs)&&clubs.length===3&&clubs.every(c=>Array.isArray(c)&&c.length===3&&
    text(c[0],16)&&palette.includes(c[1])&&symbols.includes(c[2]))&&unique(clubs.map(c=>c[0])),
-   'Scegli tre nomi diversi, da 1 a 16 caratteri.')
+   'Scegli tre nomi diversi, da 1 a 16 caratteri visibili. Usa spazi normali.')
   valid(Array.isArray(duel)&&duel.length===3&&text(duel[0],80)&&index(duel[1])&&index(duel[2])&&duel[1]!==duel[2],
    'Scrivi la prova e scegli due squadre diverse.')
   valid(song===null||Array.isArray(song)&&song.length===4&&index(song[3])&&song.slice(0,3).every(v=>text(v,42))&&unique(song.slice(0,3)),
@@ -113,6 +114,7 @@ window.StageEvolution=(()=>{
    const el=make(root,'button',caption,key)
    el.type='button'
    const msg=make(root,'p');msg.setAttribute('role','status')
+   root.addEventListener('input',()=>{msg.textContent=''})
    el.onclick=()=>{try{callback()}catch(err){msg.textContent=err.message}}
   }
   const namesNow=names(evo.clubs)

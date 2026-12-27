@@ -46,6 +46,12 @@ def check_game(game):
             for field,limit in [('scores',1000),('answers',2)]:
                 require(isinstance(game.get(field),list) and len(game[field])==3 and
                         all((field=='answers' and v is None) or (type(v) is int and 0<=v<=limit) for v in game[field]))
+            if game['kind']=='lampo' and 'bonus' in game:
+                keys.add('bonus')
+                bonus=game['bonus']
+                require(type(bonus) is int and -1<=bonus<=2)
+                require(game.get('correct') not in game['answers'] if bonus==-1
+                        else game['answers'][bonus]==game.get('correct'))
         keys.add('correct')
         require(type(game.get('correct')) is int and 0 <= game['correct'] < count)
     require(set(game)==keys and type(game['turn']) is int and game['turn']>0)
@@ -67,6 +73,7 @@ class Room:
         self.receipts={}
         self.clubs=None
         self.moves={}
+        self.turn_moves={}
         self.last=self.until=self.deadline=0
         self.seats={}
         self.attempts={}
@@ -103,6 +110,8 @@ class Room:
             require(turn>=self.turn)
             if turn!=self.turn:
                 self.votes={}
+                # The roster can change while the previous result is still visible.
+                self.turn_moves=self.moves.copy()
                 self.turn=turn
             if game['phase']=='open':
                 end=now+game['left']/1000
@@ -282,6 +291,8 @@ class Room:
                 public['taken']=any(self.team(n)==self.team(seat) for n in self.votes)
             if g['phase']=='revealed':
                 public['totals']=self.totals()
+                if g['kind'] in CONTESTS:
+                    public['playedFor']=self.turn_moves.get(seat,team_of(seat))
         return dict(seat=seat,team=self.team(seat),clubs=self.clubs,board=self.board.guest(seat),game=public,cheers=self.cheers,songs=self.songs,song=user['song'],
                     cooldown=max(0,round(user['songAt']-now)))
 

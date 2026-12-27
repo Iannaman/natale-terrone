@@ -276,8 +276,10 @@ function render(data){
  if(game?.phase==='paused')text=game.mine===null?'Attendi la ripresa del turno.':text
  if(game?.totals)text=(game.kind==='quiz'?'Soluzione '+ 'ABC'[game.correct]+'. ':'')+'Voti del pubblico · '+game.totals.reduce((a,b)=>a+b,0)
  if(challenge&&game.answers){
-  const pick=game.answers[data.team]
-  text='Soluzione '+ 'ABC'[game.correct]+' · '+teams[data.team]+(pick===null?' si astiene':' sceglie '+'ABC'[pick]+(pick===game.correct?(game.kind==='lampo'?' · Corretta':' · +1 punto'):' · 0 punti'))
+  const team=game.playedFor??data.team,pick=game.answers[team]
+  const gain=pick!==game.correct?'0 punti':game.bonus===team?'+2 punti con bonus velocità':'+1 punto'
+  text='Soluzione '+ 'ABC'[game.correct]+' · '+teams[team]+(pick===null?' si astiene':' sceglie '+'ABC'[pick]+' · '+gain)
+  if(team!==data.team)text+=' · Prossimo turno con '+teams[data.team]
  }
  if(q('#result').textContent!==text)q('#result').textContent=text
  q('#reactions').hidden=!data.cheers

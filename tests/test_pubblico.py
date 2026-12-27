@@ -320,6 +320,30 @@ class LiveRoomTests(unittest.TestCase):
         self.sync()
         self.assertEqual(self.post(keys[0])['game']['totals'],[1,3,0])
 
+    def test_evolution_bonus_only_on_reveal_and_roster_changes_next_round(self):
+        key=self.join()
+        self.sync(game=None,move=[1,2])
+        self.game.update(turn=2,kind='lampo',left=10000)
+        self.sync()
+        self.post(key,'answer',turn=2,choice=0)
+        self.game.update(phase='closed',left=0)
+        self.sync()
+        for field in ('bonus','playedFor','correct'):
+            self.assertNotIn(field,self.post(key)['game'])
+        self.assertRaises(tel.Denied,self.sync,game={**self.game,'bonus':2})
+        self.game.update(phase='revealed',answers=[None,None,0],correct=0,scores=[0,0,2],bonus=2)
+        for invalid in [-1,0,True,3]:
+            self.assertRaises(tel.Denied,self.sync,game={**self.game,'bonus':invalid})
+        self.sync(move=[1,1])
+        self.sync()
+        data=self.post(key)
+        self.assertEqual((data['team'],data['game']['playedFor'],data['game']['bonus']),(1,2,2))
+        self.sync(game=dict(turn=3,kind='lampo',phase='open',left=10000,prompt='Due più due?',options=['4','5','6']))
+        self.post(key,'answer',turn=3,choice=2)
+        self.game.update(turn=3,bonus=-1,answers=[None,2,None])
+        self.sync()
+        data=self.post(key)['game']
+        self.assertEqual((data['playedFor'],data['bonus']),(1,-1))
 
 
 class LiveIntegration(unittest.TestCase):
@@ -957,13 +981,14 @@ class LiveIntegration(unittest.TestCase):
   t=>t.evo.cups[0].to=50, t=>t.evo.cups[0].games=['lampo','lampo'],
   t=>t.evo.cups.push({name:'X',from:1,to:null,games:['quiz','mime']}),
   t=>t.history[0].order=[1,1,2],t=>t.history[3].judge=4,t=>t.history[1].sealed=false,
-  t=>t.evo.song[2]='Luce', t=>t.evo.duel[1]=1
+  t=>t.evo.song[2]='Luce', t=>t.evo.duel[1]=1,
+  t=>t.evo.clubs[1][0]='Blu'+String.fromCharCode(8203), t=>t.evo.song[2]='La'+String.fromCharCode(160)+'notte'
  ]
  const rejected=bad.filter(fn=>{const t=structuredClone(s);fn(t);try{P.validate(t,t.theme);return false}catch{return true}})
  return [legacy.evo===undefined,P.scores(restored),E.standings(restored,restored.evo.cups[0]),
   restored.history.length,rejected.length,P.template({show:s}).evo===undefined]
 }""")
-                self.assertEqual(result,[True,[4,4,2],dict(scores=[2,2,1],count=2),7,10,True])
+                self.assertEqual(result,[True,[4,4,2],dict(scores=[2,2,1],count=2),7,12,True])
             finally:
                 browser.close()
 
@@ -1011,6 +1036,7 @@ class LiveIntegration(unittest.TestCase):
                 r.click('[data-start-cup]')
                 self.assertIn('almeno due',r.inner_text('[data-cups]'))
                 r.check('[data-cup-game=canzone]')
+                self.assertNotIn('almeno due',r.inner_text('[data-cups] [role=status]'))
                 r.check('[data-cup-queue]')
                 shot(r.locator('[data-cups]'),'setup')
                 count=r.locator('[data-step-list] button').count()
@@ -1063,6 +1089,7 @@ class LiveIntegration(unittest.TestCase):
                 cue('lampo')
                 dj.click('[data-key=lampo]:enabled')
                 guests[0].locator('#state').filter(has_text='Quiz lampo').wait_for()
+                self.assertIn('2 punti',r.inner_text('[data-pane=show] .arGuide'))
                 self.assertTrue(p.is_visible('#showScreen [data-clock]'))
                 shot(guests[0],'speed')
                 for m,idx in zip(guests,[1,1,0]):
@@ -1070,8 +1097,19 @@ class LiveIntegration(unittest.TestCase):
                 self.assertTrue(dj.is_hidden('#teams'))
                 reveal()
                 guests[0].locator('#score').filter(has_text='Comete 2').wait_for()
+                self.assertIn('+2 punti con bonus',guests[0].inner_text('#result'))
+                guests[1].locator('#result').filter(has_text='+1 punto').wait_for()
+                guests[2].locator('#result').filter(has_text='0 punti').wait_for()
+                self.assertIn('Comete 2 (+2)',p.inner_text('#showScreen output'))
                 self.assertIn('Lune 1',r.inner_text('[data-cup-scores]'))
                 shot(guests[0],'result')
+                r.click('[data-audience]')
+                r.locator('[data-assign="1"]:enabled').select_option(index=2)
+                guests[0].locator('#result').filter(has_text='Prossimo turno con ◆ Lune').wait_for()
+                self.assertIn('Comete sceglie B · +2',guests[0].inner_text('#result'))
+                r.locator('[data-assign="1"]:enabled').select_option(index=3)
+                guests[0].locator('#side strong').filter(has_text='Comete').wait_for()
+                r.click('[data-audience]')
                 cue('canzone')
                 self.assertTrue(r.is_disabled('[data-challenge]'))
                 for i,title in enumerate(['Festa in piazza','Ritmo di dicembre','Luci di sera']):

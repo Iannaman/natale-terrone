@@ -12,6 +12,8 @@ Avvia **LIVE.cmd**, premi **R → Separa regia** e usa **Scaletta e giochi**. In
 - **Duello**. Sul PC scegli due squadre e descrivi la prova. Salva e avvia i 30 secondi. A tempo scaduto o dopo la chiusura anticipata scegli la squadra vincitrice dal PC o dal telefono del DJ. Un punto alla vincitrice, zero a entrambe in caso di parità. Premi **Mostra esito** per confermare.
 - **Premiazione**. Mostra i vincitori della serata e il riepilogo dell’ultimo torneo, compresi i pari merito. Un torneo ancora aperto rimane in corso. Il voto e la tombola restano indipendenti dai punteggi.
 
+Con **Mostra esito**, il Quiz lampo indica i punti appena guadagnati tra parentesi sul proiettore. Il telefono spiega il bonus velocità. Se il DJ sposta un posto dopo il risultato, l’invitato legge sia l’esito della squadra con cui ha giocato sia il gruppo del prossimo turno.
+
 I nuovi giochi sono scene disponibili anche da scaletta e regia portatile. La preparazione dei contenuti, delle squadre e dei tornei resta sul PC. Il backup della serata conserva configurazione e risultati. I modelli riutilizzabili escludono nomi, assegnazioni, titoli dei brani e risultati.
 
 ## 11.7 Beta 1 · Accesso e rientro del pubblico
@@ -129,7 +131,7 @@ Apri **Serate → Nuova serata** e scegli un tema.
 
 Il tema accompagna la serata e le copie. Per cambiare tema crea una serata e importa l’elenco desiderato. Il nome è indipendente dal logo. Personalizza **Annuncio finale** da Slideshow o Giostra e prova il countdown. I testi di auguri si modificano nelle impostazioni.
 
-Arena nel kit usa il voto manuale. Il telefono abbinato è riservato al conduttore.
+Il telefono abbinato è riservato al conduttore. Per raccogliere le risposte degli invitati usa **LIVE.cmd** e il codice pubblico a sei cifre. Sul sito statico puoi condurre il Quiz con i capitani e assegnare i punti del Duello dal PC.
 
 ## Kit 11.8 Beta 1 · Regia e proiezione
 

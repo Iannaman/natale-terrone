@@ -117,7 +117,8 @@ window.createShowDesk=(session,bridge)=>{
     if(revealed&&r.kind!=='poll'&&i===(r.kind==='duello'?r.judge:r.correct))option.className='win'
    })
    const n=r.answers.filter(a=>a!==null).length
-   const info=revealed?(r.kind==='poll'?'Scelta alla regia':names.map((t,i)=>t+' '+score[i]).join('   ·   ')):
+   const gain=revealed&&r.kind==='lampo'?E.points(r):null
+   const info=revealed?(r.kind==='poll'?'Scelta alla regia':names.map((t,i)=>t+' '+score[i]+(gain?.[i]?' (+'+gain[i]+')':'')).join('   ·   ')):
      r.phase==='closed'?'Risposte chiuse':r.phase==='paused'?'Pausa':r.kind==='mime'?n+' / 1 risposte':'Squadre · '+n+' / 3 risposte'
    const instruction=r.kind==='lampo'?'Prima risposta per squadra · 2 punti alla più veloce corretta':liveGame(r.kind)?'Rispondi sul telefono per la tua squadra':r.kind==='duello'?'Sfida in sala':info
    const verdict=r.kind==='duello'&&revealed?(r.judge===2?'Parità · Nessun punto':'Vince '+r.choices[r.judge]):info
@@ -499,7 +500,9 @@ window.createShowDesk=(session,bridge)=>{
    }else if(liveGame(r.kind)){
     el('p',!linked()&&!r.sealed?'Stanza scollegata. Annulla il turno e apri una nuova sfida.':r.sealed?
      names.map((name,i)=>name+' · '+(r.answers[i]===null?'Astenuta':letter(r.answers[i]))).join('   /   '):
-     r.phase==='closed'?'Attendo il conteggio…':'I telefoni votano per la propria squadra. Un punto per la scelta corretta.').className='arGuide'
+     r.phase==='closed'?'Attendo il conteggio…':r.kind==='lampo'?
+     'Vale la prima risposta di ogni squadra. La più veloce tra quelle corrette vale 2 punti, le altre corrette 1.':
+     'I telefoni votano per la propria squadra. Un punto per la scelta corretta.').className='arGuide'
    }else names.forEach((name,i)=>{
     if(r.kind==='mime'&&i!==r.team)return
     const row=el('div',undefined,'showLine');make(row,'b',name)
@@ -563,6 +566,7 @@ window.createShowDesk=(session,bridge)=>{
    const view={turn:liveTurn,kind:r.kind,phase:r.phase,left,prompt:r.prompt,options:r.choices}
    if(r.phase==='revealed'&&r.kind!=='poll')view.correct=r.correct
    if(liveGame(r.kind)&&r.phase==='revealed'){view.scores=P.scores(s);view.answers=r.answers}
+   if(r.kind==='lampo'&&r.phase==='revealed')view.bonus=E.points(r).indexOf(2)
    return view
   },
   unbind(box){if(box)panels.delete(box.querySelector('[data-pane=show]'));suspend()},
