@@ -723,6 +723,12 @@ class LiveIntegration(unittest.TestCase):
                 m=phone()
                 m.wait_for_selector('#join button:enabled')
                 self.assertFalse(m.is_checked('#remember'))
+                m.fill('#pin','999999')
+                m.click('#join button')
+                m.locator('#note').filter(has_text='Verifica il codice').wait_for()
+                self.assertFalse(room.seats)
+                self.assertIsNone(m.evaluate("sessionStorage.getItem('sb-live-receipt')"))
+                self.assertEqual(m.inner_text('#join button'),'Partecipa')
                 m.fill('#pin','012 304')
                 self.assertEqual(m.input_value('#pin'),'012304')
                 m.check('#remember')
@@ -803,6 +809,9 @@ class LiveIntegration(unittest.TestCase):
                 ctx.route('**/live',route)
                 p=ctx.new_page()
                 p.goto(self.pc.origin+'/')
+                # A detached desk must retain its layout without a second CSS download.
+                ctx.route('**/regia.css*',lambda route:route.abort())
+                ctx.route('**/live-guest.css*',lambda route:route.abort())
                 p.click('#deskHome')
                 with p.expect_popup() as pop:
                     p.click('[data-act=pop]')
@@ -831,6 +840,10 @@ class LiveIntegration(unittest.TestCase):
                 r.wait_for_selector('[data-live-away]')
                 failures.append(True)
                 r.wait_for_selector('[data-live-network]')
+                self.assertEqual(r.locator('[data-live-panel] .liveRow').first.evaluate(
+                    'row=>getComputedStyle(row).display'),'flex')
+                self.assertEqual(r.locator('[data-live-panel]').evaluate(
+                    'panel=>getComputedStyle(panel).paddingTop'),'14px')
                 self.assertTrue(r.is_disabled('[data-draw]'))
                 self.assertTrue(r.is_disabled('[data-new-board]'))
                 self.assertTrue(r.is_disabled('[data-live-invite]'))

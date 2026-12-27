@@ -3106,9 +3106,22 @@ function detach(withGuest=false){
  document.documentElement.classList.add('separateDirector')
  const doc=win.document;doc.documentElement.lang='it';doc.title='StageBrio '+StageBrio.label+' · Regia · '+eventName
  const style=doc.createElement('style');style.textContent=$('deskStyle').textContent;doc.head.append(style)
- const css=doc.createElement('link');css.rel='stylesheet';css.href=$('regiaCSS').href;doc.head.append(css)
- const guestCSS=doc.createElement('link')
- guestCSS.rel='stylesheet';guestCSS.href=$('guestCSS').href;doc.head.append(guestCSS)
+ // The detached controls must also work if the local service is briefly offline.
+ // Reuse loaded rules. File URLs or unloaded sheets may require a normal link.
+ for(const id of ['regiaCSS','guestCSS']){
+  const source=$(id)
+  try{
+   const rules=source.sheet?.cssRules
+   if(rules?.length){
+    const sheet=doc.createElement('style')
+    sheet.textContent=Array.from(rules,rule=>rule.cssText).join('\n')
+    doc.head.append(sheet)
+    continue
+   }
+  }catch{}
+  const link=doc.createElement('link')
+  link.rel='stylesheet';link.href=source.href;doc.head.append(link)
+ }
  remoteBoard=doc.importNode(board,true);doc.body.append(remoteBoard)
  remoteBoard.querySelector('[data-act=pop]').remove();remoteBoard.querySelectorAll('[data-local]').forEach(el=>el.remove())
  remoteBoard.querySelector('[data-tip]').textContent='Le regolazioni rapide agiscono sulla proiezione. Per le altre opzioni, torna alla finestra principale e premi / dopo aver chiuso la regia separata.'

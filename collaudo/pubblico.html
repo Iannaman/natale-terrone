@@ -153,7 +153,7 @@ function newReceipt(){
 }
 function displayLobby(data){
  if(lobby!==data.room||receipt&&receipt.until<=Date.now()){
-  if(lobby)pin.value=''
+  if(lobby){pin.value='';queued=null;uncertain=''}
   lobby=data.room
   const saved=readReceipt('localStorage')
   if(saved&&saved.room!==lobby){
@@ -334,6 +334,7 @@ async function send(op,extra={}){
   return
  }
  if(!read&&failures)return
+ const firstAttempt=op==='join'&&!receipt
  if(op==='join'){
   if(!ready||token)return
   receipt??=newReceipt()
@@ -360,6 +361,10 @@ async function send(op,extra={}){
   connected()
   if(data.error){
    queued=null
+   if(firstAttempt){
+    receipt=null
+    try{sessionStorage.removeItem(receiptKey)}catch{}
+   }
    if(data.error==='changed'){pin.value='';ready=false}
    note(({blocked:'Posto disabilitato. Rivolgiti al conduttore.',changed:'La stanza è cambiata. Verifica il nuovo codice.'})[data.error]||errors[data.error]||'Verifica la serata.',true)
    return
