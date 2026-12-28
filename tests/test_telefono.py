@@ -198,6 +198,30 @@ class ServiceTests(unittest.TestCase):
         with urlopen(req,timeout=4) as response:
             return json.load(response)
 
+    def test_desk_closes_before_stop_reply(self):
+        from email.message import Message
+        from io import BytesIO
+        from unittest.mock import Mock
+        # The browser can close immediately after delivering the last keepalive POST.
+        for point, error in [('end_headers', ConnectionResetError), ('write', BrokenPipeError)]:
+            session=self.call('start',mode='test')['session']
+            old=self.manager.mobile
+            raw=json.dumps(dict(op='stop',session=session)).encode()
+            headers=Message()
+            for k,v in {'Host':self.local.authority,'Origin':self.local.origin,
+                        'Content-Type':'application/json','Content-Length':str(len(raw)),
+                        'X-StageBrio':'desk'}.items():
+                headers[k]=v
+            handler=Mock(server=self.local,headers=headers,rfile=BytesIO(raw),
+                         client_address=('127.0.0.1',12345))
+            send=handler.end_headers if point=='end_headers' else handler.wfile.write
+            send.side_effect=error()
+            sb.phone_service_post(handler)
+            send.assert_called_once()
+            handler.send_response.assert_called_once_with(200)
+            self.assertIsNone(self.manager.mobile)
+            self.assertEqual(old.fileno(),-1)
+
     def test_only_local_operator_can_manage(self):
         origin=self.local.origin
         self.assertEqual(self.call('status')['mode'],'off')

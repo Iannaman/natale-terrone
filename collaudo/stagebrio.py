@@ -152,8 +152,13 @@ def phone_service_post(handler):
     handler.send_header('Cache-Control', 'no-store')
     handler.send_header('Content-Type', 'application/json')
     handler.send_header('Content-Length', str(len(body)))
-    handler.end_headers()
-    handler.wfile.write(body)
+    try:
+        handler.end_headers()
+        handler.wfile.write(body)
+    except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+        # The detached desk can be gone before the final stop response is sent.
+        # The operation has already completed and must not be repeated.
+        handler.close_connection = True
 
 
 class PublicFiles(SimpleHTTPRequestHandler):
