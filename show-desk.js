@@ -11,7 +11,14 @@ window.createShowDesk=(session,bridge)=>{
  const liveGame=E.online
  const turns=RoundController(s)
  const openRound=turns.active
+ const villageMusic=VillageMusic.player(bridge,blocked=>{
+  for(const panel of panels.keys()){
+   const retry=panel.querySelector('[data-village-retry]')
+   if(retry)retry.hidden=!blocked
+  }
+ })
  function music(){
+  villageMusic.set(current==='lupi'&&villageConfig.music?village?.phase:undefined)
   const active=current==='canzone'&&s.round?.kind==='canzone'&&s.round.phase==='open'
   if(active&&clip){
    sound??=bridge.song(clip)
@@ -36,12 +43,13 @@ window.createShowDesk=(session,bridge)=>{
  let current='',since=0,auto=0,notice='',past=[],selected=Math.max(0,s.index)
  let onStep=null
  let live=null,room=null,village=null
- const V=StageVillage
+ const V=StageVillage,villageConfig=V.setup(s.villageSetup)
+ let duelDraft=null
+ const cleanText=value=>value.replace(/[\p{C}\p{Z}]/gu,' ').trim()
  const challenge=()=>!!live?.online&&!live.reconnecting&&(current!=='canzone'||songReady)
  const linked=()=>turns.linked(room)
  const canReveal=turns.ready
- const canDraw=()=>!live?.reconnecting&&current==='tombola'&&s.board.drawn.length<90&&
-   (!live||live.board?.id===s.board.id&&live.board.step===s.board.drawn.length&&live.board.prizes.length<5)
+ const canDraw=()=>current==='tombola'&&StageArena.canDraw(s.board,live)
  function updateBoard(panel){
   if(current==='tombola')StageArena.sync(screen,panel,s.board,live,canDraw())
  }
@@ -56,6 +64,9 @@ window.createShowDesk=(session,bridge)=>{
  function syncArena(data,key){
   const before=JSON.stringify([live?.teams,live?.board,live?.reconnecting])
   room=key;live=data
+  if(current==='tombola'&&s.board.drawn.length&&data?.board?.id===s.board.id&&data.board.count&&!s.board.digital){
+   s.board.digital=true;save()
+  }
   if(village?.room&&village.room!==key){
    village.room=null;village.sealed=false
    if(current==='lupi')return publish()
@@ -66,7 +77,7 @@ window.createShowDesk=(session,bridge)=>{
     V.advance(village,reply.votes)
     return publish()
    }
-   for(const [panel,remote] of panels)if(remote)V.update(panel,village,live,room)
+   for(const [panel,remote] of panels)if(remote)VillageDesk.update(panel,village,live,room)
   }
   const r=s.round
   if(turns.seal(data,key))return publish()
@@ -92,7 +103,10 @@ window.createShowDesk=(session,bridge)=>{
  function note(text){notice=text;for(const panel of panels.keys())panel.querySelector('[data-note]').textContent=text}
  function save(){
   session.dirty()
-  session.flush().catch(()=>note('Errore di salvataggio. Conserva un backup prima di lasciare la serata.'))
+  return session.flush().then(()=>true,()=>{
+   note('Errore di salvataggio. Conserva un backup prima di lasciare la serata.')
+   return false
+  })
  }
  function seconds(ms){return Math.max(0,Math.ceil(ms/1000))+' s'}
  function publicView(){
@@ -126,7 +140,8 @@ window.createShowDesk=(session,bridge)=>{
    r.choices.forEach((value,i)=>{
     const count=r.answers.filter(a=>a===i).length
     const option=make(lines,'span',letter(i)+'  '+value+(revealed&&r.kind==='poll'?'\nSquadre · '+count:''))
-    if(revealed&&r.kind!=='poll'&&i===(r.kind==='duello'?r.judge:r.correct))option.className='win'
+    const chosen=r.kind==='duello'?r.judge:r.kind==='mime'?r.answers[r.team]:r.correct
+    if(revealed&&r.kind!=='poll'&&i===chosen)option.className='win'
    })
    const n=r.answers.filter(a=>a!==null).length
    const gain=revealed&&r.kind==='lampo'?E.points(r):null
@@ -164,6 +179,9 @@ window.createShowDesk=(session,bridge)=>{
    return 'Completa il turno sospeso oppure annullalo prima di cambiare gioco.'
   return ''
  }
+ function focusGame(){
+  for(const [panel,remote] of panels)if(remote)panel.closest('.console')?.focusGame?.()
+ }
  function scene(key,index=-1,back=false,step=null){
   const reason=block(key)
   if(reason)return note(reason)
@@ -182,6 +200,7 @@ window.createShowDesk=(session,bridge)=>{
   const delay=step?.seconds||0
   if(delay&&P.timed(current)&&nextAt()>=0)auto=since+1000*delay
   publish(false)
+  if(P.games.includes(key))focusGame()
   return true
  }
  function go(i,automatic=false){
@@ -287,15 +306,25 @@ window.createShowDesk=(session,bridge)=>{
     }
     return publish(current==='tombola')
    }
+   if(id==='award'||id==='paper'){
+    if(current!=='tombola'||!bridge.ready()||live?.reconnecting)return
+    if(id==='award')StageArena.assign(s.board,value)
+    else if(StageArena.lost(s.board,live))delete s.board.digital
+    return publish()
+   }
    if(id==='draw'||id==='new-board'){
     if(current!=='tombola'||!bridge.ready()||live?.reconnecting)return
     if(id==='new-board')s.board=StageArena.fresh()
-    else if(canDraw())StageArena.draw(s.board)
+    else if(canDraw()){
+     if(live?.board?.count)s.board.digital=true
+     StageArena.draw(s.board)
+    }
     else return
     return publish()
    }
    if(id==='round'){
     if(!available(value))return
+    if(value==='duello'&&duelDraft)return note('Salva le modifiche prima di avviare il duello.')
     if(value==='canzone'&&!songReady)return note('Scegli la sorgente e conferma i tre titoli sul PC.')
     if(liveGame(value)&&!challenge())return note('Apri Pubblico e attendi gli invitati.')
     if(!bridge.ready())return note(bridge.reason())
@@ -307,7 +336,7 @@ window.createShowDesk=(session,bridge)=>{
     turnStep=onStep
     turns.start(value,question,team,room,value==='poll'?bridge.livePoll?.():null)
     auto=0
-    return publish()
+    publish();focusGame();return
    }
    const r=s.round
    if(['answer','pause','resume','close','judge','cancel'].includes(id)){
@@ -328,7 +357,8 @@ window.createShowDesk=(session,bridge)=>{
   }catch(e){note(e.message)}
  }
  function render(panel,remote){
-  const el=(tag,val,prop)=>make(panel,tag,val,prop)
+  let target=panel
+  const el=(tag,val,prop)=>make(target,tag,val,prop)
   const btn=(row,id,text,value,disabled=false)=>{
    const b=make(row,'button',text);b.type='button';b.dataset.showAction=id;b.disabled=disabled
    b.onclick=()=>action(id,value)
@@ -341,7 +371,7 @@ window.createShowDesk=(session,bridge)=>{
    field.selectedIndex=index;field.onchange=()=>onChange(field.selectedIndex)
    return field
   }
-  const wasOpen=panel.querySelector('details')?.open
+  const wasOpen=panel.querySelector('[data-edit-plan]')?.open
   panel.replaceChildren()
   const header=el('div',undefined,'showLine')
   make(header,'b',current?'IN ONDA':'REGIA LIBERA');make(header,'strong','…','air')
@@ -389,6 +419,7 @@ window.createShowDesk=(session,bridge)=>{
   })
   pins.hidden=!pinList.childElementCount
   const config=el('details');config.dataset.advanced='';config.open=!!wasOpen
+  config.dataset.editPlan=''
   make(config,'summary','Modifica ordine e durate')
   const edit=make(config,'div',undefined,'showLine')
   btn(edit,'up','↑',null,!selected);btn(edit,'down','↓',null,!s.steps[selected+1])
@@ -411,11 +442,36 @@ window.createShowDesk=(session,bridge)=>{
    notice='Passaggio aggiornato · '+label(s.steps[selected])
    publish(false)
   })
+  const playing=P.games.includes(current)?current:openRound()?s.round.kind:null
+  if(remote&&playing){
+   target=make(panel,'section')
+   target.dataset.gameControls=playing
+   target.tabIndex=-1
+   target.setAttribute('aria-label','Comandi '+P.labels[playing])
+   header.after(target)
+   const top=make(target,'div',undefined,'showLine')
+   make(top,'strong',P.labels[playing])
+   const status=openRound()?{paused:'In pausa',open:'Turno aperto',closed:'Risposte chiuse'}[s.round.phase]:
+    s.round?.kind===current?'Esito mostrato':P.game(current)?'Pronto per iniziare':''
+   if(status)make(top,'span',status)
+   if(openRound()&&current!==playing)make(top,'span','Fuori onda')
+   if(!openRound()&&P.game(playing)){
+    make(top,'small','Il pulsante evidenziato avvia il gioco selezionato.')
+   }
+  }
   el('p',notice||(!bridge.ready()?bridge.reason():''),'note').setAttribute('role','status')
   if(!remote){el('p','Apri la regia separata sul portatile. Il tabellone mostra solo le informazioni per la sala.');return}
   if(current==='lupi'){
-   V.controls(panel,village,()=>({room,live}),value=>{
-    if(current==='lupi'&&bridge.ready()){village=value;publish()}
+   VillageDesk.controls(target,village,{
+    config:villageConfig,context:()=>({room,live}),blocked:villageMusic.blocked,retry:villageMusic.retry,
+    ready:()=>current==='lupi'&&(bridge.ready()||note(bridge.reason())),
+    save:()=>{s.villageSetup=V.setup(villageConfig);music();return save()},
+    change:value=>{
+     s.villageSetup=V.setup(villageConfig)
+     village=value
+     publish()
+     focusGame()
+    }
    },make)
    return
   }
@@ -431,22 +487,26 @@ window.createShowDesk=(session,bridge)=>{
    el('p',last.name+' · '+(last.to===null?'In corso':'Concluso')+' · '+names.map((n,i)=>n+' '+totals.scores[i]).join(' / '),'cupScores')
   }
   if(current==='tombola'){
-   StageArena.controls(panel,s.board,action,s.smorfia)
+   StageArena.controls(target,s.board,action,s.smorfia)
    updateBoard(panel)
   }else if(!openRound()&&current==='duello'){
    const setup=el('section');setup.className='evoConfig'
    const input=make(make(setup,'label','Prova in sala'),'input',undefined,'duelPrompt')
-   input.type='text';input.maxLength=80;input.value=evo.duel[0]
+   input.type='text';input.maxLength=80;input.value=(duelDraft||evo.duel)[0]
    const row=make(setup,'div',undefined,'showLine')
-   const left=select(row,names,evo.duel[1],'duelLeft',()=>{})
-   const right=select(row,names,evo.duel[2],'duelRight',()=>{})
+   const left=select(row,names,(duelDraft||evo.duel)[1],'duelLeft',()=>{})
+   const right=select(row,names,(duelDraft||evo.duel)[2],'duelRight',()=>{})
    const save=make(row,'button','Salva duello','duelSave')
    save.onclick=()=>{
-    try{commit({duel:[input.value.trim(),left.selectedIndex,right.selectedIndex]},'Duello pronto.')}
-    catch(err){note(err.message)}
+    const draft=duelDraft
+    duelDraft=null
+    try{commit({duel:[cleanText(input.value),left.selectedIndex,right.selectedIndex]},'Duello pronto.')}
+    catch(err){duelDraft=draft;note(err.message)}
    }
    const start=btn(row,'round','Avvia duello · 30 s','duello')
-   setup.oninput=()=>{start.disabled=true;note('Salva le modifiche prima di avviare il duello.')}
+   start.dataset.forAir=''
+   start.disabled=!!duelDraft
+   setup.oninput=()=>{duelDraft=[input.value,left.selectedIndex,right.selectedIndex];start.disabled=true;note('Salva le modifiche prima di avviare il duello.')}
    make(setup,'p','Alla fine dei 30 secondi assegna il punto alla squadra vincitrice oppure scegli Parità.')
   }else if(!r||r.phase==='revealed'){
    const games=el('div',undefined,'showLine')
@@ -466,7 +526,7 @@ window.createShowDesk=(session,bridge)=>{
     for(const node of [...games.children].slice(current==='canzone'?0:1))node.hidden=true
     const caption={sfida:'Apri sfida · 20 s',lampo:'Apri Quiz lampo · 10 s',canzone:'Avvia canzone · 20 s'}
     const start=btn(games,'round',caption[current],current,!challenge())
-    start.dataset.challenge=''
+    start.dataset.challenge='';start.dataset.forAir=''
     el('p').className='arGuide'
     updateTeams(panel)
    }
@@ -489,7 +549,7 @@ window.createShowDesk=(session,bridge)=>{
     save.onclick=()=>{
      const media=source.selectedIndex?(file.files[0]||clip):null
      if(source.selectedIndex&&!media)return note('Scegli il file sul portatile.')
-     const song=[...fields.map(f=>f.value.trim()),correct.selectedIndex]
+     const song=[...fields.map(f=>cleanText(f.value)),correct.selectedIndex]
      try{
       E.validate({...evo,song},s.history.length)
       if(openRound()||confirming)return
@@ -508,7 +568,7 @@ window.createShowDesk=(session,bridge)=>{
    const correct=select(details,['Corretta A','Corretta B','Corretta C'],s.questions[question][4],'corretta',()=>{})
    const apply=make(details,'button','Salva domanda')
    apply.onclick=()=>{
-    const values=fields.map(f=>f.value.trim())
+    const values=fields.map(f=>cleanText(f.value))
     if(values.some(v=>!v)||new Set(values.slice(1)).size!==3)return note('Completa il testo e inserisci tre risposte diverse.')
     s.questions[question]=[...values,correct.selectedIndex];notice='Domanda salvata.';publish()
    }
@@ -549,6 +609,8 @@ window.createShowDesk=(session,bridge)=>{
    }
    btn(bar,'cancel','Annulla turno')
   }
+  if(target!==panel&&current==='tombola')panel.append(summary)
+  target=panel
   if(!openRound())E.settings(panel,s,evo,make,commit)
   const history=el('details',undefined,'history');history.dataset.advanced=''
   make(history,'summary','Storico · '+s.history.length+' turni')
@@ -624,12 +686,12 @@ window.createShowDesk=(session,bridge)=>{
   get clubs(){return evo.clubs},
   get locked(){return !!openRound()},
   get village(){return current==='lupi'&&room&&village?.room===room?V.packet(village):null},
-  get board(){return current==='tombola'?(s.smorfia?{...s.board,smorfia:true}:s.board):null},
+  get board(){return current==='tombola'?StageArena.packet(s.board,s.smorfia):null},
   get audience(){return turns.audience(current,room)},
   unbind(box){if(box)panels.delete(box.querySelector('[data-pane=show]'));suspend()},
   get state(){
    const r=s.round,next=s.steps[nextAt()]?.key
-   return {teams:names,duel:r?.kind==='duello'?[r.team,r.other]:null,canDraw:canDraw(),linked:linked(),canChallenge:challenge(),canReveal:canReveal(),
+   return {teams:names,duelReady:!duelDraft,duel:r?.kind==='duello'?[r.team,r.other]:null,canDraw:canDraw(),linked:linked(),canChallenge:challenge(),canReveal:canReveal(),
     boardHint:current==='tombola'?'Estratti '+s.board.drawn.length+' / 90 · Ultimo '+(s.board.drawn.at(-1)||'—')+(s.smorfia&&s.board.drawn.length?' · '+StageSmorfia.name(s.board.drawn.at(-1)):''):'',
     key:current,label:P.labels[current],saving:confirming,privateName:onStep?.name||'',privateNext:next?label(s.steps[nextAt()]):'',next,nextLabel:P.labels[next],epoch,
     phase:r?.phase==='revealed'&&current!==r.kind?'':r?.phase||'',kind:r?.kind,team:r?.team,question,answers:r?.answers,left:turns.remaining(),canRun:bridge.ready()&&!confirming}

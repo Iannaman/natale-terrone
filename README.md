@@ -1,19 +1,26 @@
 # StageBrio · 11.8-beta.1
 
-La versione pubblica su `main` resta in beta. Lo sviluppo e la preparazione del kit Windows proseguono su `develop`. Prima di aggiornare, esporta il backup da **Serate** e conserva a parte le riprese.
+Questa prova è sul ramo `feature/regia-impostazioni` e non aggiorna la versione pubblica. Prima di aggiornare, esporta il backup da **Serate** e conserva a parte le riprese.
 
 ## Prova del ramo giochi
 
 In **Scene → Scegli giochi** oppure **Impostazioni → Scaletta e giochi** scegli i giochi della serata. Avanti salta i passaggi disattivati senza rimuoverli. La stessa scelta vale sul telecomando. Cambia scena o termina il turno per sbloccare un gioco in uso.
 
+Dalla regia separata scegli **Scene → Metti in onda**. Il pannello del gioco si apre sotto **In onda**. Nei giochi a tempo usa il pulsante evidenziato per avviare il turno. Per tornare ai comandi usa **Comandi · nome del gioco** in alto oppure seleziona di nuovo la scena attiva e premi **Apri comandi del gioco**.
+
 **Tombola** parte in modalità semplice. Seleziona **Smorfia napoletana** nelle impostazioni o durante la partita. La sala, il narratore e le cartelle Live mostrano numero, figura e nome. Il cambio non azzera cartelle, numeri o premi. Le 90 tavole usano associazioni popolari, con interpretazioni simboliche per alcune voci. Riferimenti per i nomi tradizionali [Lotto Italia](https://www.lotto-italia.it/lotto/smorfia) e [Giocomio](https://www.giocomio.it/lotto_it/smorfia_napoletana.php).
+
+Con le cartelle di carta usa **Premi manuali**. Scrivi, se vuoi, il nome da mostrare al pubblico. Seleziona Ambo, Terno, Quaterna, Cinquina o Tombola dopo almeno 2, 3, 4, 5 o 15 numeri. Il premio riporta l’ultimo estratto e resta nella serata. Premi di nuovo e conferma per annullarlo. La tombola ferma le estrazioni. I premi digitali sono conteggiati separatamente. Se perdi la stanza, scegli se proseguire solo su carta o distribuire nuove cartelle.
 
 **Lupi del Borgo** è una variante originale di deduzione sociale per 5–20 giocatori più un narratore. Separa la regia, manda la scena in onda e scegli come giocare.
 
+- Imposta **Numero giocatori**, inserisci i nomi e premi **Salva giocatori**. Anche l’avvio salva la configurazione. Il proiettore mostra i posti. L’elenco resta nella serata e nel suo backup. Il modello riutilizzabile e la duplicazione della serata lo escludono.
+- Puoi sostituire fino a tre paesani. Il **Veggente** scopre se un altro giocatore è un lupo. Il **Medium** apprende il ruolo del giocatore escluso dal consiglio. Il voto del **Sindaco** vale doppio. Gli indizi compaiono solo in **Solo narratore** e sul telefono del destinatario.
+- **Musica delle fasi** alterna cinque motivi locali fra distribuzione, notte, discussione, consiglio e finale. Puoi disattivarla anche in partita o regolare il canale Musica nel mixer.
 - Senza telefoni, numera i posti. Apri **Solo narratore** sul PC privato e comunica i ruoli individualmente. Raccogli le scelte in regia.
-- Con i telefoni degli invitati, usa la stanza **Pubblico** di **LIVE.cmd**. Fai entrare tutti prima di distribuire i ruoli. Ogni telefono può scoprire il proprio ruolo. Gli ingressi tardivi assistono. Il telefono del DJ può richiamare la scena. La conduzione resta sul PC.
+- Con i telefoni degli invitati, usa la stanza **Pubblico** di **LIVE.cmd**. Fai entrare tutti prima di distribuire i ruoli. Controlla i numeri indicati in regia. Giocano i primi posti online fino al numero scelto, in ordine crescente. Ogni telefono può scoprire il proprio ruolo. Gli ingressi tardivi assistono. Il telefono del DJ può richiamare la scena. La conduzione resta sul PC.
 - Ogni notte i lupi indicano una vittima. Il custode protegge un posto, anche il proprio. Dopo la discussione il consiglio vota un altro giocatore. Vince la scelta con più voti. In caso di parità o di protezione nessuno esce. Il borgo vince eliminando i lupi, i lupi vincono raggiungendo almeno la parità. Si distribuiscono un custode, un lupo ogni quattro giocatori e i restanti paesani.
-- I ruoli e i voti rimangono in memoria e non entrano nei backup. Evita di ricaricare la pagina principale. In caso di perdita della stanza puoi continuare senza telefoni e raccogliere nuovamente le scelte del turno.
+- I ruoli e i voti rimangono in memoria e non entrano nei backup. Evita di ricaricare la pagina principale. In caso di perdita della stanza puoi continuare senza telefoni e raccogliere nuovamente le scelte del turno. Dopo un riavvio, **Riprendi da appunti del narratore** permette di reinserire fase, turno, posti, ruoli e giocatori in gara. Occorrono appunti privati. Si riparte senza telefoni, indizi o voti precedenti.
 
 Per dettagli di manutenzione vedi [Verifica tecnica](DEBITO-TECNICO.md).
 

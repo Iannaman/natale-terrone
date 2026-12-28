@@ -100,10 +100,12 @@ window.SceneCatalog=(()=>{
     if(!step&&['hall','slides','backTree'].includes(key))return q('act="'+key+'"').click()
     return api.detach(key,step)
    }
+   if(!step&&P.games.includes(key)&&desk.state.key===key)return box.focusGame()
    if(desk.take(key,step)){
     step=null
     text(message,'')
-    focusPane('show')
+    if(P.games.includes(key))box.focusGame()
+    else focusPane('show')
    }else update()
   }
   function update(){
@@ -145,14 +147,15 @@ window.SceneCatalog=(()=>{
     key==='lupi'?'Da 5 a 20 giocatori. Ruoli segreti e voti in sala o sui telefoni. La regia guida notte e consiglio.':
     key==='tombola'?'Estrai a mano. Per le cartelle digitali apri Pubblico prima del primo numero.':
     key==='sfida'?'Gli invitati di Live rispondono in squadra. Apri la sfida quando sono pronti.':
-    game?v.activeTurn?'Torna al turno in sospeso. I dati restano memorizzati.':'Prima il titolo, poi apri il turno dalla scaletta.':
+    game?v.activeTurn?'Torna al turno in sospeso. I dati restano memorizzati.':'Metti in onda il titolo, poi avvia il turno dal pannello del gioco.':
     key==='finale'&&v.hasFinale?'Avvia la proiezione finale con i contenuti disponibili.':
     key==='podium'?'Classifica aggiornata con gli esiti salvati.':'Mostra il messaggio sul proiettore.'
    const blocked=local.black?'Ripristina la proiezione.':tool?local.toolReason:fromMain?local.directReason:api.remote?v.reason:''
    text(hint,blocked||(step?.music==='file'&&!Passage.track(step)?'Brano da ricollegare. Il passo proseguirà senza sottofondo.':note))
-   set(take,'disabled',!!blocked||!tool&&active&&(api.remote||fromMain))
+   const reopen=active&&api.remote&&P.games.includes(key)
+   set(take,'disabled',!!blocked||!tool&&active&&!reopen&&(api.remote||fromMain))
    text(take,key==='guest'?'Apri anteprima privata':key==='crowd'?'Apri Crowd Control':
-    active&&(api.remote||fromMain)?'Già in onda':fromMain?tree?'Torna al sorteggio':'Configura e apri':
+    reopen?'Apri comandi del gioco':active&&(api.remote||fromMain)?'Già in onda':fromMain?tree?'Torna al sorteggio':'Configura e apri':
     !api.remote?'Separa per la diretta':step?'In onda · passo '+(v.index+1):'Metti in onda')
    set(add,'hidden',tool)
    set(add,'disabled',v.count>=P.maxSteps||v.confirming)

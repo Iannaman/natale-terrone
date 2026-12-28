@@ -542,9 +542,20 @@ o usa la regia separata. I video partono muti. Ricollega i file al riavvio.
 PROVA GIOCHI DELLA SERATA
 In Scene > Scegli giochi seleziona i giochi da vedere anche sul telecomando.
 La scaletta conserva i passaggi esclusi e li salta con Avanti.
+In regia separata usa Scene > Metti in onda. I comandi del gioco sono
+sotto In onda. Per ritrovarli usa Comandi in alto o riapri la scena attiva.
 Per Tombola puoi cambiare tra Semplice e Smorfia napoletana anche in onda.
-Per Lupi del Borgo separa la regia e scegli 5-20 posti senza telefoni,
-oppure usa LIVE.cmd, apri Pubblico e attendi tutti prima della distribuzione.
+Per le cartelle di carta usa Premi manuali. Indica se vuoi il nome pubblico,
+poi premi Ambo, Terno, Quaterna, Cinquina o Tombola. Ripremi per annullare.
+Le vincite digitali restano separate. La tombola ferma le estrazioni.
+Se si perde la stanza scegli Continua solo su carta oppure Nuova partita.
+Per Lupi del Borgo scegli da 5 a 20 giocatori, compila i nomi e premi
+Salva giocatori. I nomi restano nella serata e nel backup. Per i telefoni
+usa LIVE.cmd, apri Pubblico e controlla i posti prima della distribuzione.
+Puoi aggiungere il Veggente, il Medium e il Sindaco. Regola Musica delle
+fasi dal gioco. Il volume segue il canale Musica del mixer.
+Al riavvio puoi riprendere da appunti privati del narratore senza telefoni.
+Reinserisci i ruoli e chi e' ancora in gara. Voti e indizi non si salvano.
 Solo il narratore vede la lista dei ruoli. Evita di ricaricare la pagina.
 Di notte i lupi scelgono una vittima e il custode protegge un posto.
 Di giorno si discute e si vota. In parita nessuno esce. Vince il borgo

@@ -10,15 +10,22 @@
 - Le regole di Lupi del Borgo e i disegni sono in moduli indipendenti. Il server valida posto, fase e destinatario della scelta. Il conteggio viene chiuso prima di risolvere la fase. Ruoli e voti restano fuori da evento, modello e backup.
 - Nessuna nuova libreria da installare. La distribuzione esplicita e il kit includono i moduli e lo sfondo. Il ramo non aggiorna Pages.
 
-## Debito residuo e priorità
+## Refactoring della regia
 
-| Priorità | Evidenza e rischio | Intervento consigliato e criterio di verifica |
-| --- | --- | --- |
-| Alta | `app.js` supera le 4.000 righe. Riunisce comandi, acquisizione, audio, regia e collegamenti. Modifiche locali possono influire su altre scene. | Estrarre per primo il ciclo di vita della regia portatile, conservando i test su consenso, interruzione e riconnessione. Poi separare acquisizione e riproduzione, un modulo alla volta. |
-| Alta | Il protocollo del telefono ha ancora definizioni in JavaScript, Python e HTML. La parità dei nomi è ora verificata, le transizioni dipendono ancora da entrambi i lati. | Introdurre uno schema versionato e generare le liste dei comandi ammessi. Conservare test con un client precedente e con comandi scaduti. |
-| Media | I browser test sono in gran parte in un file di oltre 4.000 righe e il numero delle prove è ripetuto in vari file del kit. | Dividere la suite per funzione, mantenere la scoperta dei test e ricavare il conteggio automaticamente anche nella guida e nei menu. |
-| Media | Il kit richiede un elenco esplicito degli asset e la versione compare negli URL di più pagine. | Generare i riferimenti in build mantenendo la lista dei file autorizzati. Provare una risorsa CSS mancante, il caricamento da cache e l’aggiornamento dalla versione precedente. |
-| Media | La stanza Live e le partite con ruoli segreti dipendono dalla memoria della sessione. Un riavvio del PC interrompe la partita. | Conservare la regola di riservatezza. Prima di introdurre un recupero persistente definire durata, accesso e cancellazione dei ruoli. Collaudare prima la perdita di rete con telefoni fisici. |
+| Area | Modifica e verifica |
+| --- | --- |
+| Regia | `remote-director.js` separa stato operativo e comandi del DJ. `capture-engine.js` gestisce acquisizione e composizione, `passage.js` il brano del passaggio. `app.js` collega questi componenti e conserva il coordinamento della proiezione. |
+| Partita | `round-controller.js` gestisce tempo, sospensione, scadenza, chiusura e raccolta dei risultati. Le transizioni rifiutano risposte tardive e conferme di un'altra stanza. I comandi del gioco precedono la scaletta in entrambe le viste. |
+| Protocollo | `control-protocol.js` contiene il catalogo versione 1, durate e comandi comuni a PC, telefono e Python. Il servizio legge il dato JSON e mantiene compatibilità con il client precedente. La scelta dei comandi disponibili dipende dallo stato in regia. |
+| Test e kit | Dieci moduli di prove browser convergono nella stessa classe di test. Il kit calcola i conteggi dai sorgenti inclusi. La build verifica le dipendenze CSS e genera riferimenti con impronta dei contenuti. La lista di distribuzione resta esplicita per evitare file personali. |
+| Tombola | `arena.js` valida e salva numeri e premi manuali. `collaudo/arena.py` conserva le cartelle e calcola i premi automatici. Dopo la perdita della stanza occorre scegliere esplicitamente come continuare. |
+| Lupi | `borgo.js` gestisce regole e recupero, `borgo-desk.js` i comandi e `village-music.js` i cinque brani. L’elenco nominativo e i tipi di ruolo abilitati entrano nel backup, le assegnazioni individuali e gli indizi restano nella sessione. |
+
+## Limiti e manutenzione
+
+- In caso di riavvio si può riprendere la partita da appunti privati. Il servizio Live non ripristina automaticamente ruoli, voti o cartelle. Salvare questi dati richiederebbe definire accesso e cancellazione.
+- `app.js` coordina ancora diverse funzioni storiche, tra cui proiezione e sorteggio. Per ulteriori estrazioni di moduli conservare prove su transizioni, salvataggi e dispositivi. Le prove automatiche verificano i flussi coperti e non garantiscono l’assenza di altri difetti.
+- Prima della serata controllare sul portatile il volume reale dei brani, la leggibilità dei premi sul proiettore e il passaggio a narratore con telefoni sul Wi-Fi della sala.
 
 ## Come ripetere i controlli
 

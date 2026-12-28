@@ -171,6 +171,42 @@ class LiveRoomTests(unittest.TestCase):
         self.sync(game=None,board=board,quiet=True)
         self.assertEqual(self.post(seats[0]),{'quiet':True})
 
+    def test_manual_claims_and_stale_game_cannot_hide_board(self):
+        token=self.join()
+        board=dict(id='a'*36,drawn=[])
+        self.sync(game=dict(self.game,turn=2))
+        self.sync(game=None,board=board)
+        card=self.post(token)['board']['card']
+        board['drawn']=[n for n in card[0] if n][:2]
+        board['manual']=[[board['drawn'][1],'Anna'],None,None,None,None]
+        self.sync(game=None,board=board)
+        before=self.post(token)['board']
+        self.assertEqual(before['manual'],board['manual'])
+        self.assertEqual(len(before['prizes']),1)
+        self.assertRaises(tel.Denied,self.sync)
+        self.assertEqual(self.post(token)['board'],before)
+        self.assertRaises(tel.Denied,self.sync,game=None,board=dict(board,manual=[None]*4+[[1,'Pippo']]))
+        del board['manual']
+        self.sync(game=None,board=board)
+        after=self.post(token)['board']
+        self.assertNotIn('manual',after)
+        self.assertEqual(before['prizes'],after['prizes'])
+
+    def test_village_spies_and_guest_clues_are_isolated(self):
+        keys=[self.join() for _ in range(6)]
+        group=dict(id='a'*36,phase='night',step=1,sealed=False,
+                   players=[[i+1,role,True] for i,role in enumerate(['wolf','guard','seer','medium','mayor'])])
+        self.sync(game=None,village=group)
+        self.assertEqual(self.post(keys[2])['village']['targets'],[1,2,4,5])
+        self.assertRaises(tel.Denied,self.post,keys[2],'village',id=group['id'],step=1,choice=3)
+        self.post(keys[2],'village',id=group['id'],step=1,choice=1)
+        group.update(phase='talk',step=2,clues=[[3,'Indizio privato']])
+        self.sync(game=None,village=group)
+        for i,k in enumerate(keys):
+            self.assertEqual(self.post(k)['village'].get('clue'),'Indizio privato' if i==2 else None)
+        self.assertRaises(tel.Denied,self.sync,game=None,village=dict(group,clues=[[2,'Privato']]))
+        self.assertEqual(self.post(keys[2])['village']['clue'],'Indizio privato')
+
     def test_village_private_seats_sealing_and_stale_votes(self):
         keys=[self.join() for _ in range(5)]
         roles=['wolf','guard','local','local','local']
@@ -857,6 +893,14 @@ class LiveIntegration(unittest.TestCase):
                 self.assertEqual(set(card)&set(called),set(guests[0].locator('#numbers .hit').all_text_contents()))
                 self.assertTrue(guests[1].evaluate('document.body.scrollWidth<=innerWidth'))
                 self.assertTrue(p.evaluate("document.querySelector('.arPrizes').getBoundingClientRect().bottom<=innerHeight"))
+                r.fill('[data-award-name]','Premio carta')
+                r.click('[data-award="0"]')
+                guests[0].locator('#prize').filter(has_text='Premio carta').wait_for()
+                self.assertIn('Premio carta',p.inner_text('.arPrizes'))
+                r.click('[data-award="0"]')
+                guests[0].locator('#prize').filter(has_text='Premio carta').wait_for(state='hidden')
+                self.assertEqual(len(guests[0].locator('#numbers .hit').all()),len(set(card)&set(called)))
+                self.assertTrue(p.locator('.arPrizes .awarded').count())
                 shot(p,'board')
                 shot(guests[0],'ticket')
                 shot(r.locator('.arPanel'),'desk')
@@ -1073,6 +1117,12 @@ class LiveIntegration(unittest.TestCase):
                 r.click('[data-live-end]')
                 r.wait_for_selector('[data-live-open]')
                 self.assertRaises(tel.Denied,room.request,False,dict(op='poll',token=seat))
+                r.click('[data-audience]')
+                r.wait_for_selector('[data-paper]')
+                self.assertTrue(r.is_disabled('[data-draw]'))
+                r.click('[data-paper]')
+                r.click('[data-draw]:enabled')
+                self.assertEqual(p.locator('.arNumbers .marked,.arNumbers .latest').count(),2)
             finally:
                 browser.close()
 

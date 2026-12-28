@@ -19,7 +19,7 @@ window.RemoteDirector=(()=>{
     for(const key of StagePlan.mobile)if(key!==s.key&&desk.available(key))allowed.push('cue-'+key)
     if(s.key==='tombola'){if(s.canDraw)allowed.push('draw')}
     else if(StageEvolution.online(s.key)){if(s.canChallenge)allowed.push(s.key)}
-    else if(s.key==='duello')allowed.push('duello')
+    else if(s.key==='duello'){if(s.duelReady)allowed.push('duello')}
     else if(!['premi','lupi'].includes(s.key)){
      const kind=['mime','poll'].includes(s.key)?s.key:'quiz'
      if(desk.available(kind))allowed.push(kind)

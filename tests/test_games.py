@@ -153,3 +153,77 @@ class Games(unittest.TestCase):
         assert.equal(state.protocol,StageProtocol.version)
         console.log(true)
         """))
+
+    def test_paper_awards_undo_and_loss_of_live_cards(self):
+        self.assertTrue(js("""
+        const A=StageArena,b=A.fresh()
+        b.drawn=[1]
+        A.assign(b,{index:0})
+        assert.equal(b.manual,undefined)
+        b.drawn=Array.from({length:15},(_,i)=>15-i)
+        for(let index=0;index<5;index++)A.assign(b,{index,winner:'Anna'})
+        assert.deepEqual(A.validate(b),b)
+        assert.equal(A.canDraw(b,null),false)
+        A.assign(b,{index:4,undo:true})
+        assert.equal(A.canDraw(b,null),true)
+        assert.deepEqual(b.manual[0],[1,'Anna'])
+        b.digital=true
+        assert.equal(A.lost(b,null),true)
+        assert.equal(A.canDraw(b,null),false)
+        assert.equal(A.canDraw(b,{board:{id:b.id,count:1,step:15,prizes:[]}}),true)
+        assert.equal(A.packet(b,true).digital,undefined)
+        assert.throws(()=>A.validate({...b,manual:[[15,'early'],null,null,null,null]}))
+        assert.throws(()=>A.validate({...b,manual:[null,null,null,null,[1,'a'.repeat(25)]]}))
+        console.log(true)
+        """))
+
+    def test_village_private_clues_double_vote_and_recovery(self):
+        self.assertTrue(js("""
+        const setup={count:6,names:['Anna','Ugo','A','B','C','D'],music:false,roles:['seer','medium','mayor']}
+        const s=P.fresh(P.setup('neutral'))
+        s.villageSetup=setup
+        const people=['wolf','guard','seer','medium','mayor','local'].map((role,i)=>({seat:i+1,role,alive:true}))
+        const v=V.restore(setup,people,'night',3)
+        v.players.forEach((p,i)=>p.name=setup.names[i])
+        assert.deepEqual(V.targets(v,v.players[2]).map(t=>t.seat),[1,2,4,5,6])
+        V.advance(v,{1:4,2:4,3:1})
+        assert.deepEqual(V.packet(v).clues,[[3,'Notte 3 · Posto 1 è un lupo']])
+        assert.ok(!JSON.stringify(V.packet(v)).includes('Anna'))
+        V.advance(v)
+        V.advance(v,{1:2,5:6})
+        assert.equal(v.players[5].alive,false)
+        assert.equal(v.phase,'night')
+        assert.match(v.players[3].clue,/Posto 6 era Paesano/)
+        assert.deepEqual(P.validate(s,s.theme).villageSetup,setup)
+        assert.equal(P.template({show:s}).villageSetup,undefined)
+        assert.equal(P.fresh(s).villageSetup,undefined)
+        assert.throws(()=>V.restore(setup,people,'deal',2))
+        assert.throws(()=>V.restore(setup,people.map(p=>({...p,role:'local'})),'talk',2))
+        assert.throws(()=>V.setup({...setup,count:5}))
+        assert.throws(()=>V.setup({...setup,roles:['seer','seer']}))
+        for(let n=5;n<=20;n++){
+         const game=V.start(Array.from({length:n},(_,i)=>i+1),null,setup.roles)
+         for(const role of setup.roles)assert.equal(game.players.filter(p=>p.role===role).length,1)
+        }
+        console.log(true)
+        """))
+
+    def test_phase_scores_are_playable_distinct_and_cached(self):
+        self.assertTrue(js("""
+        require('./village-music.js')
+        ;(async()=>{
+          const files=new Set()
+          for(const phase of Object.keys(V.phases)){
+           const file=VillageMusic.track(phase)
+           assert.equal(file,VillageMusic.track(phase))
+           const data=Buffer.from(await file.arrayBuffer())
+           assert.equal(data.toString('ascii',0,4),'RIFF')
+           assert.equal(data.toString('ascii',8,12),'WAVE')
+           assert.equal(data.readUInt32LE(40),data.length-44)
+           assert.ok(data.subarray(44).some(b=>b))
+           files.add(data.length)
+          }
+          assert.equal(files.size,5)
+          console.log(true)
+        })()
+        """))

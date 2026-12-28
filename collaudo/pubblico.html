@@ -233,9 +233,12 @@ function ticket(data){
  }
  q('#hits').textContent=b.card?total+' su 15 · Segni automatici':'Cartelle chiuse per questa partita'
  const winners=b.prizes.filter(p=>p.seats.includes(data.seat))
- const next=['Ambo','Terno','Quaterna','Cinquina','Tombola','Partita conclusa'][b.prizes.length]
- q('#prize').textContent=(winners.length?'Hai vinto · '+winners.map(p=>p.name).join(', ')+' · ':'')+
-  (b.prizes.length===5?next:'In gioco · '+next)
+ const titles=['Ambo','Terno','Quaterna','Cinquina','Tombola']
+ const awards=(b.manual||[]).flatMap((a,i)=>a?[titles[i]+(a[1]?' · '+a[1]:'')]:[])
+ const next=titles.find((_,i)=>!b.prizes[i]&&!b.manual?.[i])
+ q('#prize').textContent=[winners.length?'Hai vinto · '+winners.map(p=>p.name).join(', '):'',
+  awards.length?'Premi manuali · '+awards.join(', '):'',
+  !next||b.manual?.[4]||b.drawn.length===90?'Partita conclusa':'In gioco · '+next].filter(Boolean).join(' · ')
 }
 let villageKey=''
 function village(v){
@@ -253,12 +256,14 @@ function village(v){
  if(!v.role||!v.alive){add('p',v.role?'Sei fuori dal gioco. Segui il borgo.':'Sei spettatore.');return}
  const secret=add('details','')
  add('summary','Mostra il mio ruolo in privato',secret)
- const role={wolf:'Lupo · Scegli una vittima di notte.',guard:'Custode · Proteggi un posto di notte.',local:'Paesano · Cerca i lupi durante il giorno.'}
+ const role={seer:'Veggente · Di notte scopri se un altro posto è un lupo.',
+  medium:'Medium · Scopri il ruolo di chi esce al consiglio.',mayor:'Sindaco · Il tuo voto al consiglio vale doppio.',wolf:'Lupo · Scegli una vittima di notte.',guard:'Custode · Proteggi un posto di notte.',local:'Paesano · Cerca i lupi durante il giorno.'}
  add('strong',role[v.role],secret)
+ if(v.clue)add('p',v.clue,secret)
  if(v.voted){add('p','Scelta registrata');return}
  const dest=v.phase==='night'?secret:root
  if(!v.targets.length){add('p',v.phase==='talk'?'Discutete in sala.':'Attendi il narratore.');return}
- add('p',v.phase==='night'?(v.role==='guard'?'Chi proteggi?':'Chi attacchi?'):'Chi voti?',dest)
+ add('p',v.phase==='night'?(v.role==='seer'?'Chi osservi?':v.role==='guard'?'Chi proteggi?':'Chi attacchi?'):'Chi voti?',dest)
  for(const n of v.targets){
   const button=add('button','Posto '+n,dest)
   button.type='button'

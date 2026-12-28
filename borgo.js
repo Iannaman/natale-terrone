@@ -1,17 +1,32 @@
 /* Private session, deliberately outside the event record, phone preview and backups. */
 window.StageVillage=(()=>{
- const roles={wolf:'Lupo',guard:'Custode',local:'Paesano'}
+ const roles={wolf:'Lupo',guard:'Custode',local:'Paesano',seer:'Veggente',medium:'Medium',mayor:'Sindaco'}
+ const extras={seer:'scopre di notte se un altro giocatore è un lupo',medium:'scopre il ruolo di chi esce al consiglio',mayor:'il suo voto al consiglio vale doppio'}
+ const required=(condition,message)=>{if(!condition)throw Error(message)}
+ function setup(data={count:5,names:Array(5).fill(''),roles:[],music:true}){
+  const {count,names,roles,music}=data||{}
+  required(Number.isInteger(count)&&count>=5&&count<=20&&Array.isArray(names)&&names.length===count&&
+   names.every(n=>typeof n==='string'&&n.length<=32&&!/[\p{C}]/u.test(n))&&typeof music==='boolean','Elenco dei giocatori non valido.')
+  required(Array.isArray(roles)&&roles.every(r=>typeof r==='string'&&Object.hasOwn(extras,r))&&
+   new Set(roles).size===roles.length,'Ruoli aggiuntivi non validi.')
+  return {count,names:names.map(n=>n.trim()),roles:roles.slice(),music}
+ }
  const phases={deal:'Ruoli segreti',night:'Notte',talk:'Discussione',vote:'Consiglio',end:'Partita conclusa'}
  const prompts={
   deal:'Controllate il ruolo in segreto. Di notte i lupi scelgono una vittima e il custode protegge un posto.',
-  night:'Silenzio nel borgo. Lupi e custode, fate la vostra scelta in segreto.',
+  night:'Silenzio nel borgo. Chi ha un incarico notturno scelga in segreto.',
   talk:'Chi si nasconde tra i paesani? Discutete prima del voto.',
   vote:'Chi è ancora in gioco vota un altro posto. In parità nessuno esce.',
   end:'Grazie per aver giocato!'
  }
- function start(seats,room=null){
+ function deck(count,extra){
+  const wolves=Math.floor(count/4)
+  return ['guard',...Array(wolves).fill('wolf'),...extra,...Array(count-1-wolves-extra.length).fill('local')]
+ }
+ function start(seats,room=null,extra=[]){
   if(seats.length<5||seats.length>20||new Set(seats).size!==seats.length)throw Error('Servono da 5 a 20 posti distinti.')
-  const cards=seats.map((_,i)=>!i?'guard':i<=Math.floor(seats.length/4)?'wolf':'local')
+  required(seats.every(n=>Number.isInteger(n)&&n>=1&&n<=60),'Controlla i numeri dei posti.')
+  const cards=deck(seats.length,setup({...setup(),roles:extra}).roles)
   for(let i=cards.length;i>1;i--){
    let n
    do{n=crypto.getRandomValues(new Uint8Array(1))[0]}while(n>=256-256%i)
@@ -21,12 +36,25 @@ window.StageVillage=(()=>{
   return {id:crypto.randomUUID(),room,step:0,round:1,phase:'deal',outcome:'',sealed:false,
    players:seats.map((seat,i)=>({seat,role:cards[i],alive:true}))}
  }
+ // Restore from the narrator's own notes, without storing secret assignments.
+ function restore(config,players,phase,round){
+  const {count,roles:extra}=setup(config)
+  required(['night','talk','vote'].includes(phase)&&Number.isInteger(round)&&round>=1&&round<=99,'Controlla fase e turno.')
+  required(players.length===count&&players.every(p=>typeof p.alive==='boolean'&&Object.hasOwn(roles,p.role))&&
+    players.map(p=>p.role).sort().join()===deck(count,extra).sort().join(),'Controlla il numero di lupi e i ruoli selezionati.')
+  const alive=players.filter(p=>p.alive),wolves=alive.filter(p=>p.role==='wolf').length
+  required(wolves&&wolves*2<alive.length,'La partita risulta già conclusa. Controlla chi è ancora in gioco.')
+  const v=start(players.map(p=>p.seat),null,extra)
+  return {...v,phase,round,players:players.map(({seat,role,alive})=>({seat,role,alive}))}
+ }
  function targets(v,p){
   if(!p.alive)return []
   const alive=v.players.filter(t=>t.alive)
   if(v.phase==='vote')return alive.filter(t=>t!==p)
-  if(v.phase!=='night'||p.role==='local')return []
-  return p.role==='guard'?alive:alive.filter(t=>t.role!=='wolf')
+  if(v.phase!=='night')return []
+  if(p.role==='seer')return alive.filter(t=>t!==p)
+  if(p.role==='wolf')return alive.filter(t=>t.role!=='wolf')
+  return p.role==='guard'?alive:[]
  }
  const actors=v=>v.players.filter(p=>targets(v,p).length)
  function advance(v,votes={}){
@@ -40,11 +68,18 @@ window.StageVillage=(()=>{
    const choice=votes[p.seat]
    if(!targets(v,p).some(t=>t.seat===choice))continue
    if(night&&p.role==='guard')safe=choice
-   else counts.set(choice,(counts.get(choice)||0)+1)
+   else if(night&&p.role==='seer'){
+    const wolf=v.players.find(t=>t.seat===choice).role==='wolf'
+    p.clue='Notte '+v.round+' · Posto '+choice+(wolf?' è un lupo':' non è un lupo')
+   }else counts.set(choice,(counts.get(choice)||0)+(p.role==='mayor'?2:1))
   }
   const [first,second]=[...counts].sort((a,b)=>b[1]-a[1])
   const out=first&&first[1]!==second?.[1]&&safe!==first[0]?v.players.find(t=>t.seat===first[0]):null
-  if(out)out.alive=false
+  if(out){
+   out.alive=false
+   const medium=v.players.find(p=>p.alive&&p.role==='medium')
+   if(!night&&medium)medium.clue='Consiglio '+v.round+' · Posto '+out.seat+' era '+roles[out.role]
+  }
   v.outcome=out?'Esce il posto '+out.seat:night?'Il borgo si risveglia al completo':'Nessuna esclusione dal consiglio'
   const alive=v.players.filter(p=>p.alive),wolves=alive.filter(p=>p.role==='wolf').length
   v.phase=night?'talk':'night'
@@ -54,7 +89,8 @@ window.StageVillage=(()=>{
  }
  function packet(v){
   const {id,step,phase,sealed}=v
-  return {id,step,phase,sealed,players:v.players.map(p=>[p.seat,p.role,p.alive])}
+  const clues=v.players.filter(p=>p.alive&&p.clue).map(p=>[p.seat,p.clue])
+  return {id,step,phase,sealed,...(clues.length?{clues}:{}),players:v.players.map(p=>[p.seat,p.role,p.alive])}
  }
  function projection(screen,v,make){
   const root=make(screen,'article',undefined,'village')
@@ -68,80 +104,5 @@ window.StageVillage=(()=>{
    if(!p.alive){chip.className='out';chip.setAttribute('aria-label','Posto '+p.seat+' eliminato')}
   }
  }
- function update(panel,v,live,room){
-  const status=panel.querySelector('[data-village-status]')
-  if(!status)return
-  const online=live?.onlineSeats?.length||0
-  const play=panel.querySelector('[data-village-live]')
-  if(play){
-   play.disabled=online<5||online>20||!!live?.reconnecting
-   const label='Con telefoni · '+online+' online'
-   if(play.textContent!==label)play.textContent=label
-  }
-  if(!v||v.phase==='end')return
-  const linked=v.room&&v.room===room
-  const ack=live?.village
-  const synced=linked&&!live.reconnecting&&ack?.id===v.id&&ack.step===v.step
-  const next=panel.querySelector('[data-village-next]')
-  next.disabled=!!(v.sealed||linked&&!synced)
-  const message=linked?(!synced?'Attendo il collegamento con il pubblico…':v.sealed?'Raccolgo le ultime scelte…':
-   actors(v).length?'Risposte ricevute · '+ack.count+' / '+actors(v).length:'Telefoni collegati'):
-   'Modalità narratore · Raccogli le scelte a voce o a gesti.'
-  if(status.textContent!==message)status.textContent=message
- }
- function controls(panel,v,context,change,make){
-  const root=make(panel,'section',undefined,'villageDesk')
-  const ask=text=>panel.ownerDocument.defaultView.confirm(text)
-  const button=(name,prop,fn)=>{
-   const b=make(root,'button',name,prop);b.type='button';b.onclick=fn;return b
-  }
-  make(root,'strong','Lupi del Borgo · '+(v?phases[v.phase]:'Prepara la partita'))
-  make(root,'p',undefined,'villageStatus').setAttribute('role','status')
-  if(!v||v.phase==='end'){
-   make(root,'p','Da 5 a 20 giocatori. Con i telefoni, apri prima Pubblico e fai entrare tutti. Senza telefoni, assegna i numeri e comunica i ruoli in privato.')
-   const field=make(root,'label','Posti in sala ')
-   const count=make(field,'select',undefined,'villageCount')
-   for(let i=5;i<=20;i++)make(count,'option',i)
-   button('Senza telefoni','villageStart',()=>change(start(Array.from({length:Number(count.value)},(_,i)=>i+1))))
-   button('Con telefoni','villageLive',()=>{
-    const {live,room}=context(),seats=live?.onlineSeats
-    if(room&&seats?.length>=5&&seats.length<=20&&!live.reconnecting)change(start(seats,room))
-   })
-   if(!v)make(root,'p','Si gioca fino a eliminare tutti i lupi o finché raggiungono la parità. La partita resta in memoria fino alla chiusura della pagina.')
-  }
-  if(v){
-   const detail=make(root,'details')
-   make(detail,'summary','Solo narratore · mostra i ruoli')
-   for(const p of v.players)make(detail,'p','Posto '+p.seat+' · '+roles[p.role]+(p.alive?'':' · fuori'))
-   if(v.phase!=='end'){
-    make(root,'p',prompts[v.phase])
-    const choices=new Map()
-    if(!v.room)for(const p of actors(v)){
-     const label=make(root,'label','Posto '+p.seat+(v.phase==='night'?(p.role==='guard'?' protegge ':' attacca '):' vota '))
-     const select=make(label,'select')
-     make(select,'option','Passa').value=''
-     for(const t of targets(v,p))make(select,'option','Posto '+t.seat).value=t.seat
-     choices.set(p.seat,select)
-    }
-    const next={deal:'Inizia la notte',night:'Annuncia il risveglio',talk:'Apri il consiglio',vote:'Chiudi il voto'}
-    button(next[v.phase],'villageNext',()=>{
-     const {live,room}=context()
-     if(v.sealed||v.room&&v.room!==room)return
-     const votes=Object.fromEntries([...choices].filter(([,s])=>s.value).map(([id,s])=>[id,Number(s.value)]))
-     const received=v.room?live?.village?.count:Object.keys(votes).length
-     if(received<actors(v).length&&!ask('Mancano alcune scelte. Contarle come astensioni?'))return
-     if(v.room&&actors(v).length)v.sealed=true
-     else advance(v,votes)
-     change(v)
-    })
-    if(v.room)button('Continua senza telefoni','villageManual',()=>{
-     if(ask('Raccogliere di nuovo a voce le scelte di questa fase?')){v.room=null;v.sealed=false;change(v)}
-    })
-    button('Interrompi partita','villageStop',()=>{if(ask('Chiudere la partita e cancellare i ruoli?'))change(null)})
-   }
-  }
-  const {live,room}=context()
-  update(panel,v,live,room)
- }
- return {start,advance,targets,actors,packet,projection,controls,update}
+ return {start,restore,setup,roles,extras,phases,prompts,advance,targets,actors,packet,projection}
 })()

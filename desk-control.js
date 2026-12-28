@@ -34,6 +34,19 @@ window.DeskControl=(()=>{
   section('Serata e file',()=>box.openOptions('event'))
   section('Diagnostica',()=>{q('inspect').open=true;DirectorUI.focus(q('inspect'))})
   for(const b of box.querySelectorAll('[data-shortcut]'))b.onclick=open(b.dataset.shortcut)
+  const gameReturn=q('game-return')
+  box.focusGame=()=>{
+   if(!api.detached)return
+   const target=q('game-controls')
+   if(!target)return
+   box.closeOptions?.(false)
+   box.openStudio('show')
+   target.focus({preventScroll:true})
+   const top=box.querySelector('.operating').getBoundingClientRect().height+12
+   target.style.scrollMarginTop=top+'px'
+   target.scrollIntoView({block:'start'})
+  }
+  gameReturn.onclick=box.focusGame
   free.onclick=()=>{api.off();box.openStudio('');box.syncOperator()}
   back.onclick=()=>{api.resume(api.state().phase==='closed');box.openStudio('show');box.syncOperator()}
   quick.onclick=()=>{api.pauseAuto();syncAuto()}
@@ -77,6 +90,8 @@ window.DeskControl=(()=>{
    }
    write(q('live-label'),'In onda · '+q('scene').textContent+(state.privateName?' · '+state.privateName:''))
    write(q('next-label'),state.privateNext?'Prossima · '+state.privateNext:'Fine scaletta')
+   gameReturn.hidden=!api.detached||!q('game-controls')
+   if(!gameReturn.hidden)write(gameReturn,'Comandi · '+StagePlan.labels[q('game-controls').dataset.gameControls])
    free.hidden=!api.detached||!state.label
    free.disabled=state.saving
    const closedAway=state.phase==='closed'&&state.key!==state.kind

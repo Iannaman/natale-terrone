@@ -3525,9 +3525,9 @@ function switchPass(step){
  passPlayer.load(step)
 }
 showDesk=createShowDesk(nt,{
- song(file){
+ song(file,id='arenaAudio'){
   const node=new Audio(URL.createObjectURL(file))
-  node.id='arenaAudio';node.hidden=true
+  node.id=id;node.hidden=true
   document.body.append(node)
   mixer.link(node,'music',1,false,true)
   return node
@@ -3547,7 +3547,7 @@ showDesk=createShowDesk(nt,{
     !priorTimer&&!finish&&!check('countEnabled')&&!mixer.black&&!festival.active&&!crowd.recording&&!document.querySelector('dialog[open]:not(#desk)'),
  sceneTo(key,step){
   remoteBoard?.audience?.hide()
-  switchPass(key==='canzone'?{...step,music:'mute'}:step)
+  switchPass(['canzone','lupi'].includes(key)?{...step,music:'mute'}:step)
   clearTimeout(timer);pauseAuto()
   if(hearing)stopListening()
   if(key==='backTree'){

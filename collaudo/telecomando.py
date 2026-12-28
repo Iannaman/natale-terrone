@@ -11,7 +11,7 @@ import time
 # The same JSON literal runs directly on static Pages and in the Windows kit.
 # Parse it as data on the host. Never evaluate script code in Python.
 _root = Path(__file__).resolve().parent
-_file = (_root.parent if _root.name=='collaudo' else _root/'dist')/'control-protocol.js'
+_file = (_root.parent if (_root.parent/'scripts/build.py').is_file() and (_root.parent/'control-protocol.js').is_file() else _root/'dist')/'control-protocol.js'
 PROTOCOL_SCRIPT = _file.read_bytes()
 PROTOCOL = json.loads(PROTOCOL_SCRIPT.decode('utf-8').removeprefix('window.StageProtocol = '))
 SCENES = frozenset(PROTOCOL['scenes'])

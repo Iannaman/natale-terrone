@@ -74,7 +74,7 @@ html.separateDirector #nightAlert{display:none!important}
 .arNumbers .marked{background:#8ff0ce;color:#081b32}
 .arNumbers .latest{color:#081b32;background:#ffda8f;outline:.28vmin solid white}
 .arStage .arPrizes{grid-template-columns:repeat(5,minmax(0,1fr));grid-column:1/-1}
-.arStage .arPrizes li{background:#162e4e;color:#bcd3ec;border-radius:1.45vmin;padding:1.3vmin .2vw;font-size:2.5vmin;display:grid;place-content:center}
+.arStage .arPrizes li{background:#162e4e;color:#bcd3ec;border-radius:1.45vmin;padding:1.3vmin .2vw;font-size:2.5vmin;display:grid;place-content:center;overflow-wrap:anywhere;min-width:0}
 .arStage .arPrizes .awarded{color:#0a2033;background:#8ff0ce}
 #showScreen .arPrizes small{display:block;color:inherit;font:700 2.1vmin/1.25 system-ui;text-transform:none;letter-spacing:normal;margin:.45vmin 0 0}
 @media (orientation:portrait){

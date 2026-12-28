@@ -156,3 +156,122 @@ class GamesCases:
           try{StagePlan.validate(s,'neutral');return false}catch{return true}
         }"""))
         r.close()
+
+    def open_game(self,r,key):
+        if r.is_hidden('[data-pane=scene]'):
+            r.click('[data-tab=scene]')
+        r.click('[data-tile='+key+']')
+        r.click('[data-cue-go]:enabled')
+        r.wait_for_selector('[data-game-controls='+key+']')
+
+    def test_p0_desk_game_controls_visible_and_reachable(self):
+        r=self.show_desk()
+        r.set_default_timeout(10000)
+        r.set_viewport_size(dict(width=1024,height=680))
+        r.click('[data-layout=simple]')
+        for key in self.p.evaluate('StagePlan.games'):
+            self.open_game(r,key)
+            r.wait_for_selector('[data-game-return]')
+            r.click('[data-tab=scene]')
+            r.click('[data-game-return]')
+            self.assertTrue(r.is_visible('[data-game-controls='+key+']'))
+            self.assertTrue(r.eval_on_selector('[data-game-controls]',"""e=>{
+              const rect=e.getBoundingClientRect(),bar=document.querySelector('.operating').getBoundingClientRect()
+              return rect.top>=bar.bottom-2 && rect.top<innerHeight-100
+            }"""),key)
+        self.open_game(r,'mime')
+        r.click('[data-for-air]')
+        r.locator('[data-show-action=answer]').nth(1).click()
+        r.click('[data-show-action=close]')
+        r.click('[data-show-action=reveal]')
+        self.p.locator('#showScreen .win').filter(has_text='Passo').wait_for()
+        r.close()
+
+    def test_p0_desk_board_awards_persist_and_undo(self):
+        p=self.p
+        r=self.show_desk()
+        r.set_default_timeout(10000)
+        self.open_game(r,'tombola')
+        self.assertTrue(r.is_disabled('[data-award="0"]'))
+        for _ in range(15):
+            r.click('[data-draw]')
+        for index in range(5):
+            r.fill('[data-award-name]','Vincitore '+str(index))
+            r.click(f'[data-award="{index}"]')
+        self.assertTrue(r.is_disabled('[data-draw]'))
+        r.select_option('[data-board-mode]','smorfia')
+        self.assertEqual(p.locator('.arPrizes .awarded').count(),5)
+        self.wait_saved("async()=> (await Nights.list())[0]?.show?.board?.manual?.[4]?.[1]==='Vincitore 4'")
+        r.close()
+        p.reload()
+        p.wait_for_selector('#join')
+        r=self.show_desk()
+        r.on('dialog',lambda dialog:dialog.accept())
+        self.open_game(r,'tombola')
+        self.assertIn('Vincitore 4',p.inner_text('.arPrizes'))
+        r.click('[data-award="4"]')
+        r.click('[data-draw]:enabled')
+        self.assertEqual(p.locator('.arPrizes .awarded').count(),4)
+        self.assertEqual(p.locator('.arNumbers .marked,.arNumbers .latest').count(),16)
+        r.close()
+
+    def test_p0_desk_village_roster_music_and_restore(self):
+        p=self.p
+        r=self.show_desk()
+        r.set_default_timeout(10000)
+        self.open_game(r,'lupi')
+        r.select_option('[data-village-count]','8')
+        r.click('[data-village-less]')
+        self.assertEqual(r.locator('[data-player-name]').count(),7)
+        r.fill('[data-player-name="0"]','Anna privata')
+        for role in ('seer','medium','mayor'):
+            r.check('[data-village-role='+role+']')
+        r.click('[data-village-save]')
+        r.locator('[data-village-saved]').filter(has_text='salvati').wait_for()
+        self.wait_saved("async()=> (await Nights.list())[0]?.show?.villageSetup?.names[0]==='Anna privata'")
+        r.close()
+        p.reload()
+        p.wait_for_selector('#join')
+        r=self.show_desk()
+        r.set_default_timeout(10000)
+        r.on('dialog',lambda dialog:dialog.accept())
+        self.open_game(r,'lupi')
+        self.assertEqual(r.input_value('[data-village-count]'),'7')
+        self.assertEqual(r.input_value('[data-player-name="0"]'),'Anna privata')
+        r.click('[data-village-start]')
+        def playing(phase):
+            p.wait_for_function("""phase=>{
+             const audio=document.querySelector('#villageAudio')
+             return audio?.dataset.phase===phase && !audio.paused && audio.currentTime>0
+            }""",arg=phase)
+        playing('deal')
+        r.click('[data-village-desk] summary')
+        for word in ('Anna privata','Veggente','Medium','Sindaco'):
+            self.assertIn(word,r.inner_text('[data-village-desk] details'))
+            self.assertNotIn(word,p.inner_text('#showScreen'))
+        r.click('[data-village-next]')
+        playing('night')
+        self.assertEqual(r.locator('[data-village-choices] select').count(),3)
+        r.uncheck('[data-village-music]')
+        self.assertEqual(p.locator('#villageAudio').count(),0)
+        r.check('[data-village-music]')
+        playing('night')
+        r.click('[data-village-next]')
+        playing('talk')
+        r.click('[data-village-next]')
+        playing('vote')
+        r.click('[data-village-stop]')
+        self.assertEqual(p.locator('#villageAudio').count(),0)
+        r.click('[data-village-recovery] summary')
+        for i,role in enumerate(['wolf','guard','seer','medium','mayor']):
+            r.locator('[data-restore-role]').nth(i).select_option(role)
+        r.select_option('[data-restore-phase]','vote')
+        r.click('[data-village-restore]')
+        playing('vote')
+        r.locator('[data-village-choices] select').nth(1).select_option('1')
+        r.click('[data-village-next]')
+        playing('end')
+        self.assertIn('Vince il borgo',p.inner_text('#showScreen'))
+        r.click('[data-free]')
+        self.assertEqual(p.locator('#villageAudio').count(),0)
+        r.close()

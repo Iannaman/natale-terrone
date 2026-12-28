@@ -88,7 +88,8 @@ window.StagePlan=(()=>{
   valid(Array.isArray(s.history)&&s.history.length<=500)
   s.history.forEach(r=>checkRound(r,true))
   if(s.round){checkRound(s.round,false);valid(s.round.phase==='revealed'||available(plan,s.round.kind))}
-  return {...plan,...(s.evo!==undefined?{evo:StageEvolution.validate(s.evo,s.history.length)}:{}),index:s.index,questions:s.questions,round:s.round,history:s.history,...(s.board!==undefined?{board:StageArena.validate(s.board)}:{})}
+  const village=s.villageSetup===undefined?{}:{villageSetup:StageVillage.setup(s.villageSetup)}
+  return {...plan,...village,...(s.evo!==undefined?{evo:StageEvolution.validate(s.evo,s.history.length)}:{}),index:s.index,questions:s.questions,round:s.round,history:s.history,...(s.board!==undefined?{board:StageArena.validate(s.board)}:{})}
  }
  function template(row){
   const values=row.settings?.values||{},title=row.settings?.titleStyle

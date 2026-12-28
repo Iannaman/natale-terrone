@@ -105,11 +105,16 @@ class Room:
         flags=('admit','songs','cheers','quiet')
         require(all(type(data.get(k)) is bool for k in flags))
         require(sum(data.get(k) is not None for k in ('game','board','village'))<=1)
+        # Validate the incoming scene before hiding the current one.
+        if game:
+            require(game['turn']>=self.turn)
+        if data.get('board') is not None:
+            self.board.sync(data['board'],self.seats.values())
         self.village.sync(data.get('village'),self.seats.values())
-        self.board.sync(data.get('board'),self.seats.values())
+        if data.get('board') is None:
+            self.board.sync(None,())
         if game:
             turn=game['turn']
-            require(turn>=self.turn)
             if turn!=self.turn:
                 self.votes={}
                 # The roster can change while the previous result is still visible.
