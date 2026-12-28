@@ -59,3 +59,28 @@ window.Passage=(()=>{
  }
  return {label,labels,edit,duplicate,track:step=>tracks.get(step)}
 })()
+
+// Playback for one passage. Global backing music has a separate lifetime.
+window.PassagePlayer=(mixer,dispose)=>{
+ let player=null,notice=''
+ function play(){
+  const audio=player
+  notice=''
+  audio.play().catch(e=>{
+   if(player===audio&&e.name!=='AbortError')notice='Brano in pausa. Premi Riproduci brano o verifica il file.'
+  })
+ }
+ function load(step){
+  if(player)dispose(player)
+  player=null;notice=''
+  if(step?.music!=='file')return
+  const file=Passage.track(step)
+  if(!file){notice='Sottofondo assente. Ricollega il brano in Modifica ordine e durate.';return}
+  player=new Audio(URL.createObjectURL(file))
+  player.loop=true
+  mixer.link(player,'music',1,false,true)
+  play()
+ }
+ return {load,toggle(){if(player)player.paused?play():player.pause()},
+  get notice(){return notice},get loaded(){return !!player},get paused(){return player?.paused}}
+}

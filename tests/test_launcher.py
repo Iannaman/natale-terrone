@@ -1,4 +1,5 @@
 """Regression tests for source ZIP and compiled kit; no third-party packages."""
+import shutil
 import os
 from pathlib import Path
 import subprocess
@@ -60,7 +61,15 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual(version,'11.8-beta.1')
             tree=ast.parse(z.read('tests/test_browser.py'))
             suite=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=='BrowserTests')
+            groups={n.id for n in suite.bases if isinstance(n,ast.Name)}
             names=[n.name for n in suite.body if isinstance(n,ast.FunctionDef) and n.name.startswith('test_')]
+            for filename in z.namelist():
+                if not filename.startswith('tests/browser_'):
+                    continue
+                group=next(n for n in ast.parse(z.read(filename)).body if isinstance(n,ast.ClassDef))
+                groups.remove(group.name)
+                names.extend(n.name for n in group.body if isinstance(n,ast.FunctionDef) and n.name.startswith('test_'))
+            self.assertFalse(groups)
             self.assertEqual(len(names),len(set(names)))
             self.assertTrue(any(name.startswith('test_p0_') for name in names))
             for path in ['AVVIA.cmd','LEGGIMI.txt']:
@@ -152,6 +161,25 @@ class LauncherTests(unittest.TestCase):
         self.assertIn('BUILD_FALLITA', result.stdout)
         self.assertIn('assets/albero.png', result.stdout)
         self.assertFalse((folder/'dist').exists())
+
+    def test_css_dependencies_and_cache_refresh(self):
+        import re
+        folder=self.source()
+        css=folder.parent/'serate.css'
+        css.write_text(css.read_text(encoding='utf-8')+'\n.missing{background:url(assets/absent.webp)}',encoding='utf-8')
+        result=self.run_preflight(folder,no_node=True)
+        self.assertIn('assets/absent.webp',result.stdout)
+        self.assertEqual(result.returncode,2)
+        self.assertFalse((folder/'dist').exists())
+        shutil.copyfile(ROOT/'serate.css',css)
+        def rebuild():
+            self.check_ok(self.run_preflight(folder,no_node=True),'SORGENTI')
+            page=(folder/'dist/index.html').read_text(encoding='utf-8')
+            return re.search(r'serate[.]css[?]v=[^"]+amp;h=([a-f0-9]{12})',page)[1]
+        old=rebuild()
+        with css.open('a',encoding='utf-8') as f:
+            f.write('\n/* changed */')
+        self.assertNotEqual(old,rebuild())
 
     def test_rebuild_keeps_results(self):
         folder = self.source()

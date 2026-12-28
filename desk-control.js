@@ -35,7 +35,7 @@ window.DeskControl=(()=>{
   section('Diagnostica',()=>{q('inspect').open=true;DirectorUI.focus(q('inspect'))})
   for(const b of box.querySelectorAll('[data-shortcut]'))b.onclick=open(b.dataset.shortcut)
   free.onclick=()=>{api.off();box.openStudio('');box.syncOperator()}
-  back.onclick=()=>{api.resume();box.openStudio('show');box.syncOperator()}
+  back.onclick=()=>{api.resume(api.state().phase==='closed');box.openStudio('show');box.syncOperator()}
   quick.onclick=()=>{api.pauseAuto();syncAuto()}
   const hot=[...box.querySelectorAll('[data-hot]')].map(button=>{
    const target=q('act=cam-'+button.dataset.hot)
@@ -79,8 +79,10 @@ window.DeskControl=(()=>{
    write(q('next-label'),state.privateNext?'Prossima · '+state.privateNext:'Fine scaletta')
    free.hidden=!api.detached||!state.label
    free.disabled=state.saving
-   back.hidden=!api.detached||state.phase!=='paused'
-   back.disabled=!state.canRun
+   const closedAway=state.phase==='closed'&&state.key!==state.kind
+   back.hidden=!api.detached||state.phase!=='paused'&&!closedAway
+   back.disabled=!state.canRun||state.phase==='paused'&&!state.linked
+   write(back,closedAway?'Torna al tabellone':'Riprendi turno')
    if(!back.hidden)back.title=back.disabled?api.hint():'Torna al gioco con le risposte e il tempo rimasto'
    jump.hidden=!api.detached||!state.label||['slides','hall','finale'].includes(state.key)
    jump.disabled=!state.canRun

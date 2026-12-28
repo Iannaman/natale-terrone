@@ -1,12 +1,13 @@
 /* A reusable setup contains only typed styling, scene IDs and durations.
    Questions, answers, scores, names and media stay on the event record. */
 window.StagePlan=(()=>{
- const labels={welcome:'Benvenuto',slides:'Slideshow',quiz:'Quiz',mime:'Mimo a staffetta',poll:'Cosa scegliamo?',moment:'Momento speciale',hall:'Giostra',backTree:'Sorteggio',podium:'Podio',finale:'Finale',sfida:'Sfida a squadre',tombola:'Tombola',lampo:'Quiz lampo',canzone:'Indovina la canzone',duello:'Duello',premi:'Premiazione',lupi:'Lupi del Borgo'}
- const manual=key=>['hall','finale','backTree'].includes(key)
- const game=key=>['quiz','poll','mime','duello'].includes(key)||StageEvolution.online(key)
- const mobile=Object.keys(labels).filter(key=>!manual(key))
- // Round-based games, the two independent boards and free scenes have different lifecycles.
- const games=Object.freeze(['quiz','poll','mime','sfida','lampo','canzone','duello','tombola','lupi'])
+ const {scenes,maxSteps}=StageProtocol
+ const keys=Object.keys(scenes)
+ const labels=Object.freeze(Object.fromEntries(keys.map(k=>[k,scenes[k].name])))
+ const manual=k=>!!scenes[k]?.manual
+ const game=k=>!!scenes[k]?.round
+ const mobile=Object.freeze(keys.filter(k=>!manual(k)))
+ const games=Object.freeze(keys.filter(k=>game(k)||scenes[k].board))
  const available=(s,key)=>!s.hiddenGames?.includes(key)
  const timed=key=>!games.includes(key)&&!['backTree','finale','premi'].includes(key)
  const after=(s,i)=>s.steps.findIndex((step,pos)=>pos>i&&available(s,step.key))
@@ -36,7 +37,7 @@ window.StagePlan=(()=>{
  }
  function clean(data){
   const theme=StageThemes.get(data.theme).id
-  valid(Array.isArray(data.steps)&&data.steps.length>0&&data.steps.length<=20)
+  valid(Array.isArray(data.steps)&&data.steps.length>0&&data.steps.length<=maxSteps)
   const steps=data.steps.map(item=>{
    const {key,seconds,name,star,effect,music,frame,scroll,decor}=item
    valid(typeof key==='string'&&Object.hasOwn(labels,key)&&integer(seconds,3600))
@@ -69,23 +70,24 @@ window.StagePlan=(()=>{
  function fresh(data){
   return {...clean(data),index:-1,questions:structuredClone(questions),round:null,history:[]}
  }
+ function checkRound(r,done){
+  valid(r&&game(r.kind)&&Array.isArray(r.answers))
+  StageEvolution.check(r)
+  if(StageEvolution.online(r.kind))valid(r.sealed===undefined&&r.phase!=='revealed'||r.sealed===true&&['closed','revealed'].includes(r.phase))
+  valid(game(r.kind)&&integer(r.number,4)&&integer(r.team,2))
+  valid(Array.isArray(r.answers)&&r.answers.length===3&&r.answers.every(a=>a===null||integer(a,(r.kind==='quiz'||StageEvolution.online(r.kind))?2:1)))
+  valid((done?r.phase==='revealed':['open','closed','paused','revealed'].includes(r.phase))&&integer(r.left,scenes[r.kind].round*1000))
+  valid(typeof r.prompt==='string'&&r.prompt.length<=120&&Array.isArray(r.choices)&&r.choices.length===((r.kind==='quiz'||StageEvolution.online(r.kind))?3:2)
+    &&r.choices.every(c=>typeof c==='string'&&c.length<=42)&&integer(r.correct,r.choices.length-1))
+ }
  function validate(s,theme){
   const plan=clean(s)
   valid(plan.theme===theme&&Number.isInteger(s.index)&&s.index>=-1&&s.index<plan.steps.length)
   valid(Array.isArray(s.questions)&&s.questions.length===5&&s.questions.every(row=>
     Array.isArray(row)&&row.length===5&&row.slice(0,4).every((v,i)=>typeof v==='string'&&v.trim()&&v.length<=(i?42:120))&&integer(row[4],2)))
   valid(Array.isArray(s.history)&&s.history.length<=500)
-  function check(r,done){
-   StageEvolution.check(r)
-   if(StageEvolution.online(r.kind))valid(r.sealed===undefined&&r.phase!=='revealed'||r.sealed===true&&['closed','revealed'].includes(r.phase))
-   valid(game(r.kind)&&integer(r.number,4)&&integer(r.team,2))
-   valid(Array.isArray(r.answers)&&r.answers.length===3&&r.answers.every(a=>a===null||integer(a,(r.kind==='quiz'||StageEvolution.online(r.kind))?2:1)))
-   valid((done?r.phase==='revealed':['open','closed','paused','revealed'].includes(r.phase))&&integer(r.left,30000))
-   valid(typeof r.prompt==='string'&&r.prompt.length<=120&&Array.isArray(r.choices)&&r.choices.length===((r.kind==='quiz'||StageEvolution.online(r.kind))?3:2)
-     &&r.choices.every(c=>typeof c==='string'&&c.length<=42)&&integer(r.correct,r.choices.length-1))
-  }
-  s.history.forEach(r=>check(r,true))
-  if(s.round){check(s.round,false);valid(s.round.phase==='revealed'||available(plan,s.round.kind))}
+  s.history.forEach(r=>checkRound(r,true))
+  if(s.round){checkRound(s.round,false);valid(s.round.phase==='revealed'||available(plan,s.round.kind))}
   return {...plan,...(s.evo!==undefined?{evo:StageEvolution.validate(s.evo,s.history.length)}:{}),index:s.index,questions:s.questions,round:s.round,history:s.history,...(s.board!==undefined?{board:StageArena.validate(s.board)}:{})}
  }
  function template(row){
@@ -115,13 +117,15 @@ window.StagePlan=(()=>{
   return StageEvolution.standings(s).scores
  }
  function start(s,kind,number,team){
+  if(!game(kind)||!available(s,kind)||!integer(team,2)||!integer(number,s.questions.length-1))
+   throw Error('Seleziona un gioco a turni attivo, una domanda e una squadra valide.')
   if(s.round&&s.round.phase!=='revealed')throw Error('Completa o annulla il turno in corso.')
   if(s.history.length>=500)throw Error('Storico completo. Crea una nuova serata.')
   const [prompt,a,b,c,correct]=s.questions[number]
   const mime=kind==='mime',quiz=['quiz','sfida','lampo'].includes(kind)
   const {clubs,song,duel}=s.evo||StageEvolution.defaults(),names=StageEvolution.names(clubs)
   if(kind==='canzone'&&!song)throw Error('Prepara i titoli della canzone in regia.')
-  s.round={kind,number,team,phase:'open',left:kind==='lampo'?10000:mime||kind==='duello'?30000:20000,answers:[null,null,null],
+  s.round={kind,number,team,phase:'open',left:scenes[kind].round*1000,answers:[null,null,null],
    prompt:quiz?prompt:mime?'Mimo · Squadra '+names[team]:'Quale sfida facciamo?',
    choices:quiz?[a,b,c]:mime?['Indovinato','Passo']:['Ola','Mani in alto'],correct:quiz?correct:0}
   if(kind==='canzone')Object.assign(s.round,{prompt:labels.canzone,choices:song.slice(0,3),correct:song[3]})
@@ -135,10 +139,11 @@ window.StagePlan=(()=>{
  function reveal(s){
   const r=s.round
   if(!r||r.phase!=='closed')return
+  checkRound(r,false)
   if(r.kind==='duello'&&r.judge===undefined)throw Error('Indica chi ha vinto o scegli Parità.')
   if(StageEvolution.online(r.kind)&&r.sealed!==true)throw Error('Attendi il conteggio della stanza.')
   r.phase='revealed'
   s.history.push(structuredClone(r))
  }
- return {labels,manual,game,games,available,timed,after,mobile,presets,teams,setup,clean,fresh,validate,template,apply,scores,start,answer,reveal}
+ return {labels,maxSteps,manual,game,games,available,timed,after,mobile,presets,teams,setup,clean,fresh,validate,template,apply,scores,checkRound,start,answer,reveal}
 })()

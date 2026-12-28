@@ -4,8 +4,9 @@ window.StageEvolution=(()=>{
  const palette=['#9bf1d5','#94d2ff','#ffbf80','#ffadca','#d4b8ff','#ffe488','#fafafa']
  const colors=['Menta','Azzurro','Arancio','Rosa','Lilla','Oro','Bianco']
  const symbols=['','★','◆','●','▲','♥','☀','♞','⚡']
- const kinds=['quiz','mime','sfida','lampo','canzone','duello']
- const online=k=>['sfida','lampo','canzone'].includes(k)
+ const scenes=StageProtocol.scenes
+ const kinds=Object.keys(scenes).filter(k=>scenes[k].points)
+ const online=k=>!!scenes[k]?.live
  const defaults=()=>({
   clubs:['Verde','Blu','Arancio'].map((n,i)=>[n,palette[i],'']),
   cups:[],song:null,duel:['Chi conquista la sala?',0,1]

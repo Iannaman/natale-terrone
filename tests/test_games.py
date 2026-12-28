@@ -15,7 +15,7 @@ sys.path.pop(0)
 def js(code):
     base="""
     global.window=globalThis
-    for(const f of ['stage-themes','evolution','arena','show-plan','borgo','smorfia'])require('./'+f+'.js')
+    for(const f of ['stage-themes','control-protocol','evolution','arena','show-plan','borgo','smorfia','round-controller','remote-director','capture-engine'])require('./'+f+'.js')
     const assert=require('node:assert/strict'),P=StagePlan,V=StageVillage
     """
     return json.loads(subprocess.run(['node','-e',base+code],cwd=ROOT,check=True,
@@ -27,9 +27,10 @@ class Games(unittest.TestCase):
         keys,mobile=js("console.log(JSON.stringify([Object.keys(P.labels),P.mobile]))")
         self.assertCountEqual(keys,tel.SCENES)
         self.assertCountEqual(mobile,[k[4:] for k in tel.ACTIONS if k.startswith('cue-')])
-        html=(ROOT/'collaudo/telefono.html').read_text(encoding='utf-8')
-        menu=re.search(r'<select id="cue".*?</select>',html,re.S)[0]
-        self.assertCountEqual(mobile,re.findall(r'<option value="(\w+)"',menu))
+        self.assertIn(b'window.StageProtocol = ',tel.handset_page())
+        self.assertIn(b'new Option(sceneNames[k],k)',tel.handset_page())
+        self.assertCountEqual(js("console.log(JSON.stringify(Object.keys(P.labels).filter(P.game)))"),tel.ROUNDS)
+        self.assertCountEqual(js("console.log(JSON.stringify(P.games))"),tel.GAMES)
 
     def test_plan_visibility_legacy_roundtrip_and_skips(self):
         self.assertTrue(js("""
@@ -89,5 +90,66 @@ class Games(unittest.TestCase):
         V.advance(other,{1:2,2:1,3:2,5:2})
         V.advance(other,{1:5})
         assert.equal(other.phase,'end');assert.match(other.outcome,/Vincono i lupi/)
+        console.log(true)
+        """))
+
+    def test_round_boundaries_all_kinds_and_stale_vote(self):
+        self.assertTrue(js("""
+        let now=0
+        const plan=P.fresh(P.setup('neutral')), room={}, turns=RoundController(plan,()=>now)
+        plan.hiddenGames=['quiz']
+        for(const k of ['lupi','tombola','quiz','missing'])assert.throws(()=>turns.start(k,0,0,room))
+        assert.equal(plan.round,null)
+        plan.hiddenGames=[]
+        plan.evo=StageEvolution.defaults()
+        plan.evo.song=['A','B','C',2]
+        for(const k of ['quiz','poll','mime','sfida','lampo','canzone','duello']){
+         const live=StageEvolution.online(k)
+         turns.start(k,0,0,room)
+         const duration=StageProtocol.scenes[k].round*1000
+         assert.equal(turns.remaining(),duration)
+         now+=500
+         turns.pause()
+         now+=60000
+         assert.equal(turns.remaining(),duration-500)
+         if(live)assert.equal(turns.move('resume',null,{}),false)
+         turns.move('resume',null,room)
+         now+=duration-500
+         turns.move('answer',{team:0,choice:0},room)
+         assert.equal(plan.round.answers[0],null)
+         assert.equal(plan.round.phase,'closed')
+         if(live){
+          const {turn}=turns.audience(k,room)
+          const res={turn,answers:[0,null,null],order:[0]}
+          assert.equal(turns.seal(res,{}),false)
+          assert.equal(turns.seal({...res,turn:turn-1},room),false)
+          assert.equal(turns.ready(),false)
+          assert.equal(turns.seal(res,room),true)
+          assert.equal(turns.seal(res,room),false)
+         }
+         if(k==='duello'){
+          assert.equal(turns.ready(),false)
+          turns.move('judge',2,room)
+         }
+         assert.ok(turns.ready())
+         P.reveal(plan)
+         P.reveal(plan)
+         P.validate(JSON.parse(JSON.stringify(plan)),plan.theme)
+        }
+        assert.equal(plan.history.length,7)
+        console.log(true)
+        """))
+
+    def test_phone_return_from_slides_does_not_expose_a_private_step(self):
+        self.assertTrue(js("""
+        const s=P.fresh(P.setup('neutral'))
+        s.steps[0].name='Privato'
+        const desk={state:{canRun:true,key:'slides',kind:'quiz',phase:'closed',canReveal:true},
+                    active:true,available:k=>P.available(s,k)}
+        const state=RemoteDirector.snapshot(desk,s,{visible:true,canOperate:true})
+        assert.ok(state.allowed.includes('return-round'))
+        assert.ok(!state.allowed.includes('reveal'))
+        assert.ok(!JSON.stringify(state).includes('Privato'))
+        assert.equal(state.protocol,StageProtocol.version)
         console.log(true)
         """))

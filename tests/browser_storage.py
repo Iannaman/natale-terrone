@@ -1,0 +1,542 @@
+"""StorageCases · included by BrowserTests in the source suite and Windows kit."""
+
+
+
+class StorageCases:
+    def test_stagebrio_diagnostics(self):
+        import json
+        p=self.p
+        self.assertIn('StageBrio',p.title())
+        p.keyboard.press('r')
+        p.click('#desk [data-inspect] summary')
+        p.locator('#desk [data-health=time]').filter(has_text='avvio').wait_for()
+        with p.expect_download() as save:
+            p.click('#desk [data-report]')
+        data=json.loads(save.value.path().read_bytes())
+        self.assertGreater(data['startupMs'],0)
+        self.assertNotIn('Natale Terrone',str(data))
+        self.assertEqual(data['version'],'11.8-beta.1')
+        self.assertEqual(data['errors'],0)
+        with p.expect_popup() as popup:
+            p.click('#desk [data-act="pop"]')
+        remote=popup.value
+        remote.select_option('[data-fast=every]','3')
+        remote.uncheck('[data-fast=roll]')
+        self.assertEqual(p.input_value('#every'),'3')
+        self.assertFalse(p.is_checked('#roll'))
+        self.assertEqual(remote.locator('[data-fast]').count(),20)
+        remote.close()
+
+    def test_stagebrio_startup_error(self):
+        p=self.p
+        p.route('**/event-store.js*',lambda route:route.fulfill(content_type='application/javascript',
+            body="window.Nights={session:async()=>{throw Error('Archivio in prova')}}"))
+        p.reload(wait_until='domcontentloaded')
+        p.locator('html[data-stage="error"]').wait_for(state='attached')
+        p.locator('#boot').filter(has_text='Avvio non riuscito').wait_for()
+        self.assertEqual(p.locator('#join').count(),0)
+
+    def test_home_and_archive(self):
+        p = self.p
+        p.locator('#join').wait_for()
+        p.keyboard.press('r')
+        p.locator('#desk[open]').wait_for()
+        with p.expect_popup() as popup:
+            p.locator('.archiveDesk').click()
+        popup.value.locator('#open').wait_for()
+        self.assertEqual(popup.value.url, self.base + 'archivio.html')
+
+    def open_theme(self, theme):
+        p=self.p
+        p.on('dialog',lambda dialog:dialog.accept())
+        p.click('#nightHome')
+        p.click('#newNight')
+        self.assertEqual(p.input_value('#nightTheme'),'neutral')
+        p.select_option('#nightTheme',theme)
+        p.fill('#nightTitle','Serata con amici')
+        p.click('#nightSubmit')
+        p.wait_for_url('**/*serata=*')
+        p.wait_for_function("document.documentElement.dataset.stage==='ready'")
+        self.assertEqual(p.locator('html').get_attribute('data-event-theme'),theme)
+        self.assertFalse(p.is_visible('#nightAlert'))
+        return p
+
+    def test_theme_birthday_countdown(self):
+        p=self.open_theme('birthday')
+        self.assertIn('Buon compleanno',p.text_content('#head'))
+        self.assertEqual(p.input_value('#wishes'),'Tanti auguri!')
+        self.assertEqual(p.input_value('#slideFrameStyle'),'neon')
+        self.assertEqual(p.input_value('#momentText'),'Arriva la torta!')
+        self.assertNotRegex(p.inner_text('body').lower(),r'natale|sbusto|torroni|regalo')
+        p.click('#slidesOpen')
+        p.fill('#momentText','Torta <3')
+        p.click('#demoDance')
+        p.locator('#timeUp:visible').wait_for(timeout=15000)
+        self.assertEqual(p.text_content('#timeUp h2'),'Torta <3')
+        self.assertEqual(p.locator('#timeUp h2 *').count(),0)
+
+    def test_theme_neutral_draw_and_resume(self):
+        p=self.open_theme('neutral')
+        self.assertEqual(p.input_value('#slideFrameStyle'),'cinema')
+        self.assertEqual(p.locator('#fir').evaluate('el=>getComputedStyle(el).backgroundImage'),'none')
+        self.assertFalse(p.is_checked('#winter'))
+        p.click('#join')
+        p.fill('#names','Anna, Bruno')
+        p.click('#add')
+        p.click('#start')
+        self.assertEqual(p.locator('#chooseMode option').count(),4)
+        names=[]
+        for _ in range(2):
+            p.click('#shake')
+            p.locator('#next:enabled').wait_for(timeout=15000)
+            self.assertIn('Estrazione',p.text_content('#result small'))
+            names.append(p.text_content('#result h1'))
+            p.click('#next')
+        self.assertEqual(len(set(names)),2)
+        p.locator('#summary:visible').wait_for()
+        p.wait_for_function("async()=> (await Nights.get(new URL(location.href).searchParams.get('serata'))).game?.finished")
+        p.reload()
+        p.locator('#map.drawList').wait_for()
+        self.assertEqual(p.locator('#map div').count(),2)
+        with p.expect_download() as save:
+            p.click('#save')
+        self.assertEqual(save.value.path().read_text(encoding='utf8').splitlines(),
+                         [str(i+1)+'. '+name for i,name in enumerate(names)])
+
+    def test_theme_legacy_chain_backup(self):
+        import json
+        p=self.p
+        p.on('dialog',lambda dialog:dialog.accept())
+        p.click('#nightHome')
+        p.locator('#nights[open]:not([aria-busy])').wait_for()
+        with p.expect_download() as downloaded:
+            p.click('#nightExport')
+        old=json.loads(downloaded.value.path().read_bytes())
+        del old['eventTheme'], old['settings']['eventTheme'], old['settings']['values']['momentText']
+        guests=[dict(name=n,present=True,pic='') for n in ('Anna','Bruno','Carla')]
+        old['settings']['guests']=guests
+        old['settings']['values']['automatic']=False
+        old['game']=dict(rosterAll=guests,order=[2,0],step='pair',closing=False,finished=False,demo=False,method='shake')
+        p.set_input_files('#nightFile',dict(name='R3.json',mimeType='application/json',buffer=json.dumps(old).encode()))
+        p.wait_for_url('**/*serata=*')
+        p.locator('#next:enabled').wait_for()
+        self.assertEqual(p.locator('html').get_attribute('data-event-theme'),'natale')
+        self.assertIn('Carla regala a',p.text_content('#result small'))
+        self.assertEqual(p.text_content('#result h1'),'Anna')
+        self.assertEqual(p.input_value('#momentText'),'')
+
+    def test_theme_copy_and_unknown_profile(self):
+        p=self.open_theme('birthday')
+        p.click('#nightHome')
+        p.locator('#nights[open]:not([aria-busy])').wait_for()
+        p.click('#copyNight')
+        self.assertTrue(p.is_disabled('#nightTheme'))
+        self.assertEqual(p.input_value('#nightTheme'),'birthday')
+        before=p.url
+        p.click('#nightSubmit')
+        p.wait_for_function('previous=>location.href!==previous',arg=before)
+        p.locator('#join').wait_for()
+        self.assertEqual(p.locator('html').get_attribute('data-event-theme'),'birthday')
+        self.assertEqual(p.input_value('#momentText'),'Arriva la torta!')
+        self.assertTrue(p.evaluate("""()=>{
+          const copy=JSON.parse(Nights.backup(Nights.create('Festa','2027-01-10','neutral')))
+          copy.eventTheme='unknown'
+          try{Nights.unpack(copy);return false}catch{return true}
+        }"""))
+
+    def test_theme_live_message_isolation(self):
+        result=self.p.evaluate("""()=>{
+          const {live,arena}=StageParticipation.create('a')
+          for(let i=0;i<60;i++)arena.register('p'+i,'team')
+          const round=arena.open(['A','B'],60000)
+          const answer={version:1,room:'a',round,type:'answer',choice:'A'}
+          const send=patch=>live.submit('p1',{...answer,...patch})
+          const denied=[send({type:'camera'}),send({room:'b'}),send({round:0}),send({choice:'C'}),
+            send({seat:'p2'}),live.submit('unknown',answer)]
+          const accepted=send({}),duplicate=send({}),replace=send({choice:'B'})
+          const copy=live.view()
+          copy.options.length=0
+          return [Object.keys(live).sort(),denied,accepted,duplicate,replace,arena.status().answered,
+            live.view().options,Object.keys(copy).sort(),StageBrio.participationStatus()]
+        }""")
+        self.assertEqual(result,[['submit','view'],['rejected']*6,'accepted','duplicate','rejected',1,
+            ['A','B'],['options','phase','remainingMs','room','round','version'],dict(version=1,phase='idle')])
+
+    def test_theme_arena_timing_and_score(self):
+        result=self.p.evaluate("""()=>{
+          let t=0
+          const {live,arena}=StageParticipation.create('arena',()=>t)
+          arena.register('a','blue');arena.register('b','red')
+          const round=arena.open(['yes','no'],1000)
+          const message={version:1,room:'arena',round,type:'answer',choice:'yes'}
+          live.submit('a',message);t=400;arena.pause();t=7000
+          const frozen=live.view().remainingMs,paused=live.submit('b',message)
+          arena.resume();t+=600
+          const late=live.submit('b',message),closed=live.view()
+          const counts=arena.reveal('yes').counts
+          let blocked=false
+          try{arena.reveal('yes')}catch{blocked=true}
+          arena.open(['yes','no'],1000)
+          const stale=live.submit('a',message)
+          arena.close();arena.reveal()
+          return [frozen,paused,late,closed.phase,'counts' in closed,counts,blocked,stale,arena.status().scores]
+        }""")
+        self.assertEqual(result,[600,'rejected','rejected','closed',False,{'yes':1,'no':0},True,
+                                 'rejected',dict(blue=1,red=0)])
+
+    def show_desk(self):
+        p=self.p
+        p.keyboard.press('r')
+        p.click('#desk [data-tab=show]')
+        with p.expect_popup() as popup:
+            p.click('#desk [data-show-action=detach]')
+        r=popup.value
+        r.wait_for_selector('[data-show-action=go]')
+        return r
+
+    def close_quiz(self, desk):
+        desk.locator('[data-show-action=round]').first.click()
+        desk.locator('[data-show-action=answer]').nth(1).click()
+        desk.click('[data-show-action=close]')
+        self.wait_saved("async()=> (await Nights.get(new URL(location.href).searchParams.get('serata')||localStorage.getItem('nt-11-active')))?.show?.round?.phase==='closed'")
+
+    def test_p0_storage_script_retry(self):
+        p=self.p
+        attempts=[]
+        def delayed(route):
+            attempts.append(route.request.url)
+            if len(attempts)==1:
+                route.abort()
+            else:
+                route.continue_()
+        p.route('**/recovery.js*',delayed)
+        p.reload(wait_until='domcontentloaded')
+        p.wait_for_function("document.documentElement.dataset.stage==='ready'",timeout=15000)
+        self.assertEqual(len(attempts),2)
+        self.assertIn('retry=1',attempts[-1])
+        self.assertTrue(p.evaluate("typeof CaptureRecovery.stillSaved==='function'"))
+        self.assertEqual(p.evaluate('testInputs'),[])
+
+    def test_p0_storage_unavailable_blocks_probe(self):
+        p=self.p
+        self.wait_saved("async()=>!!(await Nights.list())[0]?.settings")
+        original=p.evaluate("async()=> (await Nights.list())[0].id")
+        p.route('**/recovery.js*',lambda route:route.abort())
+        p.reload(wait_until='domcontentloaded')
+        p.locator('#boot').filter(has_text='Modulo di salvataggio non disponibile').wait_for()
+        self.assertEqual(p.get_attribute('html','data-stage'),'error')
+        self.assertEqual(p.evaluate("async()=> (await Nights.list()).map(r=>r.id)"),[original])
+        self.open_sala()
+        self.assertTrue(p.is_visible('#storageMissing'))
+        self.assertTrue(p.is_disabled('#files'))
+        self.assertFalse(p.is_disabled('#go'))
+        self.assertEqual(p.evaluate('testInputs'),[])
+
+    def test_p0_pages_upgrade_from_r3(self):
+        # The public site runs under a repository subdirectory, without the kit.
+        p=self.p
+        self.wait_saved("async()=>!!(await Nights.list())[0]?.settings")
+        event_id=p.evaluate("""async()=>{
+          const row=(await Nights.list())[0]
+          delete row.show;delete row.eventTheme;delete row.settings.eventTheme
+          delete row.settings.values.momentText
+          row.settings.values.automatic=false
+          const guests=['Ada','Bruno','Carla'].map(name=>({name,present:true,pic:''}))
+          row.settings.guests=guests
+          row.game={rosterAll:guests,order:[2,0],step:'pair',closing:false,finished:false,demo:false,method:'shake'}
+          return (await Nights.write(row)).id
+        }""")
+        prefix=self.base+'natale-terrone/'
+        p.goto(prefix,wait_until='domcontentloaded')
+        p.wait_for_selector('#next:enabled',timeout=15000)
+        self.assertIn('Carla regala a',p.text_content('#result small'))
+        self.assertEqual(p.text_content('#result h1'),'Ada')
+        self.assertEqual(p.get_attribute('html','data-event-theme'),'natale')
+        self.assertTrue(p.evaluate("base=>[...document.scripts].filter(n=>n.src).every(n=>n.src.startsWith(base))",prefix))
+        self.assertEqual(p.evaluate("async id=>(await Nights.get(id)).game.order",event_id),[2,0])
+        self.assertEqual(p.evaluate('testInputs'),[])
+
+    def test_p0_rescue_bad_plan_preserves_original(self):
+        import json
+        p=self.open_theme('birthday')
+        self.wait_saved("async()=>!!(await Nights.get(localStorage.getItem('nt-11-active')))?.settings")
+        source=p.evaluate("""async()=>{
+          const row=await Nights.get(localStorage.getItem('nt-11-active'))
+          row.settings.guests=[{name:'Ada',pic:'',present:true},{name:'Bruno',pic:'',present:true}]
+          row.settings.values.hallKiss=true
+          row.show.steps[0].key='missing-scene'
+          row.media.push({name:'foto.jpg',bytes:5,verified:true,favorite:true})
+          const root=await navigator.storage.getDirectory()
+          await Nights.link(row.id,root)
+          await CaptureRecovery.stage(row.id,'pending.jpg',new Blob(['local']))
+          return (await Nights.write(row)).id
+        }""")
+        p.reload()
+        p.wait_for_selector('html[data-stage="ready"]')
+        p.click('#nightHome')
+        p.wait_for_selector('#nights[open]:not([aria-busy])')
+        self.assertTrue(p.is_disabled('#editNight'))
+        self.assertIn('Scaletta non leggibile',p.inner_text('#nightRescue'))
+        with p.expect_download() as save:
+            p.click('#nightExport')
+        backup=json.loads(save.value.path().read_bytes())
+        self.assertEqual(backup['show']['steps'][0]['key'],'missing-scene')
+        previous=p.url
+        p.click('#recoverNight')
+        p.wait_for_function('previous=>location.href!==previous',arg=previous)
+        p.wait_for_selector('#join')
+        state=p.evaluate("""async id=>{
+          const before=await Nights.get(id),copy=await Nights.get(localStorage.getItem('nt-11-active'))
+          return [before.show.steps[0].key,before.settings.values.hallKiss,
+           copy.show.steps[0].key,copy.recovered,copy.eventTheme,copy.settings.guests.length,
+           copy.settings.values.hallKiss,copy.media[0].verified,!!await Nights.directory(copy.id),
+           (await CaptureRecovery.pending(id)).length,(await CaptureRecovery.pending(copy.id)).length]
+        }""",source)
+        self.assertEqual(state,['missing-scene',True,'welcome',True,'birthday',2,False,False,False,1,0])
+        self.assertEqual(p.evaluate('testInputs'),[])
+
+    def test_p0_rescue_conflicting_round(self):
+        p=self.p
+        r=self.show_desk()
+        self.close_quiz(r)
+        source=p.evaluate("""async()=>{
+          const row=(await Nights.list())[0]
+          row.title='Regia principale';row.show.round.answers[0]=0
+          return (await Nights.write(row)).id
+        }""")
+        r.click('[data-show-action=reveal]')
+        r.locator('[data-pane=show] [data-note]').filter(has_text='Esito sospeso').wait_for()
+        p.evaluate("document.body.className='play'")
+        self.assertTrue(p.is_hidden('#nightAlert'))
+        p.evaluate("document.body.className=''")
+        r.close()
+        p.wait_for_selector('#showScreen',state='hidden')
+        p.click('#nightHome')
+        p.wait_for_selector('#nights[open]:not([aria-busy])')
+        p.click('#recoverNight')
+        p.wait_for_url('**/*serata=*')
+        p.wait_for_selector('#join')
+        r=self.show_desk()
+        r.click('[data-show-action=return-round]')
+        r.click('[data-show-action=reveal]')
+        p.wait_for_selector('#showScreen .win')
+        state=p.evaluate("""async id=>{
+          const original=await Nights.get(id),copy=await Nights.get(localStorage.getItem('nt-11-active'))
+          return [original.title,original.show.round.answers[0],original.show.history.length,
+             copy.show.round.answers[0],copy.show.history.length,StagePlan.scores(copy.show)]
+        }""",source)
+        self.assertEqual(state,['Regia principale',0,0,1,1,[1,0,0]])
+        r.close()
+
+    def test_p0_cleanup_rechecks_disk_and_restages(self):
+        p=self.p
+        p.on('dialog',lambda d:d.accept())
+        self.wait_saved("async()=>!!(await Nights.list())[0]?.settings")
+        p.evaluate("""async()=>{
+          const row=(await Nights.list())[0],root=await navigator.storage.getDirectory()
+          const dir=await root.getDirectoryHandle('Foto',{create:true})
+          await Nights.link(row.id,dir)
+          for(const name of ['good.jpg','absent.jpg','changed.jpg'])
+            await CaptureRecovery.stage(row.id,name,new Blob(['demo']))
+        }""")
+        p.reload()
+        p.wait_for_function("document.querySelector('.whereSave').textContent.includes('Foto')")
+        p.keyboard.press('r')
+        p.locator('#desk [data-recovery]').filter(has_text='Copie nel browser: 3').wait_for()
+        p.click('#desk [data-act="media"]')
+        p.click('#retryMedia')
+        p.locator('#mediaReport').filter(has_text='Verificate su disco: 3').wait_for()
+        p.evaluate("""async()=>{
+          const dir=await Nights.directory((await Nights.list())[0].id)
+          await dir.removeEntry('absent.jpg')
+          const out=await (await dir.getFileHandle('changed.jpg')).createWritable()
+          await out.write(new Blob(['xxxx']));await out.close()
+        }""")
+        p.click('#freeMedia')
+        p.locator('#mediaReport').filter(has_text='Copie liberate: 1 · Conservate: 2').wait_for()
+        self.assertEqual(p.locator('#savedTakes a').count(),2)
+        self.assertTrue(p.is_disabled('#freeMedia'))
+        result=p.evaluate("""async()=>{
+          const row=(await Nights.list())[0],dir=await Nights.directory(row.id)
+          const staged=await CaptureRecovery.pending(row.id)
+          return [row.media.filter(m=>m.verified).map(m=>m.name),await Promise.all(staged.map(async m=>[m.name,await m.blob.text()])),
+           await (await (await dir.getFileHandle('changed.jpg')).getFile()).text()]
+        }""")
+        self.assertEqual(result,[['good.jpg'],[['absent.jpg','demo'],['changed.jpg','demo']],'xxxx'])
+        p.reload()
+        p.wait_for_selector('#join')
+        p.keyboard.press('r')
+        p.locator('#desk [data-recovery]').filter(has_text='Copie nel browser: 2').wait_for()
+
+    def test_p0_arena_full_retry_and_private_backup(self):
+        import json
+        p=self.p
+        r=self.show_desk()
+        self.close_quiz(r)
+        p.evaluate("""()=>{
+          const tx=IDBDatabase.prototype.transaction
+          IDBDatabase.prototype.transaction=function(store,mode,...args){
+            if(store==='events'&&mode==='readwrite'&&!window.allowArena)
+              throw new DOMException('Full','QuotaExceededError')
+            return tx.call(this,store,mode,...args)
+          }
+        }""")
+        r.click('[data-show-action=reveal]')
+        r.locator('[data-pane=show] [data-note]').filter(has_text='Esito sospeso').wait_for()
+        self.assertTrue(p.is_hidden('#nightAlert'))
+        self.assertFalse(p.is_visible('#showScreen .win'))
+        self.assertEqual(p.evaluate("async()=> (await Nights.list())[0].show.history"),[])
+        with p.expect_download() as save:
+            r.click('[data-show-action=backup]')
+        state=json.loads(save.value.path().read_bytes())['show']
+        self.assertEqual(state['round']['answers'],[1,None,None])
+        self.assertEqual(state['round']['phase'],'closed')
+        self.assertEqual(state['history'],[])
+        p.evaluate('window.allowArena=true')
+        r.evaluate("""()=>{const b=document.querySelector('[data-show-action=reveal]');b.click();b.click()}""")
+        p.wait_for_selector('#showScreen .win')
+        self.assertEqual(p.evaluate("async()=> (await Nights.list())[0].show.history.length"),1)
+        self.assertIn('Verde · 1',r.text_content('[data-pane=show]'))
+        r.close()
+
+    def test_p0_arena_stale_tab_never_reveals(self):
+        p=self.p
+        r=self.show_desk()
+        self.close_quiz(r)
+        p.evaluate("async()=>{const row=(await Nights.list())[0];row.title='Altra regia';await Nights.write(row)}")
+        r.click('[data-show-action=reveal]')
+        r.locator('[data-pane=show] [data-note]').filter(has_text='Esito sospeso').wait_for()
+        r.locator('[data-storage]').filter(has_text='altra scheda').wait_for(state='attached')
+        self.assertTrue(p.is_hidden('#nightAlert'))
+        self.assertEqual(p.locator('#showScreen .win').count(),0)
+        self.assertEqual(p.evaluate("async()=>{const row=(await Nights.list())[0];return [row.title,row.show.history.length]}"),['Altra regia',0])
+        r.close()
+
+    def test_p0_arena_midnight_reopen(self):
+        from datetime import datetime, timezone
+        p=self.p
+        p.clock.set_fixed_time(datetime(2026,12,25,22,59,50,tzinfo=timezone.utc))
+        p=self.open_theme('birthday')
+        r=self.show_desk()
+        self.close_quiz(r)
+        before=p.evaluate("async()=>{const row=await Nights.get(new URL(location.href).searchParams.get('serata'));return [row.id,row.day]}")
+        p.clock.set_fixed_time(datetime(2026,12,25,23,0,10,tzinfo=timezone.utc))
+        self.assertEqual(p.evaluate('new Date().getHours()'),0)
+        r.close()
+        p.reload()
+        p.wait_for_selector('#join')
+        r=self.show_desk()
+        r.click('[data-show-action=return-round]')
+        p.wait_for_selector('#showScreen:visible h2')
+        r.click('[data-show-action=reveal]')
+        p.wait_for_selector('#showScreen .win')
+        self.assertEqual(p.evaluate("async id=>{const row=await Nights.get(id);return [row.id,row.day,row.show.history.length]}",before[0]),[*before,1])
+        r.close()
+        p.reload()
+        p.wait_for_selector('#join')
+        r=self.show_desk()
+        self.assertEqual(r.eval_on_selector('[data-domanda]','s=>s.selectedIndex'),1)
+        self.assertIn('Verde · 1',r.text_content('[data-pane=show]'))
+        r.close()
+
+    def test_p0_quota_pause_and_resume(self):
+        p=self.p
+        p.evaluate("""()=>{
+          navigator.storage.estimate=async()=>({quota:200*1048576,usage:175*1048576})
+          const delay=document.getElementById('hallDelay')
+          delay.add(new Option('Test','-1'));delay.value='-1'
+          document.getElementById('hallKiss').checked=true
+          document.getElementById('rest').value='0'
+          document.getElementById('photoSec').value='10'
+        }""")
+        p.keyboard.press('r')
+        p.click('#desk [data-inspect] summary')
+        p.click('#desk [data-capacity]')
+        p.locator('[data-health=reserve]').filter(has_text='25 MiB').wait_for()
+        p.locator('[data-recovery]').filter(has_text='Spazio browser ridotto').wait_for()
+        p.keyboard.press('Escape')
+        p.click('#slidesOpen')
+        p.click('#runSlides')
+        p.wait_for_timeout(1450)
+        self.assertEqual(p.evaluate('testInputs'),[])
+        p.keyboard.press('r')
+        p.evaluate("navigator.storage.estimate=async()=>({quota:512*1048576,usage:0})")
+        p.click('#desk [data-capacity]')
+        p.locator('[data-health=reserve]').filter(has_text='512 MiB').wait_for(state='attached')
+        p.keyboard.press('Escape')
+        p.wait_for_function('testInputs.some(i=>i.camera)')
+        p.click('#abortTake')
+
+    def test_p0_revoked_folder_without_prompt(self):
+        p=self.p
+        p.evaluate("""async()=>{
+          const root=await navigator.storage.getDirectory()
+          const dir=await root.getDirectoryHandle('Riservato',{create:true})
+          await Nights.link((await Nights.list())[0].id,dir)
+        }""")
+        p.reload()
+        p.wait_for_function("document.querySelector('.whereSave').textContent.includes('Riservato')")
+        p.evaluate("""()=>{
+          window.requests=0
+          FileSystemDirectoryHandle.prototype.requestPermission=async()=>{requests++;return 'granted'}
+          FileSystemDirectoryHandle.prototype.queryPermission=async()=>'denied'
+          navigator.storage.estimate=async()=>{throw Error('n/d')}
+        }""")
+        p.keyboard.press('r')
+        p.click('#desk [data-inspect] summary')
+        p.click('#desk [data-capacity]')
+        p.locator('[data-recovery]').filter(has_text='Accesso alla cartella sospeso').wait_for()
+        self.assertEqual(p.text_content('[data-health=reserve]'),'Non disponibile')
+        self.assertEqual(p.evaluate('requests'),0)
+        self.assertNotIn('Riservato',p.text_content('#desk [data-source]'))
+        with p.expect_download() as save:
+            p.click('#desk [data-report]')
+        import json
+        raw=save.value.path().read_bytes()
+        self.assertNotIn(b'Riservato',raw)
+        data=json.loads(raw)
+        self.assertTrue(data['storageWarning'])
+        self.assertFalse(data['folderSelected'])
+        self.assertIsNone(data['availableMiB'])
+
+    def test_p0_blackout_stops_independent_camera(self):
+        p=self.p
+        p.click('#slidesOpen')
+        p.evaluate("""()=>{
+          document.getElementById('videoSec').value='1'
+          const get=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+          navigator.mediaDevices.getUserMedia=async opts=>window.activeStream=await get(opts)
+        }""")
+        p.click('#runSlides')
+        p.click('#manualVideo')
+        p.wait_for_selector('#take.red')
+        p.keyboard.press('Alt+b')
+        p.wait_for_selector('[data-blackout]:visible')
+        self.assertTrue(p.is_hidden('#take'))
+        self.assertTrue(p.evaluate("activeStream.getTracks().every(t=>t.readyState==='ended')"))
+        p.keyboard.press('Alt+b')
+        self.assertTrue(p.is_hidden('[data-blackout]'))
+        self.assertFalse(p.is_visible('#take'))
+        self.assertEqual(p.evaluate("async()=> (await Nights.list())[0].media.length"),0)
+
+    def test_p0_completed_movie_survives_blackout(self):
+        p=self.p
+        p.click('#slidesOpen')
+        p.evaluate("""()=>{
+          document.getElementById('videoSec').value='1'
+          const length=document.getElementById('duration')
+          length.add(new Option('Breve','2'));length.value='2'
+          window.MediaRecorder=class extends MediaRecorder{
+            set onstop(listener){super.onstop=()=>{window.deliverClip=listener}}
+          }
+        }""")
+        p.click('#runSlides')
+        p.click('#manualVideo')
+        p.wait_for_function('!!window.deliverClip',timeout=20000)
+        p.keyboard.press('Alt+b')
+        p.wait_for_selector('[data-blackout]:visible')
+        with p.expect_download() as video:
+            p.evaluate('()=>{deliverClip();deliverClip()}')
+        self.assertGreater(video.value.path().stat().st_size,100)
+        self.wait_saved("async()=> (await Nights.list())[0].media.length===1")
+        self.assertEqual(p.evaluate("async()=> (await CaptureRecovery.pending((await Nights.list())[0].id)).length"),1)

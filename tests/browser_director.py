@@ -1,0 +1,644 @@
+"""DirectorCases · included by BrowserTests in the source suite and Windows kit."""
+from pathlib import Path
+
+
+class DirectorCases:
+    def test_plan_hidden_screen_does_not_block_home(self):
+        p=self.p
+        p.evaluate("""() => {
+          document.querySelector('link[href^="style.css"]').disabled=true
+        }""")
+        try:
+            self.assertTrue(p.is_hidden('#showScreen'))
+            self.assertEqual(p.eval_on_selector('#showScreen', 'el=>getComputedStyle(el).pointerEvents'), 'none')
+        finally:
+            p.evaluate("""() => {document.querySelector('link[href^="style.css"]').disabled=false}""")
+        p.click('#nightHome')
+        p.wait_for_selector('#nights[open]')
+
+    def test_plan_clean_template(self):
+        p=self.open_theme('birthday')
+        p.click('#join')
+        p.fill('#names','Giulia, Paolo')
+        p.click('#add')
+        p.click('#doneList')
+        p.click('#nightHome')
+        p.locator('#nights[open]:not([aria-busy])').wait_for()
+        p.click('#saveModel')
+        p.fill('#modelName','Serata blu')
+        p.click('#modelConfirm')
+        p.locator('#nightMessage').filter(has_text='Modello salvato').wait_for()
+        settings=p.evaluate("localStorage.getItem('stagebrio-models-v1')")
+        for forbidden in ('Giulia','Paolo','Serata con amici','guests','media','history','png','questions'):
+            self.assertNotIn(forbidden,settings)
+        p.click('#newNight')
+        p.select_option('#nightModel',label='Serata blu')
+        self.assertEqual(p.input_value('#nightTheme'),'birthday')
+        self.assertIn('Quiz',p.text_content('#modelPreview'))
+        p.fill('#nightTitle','Compleanno di Giulia')
+        before=p.url
+        p.click('#nightSubmit')
+        p.wait_for_function('previous=>location.href!==previous',arg=before)
+        p.locator('#join').wait_for()
+        self.wait_saved("async()=>!!(await Nights.get(new URL(location.href).searchParams.get('serata'))).settings")
+        row=p.evaluate("async()=>Nights.get(new URL(location.href).searchParams.get('serata'))")
+        self.assertEqual(row['media'],[])
+        self.assertEqual(row['settings']['guests'],[])
+        self.assertEqual(row['show']['history'],[])
+        self.assertIsNone(row['game'])
+        self.assertEqual(len(row['show']['steps']),6)
+        self.assertEqual(row['settings']['values']['slideFrameStyle'],'neon')
+        self.assertTrue(p.evaluate("async()=>!(await Nights.directory(new URL(location.href).searchParams.get('serata')))"))
+        for key in ['hallKiss','autoGames','autoMovie','countEnabled']:
+            self.assertFalse(p.is_checked('#'+key))
+
+    def test_p0_desk_home_choices_and_no_device_start(self):
+        p=self.p
+        p.set_viewport_size(dict(width=1280,height=800))
+        p.locator('#launchpad').evaluate('d=>d.open=true')
+        p.click('#startNew')
+        p.wait_for_selector('#nightForm')
+        p.click('#nightClose')
+        p.wait_for_selector('#nights[aria-busy]',state='detached')
+        p.click('#startResume')
+        p.wait_for_selector('#nights[open]')
+        self.assertTrue(p.is_hidden('#nightForm'))
+        p.click('#nightClose')
+        p.click('#startDemo')
+        p.wait_for_selector('.sceneChoice[open]')
+        p.locator('.sceneChoices button').first.click()
+        self.assertEqual(p.evaluate('testInputs'),[])
+        p.click('#startCheck')
+        p.wait_for_selector('#devices[open]')
+        self.assertEqual(p.evaluate('testInputs'),[])
+
+    def test_p0_desk_free_and_resume_from_folded_list(self):
+        p=self.p
+        r=self.show_desk()
+        r.set_default_timeout(10000)
+        r.click('[data-layout=simple]')
+        self.assertTrue(p.is_hidden('#launchpad'))
+        r.locator('[data-show-action=round]').first.click()
+        r.locator('[data-show-action=answer]').nth(1).click()
+        r.click('[data-tab=show]')
+        r.wait_for_selector('[data-free]:visible')
+        self.assertTrue(p.is_visible('#showScreen'))
+        self.assertIn('Quiz',r.inner_text('[data-live-label]'))
+        self.assertIn('foto',r.get_attribute('[data-hot=kiss]','title').lower())
+        r.click('[data-free]')
+        p.wait_for_selector('#showScreen',state='hidden')
+        r.click('[data-return]')
+        p.locator('#showScreen output').filter(has_text='1 / 3').wait_for()
+        self.assertTrue(r.is_visible('[data-pane=show]'))
+        self.assertEqual(p.evaluate('testInputs'),[])
+        r.close()
+
+    def test_p0_desk_navigation_and_quick_rail(self):
+        p=self.p
+        p.keyboard.press('r')
+        p.locator('[data-navigation] button').filter(has_text='Diagnostica').click()
+        self.assertTrue(p.is_visible('[data-capacity]'))
+        p.click('[data-layout=simple]')
+        self.assertTrue(p.is_hidden('[data-navigation]'))
+        self.assertEqual(p.locator('.quickRail button:visible').count(),6)
+        for key in ['palco','crowd']:
+            p.click('[data-layout=simple]')
+            p.click('[data-shortcut='+key+']')
+            p.wait_for_selector('[data-pane='+key+']')
+            self.assertEqual(p.get_attribute('[data-layout=advanced]','aria-pressed'),'true')
+        self.assertEqual(p.evaluate('testInputs'),[])
+        p.set_viewport_size(dict(width=375,height=800))
+        p.click('[data-tab=show]')
+        p.click('[data-pane=show] details:first-of-type summary')
+        self.assertTrue(p.eval_on_selector('#desk','e=>e.scrollWidth<=e.clientWidth+1'))
+
+    def test_p0_desk_pass_duplicate_star_and_private_name(self):
+        p=self.p
+        r=self.show_desk()
+        r.set_default_timeout(10000)
+        r.click('[data-pane=show] details:first-of-type summary')
+        r.fill('[data-pass-name]','Apertura riservata')
+        r.check('[data-pass-star]')
+        r.select_option('[data-pass-effect]','wipe')
+        r.click('[data-pass-save]')
+        r.click('[data-show-action=go]')
+        r.click('[data-show-action=duplicate]')
+        self.assertEqual(r.locator('[data-step-list] button').count(),7)
+        r.fill('[data-pass-name]','Bis riservato')
+        r.click('[data-pass-save]')
+        self.assertIn('Bis riservato',r.inner_text('[data-show-action=next]'))
+        r.click('[data-tab=scene]')
+        self.assertEqual(r.locator('[data-pin]').count(),2)
+        r.click('[data-pin="1"]')
+        self.assertIn('Bis riservato',r.inner_text('[data-cue-source]'))
+        self.assertIn('Benvenuti',p.inner_text('#showScreen'))
+        r.click('[data-cue-go]')
+        self.assertIn('02',r.inner_text('[aria-current=step]'))
+        self.assertNotIn('riservat',p.inner_text('body'))
+        self.wait_saved("""async()=>{
+          const {show}=await Nights.get(localStorage.getItem('nt-11-active'))
+          return show.index===1 && show.steps[1].name==='Bis riservato' && show.steps[0].name==='Apertura riservata'
+        }""")
+        r.close()
+        p.reload()
+        p.wait_for_selector('#join')
+        r=self.show_desk()
+        r.click('[data-tab=scene]')
+        self.assertIn('Bis riservato',r.inner_text('[data-pins]'))
+        r.close()
+
+    def test_p0_desk_pass_media_overrides_and_file_lifetime(self):
+        p=self.p
+        r=self.show_desk()
+        r.set_default_timeout(10000)
+        r.locator('[data-step-list] button').nth(1).click()
+        r.click('[data-pane=show] details:first-of-type summary')
+        r.select_option('[data-pass-frame]','neon')
+        r.select_option('[data-pass-decor]','hide')
+        r.select_option('[data-pass-scroll]','off')
+        r.select_option('[data-pass-music]','file')
+        r.click('[data-pass-save]')
+        self.assertIn('Scegli un brano',r.inner_text('.passHelp'))
+        music=Path(__file__).resolve().parents[1]/'dist'/'assets'/'ritornello.mp3'
+        r.set_input_files('[data-pass-file]',str(music))
+        r.click('[data-pass-save]')
+        r.click('[data-show-action=preview]')
+        self.assertEqual(r.get_attribute('[data-cue-view]','data-frame'),'neon')
+        self.assertTrue(p.is_hidden('#slidesView'))
+        # Check the audio element itself. The UI can hide its button while a loop is still playing.
+        p.evaluate("""()=>{
+          const release=URL.revokeObjectURL
+          window.released=[]
+          URL.revokeObjectURL=url=>{released.push(url);release.call(URL,url)}
+          window.Audio=class extends window.Audio {
+            constructor(...args){
+              super(...args)
+              if(this.src.startsWith('blob:'))window.localTrack={audio:this,url:this.src}
+            }
+          }
+        }""")
+        r.click('[data-cue-go]')
+        p.wait_for_selector('#slidesView[data-frame=neon][data-hide-mark]')
+        self.assertTrue(p.is_hidden('#projectionLogo'))
+        r.wait_for_selector('[data-song-toggle]:visible')
+        self.assertTrue(p.evaluate("localTrack.audio.loop && !released.includes(localTrack.url)"))
+        self.wait_saved("""async()=>{
+          const row=await Nights.get(localStorage.getItem('nt-11-active'))
+          const step=row.show.steps[1]
+          return step.scroll==='off' && step.music==='file' && !JSON.stringify(row.show).includes('ritornello')
+        }""")
+        r.click('[data-free]')
+        self.assertFalse(p.locator('#slidesView[data-hide-mark],#slidesView[data-frame=neon]').count())
+        r.wait_for_selector('[data-song-toggle]',state='hidden')
+        self.assertTrue(p.evaluate("""localTrack.audio.paused && !localTrack.audio.hasAttribute('src')
+          && released.filter(url=>url===localTrack.url).length===1"""))
+        r.close()
+        p.reload()
+        p.wait_for_selector('#join')
+        r=self.show_desk()
+        r.click('[data-show-action=preview]')
+        self.assertIn('ricollegare',r.inner_text('[data-cue-info]'))
+        r.close()
+
+    def test_p0_desk_pass_schema_and_legacy_models(self):
+        self.assertTrue(self.p.evaluate("""()=>{
+          const s=StagePlan.fresh(StagePlan.setup('neutral'))
+          const old=StagePlan.validate(s,'neutral')
+          if(JSON.stringify(old.steps)!==JSON.stringify(s.steps))return false
+          const v=s.steps[1]
+          Object.assign(v,{name:'Cena',star:true,frame:'gala',scroll:'on',effect:'fade',music:'file',decor:'hide'})
+          const copy=StagePlan.validate(s,'neutral').steps[1]
+          const model=StagePlan.template({show:s}).steps[1]
+          if(!copy.star||copy.name!=='Cena'||model.name||model.music||model.frame!=='gala')return false
+          for(const [k,bad] of Object.entries({name:'x'.repeat(41),star:'yes',frame:'mine',scroll:true,effect:'bad',music:'url',decor:'path'})){
+            const x=structuredClone(s)
+            x.steps[1][k]=bad
+            try{StagePlan.validate(x,'neutral');return false}catch{}
+          }
+          return true
+        }"""))
+
+    def test_p0_desk_catalog_private_and_explicit_take(self):
+        p=self.p
+        p.keyboard.press('r')
+        p.click('[data-layout=simple]')
+        p.click('[data-tab=scene]')
+        self.assertCountEqual(p.locator('[data-tile]').evaluate_all('(nodes)=>nodes.map(n=>n.dataset.tile)'),
+                              p.evaluate("Object.keys(StagePlan.labels).concat('guest','crowd')"))
+        p.click('[data-tile=quiz]')
+        self.assertTrue(p.is_hidden('#showScreen'))
+        self.assertNotIn('Quanti minuti',p.inner_text('[data-pane=scene]'))
+        with p.expect_popup() as pop:
+            p.click('[data-cue-go]')
+        r=pop.value
+        r.set_default_timeout(10000)
+        r.locator('[data-cue-detail]').filter(has_text='Quanti minuti').wait_for()
+        self.assertTrue(p.is_hidden('#showScreen'))
+        self.assertEqual(r.get_attribute('[data-layout=simple]','aria-pressed'),'true')
+        r.click('[data-cue-go]')
+        p.locator('#showScreen h2').filter(has_text='Quiz').wait_for()
+        self.assertFalse(p.locator('#showScreen [data-clock]').count())
+        self.assertNotIn('Quanti minuti',p.inner_text('body'))
+        r.locator('[data-for-air]').click()
+        p.wait_for_selector('#showScreen [data-clock]')
+        r.locator('[data-show-action=answer]').first.click()
+        r.click('[data-tab=scene]')
+        r.click('[data-tile=mime]')
+        self.assertTrue(r.is_disabled('[data-cue-go]'))
+        self.assertIn('turno',r.inner_text('[data-cue-info]'))
+        r.click('[data-cue-add]')
+        self.assertIn('Aggiunta in coda',r.inner_text('[data-cue-message]'))
+        self.assertIn('1 / 3',p.inner_text('#showScreen output'))
+        r.click('[data-tile=moment]')
+        r.click('[data-cue-go]')
+        r.click('[data-show-action=resume]')
+        p.locator('#showScreen output').filter(has_text='1 / 3').wait_for()
+        self.assertEqual(p.evaluate('testInputs'),[])
+        r.close()
+
+    def test_p0_desk_catalog_order_occurrences_and_quick_cut(self):
+        p=self.open_theme('birthday')
+        r=self.show_desk()
+        r.set_default_timeout(10000)
+        r.click('[data-show-action=go]')
+        r.click('[data-tab=scene]')
+        for key in ('welcome','quiz','podium'):
+            r.click('[data-tile='+key+']')
+            r.click('[data-cue-add]')
+        p.locator('#showScreen h2').filter(has_text='Benvenuti').wait_for()
+        r.click('[data-tile=moment]')
+        self.assertIn('Arriva la torta',r.inner_text('[data-cue-view]'))
+        r.click('[data-cue-go]')
+        self.assertIn('Slideshow',r.inner_text('[data-show-action=next]'))
+        r.locator('[data-step-list] button').nth(6).click()
+        self.assertIn('torta',p.inner_text('#showScreen h2'))
+        r.click('[data-show-action=preview]')
+        self.assertIn('Passo 7',r.inner_text('[data-cue-source]'))
+        r.click('[data-cue-go]')
+        self.assertIn('Quiz',r.inner_text('[data-show-action=next]'))
+        r.click('[data-show-action=next]')
+        self.assertIn('08',r.inner_text('[data-step-list] [aria-current=step]'))
+        r.click('[data-tab=scene]')
+        r.click('[data-tile=welcome]')
+        r.click('[data-cue-go]')
+        r.click('[data-show-action=next]')
+        self.assertIn('Classifica',p.inner_text('#showScreen h2'))
+        self.wait_saved("""async()=>{
+            const {show}=await Nights.get(localStorage.getItem('nt-11-active'))
+            return show.steps.length===9 && show.index===8
+        }""")
+        r.close()
+        p.reload()
+        p.wait_for_selector('#join')
+        r=self.show_desk()
+        self.assertEqual(r.locator('[data-step-list] button').count(),9)
+        self.assertEqual(r.input_value('[data-momento]'),r.locator('[data-momento] option').last.text_content())
+        r.close()
+
+    def test_p0_desk_catalog_guards_and_capacity(self):
+        p=self.p
+        r=self.show_desk()
+        r.set_default_timeout(10000)
+        r.click('[data-tab=scene]')
+        for key in ('guest','crowd'):
+            r.click('[data-tile='+key+']')
+            self.assertTrue(r.is_hidden('[data-cue-add]'))
+        r.click('[data-cue-go]')
+        r.wait_for_selector('[data-pane=crowd]')
+        r.click('[data-tab=scene]')
+        r.click('[data-tile=poll]')
+        r.click('[data-cue-go]')
+        p.locator('#showScreen h2').filter(has_text='Cosa scegliamo').wait_for()
+        r.click('[data-tab=scene]')
+        r.click('[data-tile=mime]')
+        r.click('[data-cue-go]')
+        p.locator('#showScreen h2').filter(has_text='Mimo').wait_for()
+        r.click('[data-tab=scene]')
+        r.click('[data-tile=hall]')
+        self.assertTrue(p.is_hidden('#hall'))
+        r.keyboard.press('Alt+b')
+        r.wait_for_selector('[data-cue-go]:disabled')
+        r.keyboard.press('Alt+b')
+        r.click('[data-tile=backTree]')
+        for i in range(20-r.locator('[data-step-list] button').count()):
+            r.click('[data-cue-add]')
+        self.assertTrue(r.is_disabled('[data-cue-add]'))
+        self.assertEqual(r.locator('[data-step-list] button').count(),20)
+        self.assertEqual(p.evaluate('testInputs'),[])
+        r.click('[data-cue-go]')
+        self.assertTrue(p.is_hidden('#showScreen'))
+        self.assertTrue(p.is_hidden('#slidesView'))
+        self.assertTrue(p.evaluate("document.getElementById('actions').hidden===false"))
+        self.assertTrue(r.is_visible('[data-act=nextTurn]'))
+        r.close()
+
+    def test_p0_desk_catalog_manual_boundary_and_mobile_width(self):
+        p=self.p
+        p.set_viewport_size(dict(width=375,height=800))
+        p.keyboard.press('r')
+        p.click('[data-tab=scene]')
+        for key in ('quiz','backTree','guest','hall','finale'):
+            p.click('[data-tile='+key+']')
+            self.assertTrue(p.eval_on_selector('#desk','e=>e.scrollWidth<=e.clientWidth+1'))
+        self.assertEqual(p.evaluate('testInputs'),[])
+        self.assertEqual(p.evaluate("Object.keys(StagePlan.labels).filter(StagePlan.manual).sort()"),['backTree','finale','hall'])
+        self.assertEqual(p.evaluate("StagePlan.mobile.filter(StagePlan.manual)"),[])
+        self.assertTrue(p.evaluate("""()=>{
+          const s=StagePlan.fresh(StagePlan.setup('neutral'))
+          s.steps.push({key:'backTree',seconds:0})
+          const copy=StagePlan.validate(JSON.parse(JSON.stringify(s)),s.theme)
+          if(copy.steps.at(-1).key!=='backTree')return false
+          for(const k of ['guest','crowd','toString']){
+            copy.steps[0].key=k
+            try{StagePlan.validate(copy,s.theme);return false}catch{}
+          }
+          return true
+        }"""))
+
+    def test_p0_desk_hold_until_explicit_restart(self):
+        p=self.p
+        p.click('#slidesOpen')
+        p.click('#runSlides')
+        r=self.show_desk()
+        r.set_default_timeout(10000)
+        r.select_option('[data-fast=hallDelay]','-60')
+        r.check('[data-auto-id=hallKiss]')
+        r.locator('[data-due]').filter(has_text='Kiss Cam tra').wait_for()
+        r.click('[data-layout=simple]')
+        r.locator('[data-show-action=round]').first.click()
+        r.wait_for_selector('[data-automation][data-mode=plan]')
+        self.assertTrue(r.is_disabled('[data-auto-resume]'))
+        # Simulate a deadline elapsed while the quiz was on air.
+        p.evaluate('()=>{const now=Date.now();Date.now=()=>now+180000}')
+        r.click('[data-show-action=off]')
+        r.wait_for_selector('[data-auto-resume]:enabled')
+        self.assertIn('Kiss Cam · Ogni 1 min',r.inner_text('[data-auto-summary]'))
+        self.assertTrue(p.is_checked('#hallKiss'))
+        self.assertTrue(r.is_enabled('[data-hot=photo]'))
+        p.wait_for_timeout(1350)
+        self.assertTrue(p.is_hidden('#take'))
+        self.assertEqual(p.evaluate('testInputs'),[])
+        r.click('[data-auto-resume]')
+        import re
+        r.locator('[data-due]').filter(has_text=re.compile('Kiss Cam tra (60|5[0-9]) s')).wait_for()
+        r.click('[data-quick-pause]')
+        r.wait_for_selector('[data-quick-pause]:disabled')
+        self.assertTrue(p.is_checked('#hallKiss'))
+        r.click('[data-auto-clear]')
+        self.assertFalse(p.is_checked('#hallKiss'))
+        self.assertTrue(r.is_hidden('[data-automation]'))
+        r.close()
+
+    def test_p0_desk_hold_on_close_reload_and_local_resume(self):
+        p=self.p
+        r=self.show_desk()
+        r.click('[data-show-action=slides]')
+        r.check('[data-auto-id=autoMovie]')
+        r.check('[data-auto-id=autoGames]')
+        r.wait_for_selector('[data-automation][data-mode=plan]')
+        r.close()
+        p.wait_for_function("!document.documentElement.classList.contains('separateDirector')")
+        self.wait_saved("""async()=>{
+          const s=(await Nights.get(localStorage.getItem('nt-11-active')))?.settings
+          return s?.autoPaused && s.values.autoMovie && s.values.autoGames
+        }""")
+        p.reload()
+        p.click('#slidesOpen')
+        p.click('#runSlides')
+        p.keyboard.press('r')
+        p.wait_for_selector('#desk [data-auto-resume]:enabled')
+        for label in ('Video','Sfide'):
+            self.assertIn(label,p.inner_text('#desk [data-auto-summary]'))
+        p.click('#desk [data-auto-resume]')
+        p.wait_for_selector('#desk [data-auto-pause]')
+        self.wait_saved("async()=>(await Nights.get(localStorage.getItem('nt-11-active')))?.settings?.autoPaused===false")
+        p.keyboard.press('Alt+0')
+        p.wait_for_selector('#desk [data-automation]',state='hidden')
+        self.assertFalse(p.is_checked('#autoMovie'))
+        self.assertFalse(p.is_checked('#autoGames'))
+
+    def test_p0_desk_hold_festival_queue_and_crowd_consent(self):
+        p=self.p
+        r=self.festival_desk()
+        r.set_input_files('[data-fest-files]',Path(__file__).resolve().parents[1]/'dist/assets/villaggio.png')
+        r.check('[data-fest-media-auto]')
+        r.click('[data-tab=crowd]')
+        r.select_option('[data-crowd-mode]','background')
+        r.select_option('[data-fest-crowd-gap]','5')
+        r.check('[data-fest-crowd-auto]')
+        r.locator('[data-auto-summary]').filter(has_text='video in background').wait_for()
+        r.click('[data-tab=show]')
+        r.click('[data-show-action=go]')
+        r.wait_for_selector('[data-automation][data-mode=plan]')
+        p.wait_for_selector('#showScreen')
+        r.keyboard.press('Escape')
+        r.wait_for_selector('[data-auto-resume]:enabled')
+        self.assertIn('Palco',r.inner_text('[data-auto-summary]'))
+        self.assertIn('Crowd (senza ripresa)',r.inner_text('[data-auto-summary]'))
+        p.wait_for_timeout(5400)
+        self.assertTrue(p.is_hidden('#crowdScreen'))
+        self.assertFalse(p.locator('#palcoMedia img').count())
+        r.click('[data-auto-resume]')
+        p.wait_for_timeout(700)
+        self.assertTrue(p.is_hidden('#crowdScreen'))
+        p.wait_for_selector('#crowdScreen',timeout=9000)
+        self.assertTrue(p.is_hidden('#crowdRec'))
+        self.assertFalse(p.evaluate('testInputs.some(x=>x.camera)'))
+        r.close()
+
+    def test_p0_desk_settings_in_simple_and_return(self):
+        p=self.p
+        p.keyboard.press('r')
+        p.click('[data-layout=simple]')
+        p.click('[data-config]')
+        hub=p.locator('#desk [data-hub]')
+        self.assertEqual(hub.locator('[data-category]').count(),8)
+        self.assertTrue(hub.locator('[data-category=capture][aria-pressed=true]').is_visible())
+        self.assertEqual(p.locator('.quickRail button:visible').count(),6)
+        self.assertTrue(p.is_hidden('.deskGrid'))
+        hub.locator('[data-fast=hallDelay]').select_option('-180')
+        self.assertFalse(p.is_checked('#hallKiss'))
+        hub.locator('[data-auto-id=hallKiss]').check()
+        hub.locator('[data-fast=photoSec]').fill('8')
+        hub.locator('[data-fast=photoSec]').press('Tab')
+        self.assertEqual(p.input_value('#photoSec'),'8')
+        self.assertEqual(p.input_value('#hallDelay'),'-180')
+        self.assertTrue(p.is_checked('#hallKiss'))
+        hub.locator('[data-option=photoLines]').click()
+        p.wait_for_selector('#intervals[open] details[open] #photoLines:focus')
+        p.keyboard.press('Escape')
+        p.wait_for_selector('#desk[open] [data-option=photoLines]:focus')
+        self.assertTrue(p.is_visible('[data-hub] [data-fast=photoSec]'))
+        p.keyboard.press('Escape')
+        self.assertTrue(hub.is_hidden())
+        self.assertTrue(p.is_visible('#desk[open]'))
+        self.assertEqual(p.get_attribute('[data-layout=simple]','aria-pressed'),'true')
+        self.assertEqual(p.locator('.fastFields [data-fast]').count(),20)
+        self.assertTrue(p.is_hidden('#slidesView'))
+        self.assertEqual(p.evaluate('testInputs'),[])
+
+    def test_p0_desk_settings_browse_and_restore(self):
+        p=self.p
+        p.set_viewport_size(dict(width=375,height=800))
+        p.click('#gear')
+        p.click('[data-hub-home]')
+        p.wait_for_selector('#desk[open] [data-hub]')
+        for key in ['capture','display','devices','branding','program','draw','final','event']:
+            p.click('[data-category='+key+']')
+            self.assertEqual(p.locator('[data-category][aria-pressed=true]').count(),1)
+            self.assertEqual(p.locator('#desk [data-fast]').count(),20)
+            self.assertEqual(p.locator('[data-act=settings]').count(),1)
+            self.assertTrue(p.eval_on_selector('#desk','e=>e.scrollWidth<=e.clientWidth+1'),key)
+        p.click('[data-category=program]')
+        self.assertTrue(p.is_disabled('[data-option=clubs]'))
+        self.assertIn('usa separa regia',p.inner_text('[data-option=clubs]').casefold())
+        p.click('[data-config]')
+        p.click('[data-config]')
+        self.assertEqual(p.get_attribute('[data-category=program]','aria-pressed'),'true')
+        p.click('[data-category=final]')
+        p.click('[data-option=deadline]')
+        p.wait_for_selector('#slidesConfig[open] #countEnabled:focus')
+        self.assertFalse(p.is_checked('#countEnabled'))
+        self.assertTrue(p.is_hidden('#slidesView'))
+        self.assertEqual(p.evaluate('testInputs'),[])
+
+    def test_p0_desk_settings_detached_private(self):
+        p=self.p
+        p.keyboard.press('r')
+        p.click('[data-layout=simple]')
+        p.click('[data-config]')
+        with p.expect_popup() as popup:
+            p.click('[data-act=pop]')
+        r=popup.value
+        r.on('pageerror',lambda e:self.errors.append(str(e)))
+        r.set_default_timeout(8000)
+        r.click('[data-config]')
+        r.wait_for_selector('[data-quick]:focus')
+        self.assertTrue(r.is_disabled('[data-option=photoLines]'))
+        self.assertIn('finestra principale',r.inner_text('[data-option=photoLines]').casefold())
+        r.select_option('[data-hub] [data-fast=duration]','20')
+        r.fill('[data-hub] [data-fast=videoSec]','7')
+        r.press('[data-hub] [data-fast=videoSec]','Tab')
+        self.assertEqual(p.input_value('#duration'),'20')
+        self.assertEqual(p.input_value('#videoSec'),'7')
+        r.click('[data-category=program]')
+        r.click('[data-option=clubs]')
+        r.wait_for_selector('[data-edit-clubs][open] summary:focus')
+        self.assertTrue(r.is_hidden('[data-hub]'))
+        r.fill('[data-find] input','torneo')
+        r.press('[data-find] input','Enter')
+        r.wait_for_selector('[data-cups][open] summary:focus')
+        self.assertEqual(p.locator('dialog[open]').count(),0)
+        self.assertTrue(p.is_hidden('#showScreen'))
+        self.assertEqual(p.evaluate('testInputs'),[])
+        r.close()
+
+    def test_p0_desk_layout_and_search(self):
+        p=self.p
+        p.keyboard.press('r')
+        p.click('#desk [data-layout=simple]')
+        self.assertTrue(p.is_hidden('#desk [data-fast=duration]'))
+        self.assertTrue(p.is_visible('#desk [data-hot=photo]'))
+        self.assertTrue(p.is_disabled('#desk [data-hot=photo]'))
+        self.assertIn('Slideshow',p.inner_text('#desk [data-hint]'))
+        search=p.locator('#desk [data-find] input')
+        for key in ['scatta','scaletta','quiz']:
+            search.fill(key)
+            self.assertGreater(p.locator('#desk .matches button:enabled').count(),0)
+            search.press('Enter')
+        self.assertTrue(p.is_visible('#desk [data-pane=show]'))
+        self.assertTrue(p.is_hidden('#desk [data-pane=show] details:first-of-type'))
+        p.reload()
+        p.click('#deskHome')
+        self.assertEqual(p.get_attribute('#desk [data-layout=simple]','aria-pressed'),'true')
+        p.click('#desk [data-layout=advanced]')
+        p.locator('#desk [data-fast=duration]').wait_for()
+        p.click('#desk [data-config]')
+        p.wait_for_selector('#desk [data-options]:focus')
+        p.click('#desk [data-act=settings]')
+        p.wait_for_selector('#settings[open]')
+
+    def test_p0_desk_photo_break_and_return(self):
+        p=self.p
+        p.evaluate("document.getElementById('photoSec').value='1'")
+        r=self.show_desk()
+        r.set_viewport_size(dict(width=1024,height=680))
+        r.click('[data-layout=simple]')
+        r.locator('[data-show-action=round]').first.click()
+        r.locator('[data-show-action=answer]').first.click()
+        r.locator('[data-scene]').filter(has_text='Quiz').wait_for()
+        r.wait_for_selector('[data-hot=photo]:disabled')
+        r.click('[data-tab=show]')
+        self.assertTrue(p.is_visible('#showScreen'))
+        r.click('[data-jump]')
+        r.wait_for_selector('[data-hot=photo]:enabled')
+        r.evaluate('window.scrollTo(0,document.body.scrollHeight)')
+        self.assertLess(r.locator('[data-hot=photo]').bounding_box()['y'],200)
+        r.click('[data-hot=photo]')
+        p.wait_for_selector('#take[data-kind=photo].printed #previewFrame img')
+        self.assertFalse(p.is_visible('#take.scenic'))
+        r.keyboard.press('Escape')
+        r.click('[data-show-action=resume]')
+        p.locator('#showScreen output').filter(has_text='1 / 3').wait_for()
+        r.click('[data-show-action=off]')
+        self.assertTrue(p.is_hidden('#showScreen'))
+        self.assertTrue(r.is_visible('[data-show-action=resume]'))
+        r.close()
+
+    def test_p0_desk_preserve_step_and_timer_hint(self):
+        p=self.open_theme('birthday')
+        r=self.show_desk()
+        p.evaluate("document.getElementById('countEnabled').checked=true")
+        r.click('[data-show-action=go]')
+        self.assertIn('Countdown',r.inner_text('[data-note]'))
+        p.evaluate("document.getElementById('countEnabled').checked=false")
+        r.select_option('[data-momento]',index=1)
+        r.click('[data-show-action=go]')
+        r.click('[data-show-action=podium]')
+        r.click('[data-show-action=next]')
+        self.assertEqual(p.inner_text('#showScreen h2'),'Quiz')
+        r.click('[data-pane=show] details:first-of-type summary')
+        r.select_option('[data-momento]',index=0)
+        r.click('[data-show-action=down]')
+        r.click('[data-show-action=next]')
+        self.assertIn('torta',p.inner_text('#showScreen h2'))
+        r.close()
+
+    def test_p0_desk_hotkey_plain_photo(self):
+        p=self.p
+        r=self.show_desk()
+        r.click('[data-show-action=slides]')
+        r.wait_for_selector('[data-hot=photo]:enabled')
+        # Hold a real fake-device stream until after Esc and the next shortcut.
+        p.evaluate("""()=>{
+          const md=navigator.mediaDevices,get=md.getUserMedia.bind(md)
+          window.photoStreams=[]
+          md.getUserMedia=async o=>{
+            const s=await get(o)
+            photoStreams.push(s)
+            await new Promise(resolve=>window.releasePhoto=resolve)
+            return s
+          }
+        }""")
+        r.keyboard.press('p')
+        p.wait_for_selector('#take[data-kind=photo]:visible')
+        p.wait_for_function('photoStreams.length===1')
+        r.keyboard.press('Escape')
+        p.wait_for_selector('#take',state='hidden')
+        r.keyboard.press('c')
+        p.wait_for_selector('#take[data-kind=kiss]:visible')
+        p.evaluate('releasePhoto()')
+        p.wait_for_selector('#take[data-kind=kiss] #cue:visible')
+        self.assertEqual(p.evaluate('testInputs.length'),1)
+        r.keyboard.press('Escape')
+        p.wait_for_selector('#take',state='hidden')
+        p.wait_for_function("photoStreams[0].getTracks().every(t=>t.readyState==='ended')")
+        # With no successor a late stream must be stopped immediately.
+        r.keyboard.press('p')
+        p.wait_for_function('photoStreams.length===2')
+        r.keyboard.press('Escape')
+        p.wait_for_selector('#take',state='hidden')
+        p.evaluate('releasePhoto()')
+        p.wait_for_function("photoStreams[1].getTracks().every(t=>t.readyState==='ended')")
+        self.assertTrue(p.is_hidden('#take'))
+        r.close()

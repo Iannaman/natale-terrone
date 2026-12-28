@@ -70,10 +70,11 @@ details{margin:17px 0;overflow-wrap:anywhere}summary{cursor:pointer}#notice{colo
 <small id="count"></small><div id="grid"></div></section>
 </main>
 <dialog id="viewer"><div class="row"><button id="prev" aria-label="Precedente">←</button><button id="star">♡</button><a id="download">Scarica originale</a><button id="close">Chiudi ×</button><button id="next" aria-label="Successivo">→</button></div><p id="caption"></p><div id="stage"></div></dialog>
-<script src="stage-themes.js?v=11.8-beta.1"></script>
-<script src="evolution.js?v=11.8-beta.1"></script>
-<script src="show-plan.js?v=11.8-beta.1"></script>
-<script src="event-store.js?v=11.8-beta.1"></script>
+<script src="stage-themes.js"></script>
+<script src="control-protocol.js"></script>
+<script src="evolution.js"></script>
+<script src="show-plan.js"></script>
+<script src="event-store.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), put=(id,t)=>$(id).textContent=t, pad=n=>String(n).padStart(2,'0');

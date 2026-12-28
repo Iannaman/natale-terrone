@@ -23,7 +23,7 @@ window.SceneCatalog=(()=>{
  }
  const items=[
   ['welcome','Benvenuto','salute'],['slides','Slideshow','media'],['hall','Giostra','media'],
-  ...StagePlan.games.map(k=>[k,({poll:'Voto',mime:'Mimo'})[k]||StagePlan.labels[k],'game']),
+  ...StagePlan.games.map(k=>[k,StageProtocol.scenes[k].short||StagePlan.labels[k],'game']),
   ['premi','Premiazione','salute'],
   ['backTree','Sorteggio','salute'],['moment','Annuncio','salute'],['podium','Podio','salute'],
   ['finale','Finale','media'],['guest','Live Guest','tool'],['crowd','Crowd Control','tool']
@@ -119,7 +119,7 @@ window.SceneCatalog=(()=>{
     const active=b.dataset.tile===v.live&&!local.black
     if(b.hasAttribute('data-on-air')!==active)b.toggleAttribute('data-on-air',active)
    }
-   text(q('cue-source'),selected+(v.privateName?' · '+v.privateName:'')+' · '+v.count+' / 20 in scaletta')
+   text(q('cue-source'),selected+(v.privateName?' · '+v.privateName:'')+' · '+v.count+' / '+P.maxSteps+' in scaletta')
    set(preview.dataset,'mode',key)
    set(preview.dataset,'frame',local.frame)
    preview.classList.toggle('cueOrb',!!local.frame)
@@ -155,8 +155,8 @@ window.SceneCatalog=(()=>{
     active&&(api.remote||fromMain)?'Già in onda':fromMain?tree?'Torna al sorteggio':'Configura e apri':
     !api.remote?'Separa per la diretta':step?'In onda · passo '+(v.index+1):'Metti in onda')
    set(add,'hidden',tool)
-   set(add,'disabled',v.count>=20||v.confirming)
-   text(add,v.count>=20?'Scaletta piena · 20 / 20':'Aggiungi in coda')
+   set(add,'disabled',v.count>=P.maxSteps||v.confirming)
+   text(add,v.count>=P.maxSteps?'Scaletta piena · 20 / 20':'Aggiungi in coda')
   }
   box.updateCatalog=update
   box.selectCue=choose

@@ -31,14 +31,14 @@ if /i "%~1"=="OSPITE" goto :guest
 if /i "%~1"=="AVVII" goto :avvii
 if /i "%~1"=="RAPIDO" goto :quick
 if /i "%~1"=="NOTTE" goto :overnight
-echo   1   Rapido       140 test + ZIP +  2 minuti di serata
-echo   2   Standard     140 test + ZIP + 30 minuti di serata
-echo   3   Resistenza   140 test + ZIP +  8 ore di serata
-echo   4   Solo i 140 test funzionali
+echo   1   Rapido       tutti i test + ZIP +  2 minuti di serata
+echo   2   Standard     tutti i test + ZIP + 30 minuti di serata
+echo   3   Resistenza   tutti i test + ZIP +  8 ore di serata
+echo   4   Solo tutti i test funzionali
 echo   5   Solo serata di 5 minuti con webcam e microfono REALI
 echo   6   Rigenera il rapporto dell'ultima esecuzione
 echo   7   Verifica 20 avvii con regia in profili puliti
-echo   8   Solo Live Guest - 12 prove simulate
+echo   8   Solo Live Guest - prove ospite simulate
 echo   0   Esci
 echo.
 echo   Le prove 1-4 usano dispositivi simulati.

@@ -6,13 +6,14 @@ import re
 from pathlib import Path
 import shutil
 import subprocess
+import tempfile
 from html.parser import HTMLParser
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'dist'
 FILES = [
-    'index.html', 'archivio.html', 'stage-themes.js', 'themes.css', 'arena.js','smorfia.js','borgo.js','evolution.js','show-plan.js', 'passage.js', 'show-desk.js', 'scene-catalog.js', 'projection-monitor.js', 'desk-control.js','audience.js', 'participation.js', 'stagebrio.js', 'presentation.js', 'live-guest.js', 'live-guest.css', 'mixer.js', 'av-session.js', 'crowd-record.js', 'crowd-fx.js', 'gingerbread.js', 'festival.js', 'festival.css', 'app.js', 'style.css', 'frames.css', 'cam-scene.js', 'serate.css', 'serate.js', 'event-store.js', 'recovery.js', 'regia.js', 'regia.css', 'media-jobs.js', 'title.js', 'logo.js', 'logo.css',
+    'index.html', 'archivio.html', 'control-protocol.js', 'capture-engine.js', 'remote-director.js', 'stage-themes.js', 'themes.css', 'arena.js','smorfia.js','borgo.js','evolution.js','show-plan.js', 'passage.js', 'round-controller.js', 'show-desk.js', 'scene-catalog.js', 'projection-monitor.js', 'desk-control.js','audience.js', 'participation.js', 'stagebrio.js', 'presentation.js', 'live-guest.js', 'live-guest.css', 'mixer.js', 'av-session.js', 'crowd-record.js', 'crowd-fx.js', 'gingerbread.js', 'festival.js', 'festival.css', 'app.js', 'style.css', 'frames.css', 'cam-scene.js', 'serate.css', 'serate.js', 'event-store.js', 'recovery.js', 'regia.js', 'regia.css', 'media-jobs.js', 'title.js', 'logo.js', 'logo.css',
     'assets/borgo.webp', 'assets/albero.png', 'assets/doppietta.mp3', 'assets/festa.mp3',
     'assets/personaggi.png', 'assets/ritornello.mp3', 'assets/scoiattolo.png',
     'assets/slitta.png', 'assets/titolo.png', 'assets/villaggio.png',
@@ -48,7 +49,58 @@ class Page(HTMLParser):
         if tag == 'script':
             self.inline = False
 
+def stamp_assets(out, version):
+    """Fingerprint dependencies before the page that links them, including CSS images."""
+    def versioned(ref):
+        parts=urlsplit(ref)
+        if parts.scheme or parts.netloc or not parts.path:
+            return ref
+        path=(out/unquote(parts.path).lstrip('/')).resolve()
+        if not path.is_relative_to(out.resolve()) or not path.is_file():
+            raise ValueError(f'Missing dependency {ref}')
+        digest=hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+        fragment='#'+parts.fragment if parts.fragment else ''
+        return f'{parts.path}?v={version}&h={digest}{fragment}'
+
+    for sheet in out.glob('*.css'):
+        source=sheet.read_text(encoding='utf-8')
+        pattern=r"""url\(\s*(['"]?)([^'")\s]+)\1\s*\)"""
+        css=re.sub(pattern,lambda m:'url("'+versioned(m[2])+'")',source)
+        sheet.write_text(css,encoding='utf-8',newline='')
+    for page in out.glob('*.html'):
+        source=page.read_text(encoding='utf-8')
+        pattern=r"""((?:src|href)=["'])([^"']+\.(?:css|js))(\?[^"']*)?(?=["'])"""
+        html=re.sub(pattern,lambda m:m[1]+versioned(m[2]).replace('&','&amp;'),source)
+        page.write_text(html,encoding='utf-8',newline='')
+
+
 def build(out, local=False, sala=False):
+    # Fail before touching a working build. Never remove a non-generated tree.
+    if out.exists() and any(out.iterdir()):
+        manifest=out/'build-manifest.json'
+        if not manifest.is_file():
+            raise ValueError(f'Distribuzione non riconosciuta: {out}')
+        expected=json.loads(manifest.read_text(encoding='utf-8'))['files']
+        for path in out.rglob('*'):
+            name=path.relative_to(out).as_posix()
+            if path.is_symlink() or path.is_file() and (name not in expected and path!=manifest or
+               name.startswith('immagini/') and hashlib.sha256(path.read_bytes()).hexdigest()!=expected[name]):
+                raise ValueError(f'Conserva i file personali prima di ricostruire: {path}')
+    with tempfile.TemporaryDirectory(dir=out.parent,prefix='.stagebrio-build-') as tmp:
+        target=Path(tmp)/'dist'
+        prepare(target,local,sala)
+        backup=Path(tmp)/'old'
+        if out.exists():
+            out.rename(backup)
+        try:
+            target.rename(out)
+        except OSError:
+            if backup.exists():
+                backup.rename(out)
+            raise
+
+
+def prepare(out, local, sala):
     node = shutil.which('node')
     if not node and not local:
         raise RuntimeError('Node.js necessario per la validazione completa CI.')
@@ -61,12 +113,6 @@ def build(out, local=False, sala=False):
             raise ValueError(f'Risorsa sorgente mancante o vuota: {name}')
     # Diagnostics, operator labels, cached assets and kit must identify the same release.
     version=re.search(r"const version='([^']+)'",(ROOT/'stagebrio.js').read_text(encoding='utf-8')).group(1)
-    for page in ['index.html','archivio.html']:
-        versions=re.findall(r'\?v=([^"]+)',(ROOT/page).read_text(encoding='utf-8'))
-        if set(versions)!={version}:
-            raise ValueError(f'Versione degli asset incoerente in {page}')
-    if out.exists():
-        shutil.rmtree(out)
     for name in FILES:
         dest = out / name
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -76,6 +122,7 @@ def build(out, local=False, sala=False):
     if sala:
         for name in ('sala.html', 'sala-media.js'):
             shutil.copyfile(ROOT / 'collaudo' / name, out / name)
+    stamp_assets(out,version)
     for page in out.glob('*.html'):
         parser = Page(out, node)
         parser.feed(page.read_text(encoding='utf-8'))

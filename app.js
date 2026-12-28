@@ -1435,7 +1435,7 @@ let analyser,bins,raf,pulse=0,analyzed=false,lastPaint=0
 const styles10=!classic?['Rotazione automatica','Luci','Corona','Aurora','Stella','Tunnel stellare']:['Rotazione automatica','Luci di Natale','Corona di ghiaccio','Aurora boreale','Fiocco di neve','Tunnel stellare']
 const hall=$('hall'),hallSetup=$('hallConfig'),hallFloor=$('hallFloor'),hallPen=hallFloor.getContext('2d')
 let inHall=false,hallMeter=null,hallInput=null,hallStream=null,hallTicket=0,hallFrame=0,hallLast=0,styleSince=0
-let livePass={},passSong=null,songNotice=''
+let livePass={}
 const passRoll=()=>livePass.scroll?livePass.scroll==='on':check('roll')
 const passFrame=()=>!!livePass.frame||check(inHall?'orbEnabled':'slideOrb')
 for(const id of ['hallStyle','alarmStyle','liveStyle']){
@@ -2196,13 +2196,8 @@ function initCameraMode(){
  updateMediaLinks();planTake()
 }
 $('toggleAuto').onclick=()=>{disableAuto();nt.dirty()}
-function stopCamera(take){
- clearInterval(take.counter);clearTimeout(take.stopTimer);clearTimeout(take.startTimer)
- if(take.recorder&&take.recorder.state!=='inactive')try{take.recorder.stop()}catch{}
- take.stopComposition?.();take.releaseMix?.();take.releaseMix=null
- take.stream?.getTracks().forEach(track=>track.stop())
- if(take.video){take.video.pause();take.video.srcObject=null;take.video.remove()}
-}
+const {stopCamera,movieSource,encodePhoto}=StageCapture.compositor(branding,cookieArt)
+const cameraInput=StageCapture.camera((opts,automatic)=>inputs.get(opts,automatic))
 function finishTake(take){
  if(take!==currentTake)return
  window.camScene?.stop();currentTake=null;$('cue').hidden=true;stopCamera(take);takeBox.hidden=true;branding.project(inHall?'hall':'slides');$('recordBadge').hidden=true
@@ -2235,34 +2230,6 @@ function clockTake(take,duration,tick,done){
 }
 // The projected overlay never enters the recording. Keep the original audio
 // tracks and allocate a second video track only for watermarked movies.
-function movieSource(take){
- const paint=branding.painter('video')
- if(!paint)return take.stream
- const v=take.video,canvas=document.createElement('canvas')
- canvas.width=v.videoWidth;canvas.height=v.videoHeight
- const ctx=canvas.getContext('2d',{alpha:false})
- // Rasterize the static title/logo once at output size. The browser can
- // composite two images without re-scaling or reading pixels back each frame.
- const overlay=document.createElement('canvas')
- overlay.width=canvas.width;overlay.height=canvas.height
- paint(overlay.getContext('2d'))
- let frame
- function draw(){
-  ctx.drawImage(v,0,0,canvas.width,canvas.height)
-  ctx.drawImage(overlay,0,0)
-  frame=v.requestVideoFrameCallback?v.requestVideoFrameCallback(draw):requestAnimationFrame(draw)
- }
- const output=canvas.captureStream(30)
- take.stopComposition=()=>{
-  if(v.requestVideoFrameCallback)v.cancelVideoFrameCallback(frame)
-  else cancelAnimationFrame(frame)
-  output.getVideoTracks().forEach(t=>t.stop())
-  overlay.width=overlay.height=1
- }
- for(const audio of take.stream.getAudioTracks())output.addTrack(audio)
- draw()
- return output
-}
 let finishingMovies=0
 function recordMovie(take){
  try{
@@ -2306,34 +2273,6 @@ function recordMovie(take){
  }catch{failedTake(take,'Registrazione video non supportata. Prova Chrome o Edge.')}
 }
 let encodingPhotos=0
-async function encodePhoto(c){
-  if(!cookieArt.naturalWidth){
-   try{await cookieArt.decode()}catch{}
-  }
-  const paint=branding.painter('photo'),p=c.getContext('2d')
-  const encode=async()=>{
-   try{
-    const jpeg=await new Promise(resolve=>{
-     const timeout=setTimeout(()=>resolve(null),5000)
-     try{c.toBlob(blob=>{clearTimeout(timeout);resolve(blob)},'image/jpeg',.95)}
-     catch{clearTimeout(timeout);resolve(null)}
-    })
-    if(jpeg?.size&&jpeg.type==='image/jpeg')return jpeg
-   }catch{}
-   const url=c.toDataURL('image/jpeg',.95)
-   if(!url.startsWith('data:image/jpeg;base64,'))throw Error('JPEG non disponibile')
-   const raw=atob(url.split(',')[1])
-   if(!raw.length)throw Error('JPEG vuoto')
-   return new Blob([Uint8Array.from(raw,x=>x.charCodeAt(0))],{type:'image/jpeg'})
-  }
-  const clean=await encode()
-  let blob=clean,warning=''
-  if(paint){
-   try{paint(p);blob=await encode()}
-   catch{warning='Grafica non disponibile. Salvato lo scatto originale.'}
-  }
-  return {blob,clean,warning}
-}
 async function snapPhoto(take){
  const folder=saveDir
  encodingPhotos++
@@ -2358,7 +2297,6 @@ async function snapPhoto(take){
  }catch{lastSave='Foto non salvata. Verifica la webcam e lo spazio disponibile.';failedTake(take,lastSave)}
  finally{encodingPhotos--}
 }
-let manualPhotoOpening=null
 async function beginTake(movie,kind=movie?'video':'kiss',automatic=false){
  if(automatic&&(loadFailure||lowReserve()||recoveryError))return
  if(showDesk?.cover||mixer.black||guest?.active||film||$('devices').open||$('desk').open)return
@@ -2388,19 +2326,8 @@ async function beginTake(movie,kind=movie?'video':'kiss',automatic=false){
    if(take!==currentTake)return
   }
   const options={video:camConstraints(),audio:movie&&!inHall&&check('clipAudio')?selectedInput('micChoice'):false}
-  let stream
-  if(!movie&&!automatic){
-   // Esc can close a photo before getUserMedia resolves. Only another explicit
-   // photo with identical settings can take ownership of that pending request.
-   const key=JSON.stringify(options)
-   if(manualPhotoOpening?.key!==key)manualPhotoOpening={key,request:inputs.get(options)}
-   const opening=manualPhotoOpening
-   opening.owner=take
-   try{stream=await opening.request}
-   finally{if(manualPhotoOpening===opening)manualPhotoOpening=null}
-   if(opening.owner!==take)return
-  }else stream=await inputs.get(options,automatic)
-  if(currentTake!==take){stream.getTracks().forEach(t=>t.stop());return}
+  const stream=await cameraInput.acquire(take,options,automatic,()=>currentTake===take)
+  if(!stream)return
   take.stream=stream
   if(movie&&inHall&&check('clipAudio')){
    const mic=hallStream?.getAudioTracks()[0]
@@ -2724,7 +2651,7 @@ function endConsumers(){
  if(inHall){stopHallMic();micProblem('Ingressi spenti. Premi Riprova microfono per riattivarlo.')}
 }
 function releaseInputs(force=false){
- manualPhotoOpening=null
+ cameraInput.reset()
  remoteBoard?.clearConsent?.()
  const held=inputs.pending||inputs.active
  inputs.close()
@@ -3455,8 +3382,8 @@ function refreshDesk(box){
   reflect(b,'title',tip)
  }
  const song=q('[data-song-toggle]')
- reflect(song,'hidden',!passSong)
- if(passSong)setText(song,passSong.paused?'Riproduci brano':'Pausa brano')
+ reflect(song,'hidden',!passPlayer.loaded)
+ if(passPlayer.loaded)setText(song,passPlayer.paused?'Riproduci brano':'Pausa brano')
  box.syncOperator?.()
  box.syncOptions?.(preparing)
 }
@@ -3590,30 +3517,12 @@ function wireStudio(box){
  }
 }
 
-// Apply an isolated snapshot only when going on air. Global preferences stay untouched.
-function playPassSong(){
- const audio=passSong
- if(!audio)return
- songNotice=''
- audio.play().catch(e=>{
-  if(passSong===audio&&e.name!=='AbortError')songNotice='Brano in pausa. Premi Riproduci brano o verifica il file.'
- })
-}
+const passPlayer=PassagePlayer(mixer,disposeAudio)
 function switchPass(step){
- if(passSong){disposeAudio(passSong);passSong=null}
  livePass=step?{...step}:{}
  mixer.passage(livePass)
  view.toggleAttribute('data-hide-mark',livePass.decor==='hide')
- songNotice=''
- if(livePass.music==='file'){
-  const file=Passage.track(step)
-  if(file){
-   passSong=new Audio(URL.createObjectURL(file))
-   passSong.loop=true
-   mixer.link(passSong,'music',1,false,true)
-   playPassSong()
-  }else songNotice='Sottofondo assente. Ricollega il brano in Modifica ordine e durate.'
- }
+ passPlayer.load(step)
 }
 showDesk=createShowDesk(nt,{
  song(file){
@@ -3656,71 +3565,19 @@ showDesk=createShowDesk(nt,{
  },
  release(){switchPass(null);pauseAuto();hallButtons();updateOrb();resumeAlbum();planTake();schedule()}
 })
-// The control channel carries only typed scene IDs and operational labels.
-// The optional projection monitor has its own consent and transport.
-function phoneState(consent){
- const s=showDesk.state
- const plan=nt.row.show.steps.map(step=>[step.key,step.seconds,!!step.star])
- const phase=s.phase,allowed=[]
- const automation=automationStatus().mode
- if(automation==='ready')allowed.push('pauseAuto')
- const can=s.canRun&&!document.hidden&&!pendingChoice
- const media=consent&&inputs.active&&!view.hidden&&!showDesk.cover&&can&&!lowReserve()&&!recoveryError
- if(!mixer.black)allowed.push(mixer.quiet?'sound':'mute','softer','louder')
- if(can){
-  if(showDesk.active)allowed.push('free')
-  if(view.hidden||showDesk.cover||inHall)allowed.push('slides')
-  if(s.next&&!StagePlan.manual(s.next)&&!['open','paused','closed'].includes(phase))allowed.push('next')
-  if(!phase||phase==='revealed'){
-   plan.forEach(([key],i)=>{if(StagePlan.mobile.includes(key)&&showDesk.available(key))allowed.push('step'+i)})
-   for(const scene of StagePlan.mobile)if(scene!==s.key&&showDesk.available(scene))allowed.push('cue-'+scene)
-   if(s.key==='tombola'){if(s.canDraw)allowed.push('draw')}
-   else if(StageEvolution.online(s.key)){if(s.canChallenge)allowed.push(s.key)}
-   else if(s.key==='duello')allowed.push('duello')
-   else if(!['premi','lupi'].includes(s.key)){
-    const kind=['mime','poll'].includes(s.key)?s.key:'quiz'
-    if(showDesk.available(kind))allowed.push(kind)
-   }
-  }
-  if(phase==='open'){
-   allowed.push('pause','close')
-   if(!StageEvolution.online(s.kind)&&s.kind!=='duello')s.answers.forEach((v,i)=>{
-    if(s.kind==='mime'&&s.team!==i)return
-    for(const pick of v===null?(s.kind==='quiz'?'012':'01'):'x')allowed.push('pick'+i+pick)
-   })
-  }
-  if(!view.hidden&&!showDesk.cover){
-   if(inHall)allowed.push('effect')
-   if(files.length>1&&(!inHall||!$('movieOrb').hidden))allowed.push('picture')
-  }
-  if(phase==='paused'&&s.linked)allowed.push('resume')
-  if(phase==='closed'&&s.key==='duello'&&s.kind==='duello')allowed.push('judge0','judge1','judge2')
-  if(phase==='closed'&&s.key===s.kind&&s.canReveal)allowed.push('reveal')
-  if(media){
-   allowed.push('photo','kiss')
-   if(!inHall||!check('clipAudio')||hallStream?.active)allowed.push('video')
-  }
- }
- const air=mixer.black?'Buio':currentTake?games[currentTake.kind].name+' in corso':film?'Proiezione':guest?.active?'Ospite':s.label||(!view.hidden?inHall?'Giostra':'Slideshow':'Inizio')
- return {allowed,air,automation,plan,hidden:nt.row.show.hiddenGames||[],teams:s.teams,...(s.duel?{duel:s.duel}:{}),cursor:nt.row.show.index+1,next:s.nextLabel||'',phase,muted:mixer.quiet,volume:+$('level').value,
-  epoch:s.epoch,seconds:phase==='open'?Math.ceil(s.left/1000):0,hint:!can?'Attendi o verifica la regia del PC.':s.key==='tombola'?s.boardHint:StageEvolution.online(s.key)&&!s.canChallenge?'Verifica Pubblico e preparazione del gioco sul PC.':showDesk.cover?'Vai alle foto per scattare.':!consent?'Riprese da autorizzare sul PC.':!media?'Avvia Slideshow e verifica webcam e spazio sul PC.':'Webcam del PC pronta.'}
-}
-function phoneCommand(key){
- if(key==='free')return showDesk.suspend()
- if(/^step\d+$/.test(key)){
-  const step=nt.row.show.steps[Number(key.slice(4))]
-  if(step&&StagePlan.mobile.includes(step.key))showDesk.take(step.key,step)
-  return
- }
- if(key==='pauseAuto')return pauseAuto()
- if(key.startsWith('cue-')&&StagePlan.mobile.includes(key.slice(4)))return showDesk.take(key.slice(4))
- if(['mute','sound'].includes(key))emergency('quiet')
- else if(['softer','louder'].includes(key))mixer.set('music',Math.min(100,Math.max(0,+$('level').value+(key==='softer'?-5:5))))
- else if(key==='picture')$('skipSlide').click()
- else if(key==='effect')remoteBoard?.querySelector('[data-act=visual]').click()
- else if(key==='photo'||key==='video'||key==='kiss')beginTake(key==='video',key,true)
- else showDesk.command(key)
-}
+const handset=RemoteDirector.connect(showDesk,nt.row.show,consent=>({
+ consent,capture:inputs.active,projecting:!view.hidden,hall:inHall,visible:!document.hidden,
+ canOperate:!pendingChoice,storageReady:!lowReserve()&&!recoveryError,
+ videoReady:!inHall||!check('clipAudio')||hallStream?.active,
+ hasPictures:files.length>1&&(!inHall||!$('movieOrb').hidden),
+ automation:automationStatus().mode,black:mixer.black,muted:mixer.quiet,volume:+$('level').value,
+ activity:currentTake?games[currentTake.kind].name+' in corso':film?'Proiezione':guest?.active?'Ospite':''
+}),{
+ pauseAuto,quiet:()=>emergency('quiet'),
+ volume:delta=>mixer.set('music',Math.min(100,Math.max(0,+$('level').value+delta))),
+ picture:()=>$('skipSlide').click(),effect:()=>remoteBoard?.querySelector('[data-act=visual]').click(),
+ capture:key=>beginTake(key==='video',key,true)
+})
 function wireDesk(box){
  showDesk.bind(box,box!==board)
  if(box!==board){
@@ -3735,7 +3592,7 @@ function wireDesk(box){
  }
  box.syncFestival=festival.bind(box)
  box.querySelector('[data-session-toggle]').onclick=toggleSession
- box.querySelector('[data-song-toggle]').onclick=()=>{if(passSong)passSong.paused?playPassSong():passSong.pause()}
+ box.querySelector('[data-song-toggle]').onclick=()=>passPlayer.toggle()
  wireStudio(box)
  DeskControl.bind(box,{
   detached:box!==board,
@@ -3743,13 +3600,12 @@ function wireDesk(box){
   capture:()=>inputs.active,
   automationStatus,pauseAuto,resumeAuto,
   clearAuto:()=>{if(automationStatus().canClear){disableAuto();nt.dirty()}},
-  phoneState:phoneState,
+  ...handset,
   projectionVisible:()=>!document.hidden&&!mixer.black&&!document.querySelector('dialog[open]')&&!!remoteBoard,
-  dispatch:phoneCommand,
   jump:()=>showDesk.command('slides'),
   off:()=>showDesk.suspend(),
-  resume:()=>showDesk.command('resume'),
-  hint:()=>songNotice|| (mixer.black?'Ripristina la proiezione per continuare.':currentTake?'Ripresa in corso · Esc per annullare':guest?.active?'Disconnetti Live Guest per scattare.':showDesk.cover?'Riprese sospese durante '+showDesk.state.label+'. Vai alle foto per scattare.':view.hidden?'Per scattare avvia Slideshow o Giostra.':film||activeAlarm||priorTimer?'Attendi la fine della proiezione.':showDesk.active?'Scaletta attiva · riprese automatiche sospese':saveDir?'Salvataggio nella cartella della serata':'Salvataggio tramite download')
+  resume:closed=>showDesk.command(closed?'return-round':'resume'),
+  hint:()=>passPlayer.notice|| (mixer.black?'Ripristina la proiezione per continuare.':currentTake?'Ripresa in corso · Esc per annullare':guest?.active?'Disconnetti Live Guest per scattare.':showDesk.cover?'Riprese sospese durante '+showDesk.state.label+'. Vai alle foto per scattare.':view.hidden?'Per scattare avvia Slideshow o Giostra.':film||activeAlarm||priorTimer?'Attendi la fine della proiezione.':showDesk.active?'Scaletta attiva · riprese automatiche sospese':saveDir?'Salvataggio nella cartella della serata':'Salvataggio tramite download')
  })
  if(box===board){
   box.querySelector('[data-phone-open]').onclick=openPhone

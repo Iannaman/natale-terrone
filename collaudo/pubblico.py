@@ -8,7 +8,7 @@ import time
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from qr_regia import address_qr
-from telecomando import MobileServer, Denied, require
+from telecomando import MobileServer, Denied, require, PROTOCOL
 
 LIMIT = 60
 REACTIONS = ('clap','heart','fire')
@@ -20,7 +20,7 @@ def clean(value, size):
     return value.strip()
 
 
-CONTESTS = ('sfida','lampo','canzone')
+CONTESTS = tuple(k for k,v in PROTOCOL['scenes'].items() if v.get('live'))
 
 
 def check_clubs(clubs):

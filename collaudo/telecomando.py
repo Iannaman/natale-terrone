@@ -8,9 +8,19 @@ import ssl
 import threading
 import time
 
-ACTIONS = frozenset('cue-lampo cue-canzone cue-duello cue-premi lampo canzone duello judge0 judge1 judge2 cue-sfida cue-lupi cue-tombola sfida draw cue-welcome cue-slides cue-quiz cue-mime cue-poll cue-moment cue-podium slides next quiz poll mime pause resume close reveal mute sound softer louder pauseAuto photo video effect picture'.split()) | frozenset(
-    f'pick{team}{choice}' for team in '012' for choice in '012x') | {'free','kiss'} | {f'step{i}' for i in range(20)}
-SCENES = frozenset('welcome slides quiz poll mime sfida tombola lupi lampo canzone duello premi moment podium hall backTree finale'.split())
+# The same JSON literal runs directly on static Pages and in the Windows kit.
+# Parse it as data on the host. Never evaluate script code in Python.
+_root = Path(__file__).resolve().parent
+_file = (_root.parent if _root.name=='collaudo' else _root/'dist')/'control-protocol.js'
+PROTOCOL_SCRIPT = _file.read_bytes()
+PROTOCOL = json.loads(PROTOCOL_SCRIPT.decode('utf-8').removeprefix('window.StageProtocol = '))
+SCENES = frozenset(PROTOCOL['scenes'])
+MOBILE = frozenset(k for k,v in PROTOCOL['scenes'].items() if not v.get('manual'))
+ROUNDS = frozenset(k for k,v in PROTOCOL['scenes'].items() if v.get('round'))
+GAMES = ROUNDS | frozenset(k for k,v in PROTOCOL['scenes'].items() if v.get('board'))
+ACTIONS = (frozenset(PROTOCOL['controls']) | ROUNDS | {'cue-'+k for k in MOBILE}
+           | {f'pick{team}{choice}' for team in '012' for choice in '012x'}
+           | {f'judge{n}' for n in range(3)} | {f'step{i}' for i in range(PROTOCOL['maxSteps'])})
 MAX_FRAME = 65536
 MAX_AGE = 1.6
 
@@ -111,17 +121,22 @@ class Relay:
                     pair=state['duel']
                     require(isinstance(pair,list) and len(pair)==2 and
                             all(type(n) is int and 0<=n<=2 for n in pair) and pair[0]!=pair[1])
+                version=state.get('protocol',1)  # pre-versioned clients used the same command envelope
+                require(type(version) is int and version==PROTOCOL['version'])
                 hidden=state.get('hidden',[])
                 require(isinstance(hidden,list) and len(hidden)<=len(SCENES) and
-                        all(isinstance(k,str) and k in SCENES for k in hidden))
-                require(set(state)-{'hidden','automation','plan','cursor','teams','duel'} == {'air','next','allowed','volume','muted','phase','hint','epoch','seconds'})
+                        all(isinstance(k,str) and k in GAMES for k in hidden) and len(hidden)==len(set(hidden)))
+                require(not any(k in state['allowed'] or 'cue-'+k in state['allowed'] for k in hidden))
+                require(set(state)-{'protocol','hidden','automation','plan','cursor','teams','duel'} == {'air','next','allowed','volume','muted','phase','hint','epoch','seconds'})
                 if 'plan' in state or 'cursor' in state:
                     plan = state.get('plan')
-                    require(isinstance(plan,list) and 1 <= len(plan) <= 20)
+                    require(isinstance(plan,list) and 1 <= len(plan) <= PROTOCOL['maxSteps'])
                     require(type(state.get('cursor')) is int and 0 <= state['cursor'] <= len(plan))
-                    for row in plan:
+                    for i,row in enumerate(plan):
                         require(isinstance(row,list) and len(row)==3 and isinstance(row[0],str) and row[0] in SCENES
                                 and type(row[1]) is int and 0 <= row[1] <= 3600 and type(row[2]) is bool)
+                        if row[0] in hidden or row[0] not in MOBILE:
+                            require(f'step{i}' not in state['allowed'])
                 stream = data.get('stream',0)
                 require(type(stream) is int and 0 <= stream <= 2**31)
                 if not self.enabled or stream <= self.closed or state['air'] == 'Buio':
@@ -244,6 +259,11 @@ def post(handler, desk):
     handler.wfile.write(body)
 
 
+def handset_page():
+    html = Path(__file__).with_name('telefono.html').read_bytes()
+    return html.replace(b'<!--protocol-->', b'<script>'+PROTOCOL_SCRIPT+b'</script>')
+
+
 class Handset(BaseHTTPRequestHandler):
     timeout = 5
 
@@ -253,7 +273,7 @@ class Handset(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path != '/' or self.headers.get('Host') != self.server.authority:
             return self.send_error(404)
-        body = Path(__file__).with_name('telefono.html').read_bytes()
+        body = handset_page()
         self.send_response(200)
         for k,v in [('Content-Type','text/html; charset=utf-8'), ('Content-Length',str(len(body))),
                     ('Cache-Control','no-store'), ('X-Frame-Options','DENY'),

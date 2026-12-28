@@ -92,12 +92,6 @@ main h2{color:#ffdc91;border-top:1px solid #344d6a;padding-top:13px}
 <details id="catalog">
 <summary>Scene · prepara un cambio</summary>
 <label>Scelta privata<select id="cue">
-<option value="welcome">Benvenuto</option><option value="slides">Slideshow</option>
-<option value="quiz">Quiz</option><option value="poll">Voto</option><option value="mime">Mimo</option>
-<option value="lampo">Quiz lampo</option><option value="canzone">Indovina la canzone</option>
-<option value="duello">Duello</option><option value="premi">Premiazione</option>
-<option value="sfida">Sfida a squadre</option><option value="tombola">Tombola</option><option value="lupi">Lupi del Borgo</option>
-<option value="moment">Annuncio</option><option value="podium">Podio</option>
 </select></label>
 <p id="cueNote"></p>
 <button class="go" id="take" data-key="cue-welcome" disabled>Metti in onda</button>
@@ -117,6 +111,7 @@ main h2{color:#ffdc91;border-top:1px solid #344d6a;padding-top:13px}
 <button data-key="duello" class="go" hidden>Avvia duello · 30 s</button>
 <section id="judge" hidden><button data-key="judge0"></button><button data-key="judge1"></button><button data-key="judge2">Parità</button></section>
 <button data-key="sfida"  class="go" hidden>Apri sfida a squadre</button>
+<button data-key="return-round" class="go" hidden>Torna al tabellone</button>
 <section id="roundControl"><button data-key="quiz">Apri domanda quiz</button><button data-key="poll" hidden>Apri voto</button><button data-key="mime" hidden>Avvia mimo</button><button data-key="pause">Pausa</button>
 <button data-key="resume">Riprendi turno</button><button data-key="close">Chiudi risposte</button>
 <button data-key="reveal">Mostra esito</button></section>
@@ -130,6 +125,7 @@ main h2{color:#ffdc91;border-top:1px solid #344d6a;padding-top:13px}
 <button data-key="mute">Silenzia</button><button data-key="sound">Riattiva audio</button></section>
 </main>
 <button id="leave" hidden>Scollega telefono</button>
+<!--protocol-->
 <script>
 const q=s=>document.querySelector(s)
 q('#unsecured').hidden=location.protocol!=='http:'||location.hostname==='127.0.0.1'
@@ -166,20 +162,20 @@ for(const [team,name] of ['Verde','Blu','Arancio'].entries()){
 }
 const buttons=[...document.querySelectorAll('[data-key]')]
 let token='',rev=0,job=0,serial=0,busy=false,seen=0,proof=''
-const sceneNames={welcome:'Benvenuto',slides:'Slideshow',hall:'Giostra',backTree:'Sorteggio',finale:'Finale',
- quiz:'Quiz',poll:'Voto',mime:'Mimo',sfida:'Sfida a squadre',lampo:'Quiz lampo',duello:'Duello',canzone:'Indovina la canzone',premi:'Premiazione',tombola:'Tombola',lupi:'Lupi del Borgo',moment:'Annuncio',podium:'Podio'}
+const scenes=StageProtocol.scenes
+const sceneNames=Object.fromEntries(Object.entries(scenes).map(([k,v])=>[k,v.short||v.name]))
 const step=q('#step'),toStep=q('#takeStep')
 let order='',rows=[],anchor=0
 function previewStep(){
  const i=step.selectedIndex-1,row=rows[i]
  const later=rows.find((_,pos)=>pos>i&&!step.options[pos+1]?.disabled)
- const manual=row&&['hall','backTree','finale'].includes(row[0])
+ const manual=row&&scenes[row[0]]?.manual
  toStep.dataset.key=row&&!manual?'step'+i:'none'
  toStep.disabled=true
  toStep.textContent=row?'In onda · passo '+(i+1):'Conferma passaggio'
  q('#stepNote').textContent=!row?'Scegli un numero per prepararlo. La sala resta invariata.':
   manual?'Avvia questa scena dal PC.':(anchor===i+1?'Riparti da qui. ':'')+
-  (['quiz','poll','mime','sfida','lampo','canzone','duello'].includes(row[0])?'Apri il turno dopo il cambio. ':row[1]?'Durata impostata · '+row[1]+' s. ':'Avanzamento manuale. ')+
+  (scenes[row[0]]?.round?'Apri il turno dopo il cambio. ':row[1]?'Durata impostata · '+row[1]+' s. ':'Avanzamento manuale. ')+
   (later?'Poi · '+sceneNames[later[0]]:'Ultimo passo.')
 }
 step.onchange=previewStep
@@ -264,12 +260,13 @@ async function renderPreview(r){
 }
 
 const cue=q('#cue'),take=q('#take')
-const cueOptions=[...cue.options]
+const cueOptions=Object.keys(scenes).filter(k=>!scenes[k].manual).map(k=>new Option(sceneNames[k],k))
+cue.replaceChildren(...cueOptions)
 function previewCue(){
  take.dataset.key='cue-'+cue.value
  take.textContent='Metti in onda · '+cue.selectedOptions[0].text
  take.disabled=true
- q('#cueNote').textContent=['quiz','poll','mime','sfida','lampo','canzone','duello'].includes(cue.value)?
+ q('#cueNote').textContent=scenes[cue.value]?.round?
   'Prima mostra il titolo. Poi avvia il turno in Gioco.':'Il cambio conserva il punto in scaletta.'
 }
 cue.onchange=previewCue
@@ -330,8 +327,9 @@ async function poll(){
     b[2].hidden=['Mimo a staffetta','Cosa scegliamo?'].includes(s.air)
    }
    const bingo=s.air==='Tombola',prize=s.air==='Premiazione'||s.air==='Lupi del Borgo'
-   const contest=['sfida','lampo','canzone','duello'].find(k=>sceneNames[k]===s.air)
-   q('#roundControl').hidden=bingo||prize
+   const contest=Object.keys(scenes).find(k=>(scenes[k].live||k==='duello')&&scenes[k].name===s.air)
+   q('[data-key=return-round]').hidden=!s.allowed.includes('return-round')
+   q('#roundControl').hidden=bingo||prize&&!['paused','closed'].includes(s.phase)
    q('#game').textContent=bingo||prize||contest?s.air:'Gioco'
    for(const k of ['lampo','canzone','duello'])q('[data-key='+k+']').hidden=contest!==k||!!s.phase&&s.phase!=='revealed'
    q('#judge').hidden=!s.allowed.includes('judge0')
