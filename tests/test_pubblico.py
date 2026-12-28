@@ -685,7 +685,15 @@ class LiveIntegration(unittest.TestCase):
                     m.locator('#village h2').filter(has_text='Notte').wait_for()
                     m.click('#village summary')
                     if m.locator('#village button').count():
-                        m.locator('#village button').first.click()
+                        if not voters:
+                            m.context.set_offline(True)
+                            m.wait_for_selector('#connection')
+                            self.assertEqual(m.locator('#village strong').count(),0)
+                            m.context.set_offline(False)
+                            m.wait_for_selector('#village summary')
+                            self.assertTrue(m.is_hidden('#village strong'))
+                            m.click('#village summary')
+                        m.locator('#village button:enabled').first.click()
                         m.locator('#village p').filter(has_text='Scelta registrata').wait_for()
                         voters+=1
                 self.assertEqual(voters,2)
@@ -750,6 +758,12 @@ class LiveIntegration(unittest.TestCase):
                 dj.wait_for_selector('main')
                 r.click('[data-mobile]')
                 r.click('[data-tab=scene]')
+                r.click('[data-group-link=program]')
+                r.uncheck('[data-game-toggle=lupi]')
+                dj.wait_for_selector('#cue option[value=lupi]',state='detached')
+                r.check('[data-game-toggle=lupi]')
+                dj.wait_for_selector('#cue option[value=lupi]',state='attached')
+                r.click('[data-config]')
                 for scene in ['sfida','tombola']:
                     r.click('[data-tile='+scene+']')
                     r.click('[data-cue-add]')

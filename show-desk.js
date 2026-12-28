@@ -155,7 +155,11 @@ window.createShowDesk=(session,bridge)=>{
   music()
   if(project)publicView()
   save()
-  for(const [panel,remote] of panels)render(panel,remote)
+  for(const [panel,remote] of panels){
+   render(panel,remote)
+   const owner=panel.closest('.console')
+   if(owner?.hasAttribute('data-configuring'))syncGames(owner)
+  }
   bridge.liveChanged?.()
  }
  function off(){
@@ -584,10 +588,9 @@ window.createShowDesk=(session,bridge)=>{
   for(const key of P.games){
    const label=make(grid,'label'),field=make(label,'input')
    field.type='checkbox';field.dataset.gameToggle=key;field.checked=available(key)
-   field.disabled=!!lockedGame(key)||confirming
-   make(label,'span',P.labels[key]+(field.disabled?' · in uso':''))
+   make(label,'span',P.labels[key])
    field.onchange=()=>{
-    if(lockedGame(key)||confirming){field.checked=available(key);return}
+    if(lockedGame(key)||confirming){syncGames(card);return}
     const hidden=new Set(s.hiddenGames)
     if(field.checked)hidden.delete(key)
     else hidden.add(key)
@@ -597,12 +600,21 @@ window.createShowDesk=(session,bridge)=>{
     for(const panel of panels.keys()){
      const owner=panel.closest('.console')
      owner.updateCatalog?.()
-     const other=owner.querySelector('[data-game-toggle="'+key+'"]')
-     if(other)other.checked=available(key)
     }
    }
   }
+  syncGames(card)
   StageArena.mode(card,s.smorfia,action,'tombolaMode')
+ }
+ function syncGames(root){
+  for(const field of root.querySelectorAll('[data-game-toggle]')){
+   const key=field.dataset.gameToggle,locked=!!lockedGame(key)||confirming
+   field.checked=available(key)
+   if(field.disabled!==locked){
+    field.disabled=locked
+    field.nextElementSibling.textContent=P.labels[key]+(locked?' · in uso':'')
+   }
+  }
  }
  return {available,bind(box,remote){box.renderGames=renderGames;const panel=box.querySelector('[data-pane=show]');panels.set(panel,remote);render(panel,remote)},
   preview(key,step){

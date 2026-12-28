@@ -75,7 +75,8 @@ window.StageVillage=(()=>{
   const play=panel.querySelector('[data-village-live]')
   if(play){
    play.disabled=online<5||online>20||!!live?.reconnecting
-   play.textContent='Con telefoni · '+online+' online'
+   const label='Con telefoni · '+online+' online'
+   if(play.textContent!==label)play.textContent=label
   }
   if(!v||v.phase==='end')return
   const linked=v.room&&v.room===room
@@ -83,9 +84,10 @@ window.StageVillage=(()=>{
   const synced=linked&&!live.reconnecting&&ack?.id===v.id&&ack.step===v.step
   const next=panel.querySelector('[data-village-next]')
   next.disabled=!!(v.sealed||linked&&!synced)
-  status.textContent=linked?(!synced?'Attendo il collegamento con il pubblico…':v.sealed?'Raccolgo le ultime scelte…':
+  const message=linked?(!synced?'Attendo il collegamento con il pubblico…':v.sealed?'Raccolgo le ultime scelte…':
    actors(v).length?'Risposte ricevute · '+ack.count+' / '+actors(v).length:'Telefoni collegati'):
    'Modalità narratore · Raccogli le scelte a voce o a gesti.'
+  if(status.textContent!==message)status.textContent=message
  }
  function controls(panel,v,context,change,make){
   const root=make(panel,'section',undefined,'villageDesk')

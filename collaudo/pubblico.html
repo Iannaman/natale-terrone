@@ -334,7 +334,8 @@ function render(data){
   data.cooldown?'Nuova richiesta tra '+data.cooldown+' s.':data.song==='archive'?'Richiesta archiviata.':''
 }
 function offline(op){
- conceal()
+ // Rebuild private controls on reconnect even if the room is still on the same step.
+ village(null)
  failures++
  ready=false
  queued=null
