@@ -12,7 +12,7 @@ window.DirectorUI=(()=>{
  ['clubs','Personalizza squadre','desk','clubs','arena squadra nomi colori simboli'],
  ['cups','Tornei','desk','cups','arena torneo classifica premiazione'],
  ['audience','Pubblico e richieste musicali','desk','audience','live invitati reazioni brani voti posti stanza squadre'],
- ['phone','Collega telefono e anteprima','desk','phone','smartphone regia portatile dj qr telecomando monitor'],
+ ['phone','Collega telefono e anteprima','desk','phone','smartphone regia portatile dj qr telecomando monitor avvia wifi rete connessione'],
  ['diagnostics','Diagnostica e spazio disponibile','desk','diagnostics','memoria problemi errori rapporto'],
  ['destination','Cartella di salvataggio','desk','destination','salva file riprese destinazione disco download'],
  ['moment','Annuncio finale','timer','momentText','messaggio testo countdown sbusto'],
@@ -207,7 +207,7 @@ window.DirectorUI=(()=>{
    }
    make(content,'h3','optionTitle',group[1])
    if(selected==='capture')make(content,'p','optionNote').dataset.autoNote=''
-   if(selected==='program'&&!privateDesk)make(content,'p','optionNote','Per squadre, tornei e collegamenti usa Separa regia sul portatile.')
+   if(selected==='program'&&!privateDesk)make(content,'p','optionNote','Telefono apre la regia privata. Per squadre, tornei e pubblico usa Separa regia.')
    for(const [title,keys] of group[3]){
     const items=keys?keys.split(' ').map(key=>lookup.get(key)).filter(Boolean):index.filter(i=>!paths.has(i.key)&&i.panel==='settings')
     if(!items.length)continue

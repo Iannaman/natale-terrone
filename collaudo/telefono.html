@@ -66,8 +66,10 @@ main h2{color:#ffdc91;border-top:1px solid #344d6a;padding-top:13px}
 #automation{background:#122c48;padding:10px;border-radius:10px}
 #automation p{margin:0}#automation button{margin-top:7px}
 #volume+section{padding-bottom:10px}
+#unsecured{padding:9px 12px;color:#ffdd97;background:#3e3022;border:1px solid #91683c;border-radius:10px}
 </style>
 <header><b>StageBrio <small>11.8 Beta 1</small></b>Regia portatile</header>
+<p id="unsecured" hidden>HTTP senza cifratura · Usa solo una rete privata fidata.</p>
 <form id="join">
 <h1>Collega il portatile</h1>
 <p>In regia separata scegli Telefono e genera il codice. Non usare il codice del pubblico.</p>
@@ -130,6 +132,7 @@ main h2{color:#ffdc91;border-top:1px solid #344d6a;padding-top:13px}
 <button id="leave" hidden>Scollega telefono</button>
 <script>
 const q=s=>document.querySelector(s)
+q('#unsecured').hidden=location.protocol!=='http:'||location.hostname==='127.0.0.1'
 const links=[...document.querySelectorAll('nav a')]
 const sticky=q('article')
 const anchors=links.map(a=>q(a.hash))

@@ -340,11 +340,12 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 <dialog id="desk" class="studio" aria-label="Regia">
 <button class="close" aria-label="Chiudi regia" onclick="this.parentNode.close()">×</button>
 <div class="console">
-<div class="regiaHead"><h2><span class="sbName">Stage<b>Brio</b></span>Regia<small data-app-version></small><small class="deskPreview">Prova impostazioni</small></h2><div class="finder" data-find></div><button data-guest-open aria-expanded="false" title="Ospite in diretta · Alt + L">Live Guest</button><button data-guest-kill hidden>Stop · Alt + X</button><button data-keys aria-expanded="false">Tasti <kbd>?</kbd></button><button data-act="pop">Separa regia</button></div>
+<div class="regiaHead"><h2><span class="sbName">Stage<b>Brio</b></span>Regia<small data-app-version></small><small class="deskPreview">Prova regia e telefono</small></h2><div class="finder" data-find></div><button data-guest-open aria-expanded="false" title="Ospite in diretta · Alt + L">Live Guest</button><button data-guest-kill hidden>Stop · Alt + X</button><button data-keys aria-expanded="false">Tasti <kbd>?</kbd></button><button data-act="pop">Separa regia</button></div>
 <p data-local data-guest-intro hidden>Per l’anteprima privata apri la regia separata sul portatile. Usa schermi estesi e avvia Slideshow o Giostra. <button data-guest-pop>Apri regia con Live Guest</button></p>
 <div data-cheats hidden></div>
 <div class="viewBar">
  <div role="group" aria-label="Vista della regia" class="viewMode"><button data-layout="simple">Semplificata</button><button data-layout="advanced">Avanzata</button></div>
+ <button data-local data-phone-open title="Apri il controllo del telefono in una finestra privata">Telefono ↗</button>
  <button data-mobile hidden aria-expanded="false">Telefono</button>
  <button data-audience hidden aria-expanded="false">Pubblico</button>
 </div>
@@ -375,12 +376,33 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  <button data-auto-clear>Disattiva tutto</button>
 </div>
 <div data-pair hidden>
- <b>Regia portatile</b>
+ <div class="phoneTitle"><b>Regia portatile</b><span data-phone-state>Spento</span>
+  <button type="button" data-phone-stop hidden>Ferma servizio</button>
+ </div>
+ <div data-phone-setup hidden>
+  <label>Collegamento
+   <select data-phone-mode>
+    <option value="https">Wi-Fi privato · HTTPS</option>
+    <option value="http">Wi-Fi senza certificati · HTTP</option>
+    <option value="test">Prova solo su questo PC</option>
+   </select>
+  </label>
+  <label data-phone-network>IPv4 del portatile
+   <select data-phone-ip></select>
+   <input data-phone-custom type="text" inputmode="decimal" placeholder="192.168.1.20" aria-label="IPv4 manuale" maxlength="15" hidden>
+  </label>
+  <p data-phone-help></p>
+  <label data-phone-warning hidden>
+   <input type="checkbox" data-phone-trust>
+   <span>Confermo di usare una rete privata fidata. Con HTTP, codici, comandi e anteprima viaggiano in chiaro.</span>
+  </label>
+  <button type="button" data-phone-start>Avvia e genera codice</button>
+ </div>
  <div data-invite hidden>
   <div data-qr></div>
   <div><strong data-invite-title></strong><p data-address></p><span data-expiry></span></div>
  </div>
- <p data-pair-status role="status"></p><button data-link>Genera codice</button>
+ <p data-pair-status role="status"></p><button data-link hidden>Genera codice</button>
  <button data-allow hidden>Conferma telefono</button>
  <button data-revoke hidden>Revoca accesso</button>
  <label hidden><input type="checkbox" data-consent> Consenti foto e video dalla webcam del PC per questa connessione</label>

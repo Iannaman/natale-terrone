@@ -1,5 +1,9 @@
 ﻿STAGEBRIO   /   11.8 BETA 1
 
+TELEFONO DAL PC
+Apri STAGEBRIO.cmd e scegli R > Telefono > Wi-Fi senza certificati · HTTP.
+Usa solo una rete privata fidata. Per i dettagli vedi REGIA DEL CONDUTTORE.
+
 PROVA DELLA NUOVA REGIA
 Estrai l'intera cartella e apri STAGEBRIO.cmd. Premi R e scegli Impostazioni.
 La sezione è disponibile anche in Semplificata e nella regia separata.
@@ -80,7 +84,7 @@ servizio voti individuali, reazioni e richieste. Se manca la rete puoi
 proseguire con le squadre dalla regia del PC.
 
 REGIA SMARTPHONE 11.4
-Avvia TELEFONO.cmd e abbina il telefono come descritto in REGIA DEL CONDUTTORE.
+Usa R > Telefono come descritto in REGIA DEL CONDUTTORE.
 Sul PC apri Telefono > Condividi proiezione. Scegli la scheda della sala.
 Condividi solo con il conduttore autorizzato. Chi guarda il monitor vede anche
 le immagini delle persone in onda. I comandi per le riprese richiedono un
@@ -130,19 +134,37 @@ Palco e Crowd si disattivano quando esci dalla Giostra. Dopo il tabellone
 ricontrolla la ripresa della folla, che torna disabilitata.
 
 REGIA DEL CONDUTTORE
-Apri TELEFONO.cmd al posto di STAGEBRIO.cmd. Invio senza IP simula sul PC.
-Per il telefono usa una rete privata. Scegli il numero dell’indirizzo
-del PC nella rete della sala o digita il suo IPv4. Occorrono un
-certificato PEM valido per quell’indirizzo e chiave PEM fuori dal kit.
-Il telefono deve riconoscere il certificato. Non ignorare avvisi TLS.
-Non aprire la porta 8768 su Internet. Usa il desktop esteso.
-R > Separa regia > Telefono > Genera codice. Inquadra il QR o apri
-l’indirizzo mostrato. Il QR si genera offline e contiene solo l’indirizzo.
-Inserisci le 8 cifre entro 2 minuti. Confronta le 4 cifre e conferma sul PC.
-Il QR non compare in simulazione. Usa una seconda finestra sul PC.
-Per consentire gli scatti, attiva prima webcam e microfono sul portatile
-e spunta il consenso in Telefono. Revoca a fine utilizzo.
-Il pilota del pubblico usa un programma e codici diversi.
+Avvia STAGEBRIO.cmd e premi R > Telefono. Si apre la regia privata.
+Se è già separata, premi Telefono. Tienila sul portatile in desktop
+esteso. Avvia il servizio quando vuoi, anche a serata già iniziata.
+
+1. Collega PC e telefono alla stessa rete privata o hotspot personale.
+2. Seleziona il collegamento e scegli l’IPv4 del PC su quella rete.
+   Se manca usa Inserisci IPv4. Evita la rete degli invitati.
+   • Wi-Fi senza certificati · HTTP richiede la spunta di conferma.
+     Codici, comandi e immagini dell’anteprima viaggiano in chiaro
+     e possono essere intercettati o modificati.
+   • HTTPS è l’opzione predefinita. Il telefono deve riconoscere
+     il certificato per l’indirizzo scelto. Sul PC salva cert.pem e
+     key.pem in %USERPROFILE%\.stagebrio\certificati e proteggi la
+     cartella. Per questo avvio la chiave deve essere leggibile senza
+     richiesta di password. Non ignorare avvisi TLS.
+   • Prova solo su questo PC funziona in una seconda finestra senza QR.
+3. Premi Avvia e genera codice. Inquadra il QR o apri l’indirizzo.
+   Il QR contiene solo l’indirizzo. Inserisci le 8 cifre entro 2 minuti.
+   Confronta le 4 cifre e conferma dal PC solo se coincidono.
+4. Per gli scatti, attiva prima webcam e microfono sul portatile
+   e spunta il consenso in Telefono. L’anteprima è facoltativa.
+5. Revoca accesso scollega il telefono. Ferma servizio chiude anche
+   la porta e permette di cambiare modalità senza riavviare la serata.
+   Chiudendo la regia privata il servizio avviato da qui si ferma.
+
+Se il telefono non raggiunge il PC verifica l’IPv4, l’isolamento
+dei dispositivi sul Wi-Fi e il firewall per la rete privata.
+Non esporre la porta 8768 su Internet. Il sito pubblico non avvia
+il servizio. TELEFONO.cmd e LIVE.cmd restano disponibili. In questo
+caso il pannello riconosce il servizio esistente. LIVE.cmd serve
+anche per gli invitati, con una stanza separata e HTTPS sulla rete.
 
 11.0 BETA 2
 Se si verifica un conflitto fra due schede, apri Serate e scegli Apri copia

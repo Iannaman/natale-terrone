@@ -3100,6 +3100,18 @@ function openGuest(){
  board.querySelector('[data-guest-open]').setAttribute('aria-expanded','true')
  DirectorUI.focus(intro.querySelector('button'))
 }
+function openPhone(){
+ if(!remoteBoard||remote?.closed)detach()
+ if(!remoteBoard||remote?.closed){
+  const btn=board.querySelector('[data-phone-open]')
+  btn.textContent='Consenti i popup · Riprova Telefono'
+  return
+ }
+ remote.focus()
+ const btn=remoteBoard.querySelector('[data-mobile]')
+ if(btn.getAttribute('aria-expanded')!=='true')btn.click()
+ DirectorUI.focus(remoteBoard.querySelector('[data-pair]'))
+}
 function detach(withGuest=false){
  board.closeOptions?.(false)
  if(remote?.closed)endDirector(remote)
@@ -3151,7 +3163,7 @@ const quickFields={
 }
 function unavailable(item,root){
  if(item.panel==='desk'){
-  if(['phone','audience','clubs','cups'].includes(item.key)&&root!==remoteBoard)return 'Usa Separa regia'
+  if(['audience','clubs','cups'].includes(item.key)&&root!==remoteBoard)return 'Usa Separa regia'
   if(['clubs','cups'].includes(item.key)&&showDesk?.locked)return 'Concludi il turno'
   if(item.key==='destination'&&(currentTake||film||busy||guest?.active||showDesk?.cover||mixer.black))return 'Attendi la fine dell’attività'
   return ''
@@ -3183,10 +3195,11 @@ function goOption(item,root){
   const box=remoteBoard||board
   box.closeOptions(false)
   const q=attr=>box.querySelector('[data-'+attr+']')
-  if(target==='phone'||target==='audience'){
-   const button=q(target==='phone'?'mobile':'audience')
+  if(target==='phone')return openPhone()
+  if(target==='audience'){
+   const button=q('audience')
    if(button.getAttribute('aria-expanded')!=='true')button.click()
-   DirectorUI.focus(q(target==='phone'?'pair':'live-panel'))
+   DirectorUI.focus(q('live-panel'))
   }else if(target==='destination'){
    DirectorUI.focus(q('act=folder'))
   }else if(target==='diagnostics'){
@@ -3732,6 +3745,7 @@ function wireDesk(box){
   hint:()=>songNotice|| (mixer.black?'Ripristina la proiezione per continuare.':currentTake?'Ripresa in corso · Esc per annullare':guest?.active?'Disconnetti Live Guest per scattare.':showDesk.cover?'Riprese sospese durante '+showDesk.state.label+'. Vai alle foto per scattare.':view.hidden?'Per scattare avvia Slideshow o Giostra.':film||activeAlarm||priorTimer?'Attendi la fine della proiezione.':showDesk.active?'Scaletta attiva · riprese automatiche sospese':saveDir?'Salvataggio nella cartella della serata':'Salvataggio tramite download')
  })
  if(box===board){
+  box.querySelector('[data-phone-open]').onclick=openPhone
   const intro=box.querySelector('[data-guest-intro]'),button=box.querySelector('[data-guest-open]')
   button.onclick=()=>{
    if(intro.hidden)return openGuest()

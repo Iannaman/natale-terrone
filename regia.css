@@ -497,3 +497,29 @@ body:is(.play,.inSlides) #launchpad,body:not(:has(#join)) #launchpad,html.separa
 #settings .settingsNav [data-hub-home]{flex-basis:100%}
 .console .optionSide button,.console .optionFields button{overflow-wrap:anywhere}
 .console .optionFields input[type=number]{cursor:text}
+
+/* Only the detached desk contains a live setup panel. */
+.console :is([data-phone-open],[data-mobile]){color:#b4faea;border-color:#509e9e;background:#133949}
+.console [data-mobile][aria-expanded=true]{background:#98eed8;color:#0b2833}
+.console [data-pair]{padding:14px;gap:12px;scroll-margin-top:155px}
+.console .phoneTitle{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;font:16px system-ui}
+.console [data-phone-state]{font:600 13px/1.3 system-ui;color:#b9c9de}
+.console [data-phone-state][data-running]{color:#98efd6}
+.console [data-pair] [data-phone-stop]{margin-left:auto;flex:0 1 auto;color:#ffc6ce;border-color:#a66978;background:#40273a}
+.console [data-phone-setup]{display:grid;width:100%;min-width:0;gap:10px 16px;align-items:start;grid-template-columns:repeat(2,minmax(0,1fr))}
+.console [data-phone-setup] label{display:grid;min-width:0;gap:6px;color:#c2d7ee;font:600 14px/1.3 system-ui}
+.console [data-phone-setup] :is(select,input,textarea){width:100%;min-width:0;color:white;background:#122e47;border:1px solid #547395;border-radius:8px;font:15px/1.3 system-ui;padding:9px;min-height:44px;box-sizing:border-box}
+.console [data-phone-setup] p{align-self:center;line-height:1.45;color:#d4e5f6;margin:0;font:14px/1.5 system-ui;overflow-wrap:anywhere}
+.console [data-phone-help]{grid-column:1/-1}
+.console [data-pair] :is([data-phone-start],[data-link],[data-allow]){background:#96efd1;color:#112039;border-color:#96efd1}
+.console [data-pair] [data-phone-start]{justify-self:start;grid-column:1/-1}
+.console [data-pair-status]:empty{display:none}
+.console [data-pair-status][data-error]{color:#ffcbab}
+@media(max-width:640px){
+ .console [data-phone-setup]{grid-template-columns:minmax(0,1fr)}
+ .console [data-pair] [data-phone-start]{width:100%}
+ .console [data-pair]{scroll-margin-top:8px}
+}
+.console [data-phone-setup] [data-phone-warning]{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:12px;background:#3d3023;border:1px solid #936e43;color:#ffdfaa;border-radius:10px;cursor:pointer}
+.console [data-phone-warning] input{width:21px;height:21px;min-height:0;flex:none;accent-color:#ffd886}
+.console [data-phone-state][data-plain]{color:#ffdb97}

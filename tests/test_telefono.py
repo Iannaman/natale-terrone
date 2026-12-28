@@ -178,6 +178,227 @@ class ControlTests(unittest.TestCase):
         self.assertRaises(tel.Denied,self.sync)
 
 
+class ServiceTests(unittest.TestCase):
+    def setUp(self):
+        self.local=sb.LocalServer(('127.0.0.1',0),partial(sb.PublicFiles,directory=ROOT/'dist'))
+        self.manager=self.local.phone_service
+        self.manager.port=0
+        threading.Thread(target=self.local.serve_forever,args=(.05,),daemon=True).start()
+        self.addCleanup(self.local.server_close)
+        self.addCleanup(self.local.shutdown)
+
+    def call(self,op,**kwargs):
+        return self.request(self.local.origin,'/phone-service',dict(op=op,**kwargs))
+
+    def request(self,origin,path,data,headers=None):
+        h={'Origin':origin,'Content-Type':'application/json','X-StageBrio':'desk'}
+        if headers is not None:
+            h.update(headers)
+        req=Request(origin+path,json.dumps(data).encode(),h)
+        with urlopen(req,timeout=4) as response:
+            return json.load(response)
+
+    def test_only_local_operator_can_manage(self):
+        origin=self.local.origin
+        self.assertEqual(self.call('status')['mode'],'off')
+        self.assertRaises(HTTPError,urlopen,origin+'/phone-service')
+        for change in ({'Origin':'https://example.invalid'},{'Host':'example.invalid'},
+                       {'X-StageBrio':'phone'},{'Content-Type':'text/plain'}):
+            with self.assertRaises(HTTPError) as err:
+                self.request(origin,'/phone-service',dict(op='start',mode='test'),change)
+            self.assertEqual(err.exception.code,403)
+        for data in ([],dict(op='start',mode='test',extra='x'*600)):
+            self.assertRaises(HTTPError,self.request,origin,'/phone-service',data)
+        self.assertIsNone(self.manager.mobile)
+        self.call('start',mode='test')
+        self.assertRaises(HTTPError,self.request,self.manager.mobile.origin,
+                          '/phone-service',dict(op='stop',session=self.manager.session))
+        self.assertIsNotNone(self.manager.mobile)
+
+    def test_http_is_explicit_and_never_a_tls_fallback(self):
+        import tempfile
+        from unittest.mock import patch
+        self.assertEqual(self.call('start',mode='unsupported')['error'],'mode')
+        for trust in (None,False,1,'true'):
+            self.assertEqual(self.call('start',mode='http',ip='10.1.1.2',trusted=trust)['error'],'trust')
+        for ip in ('0.0.0.0','::','127.0.0.1','192.0.2.3','',[],123):
+            self.assertEqual(self.call('start',mode='http',ip=ip,trusted=True)['error'],'address')
+        with tempfile.TemporaryDirectory() as path,patch.object(sb,'CERTS',Path(path)):
+            for bad in (False,True):
+                if bad:
+                    for part in ('cert.pem','key.pem'):
+                        (Path(path)/part).write_text('invalid')
+                self.assertEqual(self.call('start',mode='https',ip='10.1.1.2',trusted=True)['error'],'cert')
+        self.assertIsNone(self.manager.mobile)
+        self.assertRaises(ValueError,tel.connect,self.local,'10.1.1.2')
+        self.assertRaises(ValueError,tel.connect,self.local,None,private_http=True)
+        for url in ('http://127.0.0.1:8768/','http://192.0.2.3:8768/',
+                    'http://10.1.1.2:8768/?pin=1','https://10.1.1.2:8768/'):
+            self.assertRaises(ValueError,tel.address_qr,url,private_http=True)
+
+    def fake_wifi(self):
+        # Exercise the actual listener on loopback. Emulate only the adapter address.
+        from unittest.mock import patch
+        bind=tel.MobileServer.server_bind
+        def private_bind(server):
+            ip,port=server.server_address
+            server.server_address=('127.0.0.1',port)
+            bind(server)
+            server.server_address=(ip,server.server_address[1])
+        for obj,key,value in ((sb,'lan_choices',lambda:['192.168.10.24']),
+                              (tel.MobileServer,'server_bind',private_bind)):
+            handle=patch.object(obj,key,value)
+            handle.start()
+            self.addCleanup(handle.stop)
+
+    def test_wifi_qr_and_distinct_public_channel(self):
+        from unittest.mock import patch
+        self.fake_wifi()
+        self.assertEqual(self.call('status')['addresses'],['192.168.10.24'])
+        self.assertEqual(self.call('start',mode='http',ip='192.168.10.24',trusted=True)['mode'],'http')
+        listener=self.manager.mobile
+        self.assertIsNone(listener.tls)
+        self.assertTrue(listener.verify_request(None,('192.168.10.20',12345)))
+        self.assertFalse(listener.verify_request(None,('192.0.2.1',12345)))
+        self.assertRaises(ValueError,sb.pubblico.connect,self.local,listener,port=0)
+        data=self.request(self.local.origin,'/control',dict(op='open'))
+        self.assertEqual(data['url'],'http://192.168.10.24:%d/' % listener.server_address[1])
+        self.assertEqual(data['qr'],tel.address_qr(data['url'],private_http=True))
+        self.assertEqual(len(data['code']),8)
+        # Send a real local request as the simulated handset, with its normal LAN origin.
+        with patch.object(listener,'verify_request',return_value=True):
+            phone='http://127.0.0.1:%d'%listener.server_address[1]
+            headers={'Origin':listener.origin,'Host':listener.authority}
+            paired=self.request(phone,'/control',dict(op='pair',code=data['code']),headers)
+            self.assertEqual(len(paired['proof']),4)
+            self.assertEqual(self.request(phone,'/control',dict(op='poll',token=paired['token']),headers),{'wait':True})
+            self.assertRaises(HTTPError,self.request,phone,'/control',dict(op='open'),headers)
+
+    def test_start_revoke_stop_and_restart(self):
+        self.assertEqual(self.request_missing_control(),404)
+        service=self.call('start',mode='test')
+        old=self.manager.mobile
+        self.assertEqual(self.call('start',mode='test')['error'],'busy')
+        self.assertEqual(self.call('stop',session='wrong')['error'],'stale')
+        self.assertTrue(self.call('keep',session=service['session'])['ok'])
+        data=self.request(self.local.origin,'/control',dict(op='open'))
+        self.assertNotIn('qr',data)
+        phone=self.request(old.origin,'/control',dict(op='pair',code=data['code']))
+        self.assertTrue(self.call('stop',session=service['session'])['ok'])
+        self.assertEqual(old.fileno(),-1)
+        self.assertFalse(old.relay.phone)
+        self.assertEqual(self.request_missing_control(),404)
+        new=self.call('start',mode='test')
+        self.assertNotEqual(new['session'],service['session'])
+        self.assertEqual(self.call('stop',session=service['session'])['error'],'stale')
+        self.assertRaises(HTTPError,self.request,self.manager.mobile.origin,
+                          '/control',dict(op='poll',token=phone['token']))
+        self.manager.deadline=self.manager.clock()-1
+        self.manager.expire()
+        self.assertIsNone(self.manager.mobile)
+        self.assertEqual(self.call('status')['mode'],'off')
+
+    def request_missing_control(self):
+        with self.assertRaises(HTTPError) as err:
+            self.request(self.local.origin,'/control',dict(op='open'))
+        return err.exception.code
+
+    def test_launcher_stays_owner_of_prestarted_service(self):
+        with tel.connect(self.local,port=0) as listener:
+            self.assertEqual(self.call('status'),dict(mode='external'))
+            self.assertEqual(self.call('start',mode='test')['error'],'busy')
+            self.assertEqual(self.call('stop',session='')['error'],'stale')
+            self.assertIs(listener.relay,self.local.relay)
+
+    def test_open_from_main_desk_and_stop_without_reloading(self):
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(executable_path=os.getenv('TEST_CHROMIUM'))
+            try:
+                ctx=browser.new_context(reduced_motion='reduce')
+                ctx.set_default_timeout(10000)
+                p=ctx.new_page()
+                p.goto(self.local.origin+'/')
+                p.click('#deskHome')
+                p.click('[data-layout=simple]')
+                with p.expect_popup() as popup:
+                    p.click('[data-phone-open]')
+                desk=popup.value
+                desk.wait_for_selector('[data-phone-setup]')
+                self.assertEqual(desk.input_value('[data-phone-mode]'),'https')
+                self.assertIsNone(self.manager.mobile)
+                desk.select_option('[data-phone-mode]','test')
+                self.assertTrue(desk.is_hidden('[data-phone-network]'))
+                desk.click('[data-phone-start]')
+                desk.wait_for_selector('[data-invite]')
+                code=re.search(r'\b[0-9]{8}\b',desk.inner_text('[data-pair-status]'))[0]
+                self.assertNotIn(code,p.inner_text('body'))
+                self.assertTrue(desk.is_hidden('[data-qr]'))
+                phone=browser.new_page(viewport=dict(width=360,height=740))
+                phone.set_default_timeout(10000)
+                phone.goto(desk.inner_text('[data-address]'))
+                phone.fill('#pin',code)
+                phone.click('#join button')
+                desk.wait_for_selector('[data-allow]')
+                self.assertTrue(phone.is_hidden('main'))
+                desk.click('[data-allow]')
+                phone.wait_for_selector('main')
+                phone.click('[data-key=mute]:enabled')
+                phone.locator('#volume').filter(has_text='Silenzio').wait_for(state='attached')
+                desk.click('[data-phone-stop]')
+                desk.wait_for_selector('[data-phone-setup]')
+                self.assertIsNone(self.manager.mobile)
+                self.assertTrue(desk.is_hidden('[data-invite]'))
+                self.assertTrue(desk.is_hidden('[data-consent]'))
+                desk.click('[data-phone-start]')
+                desk.wait_for_selector('[data-invite]')
+                desk.close()
+                import time
+                for _ in range(50):
+                    if not self.manager.mobile: break
+                    time.sleep(.1)
+                self.assertIsNone(self.manager.mobile)
+            finally:
+                browser.close()
+
+    def test_http_choice_from_settings_and_private_invite(self):
+        from playwright.sync_api import sync_playwright
+        self.fake_wifi()
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(executable_path=os.getenv('TEST_CHROMIUM'))
+            try:
+                p=browser.new_page()
+                p.set_default_timeout(10000)
+                p.goto(self.local.origin+'/')
+                p.click('#deskHome')
+                p.click('[data-config]')
+                p.click('[data-category=program]')
+                with p.expect_popup() as popup:
+                    p.click('[data-option=phone]')
+                desk=popup.value
+                desk.set_default_timeout(10000)
+                desk.set_viewport_size(dict(width=375,height=800))
+                desk.wait_for_selector('[data-phone-setup]')
+                desk.select_option('[data-phone-mode]','http')
+                self.assertEqual(desk.input_value('[data-phone-ip]'),'192.168.10.24')
+                self.assertTrue(desk.is_disabled('[data-phone-start]'))
+                self.assertTrue(desk.eval_on_selector('[data-pair]',
+                    'el=>el.scrollWidth<=el.clientWidth+1 && el.getBoundingClientRect().right<=innerWidth+1'))
+                desk.check('[data-phone-trust]')
+                desk.click('[data-phone-start]')
+                desk.wait_for_selector('[data-qr] svg')
+                self.assertIn('in chiaro',desk.inner_text('[data-phone-state]').casefold())
+                self.assertTrue(desk.inner_text('[data-address]').startswith('http://192.168.10.24:'))
+                self.assertNotIn('192.168.10.24',p.content())
+                self.assertEqual(p.locator('[data-qr] svg').count(),0)
+                desk.click('[data-phone-stop]')
+                desk.wait_for_selector('[data-phone-setup]')
+                self.assertFalse(desk.is_checked('[data-phone-trust]'))
+                self.assertTrue(desk.is_disabled('[data-phone-start]'))
+            finally:
+                browser.close()
+
+
 class PhoneTests(unittest.TestCase):
     def setUp(self):
         root=ROOT/'dist'

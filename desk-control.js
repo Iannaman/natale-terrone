@@ -125,15 +125,138 @@ window.DeskControl=(()=>{
    address.textContent=data.url
    status.textContent='Codice per il conduttore · '+data.code
    invite.hidden=false
-   if(!pair.hidden)pair.scrollIntoView({block:'nearest'})
+   if(!pair.hidden)pair.scrollIntoView({block:'start'})
   }
   const local=location.hostname==='127.0.0.1'&&location.protocol==='http:'
-  const help=local?'Genera un codice valido due minuti. Il QR apre solo l’indirizzo. Tieni questa finestra sul portatile.':'Usa TELEFONO.cmd nel kit Windows e separa la regia. Il sito pubblico non controlla il PC.'
-  status.textContent=help;link.hidden=!local
+  const setup=q('phone-setup'),mode=q('phone-mode'),network=q('phone-network')
+  const ip=q('phone-ip'),custom=q('phone-custom'),trust=q('phone-trust')
+  const start=q('phone-start'),halt=q('phone-stop'),badge=q('phone-state')
+  const issues={
+   cert:'Verifica cert.pem e key.pem nella cartella .stagebrio\\certificati del tuo profilo Windows. La chiave deve essere leggibile senza password.',
+   address:'Scegli l’IPv4 privato del portatile collegato alla rete del telefono.',
+   trust:'Conferma di essere su una rete privata fidata.',
+   port:'La porta 8768 è già occupata. Chiudi il servizio precedente e riprova.',
+   network:'Verifica che l’indirizzo scelto sia quello della rete del portatile e riprova.',
+   busy:'Servizio già attivo. Chiudi e riapri il pannello Telefono.',
+   stale:'Servizio terminato. Chiudi e riapri il pannello Telefono.',
+   offline:'Servizio non raggiungibile. Verifica che il kit locale sia aperto, poi riapri Telefono.'
+  }
+  let service='',ready=false,loading=false,keep=0,opening=0
+  function notify(message,error=false){
+   status.toggleAttribute('data-error',error)
+   status.textContent=message
+  }
+  async function manage(op,fields={}){
+   const response=await fetch('/phone-service',{method:'POST',
+    headers:{'Content-Type':'application/json','X-StageBrio':'desk'},
+    body:JSON.stringify({op,session:service,...fields}),cache:'no-store',
+    signal:AbortSignal.timeout(4500),keepalive:op==='stop'})
+   if(!response.ok)throw Error('offline')
+   const info=await response.json()
+   if(info.error)throw Error(info.error)
+   return info
+  }
+  function options(){
+   const plain=mode.value==='http',test=mode.value==='test'
+   network.hidden=test
+   custom.hidden=ip.value!==''
+   q('phone-warning').hidden=!plain
+   start.disabled=loading||(plain&&!trust.checked)
+   q('phone-help').textContent=test?'Apri l’indirizzo in una seconda finestra sul PC per provare il telecomando.':
+    plain?'Collega telefono e PC allo stesso Wi-Fi privato o hotspot. Evita la rete degli invitati.':
+    'Usa un certificato riconosciuto dal telefono per questo IPv4. Salva cert.pem e key.pem in %USERPROFILE%\\.stagebrio\\certificati sul PC.'
+  }
+  mode.onchange=ip.onchange=()=>{trust.checked=false;notify('');options()}
+  custom.oninput=()=>{trust.checked=false;options()}
+  trust.onchange=options
+  function idle(){
+   clearInterval(keep)
+   service='';ready=false;trust.checked=false
+   setup.hidden=halt.hidden=link.hidden=true
+   badge.removeAttribute('data-running');badge.removeAttribute('data-plain')
+   badge.textContent='Spento'
+  }
+  function running(data){
+   service=data.session||''
+   ready=true
+   setup.hidden=true;link.hidden=link.disabled=false;halt.hidden=!service
+   badge.textContent={http:'HTTP · In chiaro',https:'HTTPS · Attivo',test:'Prova sul PC',external:'Servizio già avviato'}[data.mode]
+   badge.toggleAttribute('data-running',true)
+   badge.toggleAttribute('data-plain',data.mode==='http')
+   notify('Genera un codice valido due minuti. Tieni questa finestra sul portatile.')
+   if(service){
+    const session=service
+    keep=setInterval(async()=>{
+     try{await manage('keep')}
+     catch(e){
+      if(session!==service||closed)return
+      if(e.message==='stale'){idle();stop(issues.stale)}
+      else notify(issues.offline,true)
+     }
+    },6000)
+   }
+  }
+  async function inspect(){
+   if(closed||loading||ready)return
+   if(!local){
+    badge.textContent='Solo kit locale'
+    notify('Apri StageBrio dal kit Windows e scegli R → Telefono. Il sito pubblico non può avviare il servizio sul PC.')
+    return
+   }
+   loading=true
+   notify('Verifico il servizio sul PC…')
+   try{
+    const info=await manage('status')
+    if(closed)return
+    if(info.mode!=='off')return running(info)
+    ip.replaceChildren()
+    const add=(name,value)=>{
+     const item=box.ownerDocument.createElement('option')
+     item.textContent=name;item.value=value;ip.append(item)
+    }
+    for(const host of info.addresses)add(host,host)
+    add('Inserisci IPv4…','')
+    trust.checked=false;setup.hidden=false
+    notify('')
+   }catch{notify(issues.offline,true)}
+   finally{loading=false;options()}
+  }
+  start.onclick=async()=>{
+   if(ready||loading||closed||start.disabled)return
+   loading=true;start.disabled=mode.disabled=ip.disabled=custom.disabled=trust.disabled=true
+   notify('Avvio del servizio…')
+   try{
+    const info=await manage('start',{mode:mode.value,ip:ip.value||custom.value.trim(),trusted:trust.checked})
+    if(closed){manage('stop',{session:info.session}).catch(()=>{});return}
+    running(info)
+    link.click()
+   }catch(e){notify(issues[e.message]||issues.offline,true)}
+   finally{
+    loading=false;mode.disabled=ip.disabled=custom.disabled=trust.disabled=false
+    options()
+   }
+  }
+  halt.onclick=async()=>{
+   if(!service||halt.disabled)return
+   halt.disabled=true
+   const session=service
+   stop('Chiusura del servizio…')
+   link.hidden=true
+   try{
+    await manage('stop',{session})
+    if(closed)return
+    idle();await inspect()
+   }catch(e){
+    notify('Arresto non confermato. Riprova o chiudi la regia privata.',true)
+   }finally{halt.disabled=false}
+  }
   mobile.onclick=()=>{
    pair.hidden=!pair.hidden
    mobile.setAttribute('aria-expanded',String(!pair.hidden))
-   if(!pair.hidden)pair.scrollIntoView({block:'nearest'})
+   if(!pair.hidden){
+    inspect()
+    pair.scrollIntoView({block:'nearest'})
+   }
   }
   let token='',proof='',job=0,active=false,closed=false,accepted=false
   async function post(op,data={}){
@@ -155,16 +278,20 @@ window.DeskControl=(()=>{
    }
   })
   function stop(message){
-   clearTimeout(job);clearInvite()
+   opening++;clearTimeout(job);clearInvite()
    if(closed)monitor.dispose()
    else monitor.show(false)
    const stopping=token&&post('stop').catch(()=>{})
    token=proof='';active=false;consent.checked=false
-   link.hidden=!local;link.disabled=!!stopping;approve.hidden=revoke.hidden=consent.parentElement.hidden=true
+   link.hidden=!ready;link.disabled=!!stopping;approve.hidden=revoke.hidden=consent.parentElement.hidden=true
    if(stopping)stopping.then(()=>{if(!closed)link.disabled=false})
-   mobile.textContent='Telefono';status.textContent=message
+   mobile.textContent='Telefono';notify(message)
   }
-  box.stopPhone=()=>{closed=true;stop('Accesso terminato.')}
+  box.stopPhone=()=>{
+   closed=true;clearInterval(keep)
+   stop('Accesso terminato.')
+   if(service)manage('stop').catch(()=>{})
+  }
   revoke.onclick=()=>stop('Accesso revocato. Per un nuovo telefono genera un codice.')
   function snapshot(){return api.phoneState(active&&consent.checked)}
   async function sync(){
@@ -205,16 +332,18 @@ window.DeskControl=(()=>{
    catch{if(session===token)stop('Conferma scaduta. Riprova.')}
   }
   link.onclick=async()=>{
-   link.disabled=true
+   if(!ready||closed||token)return
+   const ticket=++opening
+   link.disabled=true;notify('Genero il codice…')
    try{
     ends=performance.now()+120000
     const data=await post('open')
+    if(ticket!==opening||closed||!ready)return post('stop',{token:data.token}).catch(()=>{})
     token=data.token
-    if(closed)return stop('')
     link.hidden=true;revoke.hidden=false
     showInvite(data)
     sync()
-   }catch{stop('Avvia TELEFONO.cmd o chiudi la precedente connessione e riprova.')}
+   }catch{if(ticket===opening&&!closed)stop('Impossibile generare il codice. Verifica il servizio o chiudi la connessione precedente e riprova.')}
   }
  }
  return {bind}

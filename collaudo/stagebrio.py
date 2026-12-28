@@ -7,6 +7,11 @@ import sys
 import argparse
 import threading
 import socket
+import errno
+import json
+import secrets
+import ssl
+import time
 import telecomando
 import pubblico
 
@@ -14,20 +19,159 @@ ADDRESS=('127.0.0.1',8110)
 URL='http://127.0.0.1:8110/'
 DIST=Path(__file__).resolve().parent/'dist'
 
+CERTS = Path.home() / '.stagebrio' / 'certificati'
+
+class PhoneService:
+    """Only the kit's loopback server can start the operator listener."""
+    def __init__(self, local, port=8768, clock=time.monotonic):
+        self.local, self.port, self.clock = local, port, clock
+        self.lock = threading.Lock()
+        self.mobile = None
+        self.session = ''
+        self.deadline = 0
+
+    def _stop(self):
+        if not self.mobile:
+            return
+        mobile, self.mobile = self.mobile, None
+        self.session = ''
+        self.local.relay = None
+        self.local.phone_url = ''
+        self.local.private_http = False
+        with mobile.relay.lock:
+            mobile.relay.reset()
+        mobile.shutdown()
+        mobile.server_close()
+
+    def close(self):
+        with self.lock:
+            self._stop()
+
+    def expire(self):
+        # Also release the socket when a browser crashes without sending pagehide.
+        if self.mobile and self.clock() >= self.deadline:
+            with self.lock:
+                if self.mobile and self.clock() >= self.deadline:
+                    self._stop()
+
+    def command(self, data):
+        op = data.get('op')
+        with self.lock:
+            if op == 'status':
+                if self.mobile:
+                    return dict(mode=self.mode, session=self.session)
+                if getattr(self.local, 'relay', None):
+                    # TELEFONO.cmd and LIVE.cmd own their existing listener.
+                    return dict(mode='external')
+                return dict(mode='off', addresses=lan_choices())
+            if op in ('keep', 'stop'):
+                if not self.mobile or data.get('session') != self.session:
+                    return dict(error='stale')
+                if op == 'stop':
+                    self._stop()
+                else:
+                    self.deadline = self.clock() + 30
+                return dict(ok=True)
+            if op != 'start' or getattr(self.local, 'relay', None):
+                return dict(error='busy')
+            mode = data.get('mode')
+            ip = cert = key = None
+            if mode in ('https', 'http'):
+                if mode == 'http' and data.get('trusted') is not True:
+                    return dict(error='trust')
+                if not isinstance(data.get('ip'), str) or not data['ip']:
+                    return dict(error='address')
+                try:
+                    ip = telecomando.private_ip(data['ip'])
+                except ValueError:
+                    return dict(error='address')
+            elif mode != 'test':
+                return dict(error='mode')
+            if mode == 'https':
+                # The browser never receives, uploads or chooses a filesystem path.
+                cert, key = CERTS / 'cert.pem', CERTS / 'key.pem'
+                if not all(p.is_file() and not p.resolve().is_relative_to(DIST.resolve())
+                           for p in (cert, key)):
+                    return dict(error='cert')
+            try:
+                mobile = telecomando.connect(self.local, ip, cert, key, self.port,
+                                              interactive=False, private_http=mode == 'http')
+            except (ssl.SSLError, ValueError, FileNotFoundError):
+                return dict(error='cert')
+            except OSError as exc:
+                return dict(error='port' if exc.errno == errno.EADDRINUSE else 'network')
+            self.session = secrets.token_urlsafe(24)
+            self.mode, self.mobile = mode, mobile
+            self.deadline = self.clock() + 30
+            threading.Thread(target=mobile.serve_forever, args=(.1,), daemon=True).start()
+            return dict(mode=mode, session=self.session)
+
+
 class LocalServer(ThreadingHTTPServer):
     # A browser can request the script bundle, fonts and media concurrently.
     request_queue_size=64
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.authority = '%s:%d' % self.server_address
+        self.origin = 'http://' + self.authority
+        self.phone_service = PhoneService(self)
+
+    def service_actions(self):
+        self.phone_service.expire()
+
+    def server_close(self):
+        if hasattr(self, 'phone_service'):
+            self.phone_service.close()
+        super().server_close()
+
+
+def phone_service_post(handler):
+    server = handler.server
+    h = handler.headers
+    try:
+        # Never route service operations through a handset or guest endpoint.
+        if (handler.client_address[0] != '127.0.0.1' or server.server_address[0] != '127.0.0.1'
+                or h.get('Host') != server.authority or h.get('Origin') != server.origin
+                or h.get('X-StageBrio') != 'desk' or h.get_content_type() != 'application/json'
+                or 'Transfer-Encoding' in h):
+            raise ValueError()
+        size = int(h.get('Content-Length', 0))
+        if not 0 < size <= 512:
+            raise ValueError()
+        handler.connection.settimeout(3)
+        data = json.loads(handler.rfile.read(size))
+        if not isinstance(data, dict):
+            raise ValueError()
+        result = server.phone_service.command(data)
+        status = 200
+    except (ValueError, TypeError, RecursionError, OSError):
+        status, result = 403, {}
+    body = json.dumps(result).encode()
+    handler.send_response(status)
+    handler.send_header('Cache-Control', 'no-store')
+    handler.send_header('Content-Type', 'application/json')
+    handler.send_header('Content-Length', str(len(body)))
+    handler.end_headers()
+    handler.wfile.write(body)
+
 
 class PublicFiles(SimpleHTTPRequestHandler):
     extensions_map={**SimpleHTTPRequestHandler.extensions_map,
                     '.js':'text/javascript','.css':'text/css','.json':'application/json'}
 
     def do_POST(self):
+        if self.path == '/phone-service':
+            return phone_service_post(self)
         if self.path=='/live' and hasattr(self.server,'audience'):
             return pubblico.post(self, True)
         if not getattr(self.server, 'relay', None):
             return self.send_error(404)
         telecomando.post(self, True)
+
+    def end_headers(self):
+        self.send_header('X-Frame-Options', 'SAMEORIGIN')
+        super().end_headers()
 
     def list_directory(self,path):
         self.send_error(404)

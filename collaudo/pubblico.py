@@ -363,6 +363,8 @@ class AudienceServer(MobileServer):
 
 def connect(local,mobile,port=8767):
     # Reuse the validated network binding and TLS context, never the operator relay.
+    if mobile.private_http:
+        raise ValueError('La rete del pubblico richiede HTTPS.')
     server=AudienceServer((mobile.server_address[0],port),GuestPage)
     server.tls=mobile.tls
     server.authority='%s:%d'%server.server_address

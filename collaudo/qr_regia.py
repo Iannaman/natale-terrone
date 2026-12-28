@@ -1,6 +1,6 @@
 """Offline QR for the PC address. No PIN, tokens, files or network requests.
 
-Our only payload is an ASCII HTTPS IPv4 URL (at most 30 bytes). Use one
+Our only payload is an ASCII local IPv4 URL (at most 30 bytes). Use one
 fixed QR Model 2 layout: version 3, byte mode, level M, mask 0. Return bits
 only. The display adds four blank modules on all sides.
 """
@@ -44,10 +44,11 @@ def _codewords(url):
     return data + remainder
 
 
-def address_qr(url):
+def address_qr(url, *, private_http=False):
     parts = urlsplit(url)
-    if not parts.port or url != f'https://{private_ip(parts.hostname)}:{parts.port}/':
-        raise ValueError('Il QR accetta solo l’indirizzo HTTPS della regia.')
+    scheme = 'http' if private_http else 'https'
+    if not parts.port or url != f'{scheme}://{private_ip(parts.hostname)}:{parts.port}/':
+        raise ValueError('Il QR accetta solo l’indirizzo privato previsto.')
     size = 29
     grid = [[None]*size for _ in range(size)]
     for i in range(size):

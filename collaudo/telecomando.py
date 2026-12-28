@@ -193,7 +193,9 @@ def preview_post(handler, desk):
         handler.connection.settimeout(2)
         data = handler.rfile.read(length) if desk else None
         require(not desk or len(data) == length)
-        body = handler.server.relay.preview(desk,token,number,data)
+        relay = getattr(handler.server, 'relay', None)
+        require(relay)
+        body = relay.preview(desk,token,number,data)
         code = 204 if desk else 200
     except (Denied, ValueError, OSError, TypeError):
         code, body = 403, b''
@@ -219,11 +221,14 @@ def post(handler, desk):
         require(0 < length <= 4096)
         handler.connection.settimeout(4)
         data = json.loads(handler.rfile.read(length))
-        result = handler.server.relay.request(desk, data)
+        relay = getattr(handler.server, 'relay', None)
+        require(relay)
+        result = relay.request(desk, data)
         if desk and data.get('op') == 'open':
             result['url'] = handler.server.phone_url
-            if result['url'].startswith('https://'):
-                result['qr'] = address_qr(result['url'])
+            allow_http = getattr(handler.server, 'private_http', False)
+            if result['url'].startswith('https://') or allow_http:
+                result['qr'] = address_qr(result['url'], private_http=allow_http)
         status = 200
     except (Denied, ValueError, OSError, RecursionError, TypeError):
         status, result = 403, {}
@@ -260,6 +265,16 @@ class Handset(BaseHTTPRequestHandler):
 
 
 class MobileServer(ThreadingHTTPServer):
+    private_http = False
+
+    def verify_request(self, request, client_address):
+        if self.private_http:
+            try:
+                private_ip(client_address[0])
+            except ValueError:
+                return False
+        return super().verify_request(request, client_address)
+
     def get_request(self):
         conn, addr = super().get_request()
         conn.settimeout(5)
@@ -268,17 +283,21 @@ class MobileServer(ThreadingHTTPServer):
         return conn, addr
 
 
-def connect(local, ip=None, cert=None, key=None, port=8768):
+def connect(local, ip=None, cert=None, key=None, port=8768, *, interactive=True, private_http=False):
     tls = None
+    if private_http and (not ip or cert or key):
+        raise ValueError('Scegli una rete privata e un solo tipo di collegamento.')
     if ip is not None:
         ip = private_ip(ip)
+    if ip and not private_http:
         if not cert or not key:
             raise ValueError('Servono certificato e chiave TLS.')
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         tls.minimum_version = ssl.TLSVersion.TLSv1_2
-        tls.load_cert_chain(cert, key)
+        tls.load_cert_chain(cert, key, password=None if interactive else lambda: b'')
     mobile = MobileServer((ip or '127.0.0.1', port), Handset)
     mobile.tls = tls
+    mobile.private_http = local.private_http = private_http
     mobile.relay = local.relay = Relay()
     for server in [local, mobile]:
         server.authority = '%s:%d' % server.server_address

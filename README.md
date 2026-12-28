@@ -4,6 +4,8 @@ La versione pubblica su `main` resta in beta. Lo sviluppo e la preparazione del 
 
 ## Prova di usabilità della regia
 
+**Novità del kit Windows** · [Avvia e ferma il telefono dalla regia](#regia-e-telefono) con HTTPS oppure, su rete privata fidata, HTTP senza certificati.
+
 Premi **R → Impostazioni** nella vista Semplificata o Avanzata. **Torna alla regia** riporta alla posizione precedente. La stessa finestra ricorda l’ultima categoria. La ricerca con **/** indica anche dove trovare la voce e quando è disponibile.
 
 | Categoria | Cosa puoi preparare |
@@ -65,12 +67,12 @@ Il pilota storico resta indipendente. Per verificare Live dopo la build usa `pyt
 
 ## 11.4 Beta 1 · Regia smartphone e anteprima remota
 
-- Apri **TELEFONO.cmd** e associa il telefono del DJ dalla regia separata. Il telefono dispone di accessi diretti a Monitor, Scene, Giochi, Riprese e Audio. In alto leggi la scena in onda, la prossima e il tempo del turno.
+- Apri **R → Telefono** dal kit e associa il telefono del DJ nella regia separata. Il telefono dispone di accessi diretti a Monitor, Scene, Giochi, Riprese e Audio. In alto leggi la scena in onda, la prossima e il tempo del turno.
 - In **Telefono → Condividi proiezione** sul PC scegli la **scheda StageBrio della sala**. Usa un browser che permetta di identificarla. La regia rifiuta il desktop, le finestre e le altre schede. L’anteprima è facoltativa e mostra anche le persone e le foto proiettate. Condividila solo con un operatore autorizzato.
 - **Monitor** riceve immagini senza audio, 480 × 270, circa una o due al secondo. Ingrandisci, ruota il telefono o usa Nascondi per sospendere il trasferimento. Per terminare la condivisione usa **Interrompi anteprima** sul PC. Buio e interruzione della cattura richiedono una nuova condivisione. Revoca accesso termina anche i comandi.
 - **Scene** prepara un cambio libero. **Scaletta** permette di scegliere un numero e confermarlo con In onda. La stella segnala i preferiti. Il punto di ripartenza di Avanti cambia solo con il passaggio numerato. Nomi privati e percorsi non entrano nella lista del telefono. Giostra, Sorteggio e Finale richiedono ancora il PC.
 - Con **Passa a regia libera** sospendi la scaletta. Un turno aperto resta recuperabile con Riprendi turno. Il consenso sul PC per Foto, Video e Kiss Cam è separato dalla condivisione della proiezione.
-- La rete privata e il certificato per il telefono restano necessari. Il servizio mantiene solo il fotogramma più recente in memoria e scarta le immagini scadute. Il monitor non registra file. In caso di ritardo segui le indicazioni testuali e verifica la sala prima del cambio.
+- Per le immagini usa preferibilmente HTTPS sulla rete privata. Il servizio mantiene solo il fotogramma più recente in memoria e scarta le immagini scadute. Il monitor non registra file. In caso di ritardo segui le indicazioni testuali e verifica la sala prima del cambio.
 
 Per ripetere la verifica con una vera scheda di esempio usa `python scripts/build.py --sala`, `python scripts/manuale.py` e, in una sessione grafica con Chromium installato da Playwright, `python scripts/manuale.py --monitor`. Su Linux senza schermo usa `xvfb-run -a`. Le immagini restano in `schermate`, fuori dal pacchetto.
 
@@ -94,7 +96,19 @@ Per ripetere la verifica con una vera scheda di esempio usa `python scripts/buil
 
 ## Regia e telefono
 
-- **Collegamento tramite QR**. Avvia `TELEFONO.cmd` e scegli il numero della scheda di rete privata del PC oppure digita il suo IPv4. Inserisci i percorsi del certificato e della chiave PEM. In **R → Separa regia → Telefono → Genera codice**, inquadra il QR e digita il codice a otto cifre. Confronta le quattro cifre e conferma dal PC. Il QR contiene solo l’indirizzo HTTPS. Scompare alla richiesta di accesso, alla revoca o allo scadere dei due minuti. In simulazione si usa l’indirizzo locale sullo stesso PC.
+1. Avvia il kit con **STAGEBRIO.cmd**. Premi **R → Telefono ↗** in Semplificata o Avanzata. Si apre la regia privata. Spostala sul portatile prima di mostrare i codici. Se è già aperta, usa **Telefono**. Puoi arrivarci anche da **Impostazioni → Scaletta e giochi → Collega telefono e anteprima**.
+2. Scegli il collegamento. Sul Wi-Fi usa l’IPv4 del PC sulla rete del telefono. Se manca, seleziona **Inserisci IPv4**. Il servizio resta spento fino al tuo avvio.
+3. Premi **Avvia e genera codice**. Il QR contiene solo l’indirizzo. Inquadralo o apri l’indirizzo sul telefono, inserisci le otto cifre entro due minuti e confronta le quattro cifre prima di confermare sul PC.
+4. **Revoca accesso** scollega il telefono e lascia disponibile il servizio. **Ferma servizio** lo chiude e permette di cambiare collegamento senza riavviare StageBrio. La chiusura della regia privata termina anche il servizio avviato da qui.
+
+| Collegamento | Quando usarlo |
+|---|---|
+| Wi-Fi privato · HTTPS | Predefinito. Il telefono deve riconoscere il certificato per l’IPv4 scelto. Colloca `cert.pem` e `key.pem` in `%USERPROFILE%\.stagebrio\certificati` sul PC. Proteggi la cartella. Per l’avvio dalla regia occorre una chiave leggibile senza richiesta di password. |
+| Wi-Fi senza certificati · HTTP | Solo su hotspot personale o Wi-Fi privato fidato, separato dagli invitati. Seleziona esplicitamente la casella. Codici, comandi e immagini dell’anteprima viaggiano in chiaro e possono essere intercettati o alterati. Il PC resta in attesa di conferma. |
+| Prova solo su questo PC | Apri l’indirizzo in una seconda finestra. Il servizio ascolta solo sul PC. |
+
+Se il QR non si apre, verifica rete, indirizzo del portatile e isolamento dei dispositivi. La porta 8768 è riservata al telefono del conduttore. Non esporla su Internet. Il sito statico non avvia il servizio. Con **LIVE.cmd** e **TELEFONO.cmd** il pannello riconosce il servizio esistente. Per gli invitati resta separata la stanza HTTPS su **LIVE.cmd**.
+
 - **Metti in pausa** sospende i prossimi automatismi e conserva gli intervalli. Le attività già iniziate continuano. Anche il DJ può chiedere la pausa dal telefono. Per interrompere la ripresa in corso usa i comandi sul PC.
 - **Riattiva automatismi** sul PC riparte con intervalli interi dopo la pausa o l’uscita dalla scaletta. Controlla prima il riepilogo di Kiss Cam, video, sfide, Palco e Crowd. Puoi continuare a scattare manualmente in Slideshow e Giostra. **Disattiva tutto** cancella le selezioni automatiche.
 - Le selezioni della webcam e la loro pausa seguono il salvataggio della serata. Palco e Crowd restano legati alla sessione della Giostra. Il passaggio al tabellone azzera il consenso per la ripresa della folla. Quando esci dalla Giostra vengono rimosse anche le relative code.
@@ -102,10 +116,10 @@ Per ripetere la verifica con una vera scheda di esempio usa `python scripts/buil
 - **R → Semplificata** riduce i comandi alla conduzione. **Impostazioni** è sempre disponibile. **Avanzata** mostra anche mixer, contenuti, diagnostica e modifica della scaletta. Per tutte le opzioni usa la finestra principale prima di proiettare. La scelta resta nel browser.
 - **Scatta foto · P** avvia il conto alla rovescia senza attività a tema. **C** resta Kiss Cam e **V** registra un video. In Slideshow e Giostra puoi usare la barra della regia. Dal quiz premi **Pausa e vai alle foto**, scatta e scegli **Riprendi turno**.
 - **Nascondi scaletta** ripiega l’elenco. **Passa a regia libera** ferma i cambi e lascia in pausa gli automatismi configurati. In caso di conflitto con il finale controlla il countdown prima della diretta.
-- **TELEFONO.cmd** avvia il kit con il telecomando facoltativo. Con Invio al posto dell’IP puoi provarlo nello stesso browser. Per una rete privata occorrono un IPv4 del PC e un certificato TLS valido per quell’indirizzo e riconosciuto dal telefono. Tieni la chiave privata fuori dalla distribuzione. Non esporre la porta 8768 su Internet.
+- **TELEFONO.cmd** avvia il kit con il telecomando facoltativo. Con Invio al posto dell’IP puoi provarlo nello stesso browser. Con questo avvio da riga di comando occorrono un IPv4 del PC e un certificato TLS valido per quell’indirizzo e riconosciuto dal telefono. Tieni la chiave privata fuori dalla distribuzione. Non esporre la porta 8768 su Internet.
 - Usa il desktop esteso e tieni sul PC la finestra **Separa regia → Telefono**. Genera un codice, apri l’indirizzo sul telefono e inserisci le otto cifre entro due minuti. Conferma sul PC solo se le quattro cifre coincidono. Consenti le riprese separatamente dopo aver attivato la sessione webcam sul PC. Usa **Revoca accesso** per scollegare il telefono. Chiudendo la regia separata termina il collegamento.
 - Dal telefono controlli Slideshow, foto successiva, avanzamento, quiz con risposte per le tre squadre, volume, silenzio, foto e video. Avvia Giostra e Finale sul portatile. Con Giostra attiva puoi cambiare effetto dal telefono.
-- Il sito statico e STAGEBRIO.cmd restano senza servizio LAN. Il pilota per le squadre è indipendente. La configurazione è descritta anche in [LEGGIMI](collaudo/LEGGIMI.txt).
+- Il sito statico resta senza servizio LAN. Nel kit locale puoi avviarlo dalla regia. Il pilota per le squadre è indipendente. La configurazione è descritta anche in [LEGGIMI](collaudo/LEGGIMI.txt).
 
 ## 11.0 Beta 2 · Recupero
 
@@ -162,7 +176,7 @@ Il telefono abbinato è riservato al conduttore. Per raccogliere le risposte deg
 
 ### Verifica sul portatile
 
-Estrai il kit e apri **SALA.cmd** per la sola prova fisica. **COLLAUDO.cmd** esegue prima le 135 verifiche simulate e le prove di carico.
+Estrai il kit e apri **SALA.cmd** per la sola prova fisica. **COLLAUDO.cmd** esegue prima le 138 verifiche simulate e le prove di carico.
 
 - **Prova microfono e webcam** controlla il segnale degli ingressi predefiniti senza creare file.
 - **Scegli cartella e registra la prova** verifica anche la scrittura in una cartella locale. Riprendi solo persone consenzienti. Parla per cinque secondi. StageBrio misura il microfono, scatta una foto e registra una clip senza audio con il passaggio da sfondo a centro. La prova rilegge i file, confronta i byte e controlla la decodifica prima di confermare gli esiti.
