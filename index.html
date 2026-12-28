@@ -340,7 +340,7 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 <dialog id="desk" class="studio" aria-label="Regia">
 <button class="close" aria-label="Chiudi regia" onclick="this.parentNode.close()">×</button>
 <div class="console">
-<div class="regiaHead"><h2><span class="sbName">Stage<b>Brio</b></span>Regia<small data-app-version></small><small class="deskPreview">Prova regia e telefono</small></h2><div class="finder" data-find></div><button data-guest-open aria-expanded="false" title="Ospite in diretta · Alt + L">Live Guest</button><button data-guest-kill hidden>Stop · Alt + X</button><button data-keys aria-expanded="false">Tasti <kbd>?</kbd></button><button data-act="pop">Separa regia</button></div>
+<div class="regiaHead"><h2><span class="sbName">Stage<b>Brio</b></span>Regia<small data-app-version></small><small class="deskPreview">Prova giochi e Smorfia</small></h2><div class="finder" data-find></div><button data-guest-open aria-expanded="false" title="Ospite in diretta · Alt + L">Live Guest</button><button data-guest-kill hidden>Stop · Alt + X</button><button data-keys aria-expanded="false">Tasti <kbd>?</kbd></button><button data-act="pop">Separa regia</button></div>
 <p data-local data-guest-intro hidden>Per l’anteprima privata apri la regia separata sul portatile. Usa schermi estesi e avvia Slideshow o Giostra. <button data-guest-pop>Apri regia con Live Guest</button></p>
 <div data-cheats hidden></div>
 <div class="viewBar">
@@ -534,7 +534,7 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  </div>
  <div data-pane="scene" hidden>
   <div class="cueLibrary">
-   <div class="cueHeading"><strong>Scegli una scena</strong><span>Il pubblico continua a vedere la diretta</span></div>
+   <div class="cueHeading"><strong>Scegli una scena</strong><button data-group-link="program" class="adjustGames">Scegli giochi</button></div>
    <div data-catalog role="group" aria-label="Catalogo delle scene"></div>
    <div data-pins hidden><strong>Passaggi preferiti</strong><div data-pin-list></div></div>
   </div>
@@ -655,6 +655,8 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 <script src="stagebrio.js?v=11.8-beta.1"></script>
 <script src="stage-themes.js?v=11.8-beta.1"></script>
 <script src="participation.js?v=11.8-beta.1"></script>
+<script src="smorfia.js?v=11.8-beta.1"></script>
+<script src="borgo.js?v=11.8-beta.1"></script>
 <script src="arena.js?v=11.8-beta.1"></script>
 <script src="evolution.js?v=11.8-beta.1"></script>
 <script src="show-plan.js?v=11.8-beta.1"></script>

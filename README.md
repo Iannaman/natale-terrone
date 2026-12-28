@@ -2,6 +2,21 @@
 
 La versione pubblica su `main` resta in beta. Lo sviluppo e la preparazione del kit Windows proseguono su `develop`. Prima di aggiornare, esporta il backup da **Serate** e conserva a parte le riprese.
 
+## Prova del ramo giochi
+
+In **Scene → Scegli giochi** oppure **Impostazioni → Scaletta e giochi** scegli i giochi della serata. Avanti salta i passaggi disattivati senza rimuoverli. La stessa scelta vale sul telecomando. Cambia scena o termina il turno per sbloccare un gioco in uso.
+
+**Tombola** parte in modalità semplice. Seleziona **Smorfia napoletana** nelle impostazioni o durante la partita. La sala, il narratore e le cartelle Live mostrano numero, figura e nome. Il cambio non azzera cartelle, numeri o premi. Le 90 tavole usano associazioni popolari, con interpretazioni simboliche per alcune voci. Riferimenti per i nomi tradizionali [Lotto Italia](https://www.lotto-italia.it/lotto/smorfia) e [Giocomio](https://www.giocomio.it/lotto_it/smorfia_napoletana.php).
+
+**Lupi del Borgo** è una variante originale di deduzione sociale per 5–20 giocatori più un narratore. Separa la regia, manda la scena in onda e scegli come giocare.
+
+- Senza telefoni, numera i posti. Apri **Solo narratore** sul PC privato e comunica i ruoli individualmente. Raccogli le scelte in regia.
+- Con i telefoni degli invitati, usa la stanza **Pubblico** di **LIVE.cmd**. Fai entrare tutti prima di distribuire i ruoli. Ogni telefono può scoprire il proprio ruolo. Gli ingressi tardivi assistono. Il telefono del DJ può richiamare la scena. La conduzione resta sul PC.
+- Ogni notte i lupi indicano una vittima. Il custode protegge un posto, anche il proprio. Dopo la discussione il consiglio vota un altro giocatore. Vince la scelta con più voti. In caso di parità o di protezione nessuno esce. Il borgo vince eliminando i lupi, i lupi vincono raggiungendo almeno la parità. Si distribuiscono un custode, un lupo ogni quattro giocatori e i restanti paesani.
+- I ruoli e i voti rimangono in memoria e non entrano nei backup. Evita di ricaricare la pagina principale. In caso di perdita della stanza puoi continuare senza telefoni e raccogliere nuovamente le scelte del turno.
+
+Per dettagli di manutenzione vedi [Verifica tecnica](DEBITO-TECNICO.md).
+
 ## Prova di usabilità della regia
 
 **Novità del kit Windows** · [Avvia e ferma il telefono dalla regia](#regia-e-telefono) con HTTPS oppure, su rete privata fidata, HTTP senza certificati.
@@ -176,7 +191,7 @@ Il telefono abbinato è riservato al conduttore. Per raccogliere le risposte deg
 
 ### Verifica sul portatile
 
-Estrai il kit e apri **SALA.cmd** per la sola prova fisica. **COLLAUDO.cmd** esegue prima le 138 verifiche simulate e le prove di carico.
+Estrai il kit e apri **SALA.cmd** per la sola prova fisica. **COLLAUDO.cmd** esegue prima le 140 verifiche simulate e le prove di carico.
 
 - **Prova microfono e webcam** controlla il segnale degli ingressi predefiniti senza creare file.
 - **Scegli cartella e registra la prova** verifica anche la scrittura in una cartella locale. Riprendi solo persone consenzienti. Parla per cinque secondi. StageBrio misura il microfono, scatta una foto e registra una clip senza audio con il passaggio da sfondo a centro. La prova rilegge i file, confronta i byte e controlla la decodifica prima di confermare gli esiti.

@@ -848,12 +848,73 @@ class BrowserTests(unittest.TestCase):
         }"""))
 
 
+    def test_p0_desk_game_visibility_and_board_mode(self):
+        p=self.p
+        p.keyboard.press('r')
+        p.click('[data-tab=scene]')
+        p.click('[data-tile=quiz]')
+        p.click('[data-group-link=program]')
+        self.assertEqual(p.locator('[data-game-toggle]').count(),p.evaluate('StagePlan.games.length'))
+        p.uncheck('[data-game-toggle=quiz]')
+        p.select_option('[data-tombola-mode]','smorfia')
+        p.click('[data-config]')
+        self.assertEqual(p.locator('[data-tile=quiz],[data-cue-select] option[value=quiz]').count(),0)
+        self.assertNotEqual(p.input_value('[data-cue-select]'),'quiz')
+        p.click('[data-group-link=program]')
+        p.check('[data-game-toggle=quiz]')
+        p.click('[data-config]')
+        p.wait_for_selector('[data-tile=quiz]')
+        p.click('[data-tile=tombola]')
+        with p.expect_popup() as pop:
+            p.click('[data-cue-go]')
+        r=pop.value
+        r.set_default_timeout(10000)
+        r.click('[data-cue-go]')
+        r.click('[data-draw]:enabled')
+        p.wait_for_selector('.arStage .smorfiaCard svg')
+        n=p.inner_text('.arNumbers .latest')
+        self.assertIn(p.evaluate('n=>StageSmorfia.name(n)',int(n)),p.inner_text('.smorfiaCard'))
+        r.select_option('[data-board-mode]','simple')
+        p.wait_for_selector('.smorfiaCard',state='detached')
+        self.assertEqual(p.inner_text('.arNumbers .latest'),n)
+        r.select_option('[data-board-mode]','smorfia')
+        self.assertEqual(p.inner_text('.arNumbers .latest'),n)
+        self.assertTrue(p.eval_on_selector('.arStage','e=>e.getBoundingClientRect().bottom<=innerHeight+1'))
+
+    def test_p0_desk_village_private_narrator(self):
+        p=self.p
+        p.keyboard.press('r')
+        p.click('[data-tab=scene]')
+        p.click('[data-tile=lupi]')
+        with p.expect_popup() as pop:
+            p.click('[data-cue-go]')
+        r=pop.value
+        r.set_default_timeout(10000)
+        r.click('[data-cue-go]')
+        r.click('[data-village-start]')
+        r.click('[data-village-desk] summary')
+        self.assertIn('Lupo',r.inner_text('[data-village-desk] details'))
+        self.assertEqual(p.locator('#showScreen [data-village] li').count(),5)
+        self.assertNotIn('Lupo',p.inner_text('#showScreen'))
+        r.click('[data-village-next]')
+        self.assertEqual(p.inner_text('#showScreen h2'),'Notte')
+        selects=r.locator('[data-village-desk] select')
+        self.assertEqual(selects.count(),2)
+        for select in selects.all():
+            select.select_option(index=1)
+        r.click('[data-village-next]')
+        self.assertEqual(p.inner_text('#showScreen h2'),'Discussione')
+        self.assertNotIn('Posto 1 ·',p.inner_text('#showScreen'))
+        r.click('[data-village-next]')
+        self.assertEqual(p.inner_text('#showScreen h2'),'Consiglio')
+
     def test_p0_desk_catalog_private_and_explicit_take(self):
         p=self.p
         p.keyboard.press('r')
         p.click('[data-layout=simple]')
         p.click('[data-tab=scene]')
-        self.assertEqual(p.locator('[data-tile]').count(),18)
+        self.assertCountEqual(p.locator('[data-tile]').evaluate_all('(nodes)=>nodes.map(n=>n.dataset.tile)'),
+                              p.evaluate("Object.keys(StagePlan.labels).concat('guest','crowd')"))
         p.click('[data-tile=quiz]')
         self.assertTrue(p.is_hidden('#showScreen'))
         self.assertNotIn('Quanti minuti',p.inner_text('[data-pane=scene]'))

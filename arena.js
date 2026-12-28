@@ -28,11 +28,13 @@ window.StageArena=(()=>{
   const seen=new Set(board.drawn)
   for(let n=1;n<=90;n++)add(grid,'li',n,n===board.drawn.at(-1)?'latest':seen.has(n)?'marked':'')
  }
- function projection(screen,board){
+ function projection(screen,board,smorfia){
   const stage=add(screen,'article',undefined,'arStage')
   const info=add(stage,'section')
-  add(info,'h2','Tombola')
+  if(smorfia)stage.classList.add('smorfia')
+  add(info,'h2',smorfia?'Smorfia napoletana':'Tombola')
   add(info,'em',board.drawn.at(-1)||'–')
+  if(smorfia)StageSmorfia.render(info,board.drawn.at(-1))
   add(info,'strong',board.drawn.length+' / 90 estratti')
   add(info,'p',board.drawn.slice(-6,-1).reverse().join('   ·   ')||'')
   numbers(stage,board)
@@ -52,10 +54,20 @@ window.StageArena=(()=>{
    }
   })
  }
- function controls(panel,board,act){
+ function mode(parent,smorfia,act,key){
+  const label=add(parent,'label','Tombola ')
+  const select=add(label,'select')
+  select.dataset[key]=''
+  add(select,'option','Semplice').value='simple'
+  add(select,'option','Smorfia napoletana').value='smorfia'
+  select.value=smorfia?'smorfia':'simple'
+  select.onchange=()=>act('smorfia',select.value==='smorfia')
+ }
+ function controls(panel,board,act,smorfia){
   const area=add(panel,'section',undefined,'arPanel')
   const row=add(area,'div',undefined,'arActions')
   add(row,'strong','Tombola · '+board.drawn.length+' / 90')
+  mode(row,smorfia,act,'boardMode')
   const next=add(row,'button','Estrai numero')
   next.type='button';next.dataset.draw=''
   next.onclick=()=>act('draw')
@@ -64,6 +76,7 @@ window.StageArena=(()=>{
   restart.onclick=()=>{
    if(panel.ownerDocument.defaultView.confirm('Azzerare i numeri e distribuire nuove cartelle a tutti i posti?'))act('new-board')
   }
+  if(smorfia)StageSmorfia.render(area,board.drawn.at(-1))
   add(area,'p',undefined,'arNotice').setAttribute('role','status')
   add(area,'ul',undefined,'arPrizes')
   if(board.drawn.length)add(area,'p','Ultimi estratti · '+board.drawn.slice(-10).reverse().join('   ·   '))
@@ -87,5 +100,5 @@ window.StageArena=(()=>{
   const notice=area.querySelector('.arNotice')
   if(notice.textContent!==text)notice.textContent=text
  }
- return {fresh,validate,draw,projection,controls,sync}
+ return {mode,fresh,validate,draw,projection,controls,sync}
 })()

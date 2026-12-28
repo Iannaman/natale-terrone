@@ -13,6 +13,7 @@ window.SceneCatalog=(()=>{
   duello:'M3 4l16 16M5 19L21 3M3 14l7 7M14 21l7-7',
   premi:'M8 3l4 7 4-7 M4 3l5 8 M20 3l-5 8 M18 16a6 6 0 1 1-12 0 6 6 0 1 1 12 0',
   sfida:'M8 3h8v6a4 4 0 0 1-8 0z M8 5H3v2a5 5 0 0 0 5 5 M16 5h5v2a5 5 0 0 1-5 5 M12 13v6 M7 20h10',
+  lupi:'M3 3l6 4h6l6-4-1 12-8 7-8-7z M7 11l2 2m8-2-2 2m-5 3h4l-2 2z',
   tombola:'M3 3h18v18H3z M9 3v18 M15 3v18 M3 9h18 M3 15h18',
   podium:'M2 20V10h6V4h8v9h6v7z M8 10v10 M16 13v7 M11 8l1-1v5',
   backTree:'M4 13h16v8H4z M2 9h20v4H2z M12 9v12 M12 9C-2 9 7-4 12 9C17-4 26 9 12 9',
@@ -22,9 +23,8 @@ window.SceneCatalog=(()=>{
  }
  const items=[
   ['welcome','Benvenuto','salute'],['slides','Slideshow','media'],['hall','Giostra','media'],
-  ['quiz','Quiz','game'],['poll','Voto','game'],['mime','Mimo','game'],
-  ['sfida','Sfida a squadre','game'],['lampo','Quiz lampo','game'],['canzone','Indovina la canzone','game'],
-  ['duello','Duello','game'],['tombola','Tombola','game'],['premi','Premiazione','salute'],
+  ...StagePlan.games.map(k=>[k,({poll:'Voto',mime:'Mimo'})[k]||StagePlan.labels[k],'game']),
+  ['premi','Premiazione','salute'],
   ['backTree','Sorteggio','salute'],['moment','Annuncio','salute'],['podium','Podio','salute'],
   ['finale','Finale','media'],['guest','Live Guest','tool'],['crowd','Crowd Control','tool']
  ]
@@ -38,21 +38,34 @@ window.SceneCatalog=(()=>{
   let step=null
   select.replaceChildren()
   list.replaceChildren()
-  const cards=items.map(([key,name,kind])=>{
-   const option=doc.createElement('option')
-   option.value=key;option.textContent=name;select.append(option)
-   const card=doc.createElement('button')
-   card.type='button';card.dataset.tile=key;card.dataset.group=kind
-   const icon=doc.createElementNS('http://www.w3.org/2000/svg','svg')
-   const path=doc.createElementNS(icon.namespaceURI,'path')
-   icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true')
-   path.setAttribute('d',icons[key]);icon.append(path)
-   card.append(icon,doc.createTextNode(name))
-   card.onclick=()=>choose(key)
-   list.append(card)
-   return card
-  })
+  let signature='',cards=[]
+  function rebuild(){
+   const keys=items.filter(([k])=>desk.available(k))
+   const id=keys.map(([k])=>k).join('|')
+   if(id===signature)return
+   signature=id
+   const previous=select.value
+   select.replaceChildren();list.replaceChildren()
+   cards=keys.map(([key,name,kind])=>{
+    const option=doc.createElement('option')
+    option.value=key;option.textContent=name;select.append(option)
+    const card=doc.createElement('button')
+    card.type='button';card.dataset.tile=key;card.dataset.group=kind
+    const icon=doc.createElementNS('http://www.w3.org/2000/svg','svg')
+    const path=doc.createElementNS(icon.namespaceURI,'path')
+    icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true')
+    path.setAttribute('d',icons[key]);icon.append(path)
+    card.append(icon,doc.createTextNode(name))
+    card.onclick=()=>choose(key)
+    list.append(card)
+    return card
+   })
+   if(previous&&desk.available(previous))select.value=previous
+   else{select.value='slides';step=null;text(message,'')}
+  }
   function choose(key,target=null){
+   rebuild()
+   if(!desk.available(key))return
    step=target
    select.value=key
    text(message,'')
@@ -94,6 +107,7 @@ window.SceneCatalog=(()=>{
    }else update()
   }
   function update(){
+   rebuild()
    const key=select.value,v=desk.preview(key,step)
    const tool=key==='guest'||key==='crowd',media=key==='slides'||key==='hall',tree=key==='backTree'
    const fromMain=!api.remote&&!step&&(media||tree)
@@ -128,6 +142,7 @@ window.SceneCatalog=(()=>{
     key==='canzone'?'Prepara tre titoli e scegli la sorgente sulla regia PC. Il pubblico vota dal telefono.':
     key==='duello'?'Due squadre, 30 secondi. Alla fine assegna il punto o dichiara parità.':
     key==='premi'?'Mostra i vincitori della serata e l’ultimo torneo. La premiazione non chiude il torneo.':
+    key==='lupi'?'Da 5 a 20 giocatori. Ruoli segreti e voti in sala o sui telefoni. La regia guida notte e consiglio.':
     key==='tombola'?'Estrai a mano. Per le cartelle digitali apri Pubblico prima del primo numero.':
     key==='sfida'?'Gli invitati di Live rispondono in squadra. Apri la sfida quando sono pronti.':
     game?v.activeTurn?'Torna al turno in sospeso. I dati restano memorizzati.':'Prima il titolo, poi apri il turno dalla scaletta.':
@@ -143,6 +158,7 @@ window.SceneCatalog=(()=>{
    set(add,'disabled',v.count>=20||v.confirming)
    text(add,v.count>=20?'Scaletta piena · 20 / 20':'Aggiungi in coda')
   }
+  box.updateCatalog=update
   box.selectCue=choose
   choose('slides')
   return update

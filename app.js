@@ -3195,6 +3195,10 @@ function goOption(item,root){
   const box=remoteBoard||board
   box.closeOptions(false)
   const q=attr=>box.querySelector('[data-'+attr+']')
+  if(target==='visibility'){
+   box.openOptions('program')
+   return DirectorUI.focus(q('game-options'))
+  }
   if(target==='phone')return openPhone()
   if(target==='audience'){
    const button=q('audience')
@@ -3668,12 +3672,15 @@ function phoneState(consent){
   if(view.hidden||showDesk.cover||inHall)allowed.push('slides')
   if(s.next&&!StagePlan.manual(s.next)&&!['open','paused','closed'].includes(phase))allowed.push('next')
   if(!phase||phase==='revealed'){
-   plan.forEach(([key],i)=>{if(StagePlan.mobile.includes(key))allowed.push('step'+i)})
-   for(const scene of StagePlan.mobile)if(scene!==s.key)allowed.push('cue-'+scene)
+   plan.forEach(([key],i)=>{if(StagePlan.mobile.includes(key)&&showDesk.available(key))allowed.push('step'+i)})
+   for(const scene of StagePlan.mobile)if(scene!==s.key&&showDesk.available(scene))allowed.push('cue-'+scene)
    if(s.key==='tombola'){if(s.canDraw)allowed.push('draw')}
    else if(StageEvolution.online(s.key)){if(s.canChallenge)allowed.push(s.key)}
    else if(s.key==='duello')allowed.push('duello')
-   else if(s.key!=='premi')allowed.push(s.key==='mime'||s.key==='poll'?s.key:'quiz')
+   else if(!['premi','lupi'].includes(s.key)){
+    const kind=['mime','poll'].includes(s.key)?s.key:'quiz'
+    if(showDesk.available(kind))allowed.push(kind)
+   }
   }
   if(phase==='open'){
    allowed.push('pause','close')
@@ -3695,7 +3702,7 @@ function phoneState(consent){
   }
  }
  const air=mixer.black?'Buio':currentTake?games[currentTake.kind].name+' in corso':film?'Proiezione':guest?.active?'Ospite':s.label||(!view.hidden?inHall?'Giostra':'Slideshow':'Inizio')
- return {allowed,air,automation,plan,teams:s.teams,...(s.duel?{duel:s.duel}:{}),cursor:nt.row.show.index+1,next:s.nextLabel||'',phase,muted:mixer.quiet,volume:+$('level').value,
+ return {allowed,air,automation,plan,hidden:nt.row.show.hiddenGames||[],teams:s.teams,...(s.duel?{duel:s.duel}:{}),cursor:nt.row.show.index+1,next:s.nextLabel||'',phase,muted:mixer.quiet,volume:+$('level').value,
   epoch:s.epoch,seconds:phase==='open'?Math.ceil(s.left/1000):0,hint:!can?'Attendi o verifica la regia del PC.':s.key==='tombola'?s.boardHint:StageEvolution.online(s.key)&&!s.canChallenge?'Verifica Pubblico e preparazione del gioco sul PC.':showDesk.cover?'Vai alle foto per scattare.':!consent?'Riprese da autorizzare sul PC.':!media?'Avvia Slideshow e verifica webcam e spazio sul PC.':'Webcam del PC pronta.'}
 }
 function phoneCommand(key){
@@ -3720,7 +3727,7 @@ function wireDesk(box){
   const quiet=()=>mixer.black||document.hidden
   const free=()=>!quiet()&&!film&&!currentTake&&!activeAlarm&&!priorTimer&&!guest?.active&&!festival.active&&!busy&&!document.querySelector('dialog[open]')
   box.audience=LiveAudience(box,{
-   clubs:()=>showDesk.clubs,lockTeams:()=>showDesk.locked,game:()=>showDesk.audience,board:()=>showDesk.board,syncArena:showDesk.syncArena,quiet,
+   clubs:()=>showDesk.clubs,lockTeams:()=>showDesk.locked,game:()=>showDesk.audience,board:()=>showDesk.board,village:()=>showDesk.village,syncArena:showDesk.syncArena,quiet,
    onAir:()=>showDesk.cover&&showDesk.state.key===showDesk.state.kind,
    allowInvite:()=>free()&&(!showDesk.cover||showDesk.state.key==='welcome'),
    allowPulse:()=>free()&&!view.hidden&&!showDesk.cover

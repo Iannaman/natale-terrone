@@ -171,6 +171,58 @@ class LiveRoomTests(unittest.TestCase):
         self.sync(game=None,board=board,quiet=True)
         self.assertEqual(self.post(seats[0]),{'quiet':True})
 
+    def test_village_private_seats_sealing_and_stale_votes(self):
+        keys=[self.join() for _ in range(5)]
+        roles=['wolf','guard','local','local','local']
+        group=dict(id='a'*36,phase='night',step=1,sealed=False,
+                   players=[[i+1,role,True] for i,role in enumerate(roles)])
+        def sync():
+            return self.sync(game=None,village=group)['village']
+        self.assertRaises(tel.Denied,self.sync,village=group)
+        self.assertEqual(sync()['count'],0)
+        late=self.join()
+        self.assertIsNone(self.post(late)['village']['role'])
+        for key,role in zip(keys,roles):
+            v=self.post(key)['village']
+            self.assertEqual(v['role'],role)
+            self.assertEqual(set(v),{'id','phase','step','alive','role','voted','targets'})
+        def cast(key,choice,**extra):
+            return self.post(key,'village',id=group['id'],step=1,choice=choice,**extra)
+        self.assertRaises(tel.Denied,cast,keys[0],1)
+        self.assertRaises(tel.Denied,cast,keys[2],4)
+        self.assertRaises(tel.Denied,cast,late,2)
+        self.assertRaises(tel.Denied,cast,keys[0],3,seat=2)
+        self.assertTrue(cast(keys[0],3)['village']['voted'])
+        self.assertEqual(cast(keys[0],4)['error'],'voted')
+        self.assertTrue(cast(keys[1],3)['village']['voted'])
+        self.assertIsNone(sync()['votes'])
+        self.sync(game=None)
+        self.assertIsNone(self.post(keys[0])['village'])
+        group['sealed']=True
+        self.assertEqual(sync()['votes'],{1:3,2:3})
+        self.assertEqual(cast(keys[0],3)['error'],'closed')
+        group.update(step=3,phase='vote',sealed=False)
+        group['players'][2][2]=False
+        self.assertEqual(sync()['count'],0)
+        self.assertEqual(cast(keys[1],4)['error'],'closed')
+        self.assertEqual(self.post(keys[2])['village']['targets'],[])
+        self.assertEqual(self.post(keys[0])['village']['targets'],[2,4,5])
+
+    def test_tombola_same_card_and_awards_across_modes(self):
+        key=self.join()
+        board=dict(id='c'*36,drawn=[])
+        self.sync(game=None,board=board)
+        card=self.post(key)['board']['card']
+        board['drawn']=sorted(x for row in card for x in row if x)
+        self.sync(game=None,board=board)
+        original=self.post(key)['board']
+        self.assertEqual(len(original['prizes']),5)
+        self.sync(game=None,board=dict(board,smorfia=True))
+        self.assertEqual(self.post(key)['board'],dict(original,smorfia=True))
+        self.sync(game=None,board=board)
+        self.assertEqual(self.post(key)['board'],original)
+        self.assertRaises(tel.Denied,self.sync,game=None,board=dict(board,smorfia=1))
+
     def test_tombola_shared_prizes_late_entry_and_restart(self):
         first,second=self.join(),self.join()
         board=dict(id='b'*36,drawn=[])
@@ -593,6 +645,57 @@ class LiveIntegration(unittest.TestCase):
             finally:
                 browser.close()
 
+    def test_live_desk_village_five_seats(self):
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(executable_path=os.getenv('TEST_CHROMIUM'))
+            try:
+                p=browser.new_page()
+                p.goto(self.pc.origin+'/')
+                p.click('#deskHome')
+                with p.expect_popup() as pop:
+                    p.click('[data-act=pop]')
+                r=pop.value
+                r.set_default_timeout(12000)
+                r.click('[data-audience]')
+                r.click('[data-live-open]')
+                r.locator('[data-live-status]').filter(has_text='Stanza attiva').wait_for()
+                pin=re.search(r'\b[0-9]{6}\b',r.inner_text('[data-live-code]'))[0]
+                guests=[]
+                for i in range(5):
+                    m=browser.new_page(viewport=dict(width=360,height=800))
+                    m.set_default_timeout(12000)
+                    m.goto(self.pub.origin+'/')
+                    m.fill('#pin',pin)
+                    m.click('#join button')
+                    m.wait_for_selector('main')
+                    guests.append(m)
+                r.click('[data-audience]')
+                r.click('[data-tab=scene]')
+                r.click('[data-tile=lupi]')
+                r.click('[data-cue-go]')
+                r.click('[data-village-live]:enabled')
+                for m in guests:
+                    m.wait_for_selector('#village summary')
+                    self.assertTrue(m.is_hidden('#village strong'))
+                r.click('[data-village-next]:enabled')
+                p.locator('#showScreen h2').filter(has_text='Notte').wait_for()
+                voters=0
+                for m in guests:
+                    m.locator('#village h2').filter(has_text='Notte').wait_for()
+                    m.click('#village summary')
+                    if m.locator('#village button').count():
+                        m.locator('#village button').first.click()
+                        m.locator('#village p').filter(has_text='Scelta registrata').wait_for()
+                        voters+=1
+                self.assertEqual(voters,2)
+                r.locator('[data-village-status]').filter(has_text='2 / 2').wait_for()
+                r.click('[data-village-next]')
+                p.locator('#showScreen h2').filter(has_text='Discussione').wait_for()
+                self.assertNotIn('Lupo',p.inner_text('#showScreen'))
+            finally:
+                browser.close()
+
     def test_live_desk_arena_teams_cards_and_dj(self):
         from playwright.sync_api import sync_playwright
         def shot(target,label):
@@ -713,6 +816,12 @@ class LiveIntegration(unittest.TestCase):
                 dj.click('#plan summary')
                 dj.click('[data-key=draw]:enabled')
                 p.wait_for_selector('.arNumbers .latest')
+                r.select_option('[data-board-mode]','smorfia')
+                guests[0].wait_for_selector('#symbol svg')
+                self.assertEqual(guests[0].text_content('#symbol figcaption'),p.text_content('.smorfiaCard figcaption'))
+                self.assertEqual(card,guests[0].locator('#numbers span').all_text_contents())
+                r.select_option('[data-board-mode]','simple')
+                guests[0].wait_for_selector('#symbol svg',state='detached')
                 self.assertTrue(dj.is_hidden('[data-key=pause]'))
                 self.assertTrue(dj.is_hidden('[data-key=close]'))
                 for _ in range(16):

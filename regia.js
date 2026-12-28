@@ -7,6 +7,7 @@ window.DirectorUI=(()=>{
  }
  // key, label, panel, exact target, synonyms
  const entries=[
+ ['visibility','Giochi visibili in Scene','desk','visibility','abilita disabilita nascondi mostra elenco lista lupi lupus in tabula giochi tombola semplice smorfia napoletana immagini'],
  ['program','Scaletta e giochi','studio','show','quiz giochi voto mimo ordine scena domande podio tombola arena lampo canzone duello sfida'],
  ['steps','Ordine e durata dei passaggi','desk','steps','scaletta tempi intervallo modifica aggiungi duplica'],
  ['clubs','Personalizza squadre','desk','clubs','arena squadra nomi colori simboli'],
@@ -113,8 +114,8 @@ window.DirectorUI=(()=>{
    ['Identità della serata','name logo'],
    ['Aspetto in proiezione','theme placement mouse']
   ]],
-  ['program','Scaletta e giochi','Scene, squadre e tornei',[
-   ['Programma della serata','scene program steps'],
+ ['program','Scaletta e giochi','Scene, squadre e tornei',[
+   ['Programma della serata','scene program steps visibility'],
    ['Arena e partecipazione','clubs cups audience phone']
   ]],
   ['draw','Sorteggio','Partecipanti e regole',[
@@ -206,6 +207,7 @@ window.DirectorUI=(()=>{
     button.setAttribute('aria-pressed',String(button.dataset.category===selected))
    }
    make(content,'h3','optionTitle',group[1])
+   if(selected==='program')box.renderGames(content)
    if(selected==='capture')make(content,'p','optionNote').dataset.autoNote=''
    if(selected==='program'&&!privateDesk)make(content,'p','optionNote','Telefono apre la regia privata. Per squadre, tornei e pubblico usa Separa regia.')
    for(const [title,keys] of group[3]){
@@ -215,6 +217,7 @@ window.DirectorUI=(()=>{
     make(card,'h4','',title)
     const fields=make(card,'div','optionFields')
     for(const item of items){
+     if(item.key==='visibility')continue
      // Move the existing controls, preserving all listeners and the single source of truth.
      const field=box.querySelector('[data-fast="'+item.target+'"],[data-auto-id="'+item.target+'"]')
      if(field){

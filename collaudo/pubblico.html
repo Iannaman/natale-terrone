@@ -72,6 +72,11 @@ footer{color:#aec8dd;font-size:12px;text-align:center}
 #numbers .hit{background:var(--a);color:#082239;text-decoration:line-through}
 #numbers .ball{background:var(--gold);color:#071733}
 #prize{margin:14px 5px 0;color:#ffdd92;font-weight:600;line-height:1.6}
+#village summary{padding:14px 0;color:var(--soft)}
+#village button{margin:4px;min-width:60px}
+#ticket figure{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px auto}
+#ticket svg{width:72px}
+#ticket figcaption small{display:block;color:var(--soft)}
 </style>
 <header><strong>StageBrio <span>Live</span></strong><div id="seat">Pubblico</div></header>
 <p id="note" role="status"></p>
@@ -89,8 +94,10 @@ footer{color:#aec8dd;font-size:12px;text-align:center}
 </form>
 <main hidden>
  <div id="side" hidden><strong></strong><small>Sfida a squadre</small></div>
+ <section id="village" hidden></section>
  <section id="ticket" hidden>
   <div class="line"><span>Tombola</span><span id="drawn"></span></div>
+  <div id="symbol"></div>
   <div id="lastBall"><div><strong id="ticketName"></strong><p id="hits"></p></div><b aria-label="Ultimo estratto"></b></div>
   <div id="numbers" aria-label="Cartella"></div>
   <p id="prize" role="status"></p>
@@ -116,6 +123,7 @@ footer{color:#aec8dd;font-size:12px;text-align:center}
  <button type="button" id="forget" hidden>Dimentica il posto su questo telefono</button>
 </main>
 <footer>Nessun account · Nessuna ripresa dal telefono<br>StageBrio Live · 11.8 Beta 1</footer>
+<!--smorfia-->
 <script>
 const q=s=>document.querySelector(s),key='sb-live-seat'
 const receiptKey='sb-live-receipt'
@@ -198,13 +206,15 @@ let ticketKey=''
 function ticket(data){
  const b=data.board
  q('#ticket').hidden=!b
- q('#round').hidden=!!b
+ q('#round').hidden=!!b||!!data.village
  const stamp=JSON.stringify(b||null)
  if(stamp===ticketKey)return
  ticketKey=stamp
  q('#numbers').replaceChildren()
  q('#prize').textContent=''
+ q('#symbol').replaceChildren()
  if(!b)return
+ if(b.smorfia)window.StageSmorfia?.render(q('#symbol'),b.drawn.at(-1))
  const last=b.drawn.at(-1),hits=new Set(b.drawn)
  q('#drawn').textContent=b.drawn.length+' / 90 estratti'
  q('#lastBall b').textContent=last||'–'
@@ -227,13 +237,45 @@ function ticket(data){
  q('#prize').textContent=(winners.length?'Hai vinto · '+winners.map(p=>p.name).join(', ')+' · ':'')+
   (b.prizes.length===5?next:'In gioco · '+next)
 }
+let villageKey=''
+function village(v){
+ const root=q('#village'),key=JSON.stringify(v||null)
+ if(key===villageKey)return
+ villageKey=key
+ root.replaceChildren()
+ root.hidden=!v
+ if(!v)return
+ function add(tag,text,parent=root){
+  const node=document.createElement(tag);node.textContent=text;parent.append(node);return node
+ }
+ const phase={deal:'Ruoli segreti',night:'Notte',talk:'Discussione',vote:'Consiglio',end:'Partita conclusa'}
+ add('h2','Lupi del Borgo · '+phase[v.phase])
+ if(!v.role||!v.alive){add('p',v.role?'Sei fuori dal gioco. Segui il borgo.':'Sei spettatore.');return}
+ const secret=add('details','')
+ add('summary','Mostra il mio ruolo in privato',secret)
+ const role={wolf:'Lupo · Scegli una vittima di notte.',guard:'Custode · Proteggi un posto di notte.',local:'Paesano · Cerca i lupi durante il giorno.'}
+ add('strong',role[v.role],secret)
+ if(v.voted){add('p','Scelta registrata');return}
+ const dest=v.phase==='night'?secret:root
+ if(!v.targets.length){add('p',v.phase==='talk'?'Discutete in sala.':'Attendi il narratore.');return}
+ add('p',v.phase==='night'?(v.role==='guard'?'Chi proteggi?':'Chi attacchi?'):'Chi voti?',dest)
+ for(const n of v.targets){
+  const button=add('button','Posto '+n,dest)
+  button.type='button'
+  button.onclick=()=>{secret.open=false;send('village',{id:v.id,step:v.step,choice:n})}
+ }
+}
+function conceal(){const details=q('#village details');if(details)details.open=false}
+document.addEventListener('visibilitychange',conceal)
+window.addEventListener('pagehide',conceal)
 function render(data){
  const game=data.game
  ticket(data)
+ village(data.village)
  if(data.clubs)teams=data.clubs.map(([n,,icon])=>(icon?icon+' ':'')+n)
  const challenge=['sfida','lampo','canzone'].includes(game?.kind)
  const mode=({lampo:'Quiz lampo',canzone:'Indovina la canzone'})[game?.kind]||'Sfida'
- q('#side').hidden=data.team===undefined||!!data.board||!!game&&!challenge
+ q('#side').hidden=data.team===undefined||!!data.board||!!data.village||!!game&&!challenge
  q('#side small').textContent=challenge?mode:'Sfida a squadre'
  q('#side strong').textContent='Squadra '+(teams[data.team]||'')
  q('#side').style.setProperty('--team',data.clubs?.[data.team]?.[1]||['#9bf1d5','#94d2ff','#ffbf80'][data.team]||'white')
@@ -292,6 +334,7 @@ function render(data){
   data.cooldown?'Nuova richiesta tra '+data.cooldown+' s.':data.song==='archive'?'Richiesta archiviata.':''
 }
 function offline(op){
+ conceal()
  failures++
  ready=false
  queued=null

@@ -1,6 +1,6 @@
 """Live audience. The dedicated listener serves no director assets, commands or previews."""
 import json
-from arena import Tombola, team_of, tally
+from arena import Tombola, Village, team_of, tally
 import re
 import secrets
 import threading
@@ -80,6 +80,7 @@ class Room:
         self.requests=[]
         self.number=self.turn=0
         self.board=Tombola()
+        self.village=Village()
         self.game=None
         self.votes={}
         self.hearts=dict.fromkeys(REACTIONS,0)
@@ -103,7 +104,8 @@ class Room:
             check_clubs(clubs)
         flags=('admit','songs','cheers','quiet')
         require(all(type(data.get(k)) is bool for k in flags))
-        require(not (game and data.get('board') is not None))
+        require(sum(data.get(k) is not None for k in ('game','board','village'))<=1)
+        self.village.sync(data.get('village'),self.seats.values())
         self.board.sync(data.get('board'),self.seats.values())
         if game:
             turn=game['turn']
@@ -185,7 +187,7 @@ class Room:
                 order=[self.team(n) for n in self.votes]
         online=[s['seat'] for s in self.seats.values() if now-s['seen']<10 and not s['blocked']]
         away=sum(not s['blocked'] for s in self.seats.values())-len(online)
-        return dict(online=len(online),away=away,order=order,moved=moved,locked=locked,
+        return dict(onlineSeats=online,village=self.village.status(),online=len(online),away=away,order=order,moved=moved,locked=locked,
                     lineup=[[n,self.moves.get(n,-1)] for n in members],
                     teams=[sum(self.team(n)==i for n in online) for i in range(3)],
                     answers=answers,board=self.board.status(),
@@ -254,7 +256,11 @@ class Room:
             return dict(quiet=True)
         seat=user['seat']
         g=self.game
-        if op=='answer':
+        if op=='village':
+            error=self.village.cast(seat,data)
+            if error:
+                return dict(error=error)
+        elif op=='answer':
             choice=data.get('choice')
             if not g or g['phase']!='open' or type(data.get('turn')) is not int or data['turn']!=self.turn:
                 return dict(error='closed')
@@ -293,7 +299,7 @@ class Room:
                 public['totals']=self.totals()
                 if g['kind'] in CONTESTS:
                     public['playedFor']=self.turn_moves.get(seat,team_of(seat))
-        return dict(seat=seat,team=self.team(seat),clubs=self.clubs,board=self.board.guest(seat),game=public,cheers=self.cheers,songs=self.songs,song=user['song'],
+        return dict(seat=seat,team=self.team(seat),clubs=self.clubs,village=self.village.guest(seat),board=self.board.guest(seat),game=public,cheers=self.cheers,songs=self.songs,song=user['song'],
                     cooldown=max(0,round(user['songAt']-now)))
 
     def request(self, desk, data, address='local'):
@@ -340,6 +346,13 @@ class GuestPage(BaseHTTPRequestHandler):
         if self.path!='/' or self.headers.get('Host')!=self.server.authority:
             return self.send_error(404)
         body=Path(__file__).with_name('pubblico.html').read_bytes()
+        # Same drawings as the projection. No new public file route or external assets.
+        root=Path(__file__).resolve().parent
+        for directory in (root/'dist', root.parent/'dist', root.parent):
+            asset=directory/'smorfia.js'
+            if asset.is_file():
+                body=body.replace(b'<!--smorfia-->',b'<script>'+asset.read_bytes()+b'</script>')
+                break
         self.send_response(200)
         for key,value in [('Content-Type','text/html; charset=utf-8'),('Cache-Control','no-store'),
             ('Content-Length',str(len(body))),('X-Frame-Options','DENY'),('Referrer-Policy','no-referrer'),

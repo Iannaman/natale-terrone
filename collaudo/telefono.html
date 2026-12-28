@@ -96,7 +96,7 @@ main h2{color:#ffdc91;border-top:1px solid #344d6a;padding-top:13px}
 <option value="quiz">Quiz</option><option value="poll">Voto</option><option value="mime">Mimo</option>
 <option value="lampo">Quiz lampo</option><option value="canzone">Indovina la canzone</option>
 <option value="duello">Duello</option><option value="premi">Premiazione</option>
-<option value="sfida">Sfida a squadre</option><option value="tombola">Tombola</option>
+<option value="sfida">Sfida a squadre</option><option value="tombola">Tombola</option><option value="lupi">Lupi del Borgo</option>
 <option value="moment">Annuncio</option><option value="podium">Podio</option>
 </select></label>
 <p id="cueNote"></p>
@@ -167,11 +167,12 @@ for(const [team,name] of ['Verde','Blu','Arancio'].entries()){
 const buttons=[...document.querySelectorAll('[data-key]')]
 let token='',rev=0,job=0,serial=0,busy=false,seen=0,proof=''
 const sceneNames={welcome:'Benvenuto',slides:'Slideshow',hall:'Giostra',backTree:'Sorteggio',finale:'Finale',
- quiz:'Quiz',poll:'Voto',mime:'Mimo',sfida:'Sfida a squadre',lampo:'Quiz lampo',duello:'Duello',canzone:'Indovina la canzone',premi:'Premiazione',tombola:'Tombola',moment:'Annuncio',podium:'Podio'}
+ quiz:'Quiz',poll:'Voto',mime:'Mimo',sfida:'Sfida a squadre',lampo:'Quiz lampo',duello:'Duello',canzone:'Indovina la canzone',premi:'Premiazione',tombola:'Tombola',lupi:'Lupi del Borgo',moment:'Annuncio',podium:'Podio'}
 const step=q('#step'),toStep=q('#takeStep')
 let order='',rows=[],anchor=0
 function previewStep(){
  const i=step.selectedIndex-1,row=rows[i]
+ const later=rows.find((_,pos)=>pos>i&&!step.options[pos+1]?.disabled)
  const manual=row&&['hall','backTree','finale'].includes(row[0])
  toStep.dataset.key=row&&!manual?'step'+i:'none'
  toStep.disabled=true
@@ -179,16 +180,23 @@ function previewStep(){
  q('#stepNote').textContent=!row?'Scegli un numero per prepararlo. La sala resta invariata.':
   manual?'Avvia questa scena dal PC.':(anchor===i+1?'Riparti da qui. ':'')+
   (['quiz','poll','mime','sfida','lampo','canzone','duello'].includes(row[0])?'Apri il turno dopo il cambio. ':row[1]?'Durata impostata · '+row[1]+' s. ':'Avanzamento manuale. ')+
-  (rows[i+1]?'Poi · '+sceneNames[rows[i+1][0]]:'Ultimo passo.')
+  (later?'Poi · '+sceneNames[later[0]]:'Ultimo passo.')
 }
 step.onchange=previewStep
 function renderPlan(s){
- const signature=JSON.stringify(s.plan)
+ const hidden=s.hidden||[]
+ const signature=JSON.stringify([s.plan,hidden])
  if(order!==signature){
   order=signature;rows=s.plan||[]
+  const before=cue.value
+  cue.replaceChildren(...cueOptions.filter(o=>!hidden.includes(o.value)))
+  if(before&&!hidden.includes(before))cue.value=before
+  previewCue()
   step.replaceChildren(new Option('Seleziona un passaggio',''))
   for(const [i,[key,,star]] of rows.entries()){
-   step.add(new Option(String(i+1).padStart(2,'0')+' · '+sceneNames[key]+(star?' ★':''),String(i)))
+   const choice=new Option(String(i+1).padStart(2,'0')+' · '+sceneNames[key]+(star?' ★':''),String(i))
+   choice.disabled=choice.hidden=hidden.includes(key)
+   step.add(choice)
   }
   anchor=s.cursor;previewStep()
  }else if(anchor!==s.cursor){anchor=s.cursor;previewStep()}
@@ -256,6 +264,7 @@ async function renderPreview(r){
 }
 
 const cue=q('#cue'),take=q('#take')
+const cueOptions=[...cue.options]
 function previewCue(){
  take.dataset.key='cue-'+cue.value
  take.textContent='Metti in onda · '+cue.selectedOptions[0].text
@@ -320,7 +329,7 @@ async function poll(){
     const b=row.querySelectorAll('button')
     b[2].hidden=['Mimo a staffetta','Cosa scegliamo?'].includes(s.air)
    }
-   const bingo=s.air==='Tombola',prize=s.air==='Premiazione'
+   const bingo=s.air==='Tombola',prize=s.air==='Premiazione'||s.air==='Lupi del Borgo'
    const contest=['sfida','lampo','canzone','duello'].find(k=>sceneNames[k]===s.air)
    q('#roundControl').hidden=bingo||prize
    q('#game').textContent=bingo||prize||contest?s.air:'Gioco'
@@ -332,7 +341,7 @@ async function poll(){
    q('[data-key=sfida]').hidden=contest!=='sfida'||!!s.phase&&s.phase!=='revealed'
    for(const key of ['quiz','poll','mime']){
     const b=q('[data-key='+key+']')
-    b.hidden=key==='quiz'?bingo||!!contest||s.allowed.includes('poll')||s.allowed.includes('mime'):!s.allowed.includes(key)
+    b.hidden=key==='quiz'?(s.hidden||[]).includes('quiz')||bingo||!!contest||s.allowed.includes('poll')||s.allowed.includes('mime'):!s.allowed.includes(key)
    }
    q('#next').textContent=s.next?'Prossima · '+s.next:'Fine scaletta'
    q('[data-key=slides]').textContent=s.phase==='open'?'Pausa e vai alle foto':'Vai alle foto'

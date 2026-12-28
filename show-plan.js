@@ -1,10 +1,15 @@
 /* A reusable setup contains only typed styling, scene IDs and durations.
    Questions, answers, scores, names and media stay on the event record. */
 window.StagePlan=(()=>{
- const labels={welcome:'Benvenuto',slides:'Slideshow',quiz:'Quiz',mime:'Mimo a staffetta',poll:'Cosa scegliamo?',moment:'Momento speciale',hall:'Giostra',backTree:'Sorteggio',podium:'Podio',finale:'Finale',sfida:'Sfida a squadre',tombola:'Tombola',lampo:'Quiz lampo',canzone:'Indovina la canzone',duello:'Duello',premi:'Premiazione'}
+ const labels={welcome:'Benvenuto',slides:'Slideshow',quiz:'Quiz',mime:'Mimo a staffetta',poll:'Cosa scegliamo?',moment:'Momento speciale',hall:'Giostra',backTree:'Sorteggio',podium:'Podio',finale:'Finale',sfida:'Sfida a squadre',tombola:'Tombola',lampo:'Quiz lampo',canzone:'Indovina la canzone',duello:'Duello',premi:'Premiazione',lupi:'Lupi del Borgo'}
  const manual=key=>['hall','finale','backTree'].includes(key)
  const game=key=>['quiz','poll','mime','duello'].includes(key)||StageEvolution.online(key)
- const mobile=['welcome','slides','quiz','poll','mime','moment','podium','sfida','tombola','lampo','canzone','duello','premi']
+ const mobile=Object.keys(labels).filter(key=>!manual(key))
+ // Round-based games, the two independent boards and free scenes have different lifecycles.
+ const games=Object.freeze(['quiz','poll','mime','sfida','lampo','canzone','duello','tombola','lupi'])
+ const available=(s,key)=>!s.hiddenGames?.includes(key)
+ const timed=key=>!games.includes(key)&&!['backTree','finale','premi'].includes(key)
+ const after=(s,i)=>s.steps.findIndex((step,pos)=>pos>i&&available(s,step.key))
  const presets={
   neutral:['Festa neutra','neutral','welcome slides poll mime hall finale'],
   birthday:['Compleanno','birthday','welcome slides quiz moment hall finale'],
@@ -56,7 +61,10 @@ window.StagePlan=(()=>{
   if(['custom','gold','ice','sun','laser','cookie'].includes(source.titleTheme))style.titleTheme=source.titleTheme
   if(['mono','elegant','round','roman','bold','script'].includes(source.font))style.font=source.font
   if(typeof source.color==='string'&&/^#[a-f0-9]{6}$/i.test(source.color))style.color=source.color
-  return {theme,steps,style}
+  const hidden=data.hiddenGames===undefined?[]:data.hiddenGames
+  valid(Array.isArray(hidden)&&hidden.length<=games.length&&hidden.every(k=>games.includes(k))&&new Set(hidden).size===hidden.length)
+  valid(data.smorfia===undefined||typeof data.smorfia==='boolean')
+  return {theme,steps,style,...(hidden.length?{hiddenGames:[...hidden]}:{}),...(data.smorfia?{smorfia:true}:{})}
  }
  function fresh(data){
   return {...clean(data),index:-1,questions:structuredClone(questions),round:null,history:[]}
@@ -77,7 +85,7 @@ window.StagePlan=(()=>{
      &&r.choices.every(c=>typeof c==='string'&&c.length<=42)&&integer(r.correct,r.choices.length-1))
   }
   s.history.forEach(r=>check(r,true))
-  if(s.round)check(s.round,false)
+  if(s.round){check(s.round,false);valid(s.round.phase==='revealed'||available(plan,s.round.kind))}
   return {...plan,...(s.evo!==undefined?{evo:StageEvolution.validate(s.evo,s.history.length)}:{}),index:s.index,questions:s.questions,round:s.round,history:s.history,...(s.board!==undefined?{board:StageArena.validate(s.board)}:{})}
  }
  function template(row){
@@ -132,5 +140,5 @@ window.StagePlan=(()=>{
   r.phase='revealed'
   s.history.push(structuredClone(r))
  }
- return {labels,manual,game,mobile,presets,teams,setup,clean,fresh,validate,template,apply,scores,start,answer,reveal}
+ return {labels,manual,game,games,available,timed,after,mobile,presets,teams,setup,clean,fresh,validate,template,apply,scores,start,answer,reveal}
 })()

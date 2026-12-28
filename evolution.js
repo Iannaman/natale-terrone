@@ -144,7 +144,8 @@ window.StageEvolution=(()=>{
    const name=field(cups,'Nome torneo','Torneo '+(evo.cups.length+1),36,'cupName')
    make(cups,'p','Scegli almeno due giochi. Dal prossimo turno contano tutti i risultati confermati di questi giochi fino a Chiudi torneo.')
    const list=add(cups,'div',undefined,'evoKinds')
-   const boxes=kinds.map(k=>{
+   const enabled=kinds.filter(k=>StagePlan.available(s,k))
+   const boxes=enabled.map(k=>{
     const label=make(list,'label')
     const cb=make(label,'input');cb.type='checkbox';cb.dataset.cupGame=k
     label.append(StagePlan.labels[k]);return cb
@@ -153,7 +154,7 @@ window.StageEvolution=(()=>{
    const queue=make(label,'input',undefined,'cupQueue');queue.type='checkbox'
    label.append('Aggiungi alla scaletta un passo per gioco e Premiazione')
    act(cups,'Avvia torneo','startCup',()=>{
-    const games=kinds.filter((_,i)=>boxes[i].checked)
+    const games=enabled.filter((_,i)=>boxes[i].checked)
     const cup={name:name.value.trim(),games,from:s.history.length,to:null}
     commit({cups:[...evo.cups,cup]},'Torneo attivo. Manda in onda il primo gioco.',queue.checked?[...games,'premi']:[])
    })

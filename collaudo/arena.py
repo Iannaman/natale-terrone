@@ -54,7 +54,8 @@ class Tombola:
         if board is None:
             self.visible = False
             return
-        require(isinstance(board, dict) and set(board) == {'id', 'drawn'})
+        require(isinstance(board, dict) and set(board) in ({'id', 'drawn'}, {'id', 'drawn', 'smorfia'}))
+        require(type(board.get('smorfia', False)) is bool)
         key, drawn = board['id'], board['drawn']
         require(isinstance(key, str) and len(key)==36 and key.isascii())
         require(isinstance(drawn, list) and len(drawn)<=90 and
@@ -67,6 +68,7 @@ class Tombola:
                     if not s['blocked']:
                         self.enroll(s['seat'])
         require(drawn[:len(self.drawn)]==self.drawn)
+        self.smorfia = board.get('smorfia', False)
         self.visible = True
         # A missed refresh may deliver several draws. Award equal finishes together.
         for n in drawn[len(self.drawn):]:
@@ -89,4 +91,75 @@ class Tombola:
 
     def guest(self, seat):
         if self.visible:
-            return dict(card=self.cards.get(seat), drawn=self.drawn.copy(), prizes=self.prizes.copy())
+            return dict(card=self.cards.get(seat), drawn=self.drawn.copy(), prizes=self.prizes.copy(),
+                        **({'smorfia': True} if self.smorfia else {}))
+
+
+class Village:
+    """The host owns the phase and roles. Only the authenticated seat may cast a vote."""
+    def __init__(self):
+        self.key = None
+        self.visible = False
+
+    def sync(self, data, seats):
+        if data is None:
+            self.visible = False
+            return
+        require(isinstance(data, dict) and set(data) == {'id', 'step', 'players', 'phase', 'sealed'})
+        key, step, phase = data['id'], data['step'], data['phase']
+        require(isinstance(key, str) and len(key)==36 and key.isascii())
+        require(type(step) is int and step>=0 and type(data['sealed']) is bool)
+        require(phase in ('deal', 'night', 'talk', 'vote', 'end'))
+        rows = data['players']
+        require(isinstance(rows, list) and 5<=len(rows)<=20)
+        members = {user['seat'] for user in seats}
+        people = {}
+        for row in rows:
+            require(isinstance(row, list) and len(row)==3)
+            seat, role, alive = row
+            require(type(seat) is int and seat in members and seat not in people)
+            require(role in ('wolf', 'local', 'guard') and type(alive) is bool)
+            people[seat] = (role, alive)
+        if key==self.key:
+            require(step>=self.step)
+            require({n: p[0] for n,p in people.items()}=={n: p[0] for n,p in self.people.items()})
+            if step==self.step:
+                require(people==self.people and phase==self.phase and (not self.sealed or data['sealed']))
+        if key!=self.key or step!=self.step:
+            self.votes = {}
+        self.key, self.step, self.phase = key, step, phase
+        self.people, self.sealed, self.visible = people, data['sealed'], True
+
+    def targets(self, seat):
+        role, alive = self.people.get(seat, (None, False))
+        if not alive or self.sealed:
+            return []
+        seats = [n for n,(_,active) in self.people.items() if active]
+        if self.phase=='vote':
+            return [n for n in seats if n!=seat]
+        if self.phase=='night':
+            if role=='wolf':
+                return [n for n in seats if self.people[n][0]!='wolf']
+            if role=='guard':
+                return seats
+        return []
+
+    def cast(self, seat, data):
+        require(set(data)=={'op','token','id','step','choice'} and type(data['step']) is int)
+        if not self.visible or data['id']!=self.key or data['step']!=self.step or self.sealed:
+            return 'closed'
+        choice = data['choice']
+        require(type(choice) is int and choice in self.targets(seat))
+        if self.votes.setdefault(seat, choice)!=choice:
+            return 'voted'
+
+    def guest(self, seat):
+        if self.visible:
+            role, alive = self.people.get(seat, (None, False))
+            return dict(id=self.key, step=self.step, phase=self.phase, role=role, alive=alive,
+                        targets=self.targets(seat), voted=seat in self.votes)
+
+    def status(self):
+        if self.visible:
+            return dict(id=self.key, step=self.step, count=len(self.votes), sealed=self.sealed,
+                        votes=self.votes.copy() if self.sealed else None)

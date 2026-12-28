@@ -276,7 +276,7 @@ Collaudo in un’unica sessione
 ------------------------------
 
 1. Estrai in una cartella nuova. Chiudi la console del vecchio kit.
-   Esegui COLLAUDO.cmd. Parte RAPIDO (138 test, 3 ZIP, 2 minuti di serata).
+   Esegui COLLAUDO.cmd. Parte RAPIDO (140 test, 3 ZIP, 2 minuti di serata).
    Se le prove tecniche riescono, si apre la pagina di sala nel browser.
    Consulta Rapporto.html in Risultati. Se c'è un errore, guarda prima
    il dettaglio. OSPITE.cmd è un sottoinsieme, non serve ripeterlo.
@@ -373,11 +373,11 @@ Per partire
    tramite WinGet per il tuo utente. In alternativa installa Python 3.12
    da https://www.python.org/downloads/windows/ e riapri RAPIDO.cmd.
    Playwright e psutil si installano nell'ambiente locale tramite pip.
-3. I 138 test funzionali e le prove ZIP girano senza finestre visibili.
+3. I 140 test funzionali e le prove ZIP girano senza finestre visibili.
    Può trascorrere qualche minuto prima che si apra la simulazione.
    La finestra dei comandi mostra l'avanzamento circa ogni 15 secondi.
    Aspetta l'apertura del rapporto. Leggi eventuali avvisi e controlla
-   che tutti e 138 i test siano riusciti e sia stato eseguito almeno un ciclo.
+   che tutti e 140 i test siano riusciti e sia stato eseguito almeno un ciclo.
 4. Per il collaudo lungo fai doppio clic su NOTTE.cmd. Dopo la prima
    configurazione la prova può girare senza interventi. Con l'ambiente
    pronto il kit usa i file della distribuzione inclusa anche offline.
@@ -386,7 +386,7 @@ Per partire
 Durate e profili
 ----------------
 
-RAPIDO.cmd   138 verifiche, tre ZIP da 64 MiB e 2 minuti di serata a 30 fps.
+RAPIDO.cmd   140 verifiche, tre ZIP da 64 MiB e 2 minuti di serata a 30 fps.
 NOTTE.cmd    Stesse verifiche e 8 ore di serata a 30 fps.
 OSPITE.cmd   12 controlli della funzione Live Guest.
 AVVIA.cmd    Menu per scegliere anche 30 minuti, test funzionali soltanto,
@@ -538,3 +538,14 @@ a meme, GIF e video. In Crowd Control spunta i giochi desiderati.
 Avvia la Giostra. Alt+J mostra un file casuale, Alt+K un gioco, Esc lo ferma.
 Attiva Casuale automatico separatamente in ogni scheda. Chiudi la regia locale
 o usa la regia separata. I video partono muti. Ricollega i file al riavvio.
+
+PROVA GIOCHI DELLA SERATA
+In Scene > Scegli giochi seleziona i giochi da vedere anche sul telecomando.
+La scaletta conserva i passaggi esclusi e li salta con Avanti.
+Per Tombola puoi cambiare tra Semplice e Smorfia napoletana anche in onda.
+Per Lupi del Borgo separa la regia e scegli 5-20 posti senza telefoni,
+oppure usa LIVE.cmd, apri Pubblico e attendi tutti prima della distribuzione.
+Solo il narratore vede la lista dei ruoli. Evita di ricaricare la pagina.
+Di notte i lupi scelgono una vittima e il custode protegge un posto.
+Di giorno si discute e si vota. In parita nessuno esce. Vince il borgo
+eliminando tutti i lupi, oppure vincono i lupi se raggiungono la parita.

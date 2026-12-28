@@ -523,3 +523,28 @@ body:is(.play,.inSlides) #launchpad,body:not(:has(#join)) #launchpad,html.separa
 .console [data-phone-setup] [data-phone-warning]{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:12px;background:#3d3023;border:1px solid #936e43;color:#ffdfaa;border-radius:10px;cursor:pointer}
 .console [data-phone-warning] input{width:21px;height:21px;min-height:0;flex:none;accent-color:#ffd886}
 .console [data-phone-state][data-plain]{color:#ffdb97}
+
+/* Per-event preferences and private game controls */
+.console [data-game-options]{grid-column:1/-1;min-width:0;background:#112940;border:1px solid #446280;padding:14px;border-radius:14px}
+.console [data-game-options] h4{margin:0;color:#ffdd97;font-size:17px}
+.console [data-game-options] p,.console [data-village-desk] p{color:#c6d9eb;margin:7px 0 12px;line-height:1.45}
+.console [data-game-options]>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,184px),1fr));gap:7px;margin:12px 0}
+.console [data-game-options] label{display:flex;align-items:center;gap:9px;min-width:0;flex-wrap:wrap}
+.console [data-game-options]>div label{background:#0b1d30;border:1px solid #374d64;border-radius:9px;min-height:44px;padding:8px;cursor:pointer;font-size:14px}
+.console [data-game-options]>div label:has(:checked){background:#123a40;border-color:#427f7f;color:#c0ffe8}
+.console [data-game-options] label:has(:disabled){opacity:.7;cursor:default}
+.console [data-game-options] label span{flex:1;overflow-wrap:anywhere;min-width:90px}
+.console [data-game-options] input[type=checkbox]{height:20px;min-height:20px;width:20px;flex:none;accent-color:#8bf2cc}
+.console [data-game-options] select,.console .arPanel select{max-width:100%;min-width:0}
+.console .arPanel label{flex-wrap:wrap}
+.console .smorfiaCard{margin:8px auto;display:flex;align-items:center;gap:14px}
+.console .smorfiaCard svg{width:80px}
+.console .smorfiaCard figcaption{font-size:20px;color:#ffdb91}
+.console .smorfiaCard small{display:block;color:#cedff2}
+.console [data-village-desk]{background:#102641;border:1px solid #4f6991;border-radius:15px;margin-top:12px;padding:14px}
+.console [data-village-desk] strong{font-size:18px;color:#ffdd97}
+.console [data-village-desk] button{margin:5px 5px 0 0;min-height:44px}
+.console [data-village-desk] :is([data-village-next],[data-village-live]):enabled{background:#98f1d4;color:#082338}
+.console [data-village-desk] details[open]{border:1px solid #ffa47a}
+.console [data-village-desk] label{flex-wrap:wrap;justify-content:space-between}
+.console .cueHeading .adjustGames{min-height:34px;padding:6px 10px;font-size:13px}

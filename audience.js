@@ -144,7 +144,7 @@ window.LiveAudience=function(box,api){
   write(q('count'),data.online+' online · '+data.seats+'/60 posti')
   api.syncArena(data,roomKey)
   const quiet=api.quiet()
-  write(status,quiet?'Interazioni sospese. Ripristina la proiezione.':'Stanza attiva · I telefoni giocano in Sfida, Quiz lampo e Indovina la canzone.')
+  write(status,quiet?'Interazioni sospese. Ripristina la proiezione.':'Stanza attiva · I telefoni giocano in Sfida, Quiz lampo, Indovina la canzone, Tombola e Lupi del Borgo.')
   invite.disabled=quiet||!q('admit').checked||!api.allowInvite()
   if(invite.disabled&&!room.hidden)toggle(false)
   const hearts=data.reactions,labels={clap:'👏',heart:'💛',fire:'🔥'}
@@ -173,7 +173,7 @@ window.LiveAudience=function(box,api){
   const current=token,game=api.game(),action=review,assignment=move
   pending=true;again=false
   try{
-   const data=await send('sync',{game,clubs:api.clubs(),lockTeams:api.lockTeams(),move:assignment,board:api.board(),quiet:api.quiet(),songs:q('songs').checked,
+   const data=await send('sync',{game,clubs:api.clubs(),lockTeams:api.lockTeams(),move:assignment,board:api.board(),village:api.village(),quiet:api.quiet(),songs:q('songs').checked,
     cheers:q('cheers').checked,admit:q('admit').checked,review:action})
    if(current!==token||stopped)return
    if(assignment){move=null;lineup=''}

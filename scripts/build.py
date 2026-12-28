@@ -12,8 +12,8 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'dist'
 FILES = [
-    'index.html', 'archivio.html', 'stage-themes.js', 'themes.css', 'arena.js','evolution.js','show-plan.js', 'passage.js', 'show-desk.js', 'scene-catalog.js', 'projection-monitor.js', 'desk-control.js','audience.js', 'participation.js', 'stagebrio.js', 'presentation.js', 'live-guest.js', 'live-guest.css', 'mixer.js', 'av-session.js', 'crowd-record.js', 'crowd-fx.js', 'gingerbread.js', 'festival.js', 'festival.css', 'app.js', 'style.css', 'frames.css', 'cam-scene.js', 'serate.css', 'serate.js', 'event-store.js', 'recovery.js', 'regia.js', 'regia.css', 'media-jobs.js', 'title.js', 'logo.js', 'logo.css',
-    'assets/albero.png', 'assets/doppietta.mp3', 'assets/festa.mp3',
+    'index.html', 'archivio.html', 'stage-themes.js', 'themes.css', 'arena.js','smorfia.js','borgo.js','evolution.js','show-plan.js', 'passage.js', 'show-desk.js', 'scene-catalog.js', 'projection-monitor.js', 'desk-control.js','audience.js', 'participation.js', 'stagebrio.js', 'presentation.js', 'live-guest.js', 'live-guest.css', 'mixer.js', 'av-session.js', 'crowd-record.js', 'crowd-fx.js', 'gingerbread.js', 'festival.js', 'festival.css', 'app.js', 'style.css', 'frames.css', 'cam-scene.js', 'serate.css', 'serate.js', 'event-store.js', 'recovery.js', 'regia.js', 'regia.css', 'media-jobs.js', 'title.js', 'logo.js', 'logo.css',
+    'assets/borgo.webp', 'assets/albero.png', 'assets/doppietta.mp3', 'assets/festa.mp3',
     'assets/personaggi.png', 'assets/ritornello.mp3', 'assets/scoiattolo.png',
     'assets/slitta.png', 'assets/titolo.png', 'assets/villaggio.png',
     'music/A NATALE CON IL MAIALE PUOI.mp3', 'music/ora-dello-sbusto.mp3',
