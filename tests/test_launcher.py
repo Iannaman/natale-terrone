@@ -48,6 +48,52 @@ class LauncherTests(unittest.TestCase):
         finally:
             sys.path.pop(0)
 
+    def test_offline_report_includes_documented_tests(self):
+        import json
+        sys.path.insert(0,str(ROOT/'collaudo'))
+        self.addCleanup(sys.path.pop,0)
+        from rapporto import genera
+        from verifica import suite
+
+        class Documented(unittest.TestCase):
+            def test_named(self):
+                """Unittest normally writes this on a second line."""
+                self.assertTrue(True)
+
+        out=self.cloud
+        (out/'esiti.json').write_text(json.dumps({'kit':'B11.8','version':'11.8-beta.1',
+            'completo':True,'esiti':{'suite':'OK'}}),encoding='utf-8')
+        with (out/'suite.log').open('w',encoding='utf-8') as stream:
+            self.assertTrue(suite(out,Documented,stream=stream))
+        self.assertTrue(genera(out))
+        self.assertIn('1 / 1 riusciti',(out/'Rapporto.html').read_text(encoding='utf-8'))
+
+    def test_retry_cannot_override_first_failure_or_leak_into_later_runs(self):
+        import io, json
+        sys.path.insert(0,str(ROOT/'collaudo'))
+        try:
+            from verifica import suite
+        finally:
+            sys.path.pop(0)
+
+        class Transient(unittest.TestCase):
+            tries=0
+            def test_guest_sample(self):
+                Transient.tries+=1
+                self.assertGreater(Transient.tries,1)
+            def test_unrelated(self):
+                self.fail('Should be filtered out')
+
+        for n in range(2):
+            out=self.cloud/str(n)
+            out.mkdir()
+            Transient.tries=0
+            self.assertFalse(suite(out,Transient,guest=True,stream=io.StringIO()))
+            self.assertEqual(Transient.tries,2)
+            self.assertEqual(json.loads((out/'piano-test.json').read_text()),['test_guest_sample'])
+            self.assertEqual(json.loads((out/'replica.json').read_text()),{'test':['test_guest_sample'],'ok':True})
+            self.assertEqual(json.loads((out/'anomalie.jsonl').read_text())['tentativo'],'prima')
+
     def test_beta_kit_scope_and_count(self):
         import ast, json, re
         with zipfile.ZipFile(KIT) as z:
