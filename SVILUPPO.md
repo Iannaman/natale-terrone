@@ -33,7 +33,13 @@ Per usare un eseguibile Chromium già presente imposta `TEST_CHROMIUM` al suo pe
 | scripts/bench_regia.py | Prova ripetibile del pannello e dello ZIP con dati sintetici, descritta in [REGIA.md](REGIA.md) |
 | recovery.js | Copie locali delle riprese in sospeso, confronto dei file e gestione degli errori di scrittura |
 | serate.js e serate.css | Gestione delle serate e controlli operatore |
-| app.js | Coordina interfaccia del sorteggio, regia, webcam, effetti e stato della serata |
+| app.js | Compone la regia e collega i moduli allo stato della serata |
+| av-session.js, device-panel.js, applause-meter.js | Sessione audio e video, prova degli ingressi, soglia dell’applausometro |
+| capture-schedule.js, capture-engine.js | Pianificazione automatica e acquisizione di foto e video |
+| show-reel.js | Preparazione e rilascio dei media per replay e montaggio finale |
+| visual-engine.js, visual-effects.js | Ciclo grafico e catalogo degli effetti per musica e microfono |
+| evolution.js, tournament-panel.js | Regole di classifica e interfaccia per tornei e premiazioni |
+| collaudo/runtime_catalog.py | Moduli, dipendenze e file autorizzati nella distribuzione |
 | draw-session.js e draw-report.js | Elenco invitati, ripresa partita, conferma dell’estrazione e riepiloghi |
 | scene-router.js | Cambio di proiezione e sospensione del timer della scaletta durante una conferma |
 | projection-album.js | Coda condivisa fra proiezioni, immagini importate e ciclo di vita dei caricamenti |
@@ -147,3 +153,22 @@ Le prove `test_theme_*` esercitano i tre profili, una ripresa di partita senza i
 Ogni funzionalità nuova o modificata deve includere nello stesso sviluppo un test automatico ripetibile, con una verifica del risultato osservabile. Per i salvataggi e i permessi coprire anche il caso di errore e la ripresa. Ogni difetto corretto richiede una prova che lo riproduca. Le prove hardware restano distinte dalle simulazioni.
 
 La suite del kit registra l’elenco selezionato in `piano-test.json` prima dell’esecuzione. Il rapporto verifica le singole identità e gli esiti. La CI verifica l’esclusione del pilota dalla distribuzione e la coerenza del numero di prove indicato dal kit. Le prove `test_p0_*` girano anche su Edge.
+
+## Estendere la regia
+
+Il punto di composizione è `app.js`. Passa ai moduli le funzioni che leggono lo stato aggiornato e le azioni consentite. Un modulo può essere provato in isolamento con un orologio o un dispositivo simulato. Il proprietario di una risorsa deve rilasciarla sia alla chiusura normale sia quando un’operazione termina in ritardo. Il replay prende in prestito un URL dell’archivio. Il montaggio genera e rilascia URL temporanei propri.
+
+### Aggiungere un modulo
+
+1. Crea il file JavaScript e registra il nome senza estensione e le dipendenze dirette in `SCRIPTS` dentro `collaudo/runtime_catalog.py`.
+2. Inserisci il tag script dopo le dipendenze e prima di `app.js` in `index.html`. Le pagine Archivio e Sala caricano solo i componenti che utilizzano. Verifica anche quelle pagine se cambia una dipendenza comune.
+3. Isola la logica di dominio da pulsanti, archivi e finestre. Per una nuova operazione asincrona prova l’esito normale, l’annullamento e la risposta tardiva dopo un riavvio.
+4. Esegui `python scripts/build.py --sala`, `python -m unittest discover -s tests -v` e `python scripts/kit.py`. Il pacchetto include soltanto i file autorizzati. Non aggiungere cartelle personali all’elenco.
+
+### Aggiungere un effetto
+
+Scrivi una funzione in `visual-effects.js` che disegna un fotogramma con il contesto canvas e i dati musicali ricevuti. Aggiungila al catalogo con un ID numerico positivo nuovo e stabile e i due nomi visualizzati. Il valore zero indica rotazione automatica. Conserva gli ID già salvati negli eventi. Il motore gestisce orologio, frequenza, movimento ridotto e risoluzione. Il test di catalogo prova tutte le funzioni in Giostra e durante l’annuncio.
+
+### Assistenza e distribuzione
+
+Nel rapporto diagnostico la proprietà `build` corrisponde a quella di `dist/build-manifest.json`. Identifica il contenuto web generato, inclusi gli asset. I soli cambi di launcher o test possono lasciare invariato questo valore. Per identificare lo ZIP completo registra anche il commit e l’impronta dell’archivio. I nomi e le date degli elementi ZIP sono deterministici a parità di input e strumenti. L’archivio precedente viene sostituito dopo la verifica della copia temporanea.

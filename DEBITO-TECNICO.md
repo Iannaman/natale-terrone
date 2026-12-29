@@ -1,4 +1,4 @@
-# StageBrio · Verifica tecnica del ramo giochi
+# StageBrio · Architettura e debito tecnico della regia
 
 29 dicembre 2026 · Base 11.8 beta 1 · Ramo `feature/regia-impostazioni`
 
@@ -24,10 +24,23 @@
 | Tombola | `arena.js` valida e salva numeri e premi manuali. `collaudo/arena.py` conserva le cartelle e calcola i premi automatici. Dopo la perdita della stanza occorre scegliere esplicitamente come continuare. |
 | Lupi | `borgo.js` gestisce regole e recupero, `borgo-desk.js` i comandi e `village-music.js` i cinque brani. L’elenco nominativo e i tipi di ruolo abilitati entrano nel backup, le assegnazioni individuali e gli indizi restano nella sessione. |
 
+## Affidabilità della versione di prova
+
+| Componente | Responsabilità | Verifica automatica |
+| --- | --- | --- |
+| `device-panel.js`, `av-session.js` | Selezione, prova e chiusura degli ingressi, blocco sospensione e rilascio delle tracce aperte per errore | Consenso parziale, disconnessione, cambio di sessione e risposte tardive |
+| `applause-meter.js` | Misura il volume e segnala una sola volta il superamento della soglia. Usa la sessione audio della regia. | Microfono negato con estrazione manuale, disattivazione prima dell’arrivo dell’audio |
+| `capture-schedule.js` | Un timer monotono per foto, video e sfide. Ricontrolla i blocchi anche alla scadenza. | Pausa, cambio intervallo, tentativo fallito, scadenze obsolete |
+| `show-reel.js` | Selezione dei media, riproduzione, chiusura e rilascio dei file temporanei | Replay precedente, cartella chiusa, prove webcam escluse e doppio avvio del finale |
+| `visual-effects.js`, `visual-engine.js` | Catalogo effetti indipendente dalla regia e ciclo di disegno unico per Giostra e annuncio | Ciascun effetto nei due contesti, coordinate valide, fotogrammi annullati |
+| `evolution.js`, `tournament-panel.js` | Regole e punteggi separati dalla presentazione del torneo. Rimosso il riferimento circolare con la scaletta. | Classifiche e tornei con ripresa, prove Live e controllo delle dipendenze dichiarate |
+| `collaudo/runtime_catalog.py` | Un elenco di distribuzione per build e avvio locale | Moduli mancanti, duplicati o caricati fuori ordine. Archivio temporaneo verificato prima della sostituzione. |
+
 ## Limiti e manutenzione
 
 - In caso di riavvio si può riprendere la partita da appunti privati. Il servizio Live non ripristina automaticamente ruoli, voti o cartelle. Salvare questi dati richiederebbe definire accesso e cancellazione.
-- In `app.js` restano l’interfaccia dell’estrazione, gli effetti e il coordinamento di webcam, microfono e finale. Per separare queste parti servono ulteriori prove sulle interruzioni durante le riprese e sul rilascio dei dispositivi. Le prove automatiche verificano i flussi coperti e non garantiscono l’assenza di altri difetti.
+- In `app.js` restano l’interfaccia dell’estrazione, parte della registrazione e dell’archivio, le preferenze e il collegamento ai pannelli. La priorità successiva è isolare la scrittura dei media con prove di riavvio a registrazione interrotta. I moduli JavaScript espongono ancora API su `window`. Il catalogo controlla le dipendenze dichiarate e non rileva da solo ogni nuovo riferimento nel codice.
+- Per una distribuzione commerciale restano aperte la verifica dei diritti su immagini, musica e marchi, la revisione indipendente di rete e dati personali e una procedura di aggiornamento con recupero della versione precedente. L’impronta di build identifica il frontend. Non autentica il pacchetto di installazione.
 - Prima della serata controllare sul portatile il volume reale dei brani, la leggibilità dei premi sul proiettore e il passaggio a narratore con telefoni sul Wi-Fi della sala.
 
 ## Come ripetere i controlli
@@ -38,6 +51,7 @@ Eseguire dalla radice con Node e l’ambiente Python del collaudo, incluso Chrom
 python scripts/build.py --sala
 python -m unittest discover -s tests -p test_games.py -v
 python -m unittest discover -s tests -p test_projection.py -v
+python -m unittest discover -s tests -p test_runtime.py -v
 python -m unittest discover -s tests -p test_pubblico.py -v
 python -m unittest discover -s tests -p test_browser.py -k test_p0_desk_ -v
 python -m unittest discover -s tests

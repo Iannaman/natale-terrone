@@ -46,6 +46,10 @@ window.StageInputs=function({constraints,notify,ended}){
    if(ticket!==serial||document.hidden)throw new DOMException('Annullato','AbortError')
    const stream=await navigator.mediaDevices.getUserMedia(options)
    if(ticket!==serial||document.hidden){release(stream);throw new DOMException('Annullato','AbortError')}
+   if(!kinds.every(k=>stream.getTracks().some(t=>t.kind===k&&t.readyState==='live'))){
+    release(stream)
+    throw new DOMException('Tracce mancanti','NotFoundError')
+   }
    for(const k of kinds){denied.delete(k);used.add(k)}
    return stream
   }catch(e){
@@ -62,9 +66,6 @@ window.StageInputs=function({constraints,notify,ended}){
   try{
    const stream=await opening
    if(ticket!==serial){release(stream);return}
-   if(!devices.every(k=>stream.getTracks().some(t=>t.kind===k&&t.readyState==='live'))){
-    release(stream);throw new DOMException('Tracce mancanti','NotFoundError')
-   }
    source=stream
    for(const t of stream.getTracks())t.addEventListener('ended',()=>{
     if(source===stream){close();ended();notify('Ingresso scollegato. Riattiva la sessione.')}
@@ -81,12 +82,20 @@ window.StageInputs=function({constraints,notify,ended}){
  }
  async function get(options,automatic=false){
   const ticket=serial
-  if(opening)await opening
-  if(ticket!==serial)throw new DOMException('Sessione chiusa','AbortError')
+  const pending=opening
+  if(pending)await pending
+  if(ticket!==serial||document.hidden||pending&&!source)throw new DOMException('Sessione chiusa','AbortError')
   if(!source)return acquire(options,automatic)
   const tracks=source.getTracks().filter(t=>options[t.kind])
   if(tracks.some(t=>t.readyState!=='live'))throw new DOMException('Scollegato','NotReadableError')
-  return new MediaStream(tracks.map(t=>t.clone()))
+  const copies=[]
+  try{
+   for(const track of tracks)copies.push(track.clone())
+   return new MediaStream(copies)
+  }catch(error){
+   for(const copy of copies)copy.stop()
+   throw error
+  }
  }
  return {get,start,close,describe,get active(){return !!source},get pending(){return !!opening},
   blocked:k=>!source&&denied.has(k)}

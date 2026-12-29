@@ -2,8 +2,9 @@
    reply can only be reused by an identical, explicit photo request. */
 window.StageCapture=(()=>{
  function camera(get){
-  let pending=null
+  let pending=null,generation=0
   async function acquire(take,options,automatic,current){
+   const ticket=generation
    let stream
    if(!take.movie&&!automatic){
     const key=JSON.stringify(options)
@@ -14,11 +15,11 @@ window.StageCapture=(()=>{
     finally{if(pending===opening)pending=null}
     if(opening.owner!==take)return null
    }else stream=await get(options,automatic)
-   if(current())return stream
+   if(ticket===generation&&current())return stream
    stream.getTracks().forEach(t=>t.stop())
    return null
   }
-  return {acquire,reset(){pending=null}}
+  return {acquire,reset(){generation++;pending=null}}
  }
  function compositor(branding,cookieArt){
   function stopCamera(take){

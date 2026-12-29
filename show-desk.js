@@ -118,7 +118,7 @@ window.createShowDesk=(session,bridge)=>{
   make(screen,'b',session.row.title)
   if(current==='tombola'){StageArena.projection(screen,s.board,s.smorfia);return}
   if(current==='lupi'){V.projection(screen,village,make);return}
-  if(current==='premi'){E.awards(screen,s,evo,make);return}
+  if(current==='premi'){TournamentPanel.awards(screen,s,evo,make);return}
   if(current==='podium'){
    make(screen,'h2','Classifica')
    const group=make(screen,'div')
@@ -612,7 +612,7 @@ window.createShowDesk=(session,bridge)=>{
   }
   if(target!==panel&&current==='tombola')panel.append(summary)
   target=panel
-  if(!openRound())E.settings(panel,s,evo,make,commit)
+  if(!openRound())TournamentPanel.settings(panel,s,evo,make,commit)
   const history=el('details',undefined,'history');history.dataset.advanced=''
   make(history,'summary','Storico · '+s.history.length+' turni')
   s.history.forEach((item,i)=>make(history,'p',(i+1)+'. '+item.prompt+' · '+(item.kind==='duello'?(item.choices[item.judge]||'Parità'):item.answers.map((a,j)=>names[j]+' '+(a===null?'—':letter(a))).join(' / '))))

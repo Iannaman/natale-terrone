@@ -2,9 +2,13 @@
 window.StageBrio=(()=>{
  const root=document.documentElement, notice=document.getElementById('boot')
  const version='11.8-beta.1'
+ const build=root.dataset.build||'source'
  const label=version.replace('-beta.',' Beta ')
  root.dataset.version=version
- for(const el of document.querySelectorAll('[data-app-version]'))el.textContent=label
+ for(const el of document.querySelectorAll('[data-app-version]')){
+  el.textContent=label
+  el.title='Build '+build
+ }
  const now=()=>performance.now()
  let ready=null, slow=0, peak=0, previous=now(), errors=0
  root.dataset.stage='loading'
@@ -31,7 +35,7 @@ window.StageBrio=(()=>{
   peak=Math.max(peak,lag)
  },1000)
  function metrics(){
-  return {version,startupMs:ready,uptimeSeconds:Math.floor(now()/1000),
+  return {version,build,startupMs:ready,uptimeSeconds:Math.floor(now()/1000),
    logicalProcessors:navigator.hardwareConcurrency||null,width:innerWidth,height:innerHeight,
    pixelRatio:devicePixelRatio,visible:!document.hidden,timerPeakMs:peak,delaysOver200ms:slow,errors}
  }
@@ -53,5 +57,5 @@ window.StageBrio=(()=>{
   show('reserve',data.availableMiB==null?'Non disponibile':data.availableMiB+' MiB'+(data.lowQuota?' · ridotto':''))
   show('folder',({granted:'Consentito',none:'Da scegliere',unknown:'Non verificato'})[data.folderAccess]||'Da verificare')
  }
- return {version,label,finish,update,metrics}
+ return {version,build,label,finish,update,metrics}
 })()

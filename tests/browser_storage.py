@@ -16,6 +16,8 @@ class StorageCases:
         self.assertGreater(data['startupMs'],0)
         self.assertNotIn('Natale Terrone',str(data))
         self.assertEqual(data['version'],'11.8-beta.1')
+        self.assertRegex(data['build'],r'^[a-f0-9]{16}$')
+        self.assertEqual(data['build'],p.evaluate("async()=>(await (await fetch('build-manifest.json')).json()).build"))
         self.assertEqual(data['errors'],0)
         with p.expect_popup() as popup:
             p.click('#desk [data-act="pop"]')

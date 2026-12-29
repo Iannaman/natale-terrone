@@ -456,3 +456,67 @@ class DevicesCases:
         self.assertTrue(p.is_visible('[data-blackout]'))
         p.keyboard.press('Alt+b')
         self.assertTrue(p.is_hidden('[data-blackout]'))
+
+    def test_p0_desk_disconnected_probe_can_restart(self):
+        p=self.p
+        p.click('#prepareHome')
+        p.click('#tryCam')
+        p.wait_for_selector('#testShot:visible')
+        p.evaluate("""()=>{
+          window.oldProbe=document.getElementById('monitor').srcObject
+          oldProbe.getVideoTracks()[0].dispatchEvent(new Event('ended'))
+        }""")
+        p.locator('#peripheralState').filter(has_text='Segnale interrotto').wait_for()
+        self.assertTrue(p.is_hidden('#monitor'))
+        self.assertTrue(p.is_hidden('#testShot'))
+        self.assertTrue(p.evaluate("oldProbe.getTracks().every(t=>t.readyState==='ended')"))
+        p.click('#tryCam')
+        p.wait_for_selector('#testShot:visible')
+        self.assertTrue(p.evaluate("document.getElementById('monitor').srcObject!==oldProbe"))
+        p.keyboard.press('Escape')
+
+    def test_p0_desk_end_montage_releases_all_preloaded_images(self):
+        import tempfile,shutil
+        p=self.p
+        p.evaluate("""()=>{
+          window.reelUrls=new Set()
+          const make=URL.createObjectURL,drop=URL.revokeObjectURL
+          URL.createObjectURL=file=>{
+            const url=make(file)
+            if(file.name==='foto.png')reelUrls.add(url)
+            return url
+          }
+          URL.revokeObjectURL=url=>{reelUrls.delete(url);drop(url)}
+        }""")
+        p.keyboard.press('r')
+        p.click('#desk [data-layout=advanced]')
+        with tempfile.TemporaryDirectory() as folder:
+            source=Path(__file__).resolve().parents[1]/'dist'/'assets'/'slitta.png'
+            shutil.copyfile(source,Path(folder)/'foto.png')
+            p.set_input_files('#desk [data-reel-files]',folder)
+            for cycle in range(2):
+                if cycle:
+                    p.keyboard.press('r')
+                p.click('#desk [data-act=finale]')
+                p.wait_for_selector('#showcase img:visible')
+                p.wait_for_function('reelUrls.size>=2')
+                self.assertLessEqual(p.evaluate('reelUrls.size'),5)
+                p.keyboard.press('Escape')
+                p.wait_for_selector('#cinema',state='hidden')
+                self.assertEqual(p.evaluate('reelUrls.size'),0)
+                self.assertEqual(p.locator('#showcase img').count(),0)
+
+    def test_p0_desk_applause_can_draw_after_denied_microphone(self):
+        p=self.p
+        p.click('#join')
+        p.fill('#names','Ada, Bianca, Carlo')
+        p.click('#add')
+        p.click('#start')
+        p.select_option('#chooseMode','beat')
+        p.evaluate("""()=>{
+          navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('Denied','NotAllowedError')}
+        }""")
+        p.click('#shake')
+        p.locator('#roomNoise').filter(has_text='Accesso negato').wait_for()
+        p.click('#manualDraw')
+        p.wait_for_function("async()=>(await Nights.list())[0]?.game?.order.length===1")

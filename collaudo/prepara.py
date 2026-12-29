@@ -8,16 +8,15 @@ import subprocess
 import sys
 import tempfile
 
+from runtime_catalog import FILES, ROOM_FILES
+
 VERSION = '11.8-beta.1'
 TOOLS = ('avvia.py', 'stagebrio.py','telecomando.py','qr_regia.py','telefono.html','LIVE.cmd','arena.py','pubblico.py','pubblico.html','TELEFONO.cmd', 'rapporto.py', 'risorse.py', 'serata.py',
-         'verifica.py', 'copertura.py', 'requirements.txt', 'prepara.py')
+         'verifica.py', 'copertura.py', 'requirements.txt', 'prepara.py', 'runtime_catalog.py')
 BROWSER_SUITES = ('storage', 'director', 'games', 'events', 'branding', 'capture', 'guest', 'festival', 'stage', 'devices')
 TESTS = ('tests/test_browser.py', 'scripts/bench_regia.py',
          *(f'tests/browser_{group}.py' for group in BROWSER_SUITES))
-# Fixed minimum; the build manifest additionally covers all shipped assets.
-MIN_DIST = ('index.html', 'sala.html', 'sala-media.js', 'app.js', 'stagebrio.js', 'stage-themes.js','control-protocol.js','remote-director.js',
-            'capture-engine.js','round-controller.js','smorfia.js','borgo.js','borgo-desk.js','village-music.js','arena.js','evolution.js','show-plan.js','passage.js','draw-session.js','draw-report.js','projection-album.js','scene-router.js','show-desk.js','scene-catalog.js','projection-monitor.js', 'desk-control.js','audience.js', 'themes.css', 'participation.js', 'mixer.js',
-            'style.css', 'immagini/index.json')
+MIN_DIST = (*FILES, *ROOM_FILES, 'immagini/index.json')
 
 
 class PreflightError(Exception):
@@ -81,7 +80,7 @@ def prepare(root, emit):
         tmp = Path(folder)
         if source:
             require(parent, ('scripts/build.py', 'index.html', *TESTS))
-            require(root, ('sala.html', 'sala-media.js',))
+            require(root, ROOM_FILES)
             # Never remove an unknown/non-generated directory.
             target = root / 'dist'
             if target.exists():

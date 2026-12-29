@@ -6,19 +6,16 @@ import re
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 from html.parser import HTMLParser
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'dist'
-FILES = [
-    'index.html', 'archivio.html', 'control-protocol.js', 'capture-engine.js', 'remote-director.js', 'stage-themes.js', 'themes.css', 'arena.js','smorfia.js','borgo.js','borgo-desk.js','village-music.js','evolution.js','show-plan.js', 'passage.js', 'round-controller.js', 'draw-session.js','draw-report.js','projection-album.js','scene-router.js','show-desk.js', 'scene-catalog.js', 'projection-monitor.js', 'desk-control.js','audience.js', 'participation.js', 'stagebrio.js', 'presentation.js', 'live-guest.js', 'live-guest.css', 'mixer.js', 'av-session.js', 'crowd-record.js', 'crowd-fx.js', 'gingerbread.js', 'festival.js', 'festival.css', 'app.js', 'style.css', 'frames.css', 'cam-scene.js', 'serate.css', 'serate.js', 'event-store.js', 'recovery.js', 'regia.js', 'regia.css', 'media-jobs.js', 'title.js', 'logo.js', 'logo.css',
-    'assets/borgo.webp', 'assets/albero.png', 'assets/doppietta.mp3', 'assets/festa.mp3',
-    'assets/personaggi.png', 'assets/ritornello.mp3', 'assets/scoiattolo.png',
-    'assets/slitta.png', 'assets/titolo.png', 'assets/villaggio.png',
-    'music/A NATALE CON IL MAIALE PUOI.mp3', 'music/ora-dello-sbusto.mp3',
-]
+sys.path.insert(0,str(ROOT / 'collaudo'))
+from runtime_catalog import FILES, ROOM_FILES, validate_order
+
 
 class Page(HTMLParser):
     def __init__(self, out, node):
@@ -26,10 +23,15 @@ class Page(HTMLParser):
         self.out = out
         self.node = node
         self.ids = set()
+        self.scripts = []
         self.inline = False
 
     def handle_starttag(self, tag, attrs):
         info = dict(attrs)
+        if tag == 'script' and 'src' in info:
+            if 'async' in info or 'defer' in info or info.get('type') == 'module':
+                raise ValueError('Unexpected script execution order')
+            self.scripts.append(urlsplit(info['src']).path)
         if 'id' in info:
             if info['id'] in self.ids:
                 raise ValueError(f"Duplicate ID {info['id']}")
@@ -120,19 +122,30 @@ def prepare(out, local, sala):
     (out / 'immagini').mkdir()
     (out / 'immagini/index.json').write_text(json.dumps([]))
     if sala:
-        for name in ('sala.html', 'sala-media.js'):
+        for name in ROOM_FILES:
             shutil.copyfile(ROOT / 'collaudo' / name, out / name)
     stamp_assets(out,version)
     for page in out.glob('*.html'):
         parser = Page(out, node)
         parser.feed(page.read_text(encoding='utf-8'))
         parser.close()
+        validate_order(page.name,parser.scripts)
     if node:
         for path in out.glob('*.js'):
             subprocess.run([node, '--check', str(path)], check=True)
+    # Identify the exact installed frontend even between two builds of the same beta.
+    digest=hashlib.sha256()
+    for path in sorted(out.rglob('*')):
+        if path.is_file():
+            digest.update(path.relative_to(out).as_posix().encode()+b'\0')
+            digest.update(hashlib.sha256(path.read_bytes()).digest())
+    build_id=digest.hexdigest()[:16]
+    page=out/'index.html'
+    html=page.read_text(encoding='utf-8')
+    page.write_text(html.replace('<html ',f'<html data-build="{build_id}" ',1),encoding='utf-8',newline='')
     manifest = {p.relative_to(out).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                 for p in sorted(out.rglob('*')) if p.is_file()}
-    (out / 'build-manifest.json').write_text(json.dumps({'version': version, 'files': manifest}, indent=2), encoding='utf-8')
+    (out / 'build-manifest.json').write_text(json.dumps({'version': version, 'build':build_id, 'files': manifest}, indent=2), encoding='utf-8')
     print(f'Validated {len(FILES)} release files and an empty slideshow manifest.')
 
 
