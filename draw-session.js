@@ -83,5 +83,5 @@ window.DrawSession=(()=>{
   }
   return {checkpoint,commitDraw,clear,restore,snapshot}
  }
- return {copyList,parseBook,bookJSON,displayName,invalidName,canStart,reindex,validateGame,create}
+ return {copyList,parseBook,readRows,bookJSON,displayName,invalidName,canStart,reindex,validateGame,create}
 })()

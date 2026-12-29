@@ -203,3 +203,51 @@ class EventsCases:
         with p.expect_download() as history:
             p.click('#save')
         self.assertEqual(history.value.path().read_text(encoding='utf-8').splitlines(),[f'{first} → {second}',f'{second} → {first}'])
+
+    def test_p0_portable_settings_ignore_unregistered_inputs(self):
+        import json
+        p=self.p
+        self.wait_saved("async()=>!!(await Nights.list())[0]?.settings")
+        expected=p.evaluate("""()=>{
+          const keys=EventPreferences.keys
+          const extra=document.createElement('input')
+          extra.id='temporaryOperatorField'
+          extra.value='synthetic-private-value'
+          document.body.append(extra)
+          const seconds=document.querySelector('#photoSec')
+          seconds.value='17'
+          seconds.dispatchEvent(new Event('input',{bubbles:true}))
+          return [...keys].sort()
+        }""")
+        self.wait_saved("async()=> (await Nights.list())[0]?.settings?.values.photoSec==='17'")
+        p.click('#gear')
+        with p.expect_download() as save:
+            p.click('#exportAll')
+        raw=save.value.path().read_bytes()
+        self.assertNotIn(b'synthetic-private-value',raw)
+        data=json.loads(raw)
+        self.assertEqual(sorted(data['values']),expected)
+        self.assertEqual(data['values']['photoSec'],'17')
+        self.assertNotIn('micChoice',data['values'])
+        self.assertNotIn('cameraChoice',data['values'])
+        p.reload()
+        p.wait_for_selector('html[data-stage="ready"]')
+        self.assertEqual(p.input_value('#photoSec'),'17')
+        self.assertTrue(p.is_hidden('#nightAlert'))
+        self.assertEqual(p.evaluate('testInputs'),[])
+
+    def test_p0_portable_rejects_malformed_switches_before_import(self):
+        import json
+        p=self.p
+        p.click('#gear')
+        with p.expect_download() as save:
+            p.click('#exportAll')
+        data=json.loads(save.value.path().read_bytes())
+        original=p.input_value('#eventSuffix')
+        data['values']['eventSuffix']='Nome non valido'
+        data['music']='false'
+        p.set_input_files('#importJSON',{'name':'bad.json','mimeType':'application/json',
+                                        'buffer':json.dumps(data).encode()})
+        p.locator('#backupReport').filter(has_text='Importazione non riuscita').wait_for()
+        self.assertEqual(p.input_value('#eventSuffix'),original)
+        self.assertEqual(p.evaluate('testInputs'),[])

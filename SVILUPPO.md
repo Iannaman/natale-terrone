@@ -2,8 +2,8 @@
 
 ## Come lavorare
 
-- `main` ospita la versione pubblica su GitHub Pages. Non è una destinazione della pipeline di sviluppo.
-- Parti da `develop` aggiornato e apri un ramo `feature/nome` o `fix/nome`. Invia la pull request verso **develop**. Accompagna le modifiche al comportamento con una prova ripetibile e aggiorna le istruzioni.
+- Prosegui il collaudo su `feature/regia-collaudo`. Un [deployment automatico di Pages](https://github.com/Iannaman/natale-terrone/actions/runs/52619731971) ha pubblicato il commit `2da03cb0` da `feature/regia-impostazioni`. Verifica la sorgente configurata in **Settings → Pages** prima di usare quel ramo. La pubblicazione gestita da GitHub è indipendente da `develop.yml`.
+- Per una nuova attività parti dal ramo concordato e usa `feature/nome` o `fix/nome`. Accompagna le modifiche al comportamento con una prova ripetibile e aggiorna le istruzioni.
 - [GitHub Actions](.github/workflows/develop.yml) verifica push su questi rami e pull request verso develop con permessi di sola lettura. Esegue i controlli JavaScript, prepara una distribuzione con elenco esplicito di file e prova in Chromium la cartella risultante.
 - Dopo il successo di un push su `develop`, Actions consegna la cartella `dist` come artefatto identificato dal commit, disponibile per 14 giorni. Non usa segreti, non crea release, non scrive su Pages e non effettua merge automatici. La configurazione non impone protezioni sui branch.
 - Per ripetere una prova usa l’artefatto dello stesso commit oppure ricostruiscilo dal codice. Prima di usare un’altra build conserva backup e cartelle. Non aprire un archivio di sviluppo con una versione precedente senza averne verificato la compatibilità.
@@ -26,6 +26,7 @@ Per usare un eseguibile Chromium già presente imposta `TEST_CHROMIUM` al suo pe
 
 | File | Responsabilità |
 | --- | --- |
+| event-preferences.js | Campi trasferibili, lettura, migrazione e convalida delle preferenze della serata |
 | event-store.js | Archivio IndexedDB, versioni, gestione conflitti, serializzazione, migrazione iniziale |
 | mixer.js | Livelli di uscita, riduzione automatica del sottofondo, microfono delle registrazioni e transizioni |
 | regia.js e regia.css | Ricerca condivisa, tasti rapidi e disposizione della console |
@@ -184,3 +185,9 @@ Nel rapporto diagnostico la proprietà `build` corrisponde a quella di `dist/bui
 3. La promozione elimina i frammenti e aggiunge il file completo nella stessa transazione. Un nome duplicato o una scrittura interrotta ripristina lo stato precedente. Se la copia locale fallisce, si tenta comunque il disco o il download.
 4. La scrittura su disco richiede un confronto dei byte. Il registro viene ripulito solo dopo la conferma dell’indice. Un conflitto di revisione lascia la copia recuperabile. La cancellazione manuale richiede conferma.
 5. Il recupero ricompone solo i blocchi contigui da zero. I frammenti non entrano nell’indice della serata e restano separati in Album. Durante il collaudo usare `test_recordings.py` e `test_p0_fragments` per simulare quota, concorrenza, perdita della scheda e annullamento della registrazione.
+
+## Estendere le impostazioni
+
+Aggiungi un controllo persistente in `event-preferences.js` al gruppo appropriato. Usa un ID univoco e aggiungi in `migrate` il valore previsto per le serate precedenti. Mantieni i campi usati per costruire le opzioni prima dei relativi selettori. Il collegamento avviene una sola volta, dopo la creazione dei controlli dinamici. Un riordino della console non deve cambiare i dati esportati.
+
+Esegui `python -m unittest discover -s tests -p test_preferences.py -v` e i casi browser `test_p0_portable`. In caso di modifica del formato verifica anche il ripristino di vecchie serate, la copia di sicurezza e l’esportazione successiva a una modifica del titolo.

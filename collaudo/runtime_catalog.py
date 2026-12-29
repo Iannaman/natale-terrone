@@ -41,6 +41,7 @@ SCRIPTS = {
     'passage': ('show-plan',),
     'round-controller': ('show-plan', 'evolution'),
     'draw-session': (),
+    'event-preferences': ('draw-session', 'stage-themes'),
     'draw-report': (),
     'projection-album': (),
     'scene-router': (),

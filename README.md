@@ -1,6 +1,8 @@
 # StageBrio · 11.8-beta.1
 
-Questa prova è sul ramo `feature/regia-impostazioni` e non aggiorna la versione pubblica. Prima di aggiornare, esporta il backup da **Serate** e conserva a parte le riprese.
+Il ramo di collaudo è `feature/regia-collaudo`. Il precedente ramo `feature/regia-impostazioni` attiva la pubblicazione su GitHub Pages. Prima di aggiornare, esporta il backup da **Serate** e conserva a parte le riprese.
+
+Il backup usa un elenco esplicito di impostazioni della serata. I campi temporanei della regia e gli identificativi della webcam e del microfono restano fuori dal file. Dopo l’importazione controlla gli ingressi sul PC che userai in sala.
 
 ## Recuperare un video interrotto
 

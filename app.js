@@ -14,6 +14,7 @@ async function ensureStorageModule(file,ready){
 }
 await ensureStorageModule('media-jobs.js',()=>typeof window.MediaJobs?.identical==='function')
 await ensureStorageModule('recovery.js',()=>['stage','pending','remove','write','explain','capacity','stillSaved'].every(k=>typeof window.CaptureRecovery?.[k]==='function')&&!!window.CaptureRecovery.fragments)
+await ensureStorageModule('event-preferences.js',()=>typeof window.EventPreferences?.bind==='function')
 await ensureStorageModule('movie-recorder.js',()=>typeof window.MovieRecorder?.start==='function')
 await ensureStorageModule('recording-journal.js',()=>typeof window.RecordingJournal?.create==='function')
 await ensureStorageModule('capture-archive.js',()=>typeof window.CaptureArchive?.create==='function')
@@ -1920,59 +1921,31 @@ function startFilm(finale){
 }
 $('endFilm').onclick=endFilm
 // Preferenze trasferibili
-function fields(){
- return [...document.querySelectorAll('input[id]:not([type=file]),textarea[id],select[id]')].filter(e=>!['names','liveStyle','chooseMode','cameraChoice','micChoice'].includes(e.id)&&!e.closest('#list,#roster,#actions,#nights,#logoEditor'))
-}
-function packSettings(){
- const values=Object.fromEntries(fields().map(el=>{
-  if(el.type==='checkbox')return [el.id,el.checked]
-  if(el.type==='number'){
-   const n=el.value===''?Number(el.defaultValue):Number(el.value)
-   return [el.id,String(Math.max(+el.min,Math.min(+el.max,n)))]
-  }
-  return [el.id,el.value]
- }))
- values.eventSuffix=eventName
- return {format:'nt-serata-10.6',eventTheme:theme.id,fullEventName:true,autoPaused:autoPaused&&modes().some(check),festival:festival.config,mixer:mixer.config,titleStyle:structuredClone(branding.title()),logo:branding.settings(),guests:copyList(phase==='home'||demo?draft:rosterAll),values,pointer:pref.pointer,sound:on,music:wantsMusic}
-}
-function validateSettings(data){
-  if(data.format!=='nt-serata-10.6'||!data.values||!Object.hasOwn(pointerDesigns,data.pointer))throw Error()
-  if(data.autoPaused!==undefined&&typeof data.autoPaused!=='boolean')throw Error('Stato degli automatismi non valido')
-  const guests=parseBook(JSON.stringify({format:'natale-terrone-1',guests:data.guests}))
-  const profile=StageThemes.get(data.eventTheme)
-  if(!Object.hasOwn(data.values,'momentText'))data.values.momentText=profile.moment
-  if(profile.rule==='sequence'&&!['shake','beat','showtime','random'].includes(data.values.modeChoice))throw Error()
-  if(!Object.hasOwn(data.values,'slideOrb'))data.values.slideOrb=true
-  for(const key of ['slideFrameStyle','hallFrameStyle'])if(!Object.hasOwn(data.values,key))data.values[key]='orb'
-  if(!Object.hasOwn(data.values,'camDecor'))data.values.camDecor=true
-  festival.validate(data.festival);mixer.validate(data.mixer);branding.validate(data.logo)
+const preferences=EventPreferences.bind({
+ lookup:$,pointers:pointerDesigns,
+ validateMedia(data){
+  festival.validate(data.festival)
+  mixer.validate(data.mixer)
+  branding.validate(data.logo)
   EventTitle.validate(data.titleStyle)
-  if(data.fullEventName!==true){
-   const old=data.values.eventSuffix
-   if(typeof old!=='string'||old.length>24)throw Error()
-   data.values.eventSuffix='Natale '+(old.trim().replace(/^Natale\s+/i,'').trim()||'Terrone')
-   data.fullEventName=true
-  }
-  const list=fields()
-  for(const el of list){
-   const val=data.values[el.id]
-   if(el.type==='checkbox'){if(typeof val!=='boolean')throw Error();continue}
-   if(typeof val!=='string'||val.length>500000||el.maxLength>0&&val.length>el.maxLength)throw Error()
-   if(el.tagName==='SELECT'&&!el.id.endsWith('Fixed')&&![...el.options].some(o=>o.value===val))throw Error()
-   if(['range','number'].includes(el.type)&&(!Number.isFinite(+val)||+val<+el.min||+val>+el.max))throw Error()
-  }
-  return guests
+ }
+})
+const validateSettings=preferences.validate
+function packSettings(){
+ return preferences.pack(eventName,{
+  eventTheme:theme.id,autoPaused:autoPaused&&modes().some(check),
+  festival:festival.config,mixer:mixer.config,
+  titleStyle:structuredClone(branding.title()),logo:branding.settings(),
+  guests:copyList(phase==='home'||demo?draft:rosterAll),
+  pointer:pref.pointer,sound:on,music:wantsMusic
+ })
 }
 function applySettings(data,guests,logoImage){
   $('resetBrand').disabled=true
   eventName=data.values.eventSuffix.trim()||nt.row.title
   festival.load(data.festival);mixer.load(data.mixer);branding.restore(data.logo,logoImage,data.titleStyle)
   draft=guests;storeBook()
-  for(const el of fields()){
-   const val=data.values[el.id]
-   if(el.type==='checkbox')el.checked=val;else el.value=val
-   el.oninput?.();el.onchange?.()
-  }
+  preferences.apply(data.values)
   autoPaused=data.autoPaused===true&&modes().some(check)
   setPointer(data.pointer);on=data.sound!==false;mixer.apply();pref.sound=on;speaker();setBacking(!!data.music);sync()
  }

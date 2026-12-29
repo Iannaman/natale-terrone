@@ -1,6 +1,6 @@
 # StageBrio · Architettura e debito tecnico della regia
 
-29 dicembre 2026 · Base 11.8 beta 1 · Ramo `feature/regia-impostazioni`
+29 dicembre 2026 · Base 11.8 beta 1 · Ramo `feature/regia-collaudo`
 
 ## Interventi eseguiti
 
@@ -8,7 +8,7 @@
 - Il test di coerenza in `tests/test_games.py` confronta le scene del PC, il menu del telefono e i comandi riconosciuti dal servizio Python. Prima il test del catalogo controllava soltanto la quantità delle tessere.
 - Una singola raccolta locale di 90 disegni alimenta proiettore, regia e cartella. Il servizio pubblico riusa lo stesso file integrandolo nella pagina. Il cambio di modalità non crea una partita nuova.
 - Le regole di Lupi del Borgo e i disegni sono in moduli indipendenti. Il server valida posto, fase e destinatario della scelta. Il conteggio viene chiuso prima di risolvere la fase. Ruoli e voti restano fuori da evento, modello e backup.
-- Nessuna nuova libreria da installare. La distribuzione esplicita e il kit includono i moduli e lo sfondo. Il ramo non aggiorna Pages.
+- Nessuna nuova libreria da installare. La distribuzione esplicita e il kit includono i moduli e lo sfondo. Il collaudo si svolge su `feature/regia-collaudo`. Il ramo precedente `feature/regia-impostazioni` ha pubblicato automaticamente su Pages.
 
 ## Refactoring della regia
 
@@ -43,10 +43,14 @@
 - `capture-archive.js` conserva la copia di sicurezza se l’indice non si aggiorna, gestisce nomi coincidenti, verifica e pulizia. `capture-panel.js` presenta i problemi e consente di scaricare o rimuovere soltanto i frammenti. `album-export.js` controlla nomi, dimensioni e limiti di ZIP32 prima di leggere i contenuti.
 - Il recupero è parziale. Un arresto improvviso può lasciare un contenitore video senza indice o senza l’ultimo blocco. I file recuperati restano fuori dalla proiezione. Sotto carico occorre misurare memoria e latenza sul portatile di sala, soprattutto con video lunghi e disco lento.
 
+## Preferenze trasferibili
+
+`event-preferences.js` limita il formato della serata ai controlli registrati. I campi temporanei aggiunti alla regia non modificano il backup. Prima della migrazione si verificano tema, partecipanti, sottosistemi multimediali, intervalli e opzioni. Una convalida fallita lascia invariati i dati di ingresso. Le prove coprono le vecchie serate, il rifiuto di valori non validi e la riapertura con un’interfaccia diversa.
+
 ## Limiti e manutenzione
 
 - In caso di riavvio si può riprendere la partita da appunti privati. Il servizio Live non ripristina automaticamente ruoli, voti o cartelle. Salvare questi dati richiederebbe definire accesso e cancellazione.
-- In `app.js` restano l’interfaccia dell’estrazione, i passaggi tra preavviso e ripresa, le preferenze e il collegamento ai pannelli. Le prossime separazioni riguardano il ciclo della webcam e la convalida delle preferenze. I video completi rimangono disponibili nella scheda finché l’operatore libera le copie verificate. I moduli JavaScript espongono ancora API su `window`. Il catalogo controlla le dipendenze dichiarate e non rileva da solo ogni nuovo riferimento nel codice.
+- In `app.js` restano l’interfaccia dell’estrazione, i passaggi tra preavviso e ripresa, l’applicazione delle preferenze ai singoli pannelli e il loro coordinamento. Le prossime separazioni riguardano il ciclo della webcam e i comandi della regia. I video completi rimangono disponibili nella scheda finché l’operatore libera le copie verificate. I moduli JavaScript espongono ancora API su `window`. Il catalogo controlla le dipendenze dichiarate e non rileva da solo ogni nuovo riferimento nel codice.
 - Per una distribuzione commerciale restano aperte la verifica dei diritti su immagini, musica e marchi, la revisione indipendente di rete e dati personali e una procedura di aggiornamento con recupero della versione precedente. L’impronta di build identifica il frontend. Non autentica il pacchetto di installazione.
 - Prima della serata controllare sul portatile il volume reale dei brani, la leggibilità dei premi sul proiettore e il passaggio a narratore con telefoni sul Wi-Fi della sala.
 
@@ -60,6 +64,7 @@ python -m unittest discover -s tests -p test_games.py -v
 python -m unittest discover -s tests -p test_projection.py -v
 python -m unittest discover -s tests -p test_runtime.py -v
 python -m unittest discover -s tests -p test_recordings.py -v
+python -m unittest discover -s tests -p test_preferences.py -v
 python -m unittest discover -s tests -p test_browser.py -k test_p0_fragments -v
 python -m unittest discover -s tests -p test_pubblico.py -v
 python -m unittest discover -s tests -p test_browser.py -k test_p0_desk_ -v
