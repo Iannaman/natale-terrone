@@ -353,7 +353,7 @@ await p.animate(Array.from({length:25},(_,j)=>{let u=j/24;return {transform:'tra
 p.hidden=true;busy=false;draw()}
 let giverId,receiverId,closing=false
 function afterLabel(){return closing?'Mostra il riepilogo':order.length===people.length?'Ultimo regalo':'Prossimo turno →'}
-function schedule(){clearTimeout(timer);if(showDesk?.cover||pendingChoice||singing||!groupBox.hidden||!$('cinema').hidden||!$('slidesView').hidden)return;if(phase==='pair'&&check('party')&&check('automatic')&&!document.querySelector('dialog[open]'))timer=setTimeout(()=>{if(!document.querySelector('dialog[open]')&&groupBox.hidden&&!singing&&$('slidesView').hidden)celebrate()},3000)}
+function schedule(){clearTimeout(timer);if(showDesk?.cover||router?.pending||singing||!groupBox.hidden||!$('cinema').hidden||!$('slidesView').hidden)return;if(phase==='pair'&&check('party')&&check('automatic')&&!document.querySelector('dialog[open]'))timer=setTimeout(()=>{if(!document.querySelector('dialog[open]')&&groupBox.hidden&&!singing&&$('slidesView').hidden)celebrate()},3000)}
 function pair(g,r,final){giverId=g;receiverId=r;closing=final;phase='pair';next.textContent=check('party')?'Regalo aperto!':afterLabel();next.onclick=advance;showSingBtn();checkpoint();schedule()}
 async function advance(){if(busy)return;if(phase==='pair'&&check('party'))return celebrate();clearTimeout(timer);endShow();if(closing)return recap();if(order.length<people.length)return turn()
 busy=true;next.disabled=true;closing=true
@@ -383,54 +383,27 @@ restart.onclick=()=>{info.close();requestReset()}
 function lights(){
  if(!classic){fir.innerHTML=phase==='home'?StageThemes.art(theme):'';return}
  fir.innerHTML=Array.from({length:34},(_,i)=>{let y=20+Math.random()*65;return '<i class="light" style="top:'+y+'%;left:'+(48+(Math.random()-.5)*y)+'%;animation-delay:-'+Math.random()*4+'s"></i>'}).join('')}
-let pendingChoice=null,demoMenu,requestReset
-const key='nt-gifts-v2'
-function checkpoint(step=phase){
- if(step==='home')return
- const state={rosterAll:copyList(rosterAll),order,demo,step,method,closing:step!=='ready'&&closing,finished:step==='end'}
- try{
-  nt.memory.setItem(key,JSON.stringify(state))
-  if(demo)return true
-  return nt.flush().then(()=>true,()=>false)
- }catch{
-  $('saveWarning').hidden=false
-  return false
- }
-}
-// Keep the same choice across retries. No animation identifies the winner
-// until IndexedDB confirms the transaction, including the closing pair.
-async function commitDraw(step){
- const dialog=$('drawHold')
- while(!demo){
-  try{
-   if(!await checkpoint(step))throw Error('Turno non disponibile.')
-   if(dialog.open)dialog.close()
-   $('saveWarning').hidden=true
-   return
-  }catch(e){
-   $('holdReason').textContent=$('nightStatus').dataset.error==='true'?$('nightStatus').textContent:e.message
-   dialog.oncancel=event=>event.preventDefault()
-   $('backupDraw').onclick=()=>downloadTemp(new Blob([Nights.backup(nt.row)],{type:'application/json'}),'Serata-'+nt.row.day+'-recupero.json')
-   if(!dialog.open)dialog.showModal()
-   await new Promise(resolve=>{
-    $('retryDraw').disabled=false
-    $('retryDraw').onclick=()=>{$('retryDraw').disabled=true;resolve()}
-   })
-  }
- }
-}
-function validateGame(state){
- const roster=state.rosterAll||[...state.people,...(state.awayPeople||[]).map(p=>({...p,present:false}))]
- const all=parseBook(JSON.stringify({format:'natale-terrone-1',guests:roster.map(p=>({name:p.name,present:p.present??true,pic:p.pic??''}))}))
- const n=all.filter(p=>p.present).length
- const ids=state.order
- if(n<2||all.some(p=>!p.name.trim())||!Array.isArray(ids)||ids.some(i=>!Number.isInteger(i)||i<0||i>=n)||new Set(ids).size!==ids.length)throw Error('Partita non valida')
- const step=state.finished?'end':!ids.length?'ready':state.step==='ready'&&ids.length<n?'ready':ids.length===1?'reveal':state.step==='celebrate'?'celebrate':'pair'
- if(step==='end'&&ids.length!==n)throw Error('Partita incompleta')
- return {all,step,ids,lastPair:ids.length===n&&!!state.closing}
-}
+let router,demoMenu,requestReset
+const {displayName,copyList,parseBook,bookJSON,validateGame}=DrawSession
+const drawState=DrawSession.create(nt,{
+ read:step=>({rosterAll,order,demo,step:step||phase,method,closing}),
+ warning:visible=>{$('saveWarning').hidden=!visible},
+ retry:reason=>{
+  const dialog=$('drawHold')
+  $('holdReason').textContent=$('nightStatus').dataset.error==='true'?$('nightStatus').textContent:reason
+  dialog.oncancel=event=>event.preventDefault()
+  $('backupDraw').onclick=()=>downloadTemp(new Blob([Nights.backup(nt.row)],{type:'application/json'}),'Serata-'+nt.row.day+'-recupero.json')
+  if(!dialog.open)dialog.showModal()
+  return new Promise(resolve=>{
+   $('retryDraw').disabled=false
+   $('retryDraw').onclick=()=>{$('retryDraw').disabled=true;resolve()}
+  })
+ },
+ saved:()=>{if($('drawHold').open)$('drawHold').close()}
+})
+const {checkpoint,commitDraw}=drawState
 function restoreGame(state){
- const {all,step,ids,lastPair}=validateGame(state)
+ const {all,step,ids,lastPair}=drawState.restore(state)
  useRoster(all);demo=!!state.demo;order=ids;if(demo&&methods[state.method])selector.value=state.method
  if(!demo&&!draft.length){draft=copyList(rosterAll);storeBook()}
  document.body.className='play'
@@ -454,23 +427,12 @@ function restoreGame(state){
  if(step==='celebrate'&&check('party'))celebrate(true)
 }
 
-function home(){if(demo)selector.value=methods[pref.mode]?pref.mode:'random';cleanMode();$('saveWarning').hidden=true;try{nt.memory.removeItem(key)}catch{};phase='home';demo=false;order=[];useRoster([]);endShow();clearTimeout(timer);document.body.className='';sync();summary.hidden=shade.hidden=result.hidden=true;head.hidden=actions.hidden=tree.hidden=false;lights()
+function home(){if(demo)selector.value=methods[pref.mode]?pref.mode:'random';cleanMode();$('saveWarning').hidden=true;drawState.clear();phase='home';demo=false;order=[];useRoster([]);endShow();clearTimeout(timer);document.body.className='';sync();summary.hidden=shade.hidden=result.hidden=true;head.hidden=actions.hidden=tree.hidden=false;lights()
 head.innerHTML='<h1></h1><small>Torroni Fuori Sede</small>';showBrand()
 actions.innerHTML='<button class="primary" id="join">'+gift+' Inserisci partecipanti</button><button class="link" id="tryIt">'+icon('M7 4l12 8-12 8z')+'Modalità demo</button>'
 homeCaption();join.onclick=openList;tryIt.onclick=()=>demoMenu()}
 const bookKey='natale-terrone-rubrica-v1'
 let entries=[],editingLive=false,drawnEntries=[],loadingList=false,storageIssue=false
-const displayName=n=>n.trim().normalize('NFC').toLocaleLowerCase('it-IT')
-function copyList(rows){return rows.map(p=>({name:p.name,present:p.present!==false,pic:p.pic||''}))}
-function parseBook(value){
- const data=JSON.parse(value)
- if(data?.format!=='natale-terrone-1'||!Array.isArray(data.guests)||data.guests.length>24)throw Error('Scegli un elenco esportato da questo gioco.')
- return data.guests.map(p=>{
-  if(!p||typeof p.name!=='string'||p.name.length>18||typeof p.present!=='boolean'||typeof p.pic!=='string'||p.pic.length>350000||p.pic&&!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(p.pic))throw Error('Il file contiene dati o foto non validi.')
-  return {name:p.name,pic:p.pic,present:p.present}
- })
-}
-function bookJSON(a){return JSON.stringify({format:'natale-terrone-1',guests:copyList(a)})}
 function readBook(){
  try{const saved=nt.memory.getItem(bookKey);if(saved)draft=parseBook(saved)}catch{storageIssue=true}
 }
@@ -528,8 +490,7 @@ $('closeRoster').onclick=closeList
 $('doneList').onclick=closeList
 setup.oncancel=e=>{e.preventDefault();closeList()}
 function validNames(){
- const names=entries.map(p=>displayName(p.name))
- const bad=names.findIndex((n,i)=>!n||names.indexOf(n)!==i)
+ const bad=DrawSession.invalidName(entries)
  if(bad!==-1){
   const field=list.children[bad].querySelector('input[type=text]')
   field.setAttribute('aria-invalid','true');field.focus();field.select()
@@ -649,7 +610,7 @@ $('jsonList').onchange=()=>{
  runLoad(async()=>{
   if(file.size>9000000)throw Error()
   const guests=parseBook(await file.text())
-  if(!guests.length||guests.some(p=>!p.name.trim())||new Set(guests.map(p=>displayName(p.name))).size!==guests.length)throw Error()
+  if(!guests.length||DrawSession.invalidName(guests)!==-1)throw Error()
   for(const p of guests)if(p.pic){const img=new Image();img.src=p.pic;await img.decode();if(img.width>512||img.height>512)throw Error()}
   if((entries.length||$('names').value.trim())&&!confirm('Sostituire l’elenco attuale con le '+guests.length+' persone del backup?')){err.textContent='Importazione annullata.';return}
   entries=draft=guests;$('names').value='';edit();changed()
@@ -659,8 +620,8 @@ start.onclick=()=>{
  if(loadingList||!appendNames()||!validNames())return
  const active=entries.filter(p=>p.present!==false)
  if(active.length<2){err.textContent='Servono almeno due presenti per il sorteggio.';return}
- const updatedOrder=drawnEntries.map(p=>active.indexOf(p))
- if(updatedOrder.includes(-1)){err.textContent='Chi è stato estratto deve rimanere tra i presenti.';return}
+ let updatedOrder
+ try{updatedOrder=DrawSession.reindex(entries,drawnEntries)}catch(e){err.textContent=e.message;return}
  const finishNow=editingLive&&updatedOrder.length===active.length
  if(finishNow&&!confirm(!classic?'Mostrare l’ordine finale?':'Non restano altri nomi da estrarre. Passare all’ultimo regalo?'))return
  entries.forEach(p=>p.name=p.name.trim());draft=copyList(entries);storeBook();setup.close()
@@ -776,7 +737,7 @@ function decoratePines(){for(let flip of [false,true])for(let row=0;row<8;row++)
 for(let j=0;j<n;j++){let i=document.createElement('i'),f=j/(n-1),x=.45+f*width;i.className='pine';i.style.cssText='left:'+(flip?99.6-x:x)+'%;top:'+(y+(flip?1.5:0)+Math.sin(f*Math.PI*.85)*3-f*1.2)+'%;color:'+colors[(j+row*3)%6]+';animation-delay:-'+(.19*j+row*.22)+'s';town.append(i)}}}
 decoratePines()
 
-document.onkeydown=e=>{if(pendingChoice)return;if(!$('slidesView').hidden){
+document.onkeydown=e=>{if(router?.pending||showDesk?.cover||mixer.black)return;if(!$('slidesView').hidden){
  if(document.querySelector('dialog[open]'))return
  if(e.code==='Escape'){e.preventDefault();if(e.repeat)return;if(!$('take').hidden)$('abortTake').click();else $('backTree').click()}
  if(e.code==='ArrowRight'&&$('take').hidden&&e.target.tagName!=='SELECT'){
@@ -793,9 +754,9 @@ e.preventDefault();if(e.repeat||busy)return
 if(phase==='stage'){$('applause').click();return}
 if(phase==='ready'){if(method==='snowball')charge();else activate()}else $('next').click()
 }
-document.onkeyup=e=>{if(pendingChoice||!$("slidesView").hidden||singing||!groupBox.hidden)return;if(e.code==='Space'&&phase==='ready'&&method==='snowball'&&!document.querySelector('dialog[open]'))release()}
+document.onkeyup=e=>{if(router?.pending||showDesk?.cover||mixer.black||!$("slidesView").hidden||singing||!groupBox.hidden)return;if(e.code==='Space'&&phase==='ready'&&method==='snowball'&&!document.querySelector('dialog[open]'))release()}
 window.addEventListener('blur',()=>{cancelCharge();resetDrag()})
-async function draw(replay){if(busy||phase!=='ready')return;busy=true;cleanMode();if(!power)power=.48;actions.hidden=true;let balls=[...fir.querySelectorAll('.ball')],chosen=Number.isInteger(replay)?$('b'+replay):balls[pick(balls.length)],id=+chosen.id.slice(1),giver=order.at(-1)
+async function draw(replay){if(busy||phase!=='ready'||showDesk?.cover||mixer.black||!$('slidesView').hidden)return;busy=true;cleanMode();if(!power)power=.48;actions.hidden=true;let balls=[...fir.querySelectorAll('.ball')],chosen=Number.isInteger(replay)?$('b'+replay):balls[pick(balls.length)],id=+chosen.id.slice(1),giver=order.at(-1)
 order.push(id)
 await commitDraw(!classic||order.length===1?'reveal':'pair')
 fir.animate([0,-6,6,-8,8,-6,5,-3,2,-1,0].map(a=>({transform:'rotate('+(check('motion')?a*side*(.5+power):0)+'deg)',easing:'ease-in-out'})),2450)
@@ -813,56 +774,9 @@ function sequenceResult(){
  next.textContent=done?'Mostra il riepilogo':'Estrai ancora →'
  next.onclick=()=>done?recap():turn()
 }
-async function downloadHistory(){
- const list=order.map(id=>people[id]),n=list.length,cols=n>10?2:1,rows=Math.ceil(n/cols)
- const canvas=document.createElement('canvas'),w=canvas.width=1080*cols+80,h=canvas.height=320+rows*158
- const ctx=canvas.getContext('2d'),gold='#ffda91',white='#fff7e6'
- const pictures=await Promise.all(list.map(async p=>{
-  if(!p.pic)return
-  const img=new Image();img.src=p.pic
-  try{await img.decode();return img}catch{}
- }))
- function label(text,x,y,font,color,max){
-  ctx.fillStyle=color;ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,y,max)
- }
- function circle(x,y,r,fill,border){
-  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill()
-  if(border){ctx.lineWidth=4;ctx.strokeStyle=border;ctx.stroke()}
- }
- const bg=ctx.createLinearGradient(0,0,w,h)
- bg.addColorStop(0,'#163e67');bg.addColorStop(.55,'#071933');bg.addColorStop(1,'#153f4e')
- ctx.fillStyle=bg;ctx.fillRect(0,0,w,h)
- for(let i=0;i<w*h/3500;i++)circle(Math.random()*w,Math.random()*h,1+Math.random()*2,'#ffffff50')
- label(classic?'✦   TORRONI FUORI SEDE   ✦':'STAGEBRIO',w/2,55,'bold 28px Arial',gold,w-100)
- label(eventName+yearSuffix(),w/2,135,'bold italic 92px Georgia',white,w-100)
- label(!classic?'ORDINE DI ESTRAZIONE':'IL FILO DEI REGALI     /     '+n+' SCAMBI',w/2,215,'bold 28px Arial',gold,w-100)
- function ornament(i,x,y){
-  const p=list[i],color=['#df264f','#009a87','#3c75cb','#ab4093','#ca651c'][i%5]
-  if(classic){ctx.fillStyle=gold;ctx.fillRect(x-14,y-58,28,16)}
-  const g=ctx.createRadialGradient(x-18,y-23,0,x,y,49)
-  g.addColorStop(0,'#ffffff99');g.addColorStop(.3,color);g.addColorStop(1,'#091830')
-  circle(x,y,49,color);circle(x,y,49,g,gold)
-  if(pictures[i]){ctx.save();ctx.clip();ctx.drawImage(pictures[i],x-49,y-49,98,98);ctx.restore()}
-  else label(p.name[0].toUpperCase(),x,y+3,'bold 53px Georgia',white,80)
- }
- list.forEach((p,i)=>{
-  const j=(i+1)%n,x=60+1080*Math.floor(i/rows),y=330+158*(i%rows)
-  ctx.beginPath();ctx.roundRect(x,y-73,1040,144,26);ctx.fillStyle='#173653';ctx.fill()
-  label(String(i+1).padStart(2,'0'),x+44,y,'bold 26px Arial',gold,60)
-  ornament(i,x+146,y)
-  if(!classic)return label(p.name,x+580,y,'bold 40px Arial',white,720)
-  ornament(j,x+960,y)
-  label(p.name,x+350,y,'bold 36px Arial',white,282)
-  label(list[j].name,x+755,y,'bold 36px Arial',white,282)
-  ctx.strokeStyle='#ff5263';ctx.lineWidth=9;ctx.lineCap='round';ctx.lineJoin='round'
-  ctx.beginPath();ctx.moveTo(x+515,y);ctx.lineTo(x+590,y);ctx.lineTo(x+571,y-18);ctx.moveTo(x+590,y);ctx.lineTo(x+571,y+18);ctx.stroke()
- })
- label(classic?'Chi dona   →   Chi riceve':theme.wishes,w/2,h-37,'bold 26px Arial',gold,w-100)
- canvas.toBlob(blob=>{
-  if(!blob){alert('Riprova il download o salva l’elenco in testo.');return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fileLabel+yearSuffix('-')+(classic?'-regali.png':'-estrazione.png')
-  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
- },'image/png')
+function drawHistory(){
+ return DrawReport.create({list:order.map(id=>people[id]),classic,wishes:theme.wishes,
+  title:eventName+yearSuffix(),fileLabel,suffix:yearSuffix('-'),download:downloadTemp})
 }
 function recap(auto=true){phase='end';checkpoint();tree.hidden=result.hidden=true;summary.hidden=false;summary.innerHTML='<h2>Il filo dei regali</h2><p>Ogni freccia va da chi dona a chi riceve.</p><div id="map"></div><footer><button class="primary" id="again">Torna all’inizio</button><button class="link" id="savePNG">Scarica PNG ↓</button><button class="link" id="save">Elenco TXT ↓</button></footer>';if(!classic){
  summary.querySelector('h2').textContent='Ordine di estrazione'
@@ -870,42 +784,18 @@ function recap(auto=true){phase='end';checkpoint();tree.hidden=result.hidden=tru
  $('map').className='drawList'
  $('map').innerHTML=order.map((id,i)=>'<div><strong>'+(i+1)+'</strong>'+nameOf(id)+'</div>').join('')
 }
-if(demo)again.textContent='Esci dalla demo';again.onclick=()=>requestReset();save.onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([order.map((i,j)=>!classic?(j+1)+'. '+people[i].name:people[i].name+' → '+people[order[(j+1)%order.length]].name).join('\n')],{type:'text/plain;charset=utf-8'}));a.download=fileLabel+'.txt';a.click()};plot();$('savePNG').onclick=downloadHistory;if(auto&&!demo)downloadHistory()}
-function layoutGifts(n,w,h){
- const cols=Math.min(n,Math.max(2,Math.round(Math.sqrt(n*w/h*.72))))
- const rows=Math.max(n>2?2:1,Math.ceil(n/cols))
- const gap=w/Math.ceil(n/rows),dy=h/rows
- const d=Math.min(gap*.54,dy*.52,155)
- const edge=Math.max(10,Math.min(22,gap*.08))
- const margin=Math.max(gap*.54,edge*2.35+d*.6+3)
- const points=[],links=[]
- for(let row=0;row<rows;row++){
-  const count=Math.ceil((n-points.length)/(rows-row))
-  for(let col=0;col<count;col++){
-   const k=count===1?.5:col/(count-1)
-   points.push([margin+(w-margin*2)*(row%2?1-k:k),dy*(row+.42)])
-  }
- }
- points.forEach(([x,y],j)=>{
-  const [u,v]=points[(j+1)%n]
-  if(j===n-1){
-   const around=rows%2?' H'+(w-edge)+' V'+(h-10):''
-   links.push({path:'M'+x+' '+y+around+' H'+edge+' V'+v+' H'+u,
-    arrow:rows%2?[w/2,h-10,180]:[edge,(y+v)/2,-90]})
-  }else if(y===v){
-   links.push({path:'M'+x+' '+y+' Q'+(x+u)/2+' '+(y+d*.31)+' '+u+' '+v,arrow:[(x+u)/2,y+d*.155,u>x?0:180]})
-  }else{
-   const turn=x>w/2?w-edge*2.35:edge*2.35
-   links.push({path:'M'+x+' '+y+' H'+turn+' V'+v+' H'+u,arrow:[turn,(y+v)/2,90]})
-  }
- })
- return {points,links,d,gap,dy}
+ if(demo)again.textContent='Esci dalla demo'
+ again.onclick=()=>requestReset()
+ save.onclick=()=>drawHistory().text()
+ plot()
+ $('savePNG').onclick=()=>drawHistory().png()
+ if(auto&&!demo)drawHistory().png()
 }
 function plot(){
  if(!classic)return
  const m=$('map'),w=m.clientWidth,h=m.clientHeight
  if(!w||!h)return
- const {points,links,d,gap,dy}=layoutGifts(order.length,w,h)
+ const {points,links,d,gap,dy}=DrawReport.layoutGifts(order.length,w,h)
  m.style.setProperty('--label-width',Math.floor(gap*.9)+'px')
  const size=Math.min(1,gap/155,dy/95)
  const paths=links.map(({path,arrow:[x,y,angle]})=>
@@ -915,7 +805,7 @@ function plot(){
  m.innerHTML='<svg aria-hidden="true">'+paths+'</svg>'
  points.forEach(([x,y],j)=>{
   const item=ball(order[j],d+'px',100*x/w,100*y/h)
-  const from=people[order[j]].name,to=people[order[(j+1)%order.length]].name
+  const from=people[order[j]].name,to=people[order[DrawReport.next(j,order.length)]].name
   item.title=from+' regala a '+to
   item.setAttribute('role','img');item.setAttribute('aria-label',item.title)
   m.append(item)
@@ -1169,7 +1059,7 @@ readBook()
 let recoveredGame=nt.row.game
 if(!recoveredGame){
  try{
-  const previous=JSON.parse(nt.memory.getItem(key)||'null')
+  const previous=drawState.snapshot()
   if(previous&&!previous.demo){validateGame(previous);recoveredGame=previous}
  }catch{nt.status('Il turno della versione precedente non è leggibile. I dati originali restano intatti.',true)}
 }
@@ -1187,7 +1077,7 @@ new MutationObserver(()=>{
  },3200)
 }).observe(panel,{attributes:true,attributeFilter:['hidden']})
 const view=$('slidesView'),config=$('slidesConfig'),album=$('memories'),alarm=new Audio(),clock=$('deadline')
-let files=[],bag=[],last='',sequence=0,slideTimer,clockTimer,idle,finish=0,alarmUrl=theme.alarm,activeAlarm=false,local=false
+let clockTimer,idle,finish=0,alarmUrl=theme.alarm,activeAlarm=false
 mixer.link(alarm,'music');mixer.link(singAudio,'music');alarm.loop=true;alarm.preload='auto'
 const warmCache=[];const spareBeat='assets/festa.mp3'
 primeSong(spareBeat)
@@ -1215,8 +1105,8 @@ for(let i=0;i<78;i++){
 }
 function albumStatus(text){
  $('slideCount').textContent=text
- $('hallCount').textContent=files.length?files.length+' foto':'Scegli foto'
- if(inHall)$('skipSlide').hidden=$('movieOrb').hidden||files.length<2
+ $('hallCount').textContent=photos.count?photos.count+' foto':'Scegli foto'
+ if(inHall)$('skipSlide').hidden=$('movieOrb').hidden||photos.count<2
 }
 function albumSetup(hallMode){
  $(hallMode?'hallSlot':'slideSlot').append($('captureOptions'))
@@ -1227,75 +1117,19 @@ function albumSetup(hallMode){
  hallStartLabel()
  $('runSlides').textContent=!view.hidden&&!inHall?'Applica modifiche':'Avvia slideshow'
 }
-function pauseAlbum(){
- sequence++;clearTimeout(slideTimer)
-}
-function resumeAlbum(){
- clearTimeout(slideTimer);if(showDesk?.cover||festival?.active||film||!files.length||view.hidden||activeAlarm||currentTake||(inHall&&$('movieOrb').hidden))return
- if(!album.childElementCount)nextImage()
- else if(files.length>1&&passRoll())slideTimer=setTimeout(nextImage,+$('every').value*1000)
-}
-function changeAlbum(urls,source){
- clearTimeout(slideTimer);sequence++
- files.filter(u=>u.startsWith('blob:')&&!savedMedia.some(m=>m.slideUrl===u)).forEach(u=>URL.revokeObjectURL(u))
- warmImages(urls.slice(0,4));files=[...new Set([...urls,...savedMedia.filter(m=>m.album).map(m=>m.slideUrl)])];bag=[];last='';album.replaceChildren()
- albumStatus(files.length+' foto · '+source)
- $('albumError').textContent=''
- $('slideError').textContent=''
- resumeAlbum()
-}
-const photoExt=/\.(jpe?g|png|gif|webp|avif|bmp)$/i
-function selectPhotos(source){
- const pics=Array.from(source).filter(f=>photoExt.test(f.name)&&!f.name.startsWith('.'))
- if(!pics.length)return false
- local=true
- changeAlbum(pics.map(f=>URL.createObjectURL(f)),'da questo dispositivo')
- return true
-}
+const photos=ProjectionAlbum.create({
+ album,pick,warmImages,albumStatus,
+ active:()=>!showDesk?.cover&&!festival?.active&&!film&&!view.hidden&&!activeAlarm&&!currentTake&&(!inHall||!$('movieOrb').hidden),
+ interval:()=>passRoll()?Number($('every').value)*1000:0,
+ changed:()=>{$('albumError').textContent='';$('slideError').textContent=''}
+})
+const {pause:pauseAlbum,resume:resumeAlbum,next:nextImage,select:selectPhotos}=photos
 for(const [btn,input] of [['folderBtn','folderPick'],['filesBtn','filesPick']]){
  $(btn).onclick=()=>$(input).click()
  $(input).onchange=()=>{
   if(!selectPhotos($(input).files))$('albumError').textContent='Nessuna foto compatibile. Prova con JPG, PNG o WebP.'
   $(input).value=''
  }
-}
-async function loadFolder(){
- if(location.protocol==='file:')return
- try{
-  let names=[]
-  try{const res=await fetch('immagini/index.json',{cache:'no-store'});if(res.ok)names=await res.json()}catch{}
-  if(!Array.isArray(names))names=[]
-  if(!names.length&&location.hostname.endsWith('.github.io')){
-   const owner=location.hostname.split('.')[0],repo=location.pathname.split('/')[1]||location.hostname
-   const response=await fetch('https://api.github.com/repos/'+owner+'/'+encodeURIComponent(repo)+'/contents/immagini')
-   if(response.ok)names=(await response.json()).filter(f=>f.type==='file').map(f=>f.name)
-  }
-  const sources=[...new Set(names.filter(n=>typeof n==='string'&&photoExt.test(n)&&!n.includes('/')&&!n.includes('\\')).map(n=>'immagini/'+encodeURIComponent(n)))]
-  if(!local&&sources.length)changeAlbum(sources,'cartella immagini')
- }catch{}
-}
-async function nextImage(){
- clearTimeout(slideTimer)
- const session=++sequence
- if(festival?.active||film||view.hidden||activeAlarm||currentTake||!files.length||(inHall&&$('movieOrb').hidden))return
- if(!bag.length){
-  bag=files.slice()
-  for(let i=bag.length-1;i>0;i--){const j=pick(i+1);[bag[i],bag[j]]=[bag[j],bag[i]]}
-  if(bag.length>1&&bag.at(-1)===last)bag.unshift(bag.pop())
- }
- const url=bag.at(-1),img=new Image()
- img.alt='Ricordo della serata';img.src=url
- try{await img.decode()}catch{
-  if(session!==sequence)return
-  bag.pop();files=files.filter(u=>u!==url);if(url.startsWith('blob:'))URL.revokeObjectURL(url)
-  albumStatus(files.length+' foto disponibili · immagine non leggibile saltata')
-  slideTimer=setTimeout(nextImage,100);return
- }
- if(session!==sequence)return
- bag.pop();last=url;const old=album.lastElementChild
- album.append(img);void img.offsetWidth;img.classList.add('lit')
- if(old)setTimeout(()=>old.remove(),1300)
- if(files.length>1&&passRoll())slideTimer=setTimeout(nextImage,+$('every').value*1000)
 }
 function controls(){
  clearTimeout(idle);view.classList.remove('quiet')
@@ -1307,39 +1141,25 @@ view.onpointermove=view.onpointerdown=view.onfocusin=controls
 view.onchange=controls
 view.onkeydown=controls
 $('slideTools').onfocusout=()=>{if(!view.hidden)controls()}
-// Le conferme restano sulla finestra di comando, anche con due schermi.
-
-function askScene(title,message,options,done,host=window){
- if(pendingChoice)return
- const doc=host.document,d=doc.createElement('dialog')
- d.className='sceneChoice';d.setAttribute('aria-label',title)
- const h=doc.createElement('h2'),p=doc.createElement('p'),row=doc.createElement('div')
- h.textContent=title;p.textContent=message;row.className='sceneChoices'
- d.append(h,p,row)
- clearTimeout(timer);clearTimeout(autoJob)
- if(hearing)stopListening()
- cancelCharge();resetDrag()
- function settle(value){
-  if(pendingChoice?.dialog!==d)return
-  pendingChoice=null
-  if(remoteChoice)document.body.inert=false
-  if(d.open)d.close()
-  d.remove()
-  if(value)done(value)
-  if(!pendingChoice){schedule();planTake();if(!view.hidden)controls()}
- }
- const remoteChoice=host!==window
- if(remoteChoice)document.body.inert=true
- pendingChoice={dialog:d,cancel:()=>settle(null)}
- for(const [key,text] of [['', 'Annulla'],...options]){
-  const b=doc.createElement('button');b.type='button';b.textContent=text;b.dataset.choice=key
-  if(key==='reset'){b.disabled=true;setTimeout(()=>{b.disabled=false},650)}
-  b.onclick=()=>settle(key);row.append(b)
- }
- d.oncancel=e=>{e.preventDefault();settle(null)}
- d.onclose=()=>settle(null)
- doc.body.append(d);d.showModal();row.firstChild.focus()
-}
+router=SceneRouter.create({
+ state:()=>({hidden:view.hidden,inHall,phase,demo,film:!!film,taking:!!currentTake,activeAlarm,finish,
+  black:mixer.black,covered:!!showDesk?.cover,guest:!!guest?.active,
+  blocked:busy||singing||!groupBox.hidden||!!priorTimer,backLabel}),
+ pause:()=>{
+  clearTimeout(timer);clearTimeout(autoJob)
+  if(hearing)stopListening()
+  cancelCharge();resetDrag()
+  return showDesk?.holdChange()
+ },
+ resume:()=>{schedule();planTake();if(!view.hidden)controls()},
+ release:()=>showDesk?.suspend(),
+ enter:(hallMode,instant)=>{
+  prepareProjection(hallMode)
+  if(instant&&(!check('countEnabled')||Date.parse(clock.value)>Date.now()))startProjection(hallMode)
+ },
+ leave:leaveProjection
+})
+const {askScene,goToScene,requestTree,canProject}=router
 demoMenu=function(host=window){
  if(phase!=='home'||!view.hidden||busy||film||currentTake)return
  askScene('Modalità demo','Prova il sorteggio fino al riepilogo con nomi di esempio. L’elenco della festa resta intatto.',
@@ -1361,9 +1181,6 @@ requestReset=function(host=window){
   [['reset',label]],()=>{if(!busy&&view.hidden&&phase!=='home')home()},host)
  },host)
 }
-function canProject(){
- return !showDesk?.cover&&!guest?.active&&!pendingChoice&&!currentTake&&!film&&!activeAlarm&&!busy&&!singing&&groupBox.hidden&&!priorTimer
-}
 function prepareProjection(hallMode){
  if(!canProject())return
  if(hearing)stopListening()
@@ -1371,29 +1188,6 @@ function prepareProjection(hallMode){
  albumSetup(hallMode)
  ;(hallMode?hallSetup:config).showModal()
 }
-function goToScene(hallMode,instant=false,host=window){
- if(showDesk?.active)showDesk.suspend()
- if(mixer.black||!canProject()||(!view.hidden&&inHall===hallMode))return
- const enter=()=>{
-  if(!canProject())return
-  prepareProjection(hallMode)
-  if(instant&&(!check('countEnabled')||Date.parse(clock.value)>Date.now()))startProjection(hallMode)
- }
- if(phase==='home'&&!instant)return enter()
- const name=hallMode?'Giostra':'Slideshow'
- const msg=view.hidden&&phase!=='home'?'Il turno e gli abbinamenti restano salvati. Potrai tornare allo stesso punto.':'La nuova scena userà le impostazioni selezionate.'
- askScene('Passare '+(hallMode?'alla Giostra':'allo Slideshow')+'?',msg,[['go','Apri '+name]],enter,host)
-}
-function requestTree(host=window){
- if(showDesk?.active)showDesk.suspend()
- if(view.hidden||film||pendingChoice)return
- guest?.stop()
- if(phase==='home'&&!currentTake)return leaveProjection()
- const label=phase==='end'?'Torna al riepilogo':phase==='home'?backLabel:demo?'Riprendi demo':'Riprendi sorteggio'
- const note=currentTake?'La ripresa in corso verrà interrotta. ':activeAlarm?'Lo spettacolo finale si fermerà. ':finish?'Il countdown si fermerà nella scena iniziale. ':''
- askScene(label+'?',note+'Il turno e gli abbinamenti restano invariati.',[['back',label]],leaveProjection,host)
-}
-
 function configure(){prepareProjection(false)}
 $('slidesOpen').onclick=()=>goToScene(false)
 $('slidePrefs').onclick=()=>prepareProjection(inHall)
@@ -1620,7 +1414,7 @@ for(const [id,key] of [['hallDelay','hallKiss'],['movieDelay','autoMovie']])$(id
 function showGlobe(show){
  pauseAlbum()
  $('movieOrb').hidden=!show;$('showOrb').setAttribute('aria-pressed',String(show))
- $('skipSlide').hidden=!show||files.length<2
+ $('skipSlide').hidden=!show||photos.count<2
  if(inHall&&!currentTake)branding.project('hall')
  if(show)resumeAlbum()
 }
@@ -1823,14 +1617,13 @@ async function discardTakes(verifiedOnly){
  for(const m of remove){
   savedMedia.splice(savedMedia.indexOf(m),1);URL.revokeObjectURL(m.url)
   if(m.slideUrl!==m.url)URL.revokeObjectURL(m.slideUrl)
-  files=files.filter(u=>u!==m.slideUrl);bag=bag.filter(u=>u!==m.slideUrl)
-  if(last===m.slideUrl){album.replaceChildren();last=''}
+  if(m.album)photos.remove(m.slideUrl)
  }
  if(!savedMedia.length)recoveryError=''
  const kept=candidates.length-remove.length
  if(kept)recoveryError='File spostati, modificati o non accessibili. Verifica le copie in Album.'
  report.textContent=verifiedOnly?'Copie liberate: '+remove.length+' · Conservate: '+kept:''
- albumStatus(files.length+' foto');updateMediaLinks();renderTakes()
+ albumStatus(photos.count+' foto');updateMediaLinks();renderTakes()
 }
 $('freeMedia').onclick=()=>discardTakes(true)
 $('clearMediaLog').onclick=()=>discardTakes(false)
@@ -1927,7 +1720,7 @@ async function saveTake(blob,type,ext,clean=null,showInAlbum=true,dir=saveDir){
  const item={url,name,blob,demo,movie:ext!=='jpg',state:'In memoria',busy:true,album:showInAlbum&&ext==='jpg'&&check('addAlbum')}
  item.slideUrl=item.album&&clean?URL.createObjectURL(clean):url
  savedMedia.unshift(item);updateMediaLinks()
- if(item.album){files.push(item.slideUrl);bag.unshift(item.slideUrl);albumStatus(files.length+' foto · album della serata')}
+ if(item.album)photos.add(item.slideUrl)
  try{
   if(!item.demo&&!loadFailure){
    try{
@@ -2096,7 +1889,7 @@ function resumeBlock(){
  if(view.hidden)return 'Avvia Slideshow o Giostra'
  if(mixer.black)return 'Ripristina la proiezione'
  if(guest?.active)return 'Disconnetti Live Guest'
- if(currentTake||festival.active||film||activeAlarm||priorTimer||pendingChoice||document.hidden||document.querySelector('dialog[open]:not(#desk)'))return 'Attendi la fine dell’attività'
+ if(currentTake||festival.active||film||activeAlarm||priorTimer||router?.pending||document.hidden||document.querySelector('dialog[open]:not(#desk)'))return 'Attendi la fine dell’attività'
  if(loadFailure||recoveryError||lowReserve())return 'Verifica il salvataggio'
  if(inputs.pending||inputs.blocked('video')&&modes().some(check))return 'Verifica la webcam sul PC'
  return ''
@@ -2121,7 +1914,7 @@ function automationStatus(){
  if(inHall)summary.push(...festival.pendingLabels)
  const state=mode==='ready'?(reason?'Automatismi in attesa · '+reason:desk.open?'Automatismi pronti alla chiusura della regia':'Automatismi abilitati'):
   'Automatismi in pausa · '+(reason||'Alla riattivazione gli intervalli ripartono da zero')
- return {mode,state,summary:summary.join('   /   '),canResume:mode==='paused'&&!reason,canClear:!currentTake&&!festival.active&&!pendingChoice}
+ return {mode,state,summary:summary.join('   /   '),canResume:mode==='paused'&&!reason,canClear:!currentTake&&!festival.active&&!router?.pending}
 }
 function hallButtons(){
  for(const [id,label] of [['roll','Scorri foto'],['hallKiss','Kiss Cam'],['autoMovie','Video casuali']]){
@@ -2161,7 +1954,7 @@ function planTake(){
  clearTimeout(autoJob)
  if(guest?.active)return
  if(loadFailure||retrying||recoveryError||lowReserve()||savedMedia.some(m=>m.busy))return
- if(pendingChoice)return
+ if(router?.pending)return
  if(view.hidden||activeAlarm||currentTake||document.querySelector('dialog[open]')||document.hidden||priorTimer||film)return
  const now=Date.now()
  for(const id of modes()){
@@ -2451,7 +2244,7 @@ function updateClock(){
  const text=$('momentText').value.trim()||theme.moment
  if(text)announcement.textContent=text
  else announcement.innerHTML="E' L'ORA DELLO <em>SBUSTO</em>"
- activeAlarm=true;guest?.stop('Collegamento chiuso per il finale.');pendingChoice?.cancel();clearInterval(clockTimer);finish=0
+ activeAlarm=true;guest?.stop('Collegamento chiuso per il finale.');router?.cancel();clearInterval(clockTimer);finish=0
  $('timeUp').hidden=false
  endFilm()
  for(const d of document.querySelectorAll('dialog[open]'))d.close()
@@ -2507,7 +2300,7 @@ function leaveProjection(){
  if(activeAlarm){activeAlarm=false;cancelAnimationFrame(raf);alarm.pause();alarm.currentTime=0;$('timeUp').hidden=true;playback();$('countEnabled').checked=false;$('countEnabled').onchange()}
  if(priorTimer){clock.value=priorTimer.date;$('countEnabled').checked=priorTimer.enabled;$('countEnabled').onchange();priorTimer=null}
  $('timeUp').hidden=view.hidden=true;$('globeStage').hidden=$('slidePrefs').hidden=$('skipSlide').hidden=false
- document.body.classList.remove('inSlides');album.replaceChildren();schedule()
+ document.body.classList.remove('inSlides');photos.clearFrame();schedule()
  const focus=phase==='stage'?'applause':phase==='ready'?'shake':phase==='end'?'again':phase==='home'?'join':'next'
  $(focus)?.focus({preventScroll:true})
 }
@@ -2988,7 +2781,7 @@ function guestUnavailable(){
  if(showDesk?.active)return 'Prima chiudi la scaletta.'
  if(mixer.black)return 'Prima ripristina la proiezione.'
  if(view.hidden)return 'Prima avvia Slideshow o Giostra dalla regia.'
- if(currentTake||activeAlarm||busy||priorTimer||film||pendingChoice||document.querySelector('dialog[open]:not(#desk)'))return 'Attendi la fine dell’attività.'
+ if(currentTake||activeAlarm||busy||priorTimer||film||router?.pending||document.querySelector('dialog[open]:not(#desk)'))return 'Attendi la fine dell’attività.'
  return ''
 }
 let guestPaused=false
@@ -3008,7 +2801,7 @@ function endDirector(win){
  remoteBoard?.audience?.close()
  remoteBoard?.stopPhone?.()
  showDesk?.unbind(remoteBoard)
- pendingChoice?.cancel()
+ router?.cancel()
  const old=guest
  guest=remote=remoteBoard=null
  document.documentElement.classList.remove('separateDirector')
@@ -3278,7 +3071,7 @@ function refreshDesk(box){
  setText(warning,message);reflect(warning,'hidden',!message)
  const selection=phase==='home'?draft:rosterAll
  const present=selection.filter(p=>p.present!==false)
- const canStart=present.length>=2&&selection.every(p=>p.name.trim())&&new Set(selection.map(p=>displayName(p.name))).size===selection.length
+ const canStart=DrawSession.canStart(selection)
  reflect(q('[data-act=demoMenu]'),'hidden',phase!=='home'||live)
  reflect(q('[data-act=resetGame]'),'hidden',phase==='home'||live)
  put('[data-act=resetGame]',demo?'Esci dalla demo':'Azzera sorteggio')
@@ -3345,7 +3138,10 @@ function refreshDesk(box){
  for(const b of box.querySelectorAll('[data-act]')){
   const a=b.dataset.act
   let disabled=!!dialog||!!currentTake||!!film
-  if(a==='stop')disabled=!currentTake&&!film&&!festival.active
+  if(a==='stop'){
+   disabled=showDesk?.cover?showDesk.confirming:!currentTake&&!film&&!festival.active
+   setText(b,showDesk?.cover?'Fuori onda · Esc':'Annulla · Esc')
+  }
   else if(a.startsWith('cam-'))disabled||=!normal
   else if(a==='timingBtn')disabled||=activeAlarm||busy||!!priorTimer
   else if(a==='slides')disabled||=!canProject()||live&&!inHall
@@ -3365,12 +3161,12 @@ function refreshDesk(box){
   else if(a==='settings')disabled||=live||busy
   else if(a==='people')disabled||=live||phase!=='home'&&(demo||phase!=='ready')
   else if(a==='replay')disabled||=!savedMedia.some(m=>m.movie&&!m.recovered)||activeAlarm
-  else if(a==='skipSlide')disabled||=!normal||files.length<2
+  else if(a==='skipSlide')disabled||=!normal||photos.count<2
   else if(a==='toggleAuto')disabled||=!normal||!autoEnabled()
   else if(a==='musicQuick')disabled||=inHall||activeAlarm
   else if(a==='largerOrb'||a==='smallerOrb')disabled||=!normal||!inHall&&!check('slideOrb')
   else if(a==='finale'||a==='devices'||a==='media')disabled||=activeAlarm||busy
-  if(showDesk?.cover&&!['pop'].includes(a))disabled=true
+  if(showDesk?.cover&&!['pop','stop'].includes(a))disabled=true
   if(mixer.black&&a!=='stop')disabled=true
   if(guest?.active&&!['full','musicQuick','visual','largerOrb','smallerOrb','skipSlide'].includes(a))disabled=true
   reflect(b,'disabled',disabled)
@@ -3412,7 +3208,7 @@ function emergency(key){
   if(!mixer.black)blackout.hidePopover?.()
   blackout.hidden=!mixer.black
   if(mixer.black){
-   pendingChoice?.cancel()
+   router?.cancel()
    if(desk.open&&!remoteBoard)desk.append(blackout)
    blackout.showPopover?.()
   }else if(blackout.parentElement!==document.body)document.body.append(blackout)
@@ -3463,14 +3259,14 @@ function wireStudio(box){
   info(key,step){
    const dance=key==='hall',tree=key==='backTree',media=dance||key==='slides'
    const orb=media&&(!!step?.frame||check(dance?'orbEnabled':'slideOrb'))
-   const src=tree&&classic?'assets/albero.png':media&&(!dance||orb)?album.lastElementChild?.getAttribute('src')||files[0]||'':''
+   const src=tree&&classic?'assets/albero.png':media&&(!dance||orb)?album.lastElementChild?.getAttribute('src')||photos.first||'':''
    const style=branding.title()
    const pos=media?EventTitle.position(style,key):{x:50,y:tree?5:50}
    return {src,x:pos.x,y:pos.y,black:mixer.black,frame:orb?step?.frame||PresentationControls.frame(key):'',
     title:tree||media&&style.visible[key]&&step?.decor!=='hide'?eventName:'',
     directReason:!canProject()?'Attendi la fine dell’attività.':tree&&view.hidden?'Sei già nella schermata iniziale.':'',
     toolReason:key==='guest'&&showDesk.active?'Passa a regia libera prima di collegare un ospite.':'',
-    info:media?(dance?'Microfono · '+$('hallStyle').selectedOptions[0].text+' · ':'')+(orb?Passage.labels[step?.frame]||PresentationControls.frameName(key):'Schermo intero')+' · '+files.length+' foto':''}
+    info:media?(dance?'Microfono · '+$('hallStyle').selectedOptions[0].text+' · ':'')+(orb?Passage.labels[step?.frame]||PresentationControls.frameName(key):'Schermo intero')+' · '+photos.count+' foto':''}
   }
  })
  q('load-song').onclick=()=>q('song-file').click()
@@ -3536,20 +3332,21 @@ showDesk=createShowDesk(nt,{
  liveChanged:()=>remoteBoard?.audience?.changed(),
  livePoll:()=>remoteBoard?.audience?.poll(),
  backup:()=>downloadTemp(new Blob([Nights.backup(nt.row)],{type:'application/json'}),'Serata-'+nt.row.day+'-arena.json'),
- detach:()=>{detach();remoteBoard?.openStudio('show')},photos:()=>files.length,recording:()=>!!currentTake?.recorder||crowd.recording,
+ detach:()=>{detach();remoteBoard?.openStudio('show')},photos:()=>photos.count,recording:()=>!!currentTake?.recorder||crowd.recording,
  moment:()=>$('momentText').value.trim()||theme.moment||'È l’ora dello sbusto!',
  wishes:()=>$('wishes').value.trim()||theme.wishes,
  hasFinale:()=>!!(saveDir||selectedReel?.length||savedMedia.some(m=>!m.recovered)),
  hall:()=>inHall,
  scene:()=>view.hidden?'':inHall?'hall':'slides',
  reason:()=>loadFailure?'Recupera la serata da Serate prima di procedere.':demo?'Esci dalla demo.':mixer.black?'Ripristina la proiezione.':guest?.active?'Disconnetti Live Guest.':priorTimer||finish||check('countEnabled')?'Finale programmato. Dalla schermata iniziale cerca Countdown nella regia principale e disattiva il conto alla rovescia per usare la scaletta.':currentTake||crowd.recording?'Attendi la fine della ripresa.':festival.active?'Ferma il gioco o il contenuto in onda.':'Concludi l’attività o chiudi il pannello principale.',
- ready:()=>!loadFailure&&!demo&&!guest?.active&&!pendingChoice&&!currentTake&&!film&&!activeAlarm&&!busy&&!singing&&groupBox.hidden&&
+ ready:()=>!loadFailure&&!demo&&!guest?.active&&!router?.pending&&!currentTake&&!film&&!activeAlarm&&!busy&&!singing&&groupBox.hidden&&
     !priorTimer&&!finish&&!check('countEnabled')&&!mixer.black&&!festival.active&&!crowd.recording&&!document.querySelector('dialog[open]:not(#desk)'),
  sceneTo(key,step){
   remoteBoard?.audience?.hide()
   switchPass(['canzone','lupi'].includes(key)?{...step,music:'mute'}:step)
   clearTimeout(timer);pauseAuto()
   if(hearing)stopListening()
+  cancelCharge();resetDrag()
   if(key==='backTree'){
    if(!view.hidden)leaveProjection()
    else schedule()
@@ -3567,9 +3364,9 @@ showDesk=createShowDesk(nt,{
 })
 const handset=RemoteDirector.connect(showDesk,nt.row.show,consent=>({
  consent,capture:inputs.active,projecting:!view.hidden,hall:inHall,visible:!document.hidden,
- canOperate:!pendingChoice,storageReady:!lowReserve()&&!recoveryError,
+ canOperate:!router?.pending,storageReady:!lowReserve()&&!recoveryError,
  videoReady:!inHall||!check('clipAudio')||hallStream?.active,
- hasPictures:files.length>1&&(!inHall||!$('movieOrb').hidden),
+ hasPictures:photos.count>1&&(!inHall||!$('movieOrb').hidden),
  automation:automationStatus().mode,black:mixer.black,muted:mixer.quiet,volume:+$('level').value,
  activity:currentTake?games[currentTake.kind].name+' in corso':film?'Proiezione':guest?.active?'Ospite':''
 }),{
@@ -3618,7 +3415,7 @@ function wireDesk(box){
  }
  box.syncPresentation=PresentationControls.bind(box,{
   active:()=>view.hidden?'':inHall?'hall':'slides',
-  locked:()=>!!(guest?.active||currentTake||film||busy||activeAlarm||priorTimer||pendingChoice||document.querySelector('dialog[open]:not(#desk)')),
+  locked:()=>!!(guest?.active||currentTake||film||busy||activeAlarm||priorTimer||router?.pending||document.querySelector('dialog[open]:not(#desk)')),
   title:branding.title,updateOrb,accept:selectPhotos,
   commit:theme=>{
    if(theme)showBrand()
@@ -3660,11 +3457,11 @@ function wireDesk(box){
   $('level').value=e.target.value;nt.dirty();mix();setText(box.querySelector('[data-level]'),e.target.value+'%');
  }
  box.onclick=e=>{
-  const b=e.target.closest('[data-act]');if(!b||b.disabled||pendingChoice)return
+  const b=e.target.closest('[data-act]');if(!b||b.disabled||router?.pending)return
   const a=b.dataset.act
   if(mixer.black&&a!=='stop')return
   if(showDesk.cover&&!['pop','stop'].includes(a))return
-  if(a==='stop'&&showDesk.cover){showDesk.suspend();return}
+  if(a==='stop'&&showDesk.cover){if(!showDesk.confirming)showDesk.suspend();return}
   if(a==='settings')return goOption({panel:'settings',target:'eventSuffix'},box)
   if(a==='timingBtn')return goOption({panel:'intervals',target:'duration'},box)
   if(a==='devices')return goOption({panel:'devices',target:'cameraChoice'},box)
@@ -3684,7 +3481,7 @@ function wireDesk(box){
   else if(a==='people')$(phase==='home'?'join':'manageLive')?.click()
   else if(a==='visual'){const v=$('liveStyle');v.selectedIndex=(v.selectedIndex+1)%v.length;v.onchange()}
   else if(a==='nextTurn'&&!busy&&view.hidden&&phase==='home'){
-   if(draft.filter(p=>p.present!==false).length>=2)begin(copyList(draft),false)
+   if(DrawSession.canStart(draft))begin(copyList(draft),false)
   }
   else if(a==='nextTurn'&&!busy&&view.hidden)$(phase==='ready'?'shake':phase==='stage'?'applause':'next')?.click()
   else if(a==='replay'||a==='finale')startFilm(a==='finale')
@@ -3707,7 +3504,7 @@ function shortcuts(e){
  }
  if(mixer.black&&e.view!==remote){e.preventDefault();e.stopImmediatePropagation();return}
  const deskRoot=remoteBoard||board
- if(e.key==='Escape'&&deskRoot.hasAttribute('data-configuring')&&(remoteBoard||desk.open)&&!pendingChoice&&!currentTake&&!film&&!festival.active&&!guest?.air){
+ if(e.key==='Escape'&&deskRoot.hasAttribute('data-configuring')&&(remoteBoard||desk.open)&&!router?.pending&&!currentTake&&!film&&!festival.active&&!guest?.air){
   if(e.target.closest?.('[data-find]')&&!deskRoot.querySelector('.matches').hidden)return
   e.preventDefault();e.stopImmediatePropagation();deskRoot.closeOptions();return
  }
@@ -3716,8 +3513,8 @@ function shortcuts(e){
   else if(!e.target.matches?.('input,textarea,select,button'))e.stopImmediatePropagation()
   return
  }
- if(guest?.keys(e)||!pendingChoice&&festival.keys(e))return
- if(!pendingChoice&&!guest&&e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key.toLowerCase()==='l'){
+ if(guest?.keys(e)||!router?.pending&&festival.keys(e))return
+ if(!router?.pending&&!guest&&e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key.toLowerCase()==='l'){
   e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)openGuest()
   return
  }
@@ -3725,8 +3522,8 @@ function shortcuts(e){
     ['c','v','d','s','g','h'].includes(e.key.toLowerCase())){
   e.preventDefault();e.stopImmediatePropagation();return
  }
- if(pendingChoice){
-  if(e.target.ownerDocument!==pendingChoice.dialog.ownerDocument){e.preventDefault();e.stopImmediatePropagation()}
+ if(router?.pending){
+  if(e.target.ownerDocument!==router.pending.dialog.ownerDocument){e.preventDefault();e.stopImmediatePropagation()}
   return
  }
  const k=e.key.toLowerCase()
@@ -3789,7 +3586,7 @@ new MutationObserver(()=>{if(cinema.hidden)$('filmTitle').classList.remove('last
 
 function snapshot(){
  if(demo)return null
- const game=JSON.parse(nt.memory.getItem(key)||'null')
+ const game=drawState.snapshot()
  return {settings:packSettings(),game}
 }
 try{
@@ -3806,8 +3603,6 @@ try{
   }
  }
  if(!damagedPlan && recoveredGame && !recoveredGame.demo){
-  validateGame(recoveredGame)
-  nt.memory.setItem(key,JSON.stringify(recoveredGame))
   restoreGame(recoveredGame)
  }
 }catch{
@@ -3845,7 +3640,7 @@ window.bindNights(nt,{
   return true
  }
 })
-loadFolder()
+photos.loadFolder()
 StageBrio.finish(true)
 })()
 

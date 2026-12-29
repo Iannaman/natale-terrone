@@ -8,6 +8,8 @@ In **Scene → Scegli giochi** oppure **Impostazioni → Scaletta e giochi** sce
 
 Dalla regia separata scegli **Scene → Metti in onda**. Il pannello del gioco si apre sotto **In onda**. Nei giochi a tempo usa il pulsante evidenziato per avviare il turno. Per tornare ai comandi usa **Comandi · nome del gioco** in alto oppure seleziona di nuovo la scena attiva e premi **Apri comandi del gioco**.
 
+Se da Slideshow chiedi di passare a Giostra con la regia separata, il timer della scaletta si ferma mentre decidi. **Annulla** riprende il conto dal tempo rimasto. Durante un quiz usa **Fuori onda · Esc** per sospendere il turno e **Riprendi** per continuare con le risposte già registrate.
+
 **Tombola** parte in modalità semplice. Seleziona **Smorfia napoletana** nelle impostazioni o durante la partita. La sala, il narratore e le cartelle Live mostrano numero, figura e nome. Il cambio non azzera cartelle, numeri o premi. Le 90 tavole usano associazioni popolari, con interpretazioni simboliche per alcune voci. Riferimenti per i nomi tradizionali [Lotto Italia](https://www.lotto-italia.it/lotto/smorfia) e [Giocomio](https://www.giocomio.it/lotto_it/smorfia_napoletana.php).
 
 Con le cartelle di carta usa **Premi manuali**. Scrivi, se vuoi, il nome da mostrare al pubblico. Seleziona Ambo, Terno, Quaterna, Cinquina o Tombola dopo almeno 2, 3, 4, 5 o 15 numeri. Il premio riporta l’ultimo estratto e resta nella serata. Premi di nuovo e conferma per annullarlo. La tombola ferma le estrazioni. I premi digitali sono conteggiati separatamente. Se perdi la stanza, scegli se proseguire solo su carta o distribuire nuove cartelle.

@@ -544,6 +544,11 @@ In Scene > Scegli giochi seleziona i giochi da vedere anche sul telecomando.
 La scaletta conserva i passaggi esclusi e li salta con Avanti.
 In regia separata usa Scene > Metti in onda. I comandi del gioco sono
 sotto In onda. Per ritrovarli usa Comandi in alto o riapri la scena attiva.
+Se chiedi il passaggio da Slideshow a Giostra nella regia separata,
+il timer della scaletta si ferma. Annulla riprende dal tempo rimasto.
+Durante un quiz puoi usare Fuori onda (Esc) e poi riprendere il turno
+con le risposte già registrate.
+
 Per Tombola puoi cambiare tra Semplice e Smorfia napoletana anche in onda.
 Per le cartelle di carta usa Premi manuali. Indica se vuoi il nome pubblico,
 poi premi Ambo, Terno, Quaterna, Cinquina o Tombola. Ripremi per annullare.

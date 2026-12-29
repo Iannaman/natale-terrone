@@ -40,7 +40,8 @@ window.createShowDesk=(session,bridge)=>{
  }
  const letter=i=>'ABC'[i],game=P.game
  const time=()=>performance.now()
- let current='',since=0,auto=0,notice='',past=[],selected=Math.max(0,s.index)
+ const changeTimer=SceneRouter.countdown(time)
+ let current='',since=0,notice='',past=[],selected=Math.max(0,s.index)
  let onStep=null
  let live=null,room=null,village=null
  const V=StageVillage,villageConfig=V.setup(s.villageSetup)
@@ -167,7 +168,7 @@ window.createShowDesk=(session,bridge)=>{
   bridge.liveChanged?.()
  }
  function off(){
-  onStep=null;auto=0;pauseRound();current='';since=0;past=[];publish();bridge.release()
+  onStep=null;changeTimer.cancel();pauseRound();current='';since=0;past=[];publish();bridge.release()
  }
  // The cue, the live scene and the running-order cursor are separate.
  // A direct cut keeps Avanti anchored at the previous step, even for duplicates.
@@ -189,7 +190,7 @@ window.createShowDesk=(session,bridge)=>{
   if(key==='hall'&&back&&!bridge.hall())return note('Per riattivare il microfono avvia Giostra manualmente.')
   if(!back)past.push({key:current||bridge.scene(),index:s.index,step:onStep})
   else past.pop()
-  auto=0;pauseRound()
+  changeTimer.cancel();pauseRound()
   current=key;since=time();s.index=index;onStep=step
   if(step&&index>=0)selected=index
   notice=''
@@ -198,7 +199,7 @@ window.createShowDesk=(session,bridge)=>{
   publicView();bridge.sceneTo(current,step)
   if(step?.music==='file'&&!Passage.track(step))notice='Brano da ricollegare. Il passo prosegue senza sottofondo.'
   const delay=step?.seconds||0
-  if(delay&&P.timed(current)&&nextAt()>=0)auto=since+1000*delay
+  if(delay&&P.timed(current)&&nextAt()>=0)changeTimer.arm(1000*delay)
   publish(false)
   if(P.games.includes(key))focusGame()
   return true
@@ -207,13 +208,13 @@ window.createShowDesk=(session,bridge)=>{
   if(!s.steps[i])return note('Fine scaletta.')
   const key=s.steps[i].key
   if(automatic&&P.manual(key)){
-   auto=0;note('Per avviare '+P.labels[key]+' serve una conferma manuale.');return
+   changeTimer.cancel();note('Per avviare '+P.labels[key]+' serve una conferma manuale.');return
   }
   return scene(key,i,false,s.steps[i])
  }
  function tick(){
   const r=s.round,now=time()
-  if(auto&&now>=auto){auto=0;go(nextAt(),true)}
+  if(changeTimer.due){changeTimer.cancel();go(nextAt(),true)}
   if(turns.tick())publish()
   else if(r?.phase==='open'){
    const clock=screen.querySelector('[data-clock]')
@@ -224,7 +225,7 @@ window.createShowDesk=(session,bridge)=>{
    if(panel.hidden)continue
    const out=panel.querySelector('[data-air]')
    const text=(P.labels[current]||P.labels[bridge.scene()]||'Inizio')+(current?' · '+Math.floor((now-since)/1000)+' s':'')+
-    (auto?' · Cambio tra '+seconds(auto-now):'')+(bridge.recording()?' · REC':'')
+    (changeTimer.active?' · Cambio tra '+seconds(changeTimer.remaining()):'')+(bridge.recording()?' · REC':'')
    if(out.textContent!==text)out.textContent=text
   }
  }
@@ -266,7 +267,7 @@ window.createShowDesk=(session,bridge)=>{
    }
    if(id==='slides')return scene('slides',s.index)
    if(id==='off'){notice='Regia libera. Avanzamento fermato. Le riprese automatiche restano in pausa.';return off()}
-   if(id==='manual'){auto=0;notice='Avanzamento manuale.'}
+   if(id==='manual'){changeTimer.cancel();notice='Avanzamento manuale.'}
    if(id==='add'){
     if(!available(value)||!Object.hasOwn(P.labels,value)||s.steps.length>=P.maxSteps)return
     s.steps.push({key:value,seconds:0});selected=s.steps.length-1
@@ -280,7 +281,7 @@ window.createShowDesk=(session,bridge)=>{
     const anchor=s.steps[s.index],copy=Passage.duplicate(s.steps[selected])
     s.steps.splice(++selected,0,copy)
     if(anchor)s.index=s.steps.indexOf(anchor)
-    past=[];auto=0;notice='Duplicato in posizione '+(selected+1)+' · Avanzamento manuale.'
+    past=[];changeTimer.cancel();notice='Duplicato in posizione '+(selected+1)+' · Avanzamento manuale.'
     return publish(false)
    }
    if(['up','down','remove'].includes(id)){
@@ -295,7 +296,7 @@ window.createShowDesk=(session,bridge)=>{
     s.index=s.steps.indexOf(anchor)
     if(anchor&&s.index<0)s.index=old-1
     if(!s.steps.includes(onStep))onStep=null
-    past=[];auto=0;notice='Ordine aggiornato. Avanzamento manuale.'
+    past=[];changeTimer.cancel();notice='Ordine aggiornato. Avanzamento manuale.'
     return publish(false)
    }
    if(id==='smorfia'){
@@ -335,7 +336,7 @@ window.createShowDesk=(session,bridge)=>{
     if(current!==value&&!scene(value,s.index))return
     turnStep=onStep
     turns.start(value,question,team,room,value==='poll'?bridge.livePoll?.():null)
-    auto=0
+    changeTimer.cancel()
     publish();focusGame();return
    }
    const r=s.round
@@ -390,7 +391,7 @@ window.createShowDesk=(session,bridge)=>{
    btn(bar,'back','Scena precedente',null,!past.length)
    btn(bar,'slides',s.round?.phase==='open'?'Pausa e vai alle foto':'Torna alle foto')
    btn(bar,'off','Passa a regia libera',null,!current)
-   if(auto)btn(bar,'manual','Ferma avanzamento')
+   if(changeTimer.active)btn(bar,'manual','Ferma avanzamento')
   }else btn(bar,'detach','Separa regia e conduci')
   const list=el('div',undefined,'stepList')
   list.setAttribute('role','group');list.setAttribute('aria-label','Seleziona un passaggio senza cambiare la scena')
@@ -616,7 +617,7 @@ window.createShowDesk=(session,bridge)=>{
   make(history,'summary','Storico · '+s.history.length+' turni')
   s.history.forEach((item,i)=>make(history,'p',(i+1)+'. '+item.prompt+' · '+(item.kind==='duello'?(item.choices[item.judge]||'Parità'):item.answers.map((a,j)=>names[j]+' '+(a===null?'—':letter(a))).join(' / '))))
  }
- function suspend(){if(!current&&!auto)return;off()}
+ function suspend(){if(!current&&!changeTimer.active)return;off()}
  window.addEventListener('pagehide',suspend)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()})
  setInterval(tick,250)
@@ -702,5 +703,5 @@ window.createShowDesk=(session,bridge)=>{
    else if(/^judge[012]$/.test(id))action('judge',+id.at(-1))
    else if((liveGame(id)||id==='duello')&&current===id||id==='quiz'||id==='poll'&&current==='poll'||id==='mime'&&current==='mime')action('round',id)
   },
-  suspend,get confirming(){return confirming},get active(){return !!current},get cover(){return !screen.hidden}}
+  suspend,holdChange:changeTimer.hold,get confirming(){return confirming},get active(){return !!current},get cover(){return !screen.hidden}}
 }

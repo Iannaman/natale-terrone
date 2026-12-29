@@ -33,7 +33,11 @@ Per usare un eseguibile Chromium già presente imposta `TEST_CHROMIUM` al suo pe
 | scripts/bench_regia.py | Prova ripetibile del pannello e dello ZIP con dati sintetici, descritta in [REGIA.md](REGIA.md) |
 | recovery.js | Copie locali delle riprese in sospeso, confronto dei file e gestione degli errori di scrittura |
 | serate.js e serate.css | Gestione delle serate e controlli operatore |
-| app.js | Gioco, regia, webcam, proiezione e collegamento allo stato della serata |
+| app.js | Coordina interfaccia del sorteggio, regia, webcam, effetti e stato della serata |
+| draw-session.js e draw-report.js | Elenco invitati, ripresa partita, conferma dell’estrazione e riepiloghi |
+| scene-router.js | Cambio di proiezione e sospensione del timer della scaletta durante una conferma |
+| projection-album.js | Coda condivisa fra proiezioni, immagini importate e ciclo di vita dei caricamenti |
+| tests/test_projection.py | Prove con orologio controllato, errori di scrittura e caricamento asincrono delle foto |
 | title.js | Selezione, formattazione e disegno del titolo su pagina e canvas |
 | logo.js e logo.css | Editor del logo, validazione, anteprima e composizione per destinazione |
 | cam-scene.js | Grafica delle attività webcam |
