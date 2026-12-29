@@ -672,3 +672,38 @@ class DirectorCases:
         r.click('[data-return]')
         p.locator('#showScreen output').filter(has_text='1 / 3').wait_for()
         r.close()
+
+    def test_p0_desk_blackout_during_draw_intro(self):
+        p=self.p
+        p.click('#join')
+        p.fill('#names','Ada, Bianca, Carlo')
+        p.click('#add')
+        p.click('#start')
+        for mode in ('snowball','cork','shot'):
+            p.select_option('#chooseMode',mode)
+            p.wait_for_function("async mode=>(await Nights.list())[0]?.game?.method===mode",arg=mode)
+            # Pause the projectile in flight so the blackout is independent of CPU speed.
+            p.evaluate("""mode=>{
+              document.getElementById('squirrel').checked=false
+              const button=document.getElementById('shake')
+              for(let i=0;i<(mode==='cork'?6:1);i++)button.click()
+              if(mode!=='shot'){
+                const animation=document.getElementById('missile').getAnimations().find(a=>a instanceof Animation && !a.animationName)
+                animation.pause()
+                window.projectile=animation
+              }
+            }""",mode)
+            self.assertTrue(p.is_hidden('#actions'))
+            p.keyboard.press('Alt+b')
+            p.wait_for_selector('[data-blackout]:visible')
+            if mode!='shot':
+                p.evaluate('window.projectile.finish()')
+            p.wait_for_function("!document.getElementById('actions').hidden")
+            p.keyboard.press('Alt+b')
+            self.assertTrue(p.is_visible('#shake'))
+            self.assertEqual(p.input_value('#chooseMode'),mode)
+            self.assertEqual(p.locator('#fir .ball').count(),3)
+            self.assertEqual(p.evaluate("async()=>(await Nights.list())[0].game.order"),[])
+        p.select_option('#chooseMode','snowball')
+        p.click('#shake')
+        p.wait_for_function("async()=>(await Nights.list())[0].game.order.length===1")

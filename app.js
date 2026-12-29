@@ -323,8 +323,31 @@ gunEl.style.transform='rotate('+angle+'deg)';wanderId=setTimeout(wander,duration
 function fly(r){for(let i=0;i<14;i++){let b=document.createElement('div'),sign=i%2?1:-1;b.className='birdie';b.style.left=(r.x+r.width*(.27+Math.random()*.46))+'px';b.style.top=(r.y+r.height*(.26+Math.random()*.4))+'px'
 b.innerHTML='<svg viewBox="0 0 100 52"><path fill="#101934" stroke="#859abe" stroke-width="1" d="M1 4Q31 3 49 27Q68 1 99 5Q67 17 56 40L60 50L48 45L39 49L43 38Q30 15 1 4"/></svg>';document.body.append(b)
 let h=12+Math.random()*58;b.animate([{transform:'scale(.2)'},{transform:'translate('+sign*11+'vw,-12vh) scale(1)',offset:.32},{transform:'translate('+sign*76+'vw,-'+h+'vh) scale(.53)'}],{duration:1100+Math.random()*950,delay:i*39,fill:'both'}).onfinish=()=>b.remove()}}
-async function fireGun(){
-if(busy||phase!=='ready'||method!=='shot')return;busy=true;actions.hidden=true;clearTimeout(wanderId)
+// A blackout may interrupt an effect before a seat has been selected.
+// Once the draw is committed it must never be repeated.
+let activeIntro=null
+function drawBlocked(){
+ return mixer.black||router?.pending||showDesk?.cover||!$('slidesView').hidden
+}
+async function playIntro(mode,animation){
+ if(busy||phase!=='ready'||method!==mode||drawBlocked())return
+ const attempt={cancelled:false}
+ activeIntro=attempt
+ busy=true;actions.hidden=true
+ try{await animation(attempt)}
+ catch(error){
+  attempt.cancelled=true
+  if(error?.name!=='AbortError')console.warn('Effetto interrotto',error)
+ }finally{
+  activeIntro=null
+  busy=false
+ }
+ if(attempt.cancelled||drawBlocked())return turn(true)
+ return draw()
+}
+function fireGun(){return playIntro('shot',shotEffect)}
+async function shotEffect(attempt){
+clearTimeout(wanderId)
 let cross=$('target'),r=cross.getBoundingClientRect();side=r.left<innerWidth*.5?-1:1;power=.82;cross.remove()
 gunEl.style.transform=getComputedStyle(gunEl).transform;gunEl.style.transition='none';playBlast()
 $('flash').animate([{opacity:1,scale:.6},{opacity:.75,scale:1.55},{opacity:0,scale:2}],190)
@@ -332,28 +355,33 @@ gunEl.animate([{translate:'-50% 0'},{translate:'-50% 7vh',offset:.17},{translate
 fir.animate([{rotate:'0deg'},{rotate:'-4deg'},{rotate:'3deg'},{rotate:'0deg'}],530)
 if(check('birds'))fly(tree.getBoundingClientRect())
 await wait(370)
+if(attempt.cancelled)return
 let lines=$('quips').value.split('\n').map(l=>l.trim()).filter(Boolean)
 if(check('squirrel')){nutLast=choose(lines,nutLast);$('nutText').hidden=!nutLast;$('nutText').textContent=(nutLast||'').replaceAll('{nome}',()=>order.length?people[order.at(-1)].name:'amico');nutEl.hidden=false;await wait(2650)}else await wait(490)
-busy=false;draw()}
-function pump(add){if(method!=='cork'||phase!=='ready'||busy)return
+}
+function pump(add){if(method!=='cork'||phase!=='ready'||busy||drawBlocked())return
 pressure=Math.min(100,pressure+add);$('bar').style.width=pressure+'%';$('pressureNum').textContent=Math.round(pressure)+'%'
 bottleEl.getAnimations().forEach(a=>{if(!a.animationName)a.cancel()})
 bottleEl.animate([{rotate:'0deg'},{rotate:(Math.random()<.5?1:-1)*(6+pressure*.08)+'deg'},{rotate:'0deg'}],180)
 if(performance.now()-lastTick>110&&check('chimes')){lastTick=performance.now();bell(240+pressure*5,.13)}
-if(pressure>=100)uncork()}
+if(pressure>=100)playIntro('cork',uncork)}
 bottleEl.onpointerdown=e=>{if(busy)return;pointer=e.pointerId;bottleEl.setPointerCapture(pointer);prevX=e.clientX;prevY=e.clientY}
 bottleEl.onpointermove=e=>{if(pointer!==e.pointerId||busy)return;let dist=Math.hypot(e.clientX-prevX,e.clientY-prevY);prevX=e.clientX;prevY=e.clientY;pump(Math.min(12,dist*100/Math.max(440,innerWidth*.55)))}
 bottleEl.onpointercancel=bottleEl.onpointerup=()=>pointer=null
-async function uncork(){busy=true;pointer=null;actions.hidden=true;power=1;side=1;noise(true)
+async function uncork(){pointer=null;power=1;side=1;noise(true)
 let r=$('plug').getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,t=tree.getBoundingClientRect(),dx=t.left+t.width*(.4+Math.random()*.24)-x,dy=t.top+t.height*(.3+Math.random()*.28)-y
 $('plug').style.visibility='hidden';let p=$('missile');p.className='cork';p.style.left=x+'px';p.style.top=y+'px';p.hidden=false
 for(let i=0;i<45;i++){let b=document.createElement('i');b.className='fizz';b.style.left=x+'px';b.style.top=y+'px';document.body.append(b);let vx=3+Math.random()*17,vy=10+Math.random()*24;b.animate([{opacity:1},{transform:'translate('+vx*.6+'vw,-'+vy+'vh)',offset:.6},{transform:'translate('+vx+'vw,-'+vy*.7+'vh)',opacity:0}],450+Math.random()*600).onfinish=()=>b.remove()}
 bottleEl.animate([{translate:'-50% 0'},{translate:'-72% 3vh'},{translate:'-50% 0'}],440)
 await p.animate(Array.from({length:25},(_,j)=>{let u=j/24;return {transform:'translate('+dx*u+'px,'+(dy*u-innerHeight*.51*u*(1-u))+'px) rotate('+u*600+'deg)'}}),690).finished
-p.hidden=true;busy=false;draw()}
+p.hidden=true}
 let giverId,receiverId,closing=false
 function afterLabel(){return closing?'Mostra il riepilogo':order.length===people.length?'Ultimo regalo':'Prossimo turno →'}
-function schedule(){clearTimeout(timer);if(showDesk?.cover||router?.pending||singing||!groupBox.hidden||!$('cinema').hidden||!$('slidesView').hidden)return;if(phase==='pair'&&check('party')&&check('automatic')&&!document.querySelector('dialog[open]'))timer=setTimeout(()=>{if(!document.querySelector('dialog[open]')&&groupBox.hidden&&!singing&&$('slidesView').hidden)celebrate()},3000)}
+function schedule(){
+ clearTimeout(timer)
+ const allowed=()=>phase==='pair'&&check('party')&&check('automatic')&&!drawBlocked()&&!singing&&groupBox.hidden&&$('cinema').hidden&&!document.querySelector('dialog[open]')
+ if(allowed())timer=setTimeout(()=>{if(allowed())celebrate()},3000)
+}
 function pair(g,r,final){giverId=g;receiverId=r;closing=final;phase='pair';next.textContent=check('party')?'Regalo aperto!':afterLabel();next.onclick=advance;showSingBtn();checkpoint();schedule()}
 async function advance(){if(busy)return;if(phase==='pair'&&check('party'))return celebrate();clearTimeout(timer);endShow();if(closing)return recap();if(order.length<people.length)return turn()
 busy=true;next.disabled=true;closing=true
@@ -713,11 +741,11 @@ if(method==='beat'){$('applausePanel').hidden=false;$('manualDraw').hidden=false
 checkpoint()
 }
 function cancelCharge(){cancelAnimationFrame(chargeId);chargeStart=0;if(method==='snowball'&&$('bar'))$('bar').style.width='0'}
-function charge(){if(busy||phase!=='ready'||chargeStart)return;chargeStart=performance.now();function pulse(){if(!chargeStart)return;power=.12+.88*Math.abs(Math.sin((performance.now()-chargeStart)/850));$('bar').style.width=power*100+'%';$('prop').style.transform='scale('+(1+power*.32)+') rotate('+(-12*power)+'deg)';chargeId=requestAnimationFrame(pulse)}pulse()}
+function charge(){if(busy||phase!=='ready'||chargeStart||drawBlocked())return;chargeStart=performance.now();function pulse(){if(!chargeStart)return;power=.12+.88*Math.abs(Math.sin((performance.now()-chargeStart)/850));$('bar').style.width=power*100+'%';$('prop').style.transform='scale('+(1+power*.32)+') rotate('+(-12*power)+'deg)';chargeId=requestAnimationFrame(pulse)}pulse()}
 function release(){if(!chargeStart)return;cancelCharge();activate()}
-function activate(){if(busy||phase!=='ready')return
+function activate(){if(busy||phase!=='ready'||drawBlocked())return
 if(method==='showtime'){phase='stage';lowerShow=true;mix();stageBox.hidden=false;$('applause').focus();$('performer').textContent=order.length?people[order.at(-1)].name+', in scena!':'Tutti in scena!';newChallenge();if(check('chimes'))[392,523,659].forEach((f,i)=>setTimeout(()=>bell(f),110*i));return}
-if(method==='shot')return fireGun();if(method==='cork')return pump(17);if(method==='snowball')return launch()
+if(method==='shot')return fireGun();if(method==='cork')return pump(17);if(method==='snowball')return playIntro('snowball',snowballEffect)
 if(method==='beat')return listenCrowd()
 draw()}
 function newChallenge(){let lines=tasks.value.split('\n').map(s=>s.trim()).filter(Boolean);challenge=choose(lines,challenge)||(classic?'Improvvisa un balletto natalizio per dieci secondi!':'Improvvisa un balletto per dieci secondi!');$('taskText').textContent=challenge}
@@ -725,13 +753,15 @@ $('changeTask').onclick=newChallenge
 function exitStageNow(){lowerShow=false;mix();stageBox.hidden=true;phase='ready';$('shake')?.focus()}
 $('exitStage').onclick=exitStageNow
 $('applause').onclick=()=>{if(phase!=='stage')return;exitStageNow();power=.9;draw()}
-async function launch(){
- if(busy||phase!=='ready')return
- busy=true;actions.hidden=true;let from=$('prop').getBoundingClientRect(),to=tree.getBoundingClientRect(),sx=from.x+from.width/2,sy=from.y+from.height/2
+async function snowballEffect(attempt){
+ let from=$('prop').getBoundingClientRect(),to=tree.getBoundingClientRect(),sx=from.x+from.width/2,sy=from.y+from.height/2
  let x=to.x+to.width*(.29+power*.4),y=to.y+to.height*(.78-power*.51)
  let p=$('missile');p.className='flurry';p.style.left=sx+'px';p.style.top=sy+'px';p.hidden=false;$('prop').hidden=true
  let frames=Array.from({length:41},(_,i)=>{let u=i/40;return {transform:'translate(-50%,-50%) translate('+(x-sx)*u+'px,'+((y-sy)*u-innerHeight*.83*u*(1-u))+'px) rotate('+u*540+'deg) scale('+(1.15-.73*u)+')'}})
- await p.animate(frames,{duration:950-340*power}).finished.catch(()=>{});p.hidden=true;snowImpact(x,y);if(check('chimes'))bell(184,.28);busy=false;draw()
+ await p.animate(frames,{duration:950-340*power}).finished
+ p.hidden=true
+ if(attempt.cancelled)return
+ snowImpact(x,y);if(check('chimes'))bell(184,.28)
 }
 function decoratePines(){for(let flip of [false,true])for(let row=0;row<8;row++){let n=4+row,y=6.5+row*9.5,width=3.7+row*.88
 for(let j=0;j<n;j++){let i=document.createElement('i'),f=j/(n-1),x=.45+f*width;i.className='pine';i.style.cssText='left:'+(flip?99.6-x:x)+'%;top:'+(y+(flip?1.5:0)+Math.sin(f*Math.PI*.85)*3-f*1.2)+'%;color:'+colors[(j+row*3)%6]+';animation-delay:-'+(.19*j+row*.22)+'s';town.append(i)}}}
@@ -756,7 +786,7 @@ if(phase==='ready'){if(method==='snowball')charge();else activate()}else $('next
 }
 document.onkeyup=e=>{if(router?.pending||showDesk?.cover||mixer.black||!$("slidesView").hidden||singing||!groupBox.hidden)return;if(e.code==='Space'&&phase==='ready'&&method==='snowball'&&!document.querySelector('dialog[open]'))release()}
 window.addEventListener('blur',()=>{cancelCharge();resetDrag()})
-async function draw(replay){if(busy||phase!=='ready'||showDesk?.cover||mixer.black||!$('slidesView').hidden)return;busy=true;cleanMode();if(!power)power=.48;actions.hidden=true;let balls=[...fir.querySelectorAll('.ball')],chosen=Number.isInteger(replay)?$('b'+replay):balls[pick(balls.length)],id=+chosen.id.slice(1),giver=order.at(-1)
+async function draw(replay){if(busy||phase!=='ready'||drawBlocked())return;busy=true;cleanMode();if(!power)power=.48;actions.hidden=true;let balls=[...fir.querySelectorAll('.ball')],chosen=Number.isInteger(replay)?$('b'+replay):balls[pick(balls.length)],id=+chosen.id.slice(1),giver=order.at(-1)
 order.push(id)
 await commitDraw(!classic||order.length===1?'reveal':'pair')
 fir.animate([0,-6,6,-8,8,-6,5,-3,2,-1,0].map(a=>({transform:'rotate('+(check('motion')?a*side*(.5+power):0)+'deg)',easing:'ease-in-out'})),2450)
@@ -3208,6 +3238,8 @@ function emergency(key){
   if(!mixer.black)blackout.hidePopover?.()
   blackout.hidden=!mixer.black
   if(mixer.black){
+   if(activeIntro)activeIntro.cancelled=true
+   clearTimeout(timer);cancelCharge();resetDrag()
    router?.cancel()
    if(desk.open&&!remoteBoard)desk.append(blackout)
    blackout.showPopover?.()
@@ -3218,7 +3250,7 @@ function emergency(key){
    participation.arena.pause()
    guest?.stop('Proiezione oscurata. Sorgente disconnessa.')
    clearTimeout(autoJob)
-  }else planTake()
+  }else{planTake();schedule()}
  }
  remoteBoard?.audience?.changed()
  redrawStudio()
@@ -3509,7 +3541,10 @@ function shortcuts(e){
   e.preventDefault();e.stopImmediatePropagation();deskRoot.closeOptions();return
  }
  if(showDesk?.cover){
-  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();showDesk.suspend()}
+  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!showDesk.confirming)showDesk.suspend()}
+  else if(e.view===window&&[' ','Enter'].includes(e.key)&&!e.target.closest?.('dialog[open]')){
+   e.preventDefault();e.stopImmediatePropagation()
+  }
   else if(!e.target.matches?.('input,textarea,select,button'))e.stopImmediatePropagation()
   return
  }
