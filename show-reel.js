@@ -2,11 +2,11 @@
    A replay borrows its URL. Only the montage owns the URLs it creates. */
 window.StageReel=(()=>{
  const timing=Object.freeze({decode:4500,startup:18000,reel:45000,wishes:180000,video:1800,photo:1200})
- const isProbe=name=>/-Prova-webcam-\d{4}-/.test(name)
+ const excluded=name=>/-Prova-webcam-\d{4}-/.test(name)||/^StageBrio-Parziale-/i.test(name)
  async function sources({folder,files,media},active){
   const items=[]
   function add(source){
-   if(isProbe(source.name))return
+   if(excluded(source.name))return
    const movie=/\.(webm|mp4|mov|m4v|ogv)$/i.test(source.name)
    if(movie||/\.(jpe?g|png|webp|gif|avif|bmp)$/i.test(source.name))items.push({source,movie})
   }
@@ -16,7 +16,7 @@ window.StageReel=(()=>{
     if(entry.kind==='file')add(entry)
    }
   }else if(files)files.forEach(add)
-  else for(const m of media)if(!m.recovered&&!isProbe(m.name))items.push({source:m.blob,movie:m.movie})
+  else for(const m of media)if(!m.recovered&&!excluded(m.name))items.push({source:m.blob,movie:m.movie})
   return items
  }
 

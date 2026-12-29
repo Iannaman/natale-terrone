@@ -31,6 +31,10 @@ Per usare un eseguibile Chromium già presente imposta `TEST_CHROMIUM` al suo pe
 | regia.js e regia.css | Ricerca condivisa, tasti rapidi e disposizione della console |
 | media-jobs.js | Calcoli ZIP e confronto riprese in Web Worker, con alternativa a blocchi |
 | scripts/bench_regia.py | Prova ripetibile del pannello e dello ZIP con dati sintetici, descritta in [REGIA.md](REGIA.md) |
+| movie-recorder.js | Registratore condiviso e finalizzazione della clip una sola volta |
+| recording-journal.js | Scritture ordinate, blocco per singola registrazione e lettura dei frammenti interrotti |
+| capture-archive.js | Indice serata, conferma disco e criteri per il rilascio delle copie |
+| capture-panel.js, album-export.js | Pannello Album, gestione della cartella e creazione dello ZIP |
 | recovery.js | Copie locali delle riprese in sospeso, confronto dei file e gestione degli errori di scrittura |
 | serate.js e serate.css | Gestione delle serate e controlli operatore |
 | app.js | Compone la regia e collega i moduli allo stato della serata |
@@ -172,3 +176,11 @@ Scrivi una funzione in `visual-effects.js` che disegna un fotogramma con il cont
 ### Assistenza e distribuzione
 
 Nel rapporto diagnostico la proprietà `build` corrisponde a quella di `dist/build-manifest.json`. Identifica il contenuto web generato, inclusi gli asset. I soli cambi di launcher o test possono lasciare invariato questo valore. Per identificare lo ZIP completo registra anche il commit e l’impronta dell’archivio. I nomi e le date degli elementi ZIP sono deterministici a parità di input e strumenti. L’archivio precedente viene sostituito dopo la verifica della copia temporanea.
+
+## Contratto di salvataggio delle riprese
+
+1. Il registratore conserva i blocchi originali fino alla consegna finale. Se il chiamante fornisce il registro, ogni blocco non vuoto è anche accodato a IndexedDB. Una scrittura fallita interrompe solo la coda progressiva di quella clip.
+2. Nell’archivio `nt-pending-captures` versione 1 lo store `pending` usa le chiavi `[idSerata, nome]` per le copie complete e `[[idSerata], idClip, sequenza]` per i frammenti. Il prefisso con array mantiene separati gli intervalli, anche se si apre una versione precedente. Un Web Lock per clip impedisce il recupero di una registrazione attiva. In assenza di Web Locks resta il salvataggio a fine ripresa.
+3. La promozione elimina i frammenti e aggiunge il file completo nella stessa transazione. Un nome duplicato o una scrittura interrotta ripristina lo stato precedente. Se la copia locale fallisce, si tenta comunque il disco o il download.
+4. La scrittura su disco richiede un confronto dei byte. Il registro viene ripulito solo dopo la conferma dell’indice. Un conflitto di revisione lascia la copia recuperabile. La cancellazione manuale richiede conferma.
+5. Il recupero ricompone solo i blocchi contigui da zero. I frammenti non entrano nell’indice della serata e restano separati in Album. Durante il collaudo usare `test_recordings.py` e `test_p0_fragments` per simulare quota, concorrenza, perdita della scheda e annullamento della registrazione.

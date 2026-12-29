@@ -295,6 +295,7 @@ class FestivalCases:
         self.assertEqual(p.evaluate('testInputs.length'),1)
         self.assertEqual(r.input_value('[data-crowd-mode]'),'off')
         self.assertIn('Crowd-hands',result.value.suggested_filename)
+        self.assertEqual(p.evaluate("async()=>CaptureRecovery.fragments.keys((await Nights.list())[0].id)"),[])
         self.has_logo(result.value,True)  # decode an actual video frame via Chromium
         self.assertGreater(result.value.path().stat().st_size,1000)
         self.assertTrue(p.is_visible('#crowdScreen'))

@@ -36,10 +36,17 @@
 | `evolution.js`, `tournament-panel.js` | Regole e punteggi separati dalla presentazione del torneo. Rimosso il riferimento circolare con la scaletta. | Classifiche e tornei con ripresa, prove Live e controllo delle dipendenze dichiarate |
 | `collaudo/runtime_catalog.py` | Un elenco di distribuzione per build e avvio locale | Moduli mancanti, duplicati o caricati fuori ordine. Archivio temporaneo verificato prima della sostituzione. |
 
+## Registrazioni, recupero e album
+
+- `movie-recorder.js` gestisce formato, sequenza dei blocchi, arresto e consegna della clip per Slideshow, Giostra, Crowd Control e prova SALA. Il chiamante sceglie se conservare la ripresa e dove scriverla.
+- `recording-journal.js` serializza i frammenti e ne controlla la proprietà fra schede. `recovery.js` promuove la clip con una sola transazione IndexedDB. I dati precedenti rimangono leggibili.
+- `capture-archive.js` conserva la copia di sicurezza se l’indice non si aggiorna, gestisce nomi coincidenti, verifica e pulizia. `capture-panel.js` presenta i problemi e consente di scaricare o rimuovere soltanto i frammenti. `album-export.js` controlla nomi, dimensioni e limiti di ZIP32 prima di leggere i contenuti.
+- Il recupero è parziale. Un arresto improvviso può lasciare un contenitore video senza indice o senza l’ultimo blocco. I file recuperati restano fuori dalla proiezione. Sotto carico occorre misurare memoria e latenza sul portatile di sala, soprattutto con video lunghi e disco lento.
+
 ## Limiti e manutenzione
 
 - In caso di riavvio si può riprendere la partita da appunti privati. Il servizio Live non ripristina automaticamente ruoli, voti o cartelle. Salvare questi dati richiederebbe definire accesso e cancellazione.
-- In `app.js` restano l’interfaccia dell’estrazione, parte della registrazione e dell’archivio, le preferenze e il collegamento ai pannelli. La priorità successiva è isolare la scrittura dei media con prove di riavvio a registrazione interrotta. I moduli JavaScript espongono ancora API su `window`. Il catalogo controlla le dipendenze dichiarate e non rileva da solo ogni nuovo riferimento nel codice.
+- In `app.js` restano l’interfaccia dell’estrazione, i passaggi tra preavviso e ripresa, le preferenze e il collegamento ai pannelli. Le prossime separazioni riguardano il ciclo della webcam e la convalida delle preferenze. I video completi rimangono disponibili nella scheda finché l’operatore libera le copie verificate. I moduli JavaScript espongono ancora API su `window`. Il catalogo controlla le dipendenze dichiarate e non rileva da solo ogni nuovo riferimento nel codice.
 - Per una distribuzione commerciale restano aperte la verifica dei diritti su immagini, musica e marchi, la revisione indipendente di rete e dati personali e una procedura di aggiornamento con recupero della versione precedente. L’impronta di build identifica il frontend. Non autentica il pacchetto di installazione.
 - Prima della serata controllare sul portatile il volume reale dei brani, la leggibilità dei premi sul proiettore e il passaggio a narratore con telefoni sul Wi-Fi della sala.
 
@@ -52,6 +59,8 @@ python scripts/build.py --sala
 python -m unittest discover -s tests -p test_games.py -v
 python -m unittest discover -s tests -p test_projection.py -v
 python -m unittest discover -s tests -p test_runtime.py -v
+python -m unittest discover -s tests -p test_recordings.py -v
+python -m unittest discover -s tests -p test_browser.py -k test_p0_fragments -v
 python -m unittest discover -s tests -p test_pubblico.py -v
 python -m unittest discover -s tests -p test_browser.py -k test_p0_desk_ -v
 python -m unittest discover -s tests

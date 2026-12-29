@@ -742,9 +742,12 @@ body.play #homeModes .glassBtn svg{width:22px;height:22px}
 
 #micNotice p{margin:4px 0 12px}
 
-#savedTakes{display:grid;gap:9px}
+#savedTakes,#partialTakes{display:grid;gap:9px}
+#partialMedia{margin:1rem 0;padding:14px;border:1px solid #ffc86788;border-radius:14px;background:#52341240}
+#partialMedia h3{margin:0;color:#ffda8c}
+#partialTakes{margin-bottom:12px}
 
-#savedTakes a{display:block;padding:13px;border:1px solid #ffffff45;border-radius:14px;color:#ffe8b1;overflow-wrap:anywhere}
+#savedTakes a,#partialTakes a{display:block;padding:13px;border:1px solid #ffffff45;border-radius:14px;color:#ffe8b1;overflow-wrap:anywhere}
 
 #slidesView:has(#take:not([hidden])) #slideTools{visibility:hidden}
 

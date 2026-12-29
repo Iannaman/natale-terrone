@@ -542,3 +542,108 @@ class StorageCases:
         self.assertGreater(video.value.path().stat().st_size,100)
         self.wait_saved("async()=> (await Nights.list())[0].media.length===1")
         self.assertEqual(p.evaluate("async()=> (await CaptureRecovery.pending((await Nights.list())[0].id)).length"),1)
+        self.assertEqual(p.evaluate("async()=>CaptureRecovery.fragments.keys((await Nights.list())[0].id)"),[])
+
+    def test_p0_fragments_survive_lost_recorder_and_stay_private(self):
+        """Close a recorder's page before onstop. Its Web Lock must die with it."""
+        import zipfile
+        p=self.p
+        self.wait_saved("async()=>!!(await Nights.list())[0]?.settings")
+        event_id=p.evaluate("localStorage.getItem('nt-11-active')")
+        # No camera or visibility listener in this isolated writer. Simulate a
+        # terminated producer without relying on process-crash timing in CI.
+        writer=self.context.new_page()
+        writer.goto(self.base+'archivio.html')
+        for script in ('recovery.js','recording-journal.js'):
+            writer.add_script_tag(url=self.base+script)
+        writer.evaluate("""async id=>{
+          const storage=CaptureRecovery.fragments
+          const journal=RecordingJournal.create({id,storage,locks:navigator.locks,warn:console.warn})
+          window.interrupted=journal.begin()
+          interrupted.append(new Blob(['header']),'video/webm')
+          interrupted.append(new Blob(['-middle']),'video/webm')
+        }""",event_id)
+        writer.wait_for_function("""async id=>{
+          const s=CaptureRecovery.fragments
+          const [key]=await s.keys(id)
+          return !!key&&(await s.read(id,key)).length===2
+        }""",arg=event_id,timeout=10000)
+        self.assertEqual(p.evaluate("""async id=>{
+          const storage=CaptureRecovery.fragments
+          const reader=RecordingJournal.create({id,storage,locks:navigator.locks})
+          return [(await reader.restore()).length,(await CaptureRecovery.pending(id)).length]
+        }""",event_id),[0,0])
+        writer.close()
+        p.reload()
+        p.wait_for_selector('#savedAtHome:not([hidden])',state='attached')
+        p.keyboard.press('r')
+        p.locator('#desk [data-recovery]').filter(has_text='Video interrotti: 1').wait_for()
+        self.assertTrue(p.is_disabled('#desk [data-act="replay"]'))
+        self.assertIn('1 parzial',p.text_content('#desk [data-diag]'))
+        p.click('#desk [data-act="media"]')
+        p.wait_for_selector('#partialMedia')
+        self.assertEqual(p.locator('#savedTakes a').count(),0)
+        self.assertTrue(p.is_hidden('#retryMedia'))
+        self.assertTrue(p.is_disabled('#freeMedia'))
+        with p.expect_download() as save:
+            p.click('#partialTakes a')
+        self.assertEqual(save.value.path().read_bytes(),b'header-middle')
+        self.assertTrue(save.value.suggested_filename.startswith('StageBrio-Parziale-'))
+        with p.expect_download() as album:
+            p.click('#zipMedia')
+        with zipfile.ZipFile(album.value.path()) as z:
+            self.assertEqual(z.read(save.value.suggested_filename),b'header-middle')
+        self.assertEqual(p.evaluate("""async id=>{
+          const row=await Nights.get(id)
+          return [row.media.length,JSON.parse(Nights.backup(row)).media.length]
+        }""",event_id),[0,0])
+        p.once('dialog',lambda dialog:dialog.accept())
+        p.click('#clearPartials')
+        p.wait_for_selector('#partialMedia',state='hidden')
+        self.assertEqual(p.evaluate('id=>CaptureRecovery.fragments.keys(id)',event_id),[])
+
+    def test_p0_fragments_promote_atomically_and_isolate_events(self):
+        p=self.p
+        result=p.evaluate("""async()=>{
+          const log=CaptureRecovery.fragments,blob=new Blob(['chunk'])
+          for(const id of ['one','two']){
+            await log.append(id,'a',{seq:0,blob})
+            await log.append(id,'b',{seq:0,blob})
+          }
+          await CaptureRecovery.stage('one','done.webm',new Blob(['original']))
+          let failed=false
+          try{await CaptureRecovery.stage('one','done.webm',blob,'a')}catch{failed=true}
+          const before=await log.keys('one')
+          await CaptureRecovery.stage('one','new.webm',blob,'a')
+          const stage=await CaptureRecovery.pending('one')
+          const after=await log.keys('one')
+          await CaptureRecovery.remove('one',['new.webm'],['b'])
+          return [failed,before,after,await log.keys('one'),await log.keys('two'),
+                  stage.map(m=>m.name),await stage[0].blob.text(),(await CaptureRecovery.pending('one')).length]
+        }""")
+        self.assertEqual(result,[True,['a','b'],['b'],[],['a','b'],['done.webm','new.webm'],'original',1])
+
+    def test_p0_fragments_cancel_real_recorder_removes_local_bytes(self):
+        p=self.p
+        p.click('#slidesOpen')
+        p.evaluate("""()=>{
+          document.getElementById('videoSec').value='1'
+          document.getElementById('duration').value='10'
+        }""")
+        p.click('#runSlides')
+        p.click('#manualVideo')
+        p.wait_for_selector('#take.red')
+        p.wait_for_function("""async()=>{
+          const id=localStorage.getItem('nt-11-active')
+          return (await CaptureRecovery.fragments.keys(id)).length===1
+        }""",timeout=9000)
+        p.click('#abortTake')
+        p.wait_for_function("""async()=>{
+          const id=localStorage.getItem('nt-11-active')
+          return !(await CaptureRecovery.fragments.keys(id)).length
+        }""")
+        self.assertEqual(p.evaluate("""async()=>{
+          const id=localStorage.getItem('nt-11-active')
+          return [(await CaptureRecovery.pending(id)).length,(await Nights.get(id)).media.length]
+        }"""),[0,0])
+        self.assertTrue(p.is_hidden('#take'))

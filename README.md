@@ -2,6 +2,14 @@
 
 Questa prova è sul ramo `feature/regia-impostazioni` e non aggiorna la versione pubblica. Prima di aggiornare, esporta il backup da **Serate** e conserva a parte le riprese.
 
+## Recuperare un video interrotto
+
+Dopo un arresto imprevisto, riapri la stessa serata sullo stesso PC con lo stesso profilo del browser. In **Regia → Album della serata → Video interrotti** trovi gli eventuali frammenti. Scaricali, prova ad aprirli e verifica l’audio. Puoi usare **Rimuovi solo i frammenti** per liberare lo spazio senza toccare le riprese complete.
+
+Il registratore chiede al browser un blocco di dati circa ogni secondo. Serve spazio locale e un browser con Web Locks. Un video incompleto può risultare illeggibile. La chiusura prima del primo blocco può lasciare l’album vuoto. Demo e collaudo SALA non usano il recupero progressivo. Con **Annulla** la regia scarta i frammenti della ripresa in corso.
+
+I frammenti entrano nello ZIP dell’album con il prefisso `StageBrio-Parziale-`. Restano esclusi dal backup JSON, dalla verifica automatica su disco, dall’Instant Replay e dal montaggio finale. Mantieni il prefisso se li sposti nella cartella della serata.
+
 ## Prova del ramo giochi
 
 In **Scene → Scegli giochi** oppure **Impostazioni → Scaletta e giochi** scegli i giochi della serata. Avanti salta i passaggi disattivati senza rimuoverli. La stessa scelta vale sul telecomando. Cambia scena o termina il turno per sbloccare un gioco in uso.
@@ -339,7 +347,7 @@ Leggi [lo studio su regia e prestazioni](REGIA.md) per i percorsi, le misure e i
 2. In Chrome o Edge, ricollega la cartella oppure usa **Cambia cartella** e premi **Salva riprese in sospeso**. Un file identico viene confermato senza riscriverlo. Se trovi un file diverso o incompleto con lo stesso nome, scegli una cartella vuota. Conserva entrambe le cartelle.
 3. In alternativa scarica il singolo file o lo ZIP. I download richiedono un controllo manuale. **Libera file verificati** mantiene le riprese in sospeso. **Svuota album** elimina anche le copie di recupero della serata presenti nell’album, dopo conferma. I file già esportati restano sul disco.
 
-**Limiti.** I dati locali possono occupare spazio e restare sul computer condiviso. Dopo la verifica rimuovili dall’album. Se lo spazio nel browser è esaurito, il download e la scheda aperta possono essere le sole copie. Il recupero richiede il completamento della copia locale e non copre le registrazioni ancora in corso, la cancellazione dei dati del sito o la perdita del dispositivo. Per trasferire una serata conserva sia il backup JSON sia i file multimediali.
+**Limiti.** I dati locali possono occupare spazio e restare sul computer condiviso. Dopo la verifica rimuovili dall’album. Se lo spazio nel browser è esaurito, il download e la scheda aperta possono essere le sole copie. Il recupero dei video in corso riguarda solo i frammenti già scritti. La cancellazione dei dati del sito o la perdita del dispositivo può rendere il recupero impossibile. Per trasferire una serata conserva sia il backup JSON sia i file multimediali.
 
 ## Nome e logo dell’evento
 

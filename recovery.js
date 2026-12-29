@@ -1,27 +1,52 @@
-/* Only completed, unconfirmed captures. Keep the 11.x events database compatible.
-   A separate journal lets a capture survive even if the event revision conflicts. */
+/* Keep the 11.x event DB and completed capture keys compatible.
+   A recording can survive even if the event revision conflicts. */
 window.CaptureRecovery = (() => {
   function journal(mode, run) {
     return new Promise((resolve,reject) => {
       const open = indexedDB.open('nt-pending-captures',1)
       open.onupgradeneeded = () => open.result.createObjectStore('pending')
       open.onerror = () => reject(open.error)
+      let blocked=false
+      open.onblocked = () => {blocked=true;reject(Error('Chiudi le altre schede e riprova.'))}
       open.onsuccess = () => {
         const db = open.result
+        if(blocked){db.close();return}
+        let tx
         try {
-          const tx = db.transaction('pending',mode,{durability:'strict'})
+          tx = db.transaction('pending',mode,{durability:'strict'})
           tx.onabort = () => reject(tx.error || Error('Copia interrotta.'))
           const request = run(tx.objectStore('pending'))
           tx.oncomplete = () => resolve(request?.result)
-        } catch (error) { reject(error) }
+        } catch (error) {
+          try { tx?.abort() } catch {}
+          reject(error)
+        }
         finally { db.close() }
       }
     })
   }
-  const stage = (id,name,blob) => journal('readwrite',s => s.add({name,blob},[id,name]))
-  const pending = id => journal('readonly',s => s.getAll(IDBKeyRange.bound([id],[id,[]])))
-  const remove = (id,names) => journal('readwrite',s => {
+  // The array first component partitions fragments from legacy [string,name]
+  // records, even for an older app reading the same database.
+  const range = (...prefix) => IDBKeyRange.bound(prefix,[...prefix,[]])
+  const fragments = {
+    append: (id,key,part) => journal('readwrite',s => s.add(part,[[id],key,part.seq])),
+    async keys(id) {
+      const keys=await journal('readonly',s => s.getAllKeys(range([id])))
+      return [...new Set(keys.map(k=>k[1]))]
+    },
+    read: (id,key) => journal('readonly',s => s.getAll(range([id],key))),
+    discard: (id,key) => journal('readwrite',s => s.delete(range([id],key)))
+  }
+  // Promote the clip and retire fragments in one transaction. A quota error
+  // or duplicate name rolls back both operations.
+  const stage = (id,name,blob,key) => journal('readwrite',s => {
+    if(key)s.delete(range([id],key))
+    return s.add({name,blob},[id,name])
+  })
+  const pending = id => journal('readonly',s => s.getAll(range(id)))
+  const remove = (id,names,keys=[]) => journal('readwrite',s => {
     for (const name of names) s.delete([id,name])
+    for (const key of keys) s.delete(range([id],key))
   })
 
   async function write(dir,{name,blob}) {
@@ -78,5 +103,5 @@ window.CaptureRecovery = (() => {
     } catch {}
     return {availableMiB,folderAccess,lowQuota:availableMiB!==null&&availableMiB<128}
   }
-  return {stage,pending,remove,write,explain,capacity,stillSaved}
+  return {stage,pending,remove,write,explain,capacity,stillSaved,fragments}
 })()

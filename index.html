@@ -86,6 +86,12 @@ Fai il DJ con due panettoni!</textarea>
 <button class="close" aria-label="Chiudi archivio" onclick="this.parentNode.close()">×</button>
 <h2>Foto e video</h2>
 <p id="recoveryStatus" role="status"></p>
+<section id="partialMedia" hidden aria-labelledby="partialTitle">
+<h3 id="partialTitle">Video interrotti</h3>
+<p>Scarica i frammenti e controlla se si aprono. Possono mancare immagini o audio. Restano fuori dal replay e dal finale.</p>
+<div id="partialTakes"></div>
+<button class="glassBtn" id="clearPartials">Rimuovi solo i frammenti</button>
+</section>
 <p>Se il salvataggio resta in sospeso, la regia prova a conservare una copia nel browser. Verifica i Download prima di svuotare l’album.</p>
 <div class="studioRow"><button class="glassBtn" id="retryMedia" hidden>Salva riprese in sospeso</button><button class="glassBtn chooseFolder">Scegli cartella</button></div>
 <p class="whereSave"></p>
@@ -783,6 +789,7 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 <script src="presentation.js"></script>
 <script src="mixer.js"></script>
 <script src="av-session.js"></script>
+<script src="movie-recorder.js"></script>
 <script src="crowd-record.js"></script>
 <script src="crowd-fx.js"></script>
 <script src="festival.js"></script>
@@ -806,4 +813,8 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
 <script src="show-reel.js"></script>
 <script src="visual-effects.js"></script>
 <script src="visual-engine.js"></script>
+<script src="recording-journal.js"></script>
+<script src="capture-archive.js"></script>
+<script src="album-export.js"></script>
+<script src="capture-panel.js"></script>
 <script src="app.js"></script></html>

@@ -1,5 +1,5 @@
 /* Record the physical camera only. Screen captures and game text never enter the source. */
-window.CrowdRecorder=function({getVideo,getAudio,compose,save,explain,warn}){
+window.CrowdRecorder=function({getVideo,getAudio,compose,save,explain,warn,journal}){
  const screen=document.getElementById('crowdScreen'),badge=document.getElementById('crowdRec')
  let mode='off',sound=false,game=null,current=null,report='',writing=0
  function clear(t){
@@ -51,23 +51,22 @@ window.CrowdRecorder=function({getVideo,getAudio,compose,save,explain,warn}){
    video.srcObject=stream
    await video.play()
    if(current!==t)return
-   const mimeType=['video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m))
-   const rec=t.recorder=new MediaRecorder(compose(t),{...(mimeType?{mimeType}:{}),videoBitsPerSecond:3500000})
-   const chunks=[]
-   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
-   rec.onerror=()=>failure(t,'Registrazione interrotta. Controlla la clip in Album.')
-   rec.onstop=async()=>{
-    clear(t)
-    if(!t.started)return
-    try{
-     if(!chunks.length){report='Clip vuota. Nessun video salvato.';warn(report);return}
-     const mime=rec.mimeType||chunks[0].type
-     const result=await save(new Blob(chunks,{type:mime}),'Crowd-'+t.game,mime.includes('mp4')?'mp4':'webm')
+   const recording=MovieRecorder.start({
+    stream:compose(t),journal:journal?.(),accept:()=>!!t.started,
+    stop:()=>clear(t),
+    empty(){report='Clip vuota. Nessun video salvato.';warn(report)},
+    async save(blob,ext,key){
+     const result=await save(blob,'Crowd-'+t.game,ext,key)
      if(result&&!current&&!report)report=result
-    }catch{report='Salvataggio non riuscito. Controlla Album.';warn(report)}
-    finally{writing--}
-   }
-   rec.start(1000);clearTimeout(t.timeout);t.started=true;writing++;layout()
+    },
+    error(kind){
+     if(kind==='record')failure(t,'Registrazione interrotta. Controlla la clip in Album.')
+     else{report='Salvataggio non riuscito. Controlla Album.';warn(report)}
+    },
+    done(){writing--}
+   })
+   t.recorder=recording.recorder
+   clearTimeout(t.timeout);t.started=true;writing++;layout()
   }catch(e){
    failure(t,t.stream?'Registrazione non disponibile. Il gioco continua.':explain(e)+' Il gioco continua senza ripresa.')
   }

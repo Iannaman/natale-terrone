@@ -166,6 +166,15 @@ il servizio. TELEFONO.cmd e LIVE.cmd restano disponibili. In questo
 caso il pannello riconosce il servizio esistente. LIVE.cmd serve
 anche per gli invitati, con una stanza separata e HTTPS sulla rete.
 
+VIDEO INTERROTTI
+Dopo un arresto imprevisto riapri la stessa serata con lo stesso browser
+e profilo. In Regia > Album della serata > Video interrotti scarica i
+frammenti disponibili. Controlla se si aprono e verifica il suono. Possono
+mancare gli ultimi secondi o l'intero video. Il recupero richiede spazio
+locale e Web Locks. Demo e SALA non creano copie progressive.
+Lo ZIP include i frammenti. Mantieni il prefisso StageBrio-Parziale- per
+escluderli dal finale. Dopo la verifica usa Rimuovi solo i frammenti.
+
 11.0 BETA 2
 Se si verifica un conflitto fra due schede, apri Serate e scegli Apri copia
 di sicurezza. Con una scaletta danneggiata la copia riparte senza turni Arena.

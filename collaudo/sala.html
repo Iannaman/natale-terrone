@@ -51,6 +51,7 @@ video.meterOnly,#crowdScreen[data-cam=background] video{position:absolute;width:
 <small id="storage">Gli esiti restano in questo browser. Se cambi profilo esportali prima. Nessun dato di WhatsApp viene letto dalla checklist.</small>
 </section>
 <script src="av-session.js"></script>
+<script src="movie-recorder.js"></script>
 <script src="crowd-record.js"></script>
 <script src="gingerbread.js"></script>
 <script src="media-jobs.js"></script>
@@ -67,7 +68,7 @@ const tasks=[
  ['Mixer e casse','A volume basso prova il cambio tra due brani. Registra una breve clip con audio e ascolta il replay. Verifica che il suo volume sia indipendente dalla musica.'],
  ['Proiezione ed emergenza','Nella regia separata prova una tendina fra Slideshow e Giostra. Premi Alt + U due volte per silenziare e riattivare StageBrio. Con Alt + B verifica il buio e il silenzio, poi premi di nuovo per tornare alla scena. L’audio esterno va gestito a parte.']
 ]
-const storageReady=typeof window.CaptureRecovery?.write==='function'&&typeof window.MediaJobs?.identical==='function'
+const storageReady=typeof window.MovieRecorder?.start==='function'&&typeof window.CaptureRecovery?.write==='function'&&typeof window.MediaJobs?.identical==='function'
 $('storageMissing').hidden=storageReady
 $('files').disabled=!storageReady
 let data={},running=false,serial=0,stream,ac,timer,media

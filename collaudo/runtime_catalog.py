@@ -29,7 +29,8 @@ SCRIPTS = {
     'presentation': ('title',),
     'mixer': (),
     'av-session': (),
-    'crowd-record': (),
+    'movie-recorder': (),
+    'crowd-record': ('movie-recorder',),
     'crowd-fx': (),
     'festival': ('crowd-fx',),
     'projection-monitor': ('stagebrio',),
@@ -53,6 +54,10 @@ SCRIPTS = {
     'show-reel': (),
     'visual-effects': (),
     'visual-engine': ('visual-effects',),
+    'recording-journal': (),
+    'capture-archive': (),
+    'album-export': ('media-jobs',),
+    'capture-panel': ('recording-journal', 'capture-archive', 'album-export', 'event-store', 'recovery'),
     'app': (),  # Composition root. All the above must be loaded first.
 }
 
