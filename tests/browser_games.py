@@ -143,7 +143,7 @@ class GamesCases:
     def test_plan_timer_and_validation(self):
         p=self.p
         r=self.show_desk()
-        r.click('[data-pane=show] details:first-of-type summary')
+        r.click('[data-edit-plan] summary')
         r.fill('[data-pane=show] [data-duration]','2')
         r.press('[data-pane=show] [data-duration]','Tab')
         r.click('[data-show-action=go]')

@@ -3,12 +3,15 @@ window.StageVillage=(()=>{
  const roles={wolf:'Lupo',guard:'Custode',local:'Paesano',seer:'Veggente',medium:'Medium',mayor:'Sindaco'}
  const extras={seer:'scopre di notte se un altro giocatore è un lupo',medium:'scopre il ruolo di chi esce al consiglio',mayor:'il suo voto al consiglio vale doppio'}
  const required=(condition,message)=>{if(!condition)throw Error(message)}
+ function checkExtras(roles){
+  required(Array.isArray(roles)&&roles.every(r=>typeof r==='string'&&Object.hasOwn(extras,r))&&
+   new Set(roles).size===roles.length,'Ruoli aggiuntivi non validi.')
+ }
  function setup(data={count:5,names:Array(5).fill(''),roles:[],music:true}){
   const {count,names,roles,music}=data||{}
   required(Number.isInteger(count)&&count>=5&&count<=20&&Array.isArray(names)&&names.length===count&&
    names.every(n=>typeof n==='string'&&n.length<=32&&!/[\p{C}]/u.test(n))&&typeof music==='boolean','Elenco dei giocatori non valido.')
-  required(Array.isArray(roles)&&roles.every(r=>typeof r==='string'&&Object.hasOwn(extras,r))&&
-   new Set(roles).size===roles.length,'Ruoli aggiuntivi non validi.')
+  checkExtras(roles)
   return {count,names:names.map(n=>n.trim()),roles:roles.slice(),music}
  }
  const phases={deal:'Ruoli segreti',night:'Notte',talk:'Discussione',vote:'Consiglio',end:'Partita conclusa'}
@@ -23,29 +26,35 @@ window.StageVillage=(()=>{
   const wolves=Math.floor(count/4)
   return ['guard',...Array(wolves).fill('wolf'),...extra,...Array(count-1-wolves-extra.length).fill('local')]
  }
- function start(seats,room=null,extra=[]){
-  if(seats.length<5||seats.length>20||new Set(seats).size!==seats.length)throw Error('Servono da 5 a 20 posti distinti.')
+ function checkSeats(seats){
+  if(!Array.isArray(seats)||seats.length<5||seats.length>20||new Set(seats).size!==seats.length)throw Error('Servono da 5 a 20 posti distinti.')
   required(seats.every(n=>Number.isInteger(n)&&n>=1&&n<=60),'Controlla i numeri dei posti.')
-  const cards=deck(seats.length,setup({...setup(),roles:extra}).roles)
+ }
+ function session(players,room=null,phase='deal',round=1){
+  return {id:crypto.randomUUID(),room,step:0,round,phase,outcome:'',sealed:false,players}
+ }
+ function start(seats,room=null,extra=[]){
+  checkSeats(seats)
+  checkExtras(extra)
+  const cards=deck(seats.length,extra)
   for(let i=cards.length;i>1;i--){
    let n
    do{n=crypto.getRandomValues(new Uint8Array(1))[0]}while(n>=256-256%i)
    const j=n%i
    ;[cards[j],cards[i-1]]=[cards[i-1],cards[j]]
   }
-  return {id:crypto.randomUUID(),room,step:0,round:1,phase:'deal',outcome:'',sealed:false,
-   players:seats.map((seat,i)=>({seat,role:cards[i],alive:true}))}
+  return session(seats.map((seat,i)=>({seat,role:cards[i],alive:true})),room)
  }
  // Restore from the narrator's own notes, without storing secret assignments.
  function restore(config,players,phase,round){
   const {count,roles:extra}=setup(config)
   required(['night','talk','vote'].includes(phase)&&Number.isInteger(round)&&round>=1&&round<=99,'Controlla fase e turno.')
-  required(players.length===count&&players.every(p=>typeof p.alive==='boolean'&&Object.hasOwn(roles,p.role))&&
+  required(Array.isArray(players)&&players.length===count&&players.every(p=>typeof p?.alive==='boolean'&&typeof p.role==='string'&&Object.hasOwn(roles,p.role))&&
     players.map(p=>p.role).sort().join()===deck(count,extra).sort().join(),'Controlla il numero di lupi e i ruoli selezionati.')
   const alive=players.filter(p=>p.alive),wolves=alive.filter(p=>p.role==='wolf').length
   required(wolves&&wolves*2<alive.length,'La partita risulta già conclusa. Controlla chi è ancora in gioco.')
-  const v=start(players.map(p=>p.seat),null,extra)
-  return {...v,phase,round,players:players.map(({seat,role,alive})=>({seat,role,alive}))}
+  checkSeats(players.map(p=>p.seat))
+  return session(players.map(({seat,role,alive})=>({seat,role,alive})),null,phase,round)
  }
  function targets(v,p){
   if(!p.alive)return []

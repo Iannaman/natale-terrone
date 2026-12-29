@@ -558,7 +558,7 @@ window.createShowDesk=(session,bridge)=>{
     }
     setup.oninput=()=>{songReady=false;updateTeams(panel)}
    }else{
-   const details=el('details');details.dataset.advanced=''
+   const details=el('details',undefined,'editQuestion');details.dataset.advanced=''
    make(details,'summary','Prepara la domanda '+(question+1)+' · solo regia')
    const fields=s.questions[question].slice(0,4).map((text,i)=>{
     const label=make(details,'label',i?letter(i-1):'Domanda')
