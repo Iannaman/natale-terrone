@@ -562,3 +562,8 @@ class RuntimeTests(unittest.TestCase):
         assert.deepEqual(errors,[])
         resources.dispose()
         """)
+
+    def test_eight_hours_camera_lifetimes_and_pending_saves(self):
+        result = subprocess.run(['node', 'tests/session_endurance.cjs'], cwd=ROOT, timeout=20,
+                                capture_output=True, encoding='utf-8')
+        self.assertEqual(result.returncode, 0, result.stderr)

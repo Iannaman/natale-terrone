@@ -20,6 +20,8 @@ export async function createDrawScene(night,projection,operator,resources){
  const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),nameOf=i=>esc(people[i].name)
  const switches={birds:'Stormo di uccelli',squirrel:'Scoiattolo',motion:'Scossa interattiva',chimes:'Suoni del sorteggio',winter:'Neve',twinkle:'Luci sull’albero',party:'Festa dopo ogni regalo',automatic:'Avvio automatico dopo 3 s',sign:'Scritta neon',music:'Audio della festa',village:'Luci del villaggio',confetti:'Coriandoli e scintille',characters:'Personaggi casuali',speech:'Fumetti'}
  let pref={},timer,suspended=false
+ let method='shake',prevMode='',challenge=''
+ let rosterAll=[],lowerShow=false
  const configKey='torroni-preferenze'
  try{const v=JSON.parse(night.nt.memory.getItem(configKey));if(v&&typeof v==='object'&&!Array.isArray(v))pref=v}catch{}
  const identity=await createEventBrand(night,Object.freeze({
@@ -149,6 +151,13 @@ export async function createDrawScene(night,projection,operator,resources){
   }
  })
  const {ball,lights,mountBalls,fitLabels,scenery,groupBox,closePhoto}=layout
+ const meter=createDrawMeter({
+  resources,projection,pref,savePrefs,context:sound.audioContext,backingPlayer,host:{
+   get phase(){return phase},get method(){return method},get busy(){return busy},
+   groupBox,blocked:drawBlocked,draw
+  }
+ })
+ const {applause,stopListening,releaseMic,listenCrowd}=meter
  function restoreGame(state){
   const {all,step,ids,lastPair}=drawState.restore(state)
   useRoster(all);demo=!!state.demo;order=ids;if(demo&&methods[state.method])selector.value=state.method
@@ -216,7 +225,6 @@ export async function createDrawScene(night,projection,operator,resources){
  selectMode(keepMode===true);sync();fitLabels()}
  const allMethods={shake:'Scossa',shot:'Doppietta',cork:'Spumante',snowball:'Palla di neve',showtime:'Show',beat:'Applausometro',random:'A sorpresa'}
  const methods=night.classic?allMethods:{shake:'Estrazione diretta',showtime:'Show',beat:'Applausometro',random:'A sorpresa'}
- let method='shake',prevMode='',challenge=''
  const selector=$('modeChoice'),tasks=$('tasks'),stageBox=$('stage')
  Object.entries(allMethods).forEach(([k,name])=>selector.add(new Option(methods[k]||name,k)))
  selector.value=methods[pref.mode]?pref.mode:'random'
@@ -306,14 +314,6 @@ export async function createDrawScene(night,projection,operator,resources){
   checkpoint()
   layout.report(auto)
  }
- let rosterAll=[],lowerShow=false
- const meter=createDrawMeter({
-  resources,projection,pref,savePrefs,context:sound.audioContext,backingPlayer,host:{
-   get phase(){return phase},get method(){return method},get busy(){return busy},
-   groupBox,blocked:drawBlocked,draw
-  }
- })
- const {applause,stopListening,releaseMic,listenCrowd}=meter
  const karaoke=createKaraoke(night,Object.freeze({
   backingPlayer, localFile, savePrefs, schedule, stopListening,
   stopMusic,

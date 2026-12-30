@@ -221,6 +221,10 @@ Il punto di composizione è `app.js`. Passa ai moduli le funzioni che leggono lo
 
 Le funzioni `createRoundController` e `createRemoteDirector` ricevono il catalogo con cui lavorano. La prova `test_round_variants_use_the_same_engine_without_merging_history` collega lo stesso codice a un catalogo alternativo, riproduce le varianti e verifica che risultati e comandi restino distinti.
 
+### Prove di durata
+
+Per il collaudo accelerato esegui `python -m unittest discover -s tests -p test_runtime.py -v`. Per confrontare i profili a 30 e 60 fps su Chromium, il ramo `feature/regia-collaudo` riconosce `[durata]` nel messaggio del commit. Il flusso di prova estrae due kit isolati ed esegue per ciascuno una serata da 30 minuti con dispositivi simulati, senza pubblicare artefatti. La prova in sala si esegue con `NOTTE.cmd` sul portatile di riferimento.
+
 ### Proprietà delle risorse
 
 `app.js` apre un gestore per la pagina e assegna una sessione figlia a proiezione e sorteggio. Per una ripresa o un test dei dispositivi usa `resources.child()`. Registra subito le operazioni di pulizia con `defer`, gli ascoltatori con `listen`, le tracce di proprietà con `stream` e gli URL temporanei con `url`. I comandi restituiti da `timeout`, `frame` e `interval` annullano il lavoro anche se la callback è già in coda. La chiusura con `dispose()` è ripetibile e gestisce anche risorse arrivate dopo una cancellazione. Controlla `closed` dopo ogni attesa prima di modificare la scena.

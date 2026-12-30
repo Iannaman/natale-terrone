@@ -67,7 +67,7 @@ La proiezione separa countdown, automatismi, cornici, messaggi, microfono e camb
 
 Il proprietario di ogni risorsa registra il rilascio in `session-resources.js`. Il ritorno dalla cache del browser tiene conto del tempo trascorso. La chiusura di una ripresa interrompe le tracce temporanee. Una foto già acquisita o una registrazione completa proseguono il salvataggio con il registro esistente.
 
-I test di `test_runtime.py` simulano sei scadenze di otto ore, 10.000 acquisizioni del microfono e 2.000 sospensioni. Queste prove verificano i callback e il rilascio delle risorse. Per verificare deriva, temperature e uso della memoria sul portatile di sala si usa `NOTTE.cmd` per otto ore effettive.
+I test di `test_runtime.py` simulano sei scadenze di otto ore, 10.000 acquisizioni del microfono e 2.000 sospensioni. Un secondo scenario alterna 1.440 riprese in otto ore virtuali e verifica che la conferma di salvataggio sopravviva alla chiusura dell’anteprima. Queste prove verificano i callback e il rilascio delle risorse. Per verificare deriva, temperature e uso della memoria sul portatile di sala si usa `NOTTE.cmd` per otto ore effettive.
 
 ## Limiti e manutenzione
 
