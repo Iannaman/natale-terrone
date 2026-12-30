@@ -29,7 +29,7 @@ class BrandingCases:
         label='11.8 Beta 1'
         self.assertIn(label,p.title())
         self.assertEqual(p.evaluate("async()=> (await (await fetch('build-manifest.json')).json()).version"),
-                         p.evaluate("StageBrio.metrics().version"))
+                         p.evaluate("async()=>(await import('./stagebrio.js')).StageBrio.metrics().version"))
         p.click('#gear')
         self.assertEqual(p.inner_text('#settings [data-app-version]'),label)
         p.keyboard.press('Escape')
@@ -47,10 +47,12 @@ class BrandingCases:
     def test_branding_cookie_event_name_and_hidden_base(self):
         p=self.open_theme('birthday')
         self.open_logo()
-        p.evaluate("async()=>{await Gingerbread.original.decode()}")
+        p.evaluate("async ()=>{const {Gingerbread}=await import('./gingerbread.js');await Gingerbread.original.decode()}")
         p.select_option('#themeChoice','cookie')
         p.click('#logoFor-photo')
-        self.assertTrue(p.evaluate("""async()=>{
+        self.assertTrue(p.evaluate("""async ()=>{
+          const {Nights}=await import('./event-store.js')
+          const {Gingerbread}=await import('./gingerbread.js')
           const row=await Nights.get(new URL(location.href).searchParams.get('serata'))
           const c=document.createElement('canvas'),out=document.getElementById('logoPreview')
           c.width=out.width;c.height=out.height
@@ -76,7 +78,8 @@ class BrandingCases:
         p.select_option('#titleFont','elegant')
         self.assertEqual(p.input_value('#themeChoice'),'custom')
         p.click('#titleReset')
-        self.assertTrue(p.evaluate("""()=>{
+        self.assertTrue(p.evaluate("""async ()=>{
+          const {EventTitle}=await import('./title.js')
           const actual=document.getElementById('logoPreview'), expected=document.createElement('canvas')
           expected.width=actual.width;expected.height=actual.height
           const t=EventTitle.defaults('Natale Terrone'),art=EventTitle.art(t)
@@ -91,7 +94,7 @@ class BrandingCases:
         self.assertEqual(p.input_value('#titleFont'),'')
         p.select_option('#titleFont','bold')
         p.click('#logoApply')
-        p.wait_for_function("async()=> (await Nights.list())[0]?.settings?.titleStyle?.styles.every(s=>s?.font==='bold')")
+        p.wait_for_function("async ()=>{const {Nights}=await import('./event-store.js');return (await Nights.list())[0]?.settings?.titleStyle?.styles.every(s=>s?.font==='bold')}")
 
     def test_branding_preset_roundtrip_and_cancel(self):
         p=self.p
@@ -110,7 +113,7 @@ class BrandingCases:
         self.assertEqual(p.inner_html('#titleSample'),before)
         self.assertEqual(p.input_value('#titleColor'),'#ce3af2')
         p.click('#logoApply')
-        self.wait_saved("async()=> (await Nights.list())[0].settings.titleStyle.theme==='gold'")
+        self.wait_saved("async ()=>(await (await import('./event-store.js')).Nights.list())[0].settings.titleStyle.theme==='gold'")
         p.reload()
         self.open_logo()
         self.assertEqual(p.inner_html('#titleSample'),before)
@@ -183,7 +186,7 @@ class BrandingCases:
             p.check('#titleOn-'+key)
         p.click('#logoApply')
         p.keyboard.press('Escape')
-        self.wait_saved("async()=> (await Nights.list())[0].settings.titleStyle.visible.video")
+        self.wait_saved("async ()=>(await (await import('./event-store.js')).Nights.list())[0].settings.titleStyle.visible.video")
         p.reload()
         p.click('#slidesOpen')
         # A dark video source lets us identify the two colored words after lossy compression.
@@ -270,8 +273,8 @@ class BrandingCases:
         p.click('#logoCancel')
         p.click('#runSlides')
         p.locator('#slidesView > #projectionLogo:visible').wait_for()
-        p.wait_for_function("async()=> (await Nights.list())[0].settings.logo.mode==='text'")
-        logo=p.evaluate("async()=> (await Nights.list())[0].settings.logo")
+        p.wait_for_function("async ()=>(await (await import('./event-store.js')).Nights.list())[0].settings.logo.mode==='text'")
+        logo=p.evaluate("async ()=>(await (await import('./event-store.js')).Nights.list())[0].settings.logo")
         slides=logo['places']['slides']
         self.assertLess(slides['x'],45)
         self.assertLess(slides['y'],45)
@@ -317,7 +320,7 @@ class BrandingCases:
         load()
         p.locator('#backupReport').filter(has_text='Importati').wait_for()
         self.assertEqual(p.input_value('#eventSuffix'),'Natale Insieme')
-        self.assertEqual(p.evaluate("async()=> (await Nights.list())[0].settings.values.eventSuffix"),'Natale Insieme')
+        self.assertEqual(p.evaluate("async ()=>(await (await import('./event-store.js')).Nights.list())[0].settings.values.eventSuffix"),'Natale Insieme')
         p.reload()
         p.locator('#head h1').filter(has_text='Natale Insieme').wait_for()
 
@@ -433,7 +436,7 @@ class BrandingCases:
         p.locator('#take.red').wait_for()
         p.keyboard.press('Escape')
         p.wait_for_function("recorded.getTracks().every(t=>t.readyState==='ended')")
-        self.assertEqual(p.evaluate('async()=> (await Nights.list())[0].media.length'),1)
+        self.assertEqual(p.evaluate('async ()=>(await (await import("./event-store.js")).Nights.list())[0].media.length'),1)
 
     def test_logo_dance_projection_without_video_watermark(self):
         p=self.p
@@ -475,8 +478,8 @@ class BrandingCases:
         p.check('#logoOn-slides')
         p.check('#titleOn-kiss')
         p.click('#logoApply')
-        p.wait_for_function("async()=> (await Nights.list())[0].settings.logo.mode==='png'")
-        row=p.evaluate("async()=> (await Nights.list())[0]")
+        p.wait_for_function("async ()=>(await (await import('./event-store.js')).Nights.list())[0].settings.logo.mode==='png'")
+        row=p.evaluate("async ()=>(await (await import('./event-store.js')).Nights.list())[0]")
         self.assertEqual(row['title'],'Festa di Ada')
         style=row['settings']['titleStyle']
         self.assertEqual([style['styles'][i]['font'] for i in [0,6,10]],['mono','roman','bold'])
@@ -489,8 +492,8 @@ class BrandingCases:
         self.open_logo()
         p.click('#removePng')
         p.click('#logoApply')
-        p.wait_for_function("async()=> (await Nights.list())[0].settings.logo.png===''")
-        row=p.evaluate("async()=> (await Nights.list())[0]")
+        p.wait_for_function("async ()=>(await (await import('./event-store.js')).Nights.list())[0].settings.logo.png===''")
+        row=p.evaluate("async ()=>(await (await import('./event-store.js')).Nights.list())[0]")
         self.assertEqual(row['settings']['titleStyle'],style)
         self.assertEqual(row['title'],'Festa di Ada')
         p.keyboard.press('Escape')
@@ -514,7 +517,7 @@ class BrandingCases:
         p.click('#runSlides')
         p.locator('#slidesView > #projectionLogo:visible').wait_for()
         self.assertTrue(p.is_hidden('#plinth span'))
-        p.wait_for_function("async()=> (await Nights.list())[0].settings.logo.mode==='png'")
+        p.wait_for_function("async ()=>(await (await import('./event-store.js')).Nights.list())[0].settings.logo.mode==='png'")
         p.reload()
         p.click('#hallOpen')
         p.click('#hallConfig .editLogo')
@@ -529,8 +532,9 @@ class BrandingCases:
     def test_title_legacy_and_invalid_style(self):
         p=self.p
         p.locator('#join').wait_for()
-        p.wait_for_function('async()=> (await Nights.list())[0]?.settings?.titleStyle')
-        p.evaluate("""async()=>{
+        p.wait_for_function('async ()=>(await (await import("./event-store.js")).Nights.list())[0]?.settings?.titleStyle')
+        p.evaluate("""async ()=>{
+          const {Nights}=await import('./event-store.js')
           const row=(await Nights.list())[0]
           delete row.settings.titleStyle
           row.settings.logo.mode='event'
@@ -544,7 +548,8 @@ class BrandingCases:
         p.uncheck('#logoOn-hall')
         self.assertTrue(p.is_checked('#logoOn-slides'))
         p.click('#logoCancel')
-        self.assertTrue(p.evaluate("""()=>{
+        self.assertTrue(p.evaluate("""async ()=>{
+          const {EventTitle}=await import('./title.js')
           const t=EventTitle.defaults('A🎁B')
           t.styles[1]={font:'unknown',color:'#ffffff'}
           try{EventTitle.validate(t);return false}catch{return true}

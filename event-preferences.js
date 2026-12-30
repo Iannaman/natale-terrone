@@ -1,7 +1,11 @@
+import { CameraGames } from './camera-games.js'
+import { DrawSession } from './draw-session.js'
+import { StageThemes } from './stage-themes.js'
+
 /* Only these controls are part of the portable event format. Bind them once,
    before a console can move them into another panel. Device IDs, file inputs,
    live prompts and the search box must never become settings by accident. */
-window.EventPreferences=(()=>{
+export const EventPreferences=(()=>{
  const format='nt-serata-10.6'
  const groups={
   hall:'hallStyle orbEnabled hallFrameStyle videoSize',

@@ -1,6 +1,6 @@
 /* Storage policy. The event index is metadata, never a substitute for bytes.
    Transport, recording and DOM lifetimes belong to the caller. */
-window.CaptureArchive=(()=>{
+export const CaptureArchive=(()=>{
  function filename(prefix,label,ext,used,now=new Date()){
   const time=new Date(+now-now.getTimezoneOffset()*60000).toISOString()
    .slice(0,23).replace(/[:.T]/g,'-')

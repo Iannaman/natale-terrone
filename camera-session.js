@@ -3,7 +3,7 @@ import { StageCapture } from './capture-engine.js'
 import { $, check, renderCap } from './stage-tools.js'
 
 // Own the pending take and all outstanding photo and movie completions.
-export function createCameraSession(night,lottery,peers,host){
+export function createCameraSession(night,lottery,operator,host){
  const scenery=createCameraScenery($('camScene'))
  let currentTake=null
  const {stopCamera,movieSource,encodePhoto}=StageCapture.compositor(lottery.identity.branding,lottery.identity.cookieArt)
@@ -46,7 +46,7 @@ export function createCameraSession(night,lottery,peers,host){
  function recordMovie(take){
   try{
    take.label=take.kind==='dance'?'Dance-Cam':host.inHall?'Giostra':'Slideshow'
-   take.recording=night.MovieRecorder.start({
+   take.recording=night.services.MovieRecorder.start({
     stream:lottery.backingPlayer.mixer.record(lottery.audio,movieSource(take),take),journal:host.captures.journal(),
     accept:()=>take.complete&&!take.recordingFailed,
     stop(){if(take.complete)finishTake(take)},
@@ -108,14 +108,14 @@ export function createCameraSession(night,lottery,peers,host){
  }
  async function beginTake(movie,kind=movie?'video':'kiss',automatic=false){
   if(automatic&&(night.loadFailure||host.lowReserve()||host.captures.error))return
-  if(peers.director?.showDesk?.cover||lottery.backingPlayer.mixer.black||peers.director?.guest?.active||host.reel.active||$('devices').open||$('desk').open)return
+  if(operator()?.covered||lottery.backingPlayer.mixer.black||operator()?.guestActive||host.reel.active||$('devices').open||$('desk').open)return
   if(currentTake||host.view.hidden||host.activeAlarm||document.hidden||host.config.open||host.hallSetup.open||$('intervals').open||host.takesDialog.open||host.priorTimer)return
-  peers.director?.festival.stop(false)
+  operator()?.stopFestival(false)
   host.capturePlan.started();$('camStatus').hidden=true;host.controls()
   const take=currentTake={movie,kind}
-  peers.director?.remoteBoard?.audience?.changed()
+  operator()?.audienceChanged()
   $('counter').hidden=true;$('camTitle').textContent=host.games[kind].name
-  host.takeBox.dataset.kind=kind;peers.director?.expandTools(false)
+  host.takeBox.dataset.kind=kind;operator()?.expandTools(false)
   if(host.games[kind].decor&&check('camDecor'))scenery.start(host.games[kind].decor,host.lowMotion,renderCap())
   host.pauseAlbum()
   host.takeBox.hidden=false;host.takeBox.classList.toggle('movie',movie&&host.inHall)

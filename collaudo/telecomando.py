@@ -13,7 +13,7 @@ import time
 _root = Path(__file__).resolve().parent
 _file = (_root.parent if (_root.parent/'scripts/build.py').is_file() and (_root.parent/'control-protocol.js').is_file() else _root/'dist')/'control-protocol.js'
 PROTOCOL_SCRIPT = _file.read_bytes()
-PROTOCOL = json.loads(PROTOCOL_SCRIPT.decode('utf-8').removeprefix('window.StageProtocol = '))
+PROTOCOL = json.loads(PROTOCOL_SCRIPT.decode('utf-8').removeprefix('export const StageProtocol = '))
 SCENES = frozenset(PROTOCOL['scenes'])
 MOBILE = frozenset(k for k,v in PROTOCOL['scenes'].items() if not v.get('manual'))
 ROUNDS = frozenset(k for k,v in PROTOCOL['scenes'].items() if v.get('round'))
@@ -265,7 +265,7 @@ def post(handler, desk):
 
 def handset_page():
     html = Path(__file__).with_name('telefono.html').read_bytes()
-    return html.replace(b'<!--protocol-->', b'<script>'+PROTOCOL_SCRIPT.replace(b'<',b'\\u003c')+b'</script>')
+    return html.replace(b'/*protocol*/', PROTOCOL_SCRIPT.replace(b'<',b'\\u003c'))
 
 
 class Handset(BaseHTTPRequestHandler):

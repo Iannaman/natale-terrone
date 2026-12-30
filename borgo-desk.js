@@ -1,4 +1,4 @@
-import { StageVillage } from './runtime-services.js'
+import { StageVillage } from './borgo.js'
 /* Private DOM only. Keep the narrator's selections across desk redraws, never in the saved event. */
 export const VillageDesk=(()=>{
  const V=StageVillage

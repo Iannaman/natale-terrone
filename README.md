@@ -8,6 +8,8 @@ Il backup usa un elenco esplicito di impostazioni della serata. I campi temporan
 
 Nel kit estratto usa `STAGEBRIO.cmd` e un browser Chrome o Edge aggiornato. Il server locale fornisce i moduli della regia anche senza Internet. Aprire direttamente `index.html` dal disco può impedire il caricamento dei moduli. Per lo sviluppo consulta la [guida ai moduli](SVILUPPO.md#aggiungere-un-modulo).
 
+Regia, Archivio e Sala usano moduli separati. Mantieni insieme i file dello stesso kit. Se un modulo di salvataggio non è disponibile dopo due tentativi, StageBrio interrompe l’apertura della serata prima di modificarla. Verifica di avere estratto lo ZIP completo e ricarica. In Sala puoi ancora controllare microfono e webcam senza scrivere file.
+
 ## Recuperare un video interrotto
 
 Dopo un arresto imprevisto, riapri la stessa serata sullo stesso PC con lo stesso profilo del browser. In **Regia → Album della serata → Video interrotti** trovi gli eventuali frammenti. Scaricali, prova ad aprirli e verifica l’audio. Puoi usare **Rimuovi solo i frammenti** per liberare lo spazio senza toccare le riprese complete.

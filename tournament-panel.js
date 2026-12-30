@@ -1,4 +1,5 @@
-import { StageEvolution, StagePlan } from './runtime-services.js'
+import { StageEvolution } from './evolution.js'
+import { StagePlan } from './show-plan.js'
 /* Presentation for the private team editor and the public results. */
 export const TournamentPanel=(()=>{
  const {names,standings,options}=StageEvolution

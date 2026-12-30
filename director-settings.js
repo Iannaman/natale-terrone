@@ -1,4 +1,5 @@
-import { StagePlan, StageThemes } from './runtime-services.js'
+import { StagePlan } from './show-plan.js'
+import { StageThemes } from './stage-themes.js'
 import { DirectorUI } from './regia.js'
 import { $, check } from './stage-tools.js'
 
@@ -14,23 +15,23 @@ export function createDirectorSettings(night,lottery,stage,host){
   if(item.panel==='desk'){
    if(['audience','clubs','cups'].includes(item.key)&&root!==host.remoteBoard)return 'Usa Separa regia'
    if(['clubs','cups'].includes(item.key)&&host.showDesk?.locked)return 'Concludi il turno'
-   if(item.key==='destination'&&(stage.cameraSession.currentTake||stage.reel.active||lottery.busy||host.guest?.active||host.showDesk?.cover||lottery.backingPlayer.mixer.black))return 'Attendi la fine dell’attività'
+   if(item.key==='destination'&&(stage.state.capturing||stage.state.playing||lottery.busy||host.guest?.active||host.showDesk?.cover||lottery.backingPlayer.mixer.black))return 'Attendi la fine dell’attività'
    return ''
   }
   if(lottery.backingPlayer.mixer.black&&root!==$('settings')&&item.panel!=='guest'&&item.target!=='snap')return 'Ripristina la proiezione'
-  if(!stage.view.hidden&&root!==$('settings')&&(['hallFrameStyle','orb'].includes(item.key)&&!stage.inHall||['slideFrameStyle','slideOrb'].includes(item.key)&&stage.inHall))return 'Cambia scena o torna alla schermata iniziale'
+  if(stage.state.live&&root!==$('settings')&&(['hallFrameStyle','orb'].includes(item.key)&&!stage.state.inHall||['slideFrameStyle','slideOrb'].includes(item.key)&&stage.state.inHall))return 'Cambia scena o torna alla schermata iniziale'
   if(['guest','studio'].includes(item.panel))return ''
-  if(['photos','orb','slideOrb','slideFrameStyle','hallFrameStyle','placement','theme'].includes(item.key)&&root!==$('settings'))return stage.cameraSession.currentTake||stage.reel.active||stage.activeAlarm||host.guest?.active?'Attendi la fine dell’attività':''
+  if(['photos','orb','slideOrb','slideFrameStyle','hallFrameStyle','placement','theme'].includes(item.key)&&root!==$('settings'))return stage.state.capturing||stage.state.playing||stage.state.activeAlarm||host.guest?.active?'Attendi la fine dell’attività':''
   if(host.guest?.active&&!quickFields[item.target])return 'Disconnetti l’ospite'
-  if(stage.cameraSession.currentTake||stage.reel.active||lottery.busy||stage.activeAlarm||stage.priorTimer)return 'Attendi la fine dell’attività'
-  const live=!stage.view.hidden
+  if(stage.state.busy||lottery.busy)return 'Attendi la fine dell’attività'
+  const live=stage.state.live
   if(root===host.remoteBoard){
    if(document.querySelector('dialog[open]'))return 'Chiudi il pannello principale'
    if(root.querySelector('[data-auto-id="'+item.target+'"]'))return live?'':'Avvia Slideshow o Giostra'
    return quickFields[item.target]?'':'Finestra principale'
   }
   if(live&&['nights','roster','settings'].includes(item.panel))return night.backLabel
-  if(live&&(item.panel==='hall'&&!stage.inHall||item.panel==='slides'&&stage.inHall&&!['every','folderBtn','wholePicture'].includes(item.target)))return 'Cambia scena o torna alla schermata iniziale'
+  if(live&&(item.panel==='hall'&&!stage.state.inHall||item.panel==='slides'&&stage.state.inHall&&!['every','folderBtn','wholePicture'].includes(item.target)))return 'Cambia scena o torna alla schermata iniziale'
   if(item.panel==='nights'&&lottery.demo)return 'Esci dalla demo'
   if(item.panel==='roster'&&lottery.phase!=='home'&&(lottery.demo||lottery.phase!=='ready'))return 'Tra due turni'
   return ''
@@ -79,7 +80,7 @@ export function createDirectorSettings(night,lottery,stage,host){
   const localTarget={photos:'pick="folder"',orb:'display-orb',slideOrb:'display-orb',slideFrameStyle:'frames',hallFrameStyle:'frames',placement:'position',theme:'theme'}[item.key]
   if(localTarget&&root!==$('settings')){
    root.closeOptions(false);root.chooseLayout('advanced')
-   if(stage.view.hidden&&['orb','slideOrb','hallFrameStyle','slideFrameStyle'].includes(item.key)){
+   if(!stage.state.live&&['orb','slideOrb','hallFrameStyle','slideFrameStyle'].includes(item.key)){
     const mode=root.querySelector('[data-scene-target]')
     mode.value=item.panel==='hall'?'hall':'slides';mode.onchange()
    }
@@ -97,16 +98,15 @@ export function createDirectorSettings(night,lottery,stage,host){
   let dest
   switch(panel){
    case 'settings':dest=$('settings');if(!dest.open)$('gear').click();break
-   case 'devices':dest=$('devices');stage.openDevices();break
+   case 'devices':dest=$('devices');stage.devices.openDevices();break
    case 'intervals':dest=$('intervals');$('timingBtn').click();break
    case 'nights':dest=$('nights');$('nightHome').click();break
-   case 'album':dest=stage.takesDialog;stage.openTakes();break
+   case 'album':dest=stage.media.openTakes();break
    case 'roster':dest=$('setup');$(lottery.phase==='home'?'join':'manageLive').click();break
-   case 'logo':dest=$('logoEditor');document.querySelector((stage.inHall?'#hallConfig':'#settings')+' .editLogo').click();break
+   case 'logo':dest=$('logoEditor');document.querySelector((stage.state.inHall?'#hallConfig':'#settings')+' .editLogo').click();break
    default:{
-    const useHall=panel==='hall'||stage.inHall
-    dest=useHall?stage.hallSetup:stage.config
-    stage.prepareProjection(useHall)
+    const useHall=panel==='hall'||stage.state.inHall
+    dest=stage.scenes.prepare(useHall)
    }
   }
   if(!dest?.open){
@@ -114,9 +114,9 @@ export function createDirectorSettings(night,lottery,stage,host){
    return
   }
   if(fromDesk){
-   const before=stage.view.hidden,scene=stage.inHall
+   const before=!stage.state.live,scene=stage.state.inHall
    dest.addEventListener('close',()=>{
-    if(before===stage.view.hidden&&scene===stage.inHall&&!stage.activeAlarm&&!stage.priorTimer&&!night.nt.leaving&&!document.querySelector('dialog[open]')){
+    if(before===!stage.state.live&&scene===stage.state.inHall&&!stage.state.activeAlarm&&!stage.state.countdown&&!night.nt.leaving&&!document.querySelector('dialog[open]')){
      if(!host.desk.open)host.openDesk()
      if(host.desk.open&&origin?.isConnected&&host.board.contains(origin))origin.focus()
     }else if(!host.desk.open)host.board.closeOptions(false)
@@ -151,15 +151,15 @@ export function createDirectorSettings(night,lottery,stage,host){
    if(field.type==='checkbox')label.append(field,title)
    else label.append(title,field)
    field.onchange=()=>{
-    if(stage.cameraSession.currentTake||stage.reel.active||lottery.busy||stage.activeAlarm||stage.priorTimer||document.querySelector('dialog[open]:not(#desk)'))return host.monitor.refreshDesk(box)
+    if(stage.state.busy||lottery.busy||document.querySelector('dialog[open]:not(#desk)'))return host.monitor.refreshDesk(box)
     if(field.type==='checkbox')source.checked=field.checked
     else source.value=field.value
     source.dispatchEvent(new Event('change',{bubbles:true}))
     if(field.type==='number')field.value=source.value
-    if(id==='wholePicture')stage.album.classList.toggle('whole',source.checked)
-    if(['every','roll'].includes(id)&&!host.desk.open)stage.resumeAlbum()
+    if(id==='wholePicture')stage.media.setWhole(source.checked)
+    if(['every','roll'].includes(id)&&!host.desk.open)stage.media.resumeAlbum()
     night.nt.dirty()
-    if(!stage.view.hidden)stage.initCameraMode()
+    if(stage.state.live)stage.camera.initCameraMode()
     night.nt.flush().catch(()=>{})
     host.monitor.refreshDesk(box)
    }

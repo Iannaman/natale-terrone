@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def verify(source):
     script = """
     global.window = globalThis
-    require('./draw-session.js')
+    const {DrawSession}=require('./draw-session.js')
     const {DrawReport}=require('./draw-report.js')
     const {ProjectionAlbum}=require('./projection-album.js')
     const {SceneRouter}=require('./scene-router.js')

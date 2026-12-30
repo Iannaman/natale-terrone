@@ -356,7 +356,7 @@ class GuestPage(BaseHTTPRequestHandler):
         for directory in (root/'dist', root.parent/'dist', root.parent):
             asset=directory/'smorfia.js'
             if asset.is_file():
-                body=body.replace(b'<!--smorfia-->',b'<script>'+asset.read_bytes()+b'</script>')
+                body=body.replace(b'/*smorfia*/',asset.read_bytes())
                 break
         self.send_response(200)
         for key,value in [('Content-Type','text/html; charset=utf-8'),('Cache-Control','no-store'),

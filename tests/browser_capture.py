@@ -11,7 +11,7 @@ class CaptureCases:
         p.click('#add')
         p.click('#start')
         p.select_option('#chooseMode', 'shake')
-        p.wait_for_function("async()=> (await Nights.list())[0]?.game?.step==='ready'")
+        p.wait_for_function("async ()=>(await (await import('./event-store.js')).Nights.list())[0]?.game?.step==='ready'")
         p.evaluate("""()=>{
           const original=IDBDatabase.prototype.transaction
           IDBDatabase.prototype.transaction=function(store,mode,...args){
@@ -23,14 +23,14 @@ class CaptureCases:
         p.click('#shake')
         p.locator('#drawHold[open]').wait_for()
         self.assertTrue(p.is_hidden('#result'))
-        self.assertEqual(p.evaluate("async()=> (await Nights.list())[0].game.order"), [])
+        self.assertEqual(p.evaluate("async ()=>(await (await import('./event-store.js')).Nights.list())[0].game.order"), [])
         with p.expect_download() as downloaded:
             p.click('#backupDraw')
         backup=json.loads(downloaded.value.path().read_bytes())
         self.assertEqual(len(backup['game']['order']),1)
         p.evaluate('window.allowWrite=true')
         p.click('#retryDraw')
-        p.wait_for_function("async()=> (await Nights.list())[0].game.order.length===1")
+        p.wait_for_function("async ()=>(await (await import('./event-store.js')).Nights.list())[0].game.order.length===1")
         # Close the tab during the animation, before the next button exists.
         p.close()
         p=self.context.new_page()
@@ -44,7 +44,8 @@ class CaptureCases:
     def test_recovery_denied_folder_and_retry_after_restart(self):
         p=self.p
         p.locator('#join').wait_for()
-        p.evaluate("""async()=>{
+        p.evaluate("""async ()=>{
+          const {Nights}=await import('./event-store.js')
           const root=await navigator.storage.getDirectory()
           const dir=await root.getDirectoryHandle('live',{create:true})
           await Nights.link((await Nights.list())[0].id,dir)
@@ -62,7 +63,7 @@ class CaptureCases:
         with p.expect_download(timeout=16000) as captured:
             p.click('#shootNow')
         size=captured.value.path().stat().st_size
-        p.wait_for_function("async()=> (await Nights.list())[0].media.length===1")
+        p.wait_for_function("async ()=>(await (await import('./event-store.js')).Nights.list())[0].media.length===1")
         p.keyboard.press('Escape')
         p.keyboard.press('r')
         p.locator('#desk [data-recovery]').filter(has_text='Permesso negato').wait_for()
@@ -76,7 +77,9 @@ class CaptureCases:
         p.locator('#savedTakes a').filter(has_text='Recuperato').wait_for()
         p.click('#retryMedia')
         p.locator('#mediaReport').filter(has_text='Verificate su disco: 1').wait_for()
-        result=p.evaluate("""async()=>{
+        result=p.evaluate("""async ()=>{
+          const {Nights}=await import('./event-store.js')
+          const {CaptureRecovery}=await (await import('./runtime-services.js')).loadMedia()
           const row=(await Nights.list())[0],dir=await Nights.directory(row.id)
           const file=await (await dir.getFileHandle(row.media[0].name)).getFile()
           return [file.size,row.media.length,row.media[0].verified,(await CaptureRecovery.pending(row.id)).length]
@@ -86,7 +89,8 @@ class CaptureCases:
     def test_recovery_disk_full_collision_and_content_check(self):
         p=self.p
         p.locator('#join').wait_for()
-        result=p.evaluate("""async()=>{
+        result=p.evaluate("""async ()=>{
+          const {CaptureRecovery}=await (await import('./runtime-services.js')).loadMedia()
           const item={name:'test.webm',blob:new Blob(['abcd'])}
           const dir=await navigator.storage.getDirectory()
           const events=[]
@@ -120,7 +124,9 @@ class CaptureCases:
         p=self.p
         p.on('dialog',lambda d:d.accept())
         p.locator('#join').wait_for()
-        p.evaluate("""async()=>{
+        p.evaluate("""async ()=>{
+          const {Nights}=await import('./event-store.js')
+          const {CaptureRecovery}=await (await import('./runtime-services.js')).loadMedia()
           const night=(await Nights.list())[0]
           for(const id of [night.id,'other']){
             await CaptureRecovery.stage(id,'test.webm',new Blob(['clip']))
@@ -135,7 +141,9 @@ class CaptureCases:
         self.assertTrue(p.is_disabled('#freeMedia'))
         p.click('#clearMediaLog')
         p.locator('#savedTakes a').wait_for(state='detached')
-        counts=p.evaluate("""async()=>{
+        counts=p.evaluate("""async ()=>{
+          const {Nights}=await import('./event-store.js')
+          const {CaptureRecovery}=await (await import('./runtime-services.js')).loadMedia()
           const id=(await Nights.list())[0].id
           return [(await CaptureRecovery.pending(id)).length,(await CaptureRecovery.pending('other')).length]
         }""")
@@ -155,8 +163,8 @@ class CaptureCases:
         p.locator('#camStatus').filter(has_text='Webcam scollegata').wait_for()
         self.assertTrue(p.evaluate("tracks.every(t=>t.readyState==='ended')"))
         self.assertTrue(p.is_hidden('#take'))
-        self.assertEqual(p.evaluate("async()=> (await Nights.list())[0].media.length"),0)
-        self.assertEqual(p.evaluate("async()=> (await CaptureRecovery.pending((await Nights.list())[0].id)).length"),0)
+        self.assertEqual(p.evaluate("async ()=>(await (await import('./event-store.js')).Nights.list())[0].media.length"),0)
+        self.assertEqual(p.evaluate("async ()=>{const {Nights}=await import('./event-store.js');const {CaptureRecovery}=await (await import('./runtime-services.js')).loadMedia();return (await CaptureRecovery.pending((await Nights.list())[0].id)).length}"),0)
 
     def test_recovery_backup_on_clean_profile(self):
         import json
@@ -198,11 +206,11 @@ class CaptureCases:
             q.locator('#next:enabled').wait_for()
             self.assertIn(first,q.locator('#result small').text_content())
             self.assertEqual(q.locator('#result h1').inner_text(),second)
-            row=q.evaluate("async()=>Nights.get(new URLSearchParams(location.search).get('serata'))")
+            row=q.evaluate("async ()=>(await import('./event-store.js')).Nights.get(new URLSearchParams(location.search).get('serata'))")
             self.assertEqual(row['game']['order'],original['game']['order'])
             self.assertEqual(row['settings']['logo'],original['settings']['logo'])
             self.assertEqual(sum(g['present'] for g in row['settings']['guests']),19)
-            self.assertIsNone(q.evaluate("id=>Nights.directory(id)",row['id']))
+            self.assertIsNone(q.evaluate("async id=>(await import('./event-store.js')).Nights.directory(id)",row['id']))
             q.evaluate("document.getElementById('party').checked=false")
             q.click('#next')
             self.assertEqual(q.locator('#fir .ball').count(),17)
@@ -303,17 +311,19 @@ class CaptureCases:
         p.keyboard.press('Escape')
         p.select_option('#desk [data-fast="duration"]','20')
         p.locator('#nightStatus').filter(has_text='Salvata su questo dispositivo').wait_for(state='attached')
-        self.assertEqual(p.evaluate("async()=> (await Nights.list())[0].settings.values.duration"),'20')
+        self.assertEqual(p.evaluate("async ()=>(await (await import('./event-store.js')).Nights.list())[0].settings.values.duration"),'20')
         p.reload()
         p.click('#deskHome')
         self.assertEqual(p.input_value('#desk [data-fast="duration"]'),'20')
-        self.assertEqual(p.evaluate("async()=>Object.hasOwn((await Nights.list())[0].settings.values,'undefined')"),False)
+        self.assertEqual(p.evaluate("async ()=>Object.hasOwn((await (await import('./event-store.js')).Nights.list())[0].settings.values,'undefined')"),False)
 
     def test_director_zip_workers_and_fallback(self):
         import zipfile
         p=self.p
         p.locator('#join').wait_for()
-        p.evaluate("""async()=>{
+        p.evaluate("""async ()=>{
+          const {Nights}=await import('./event-store.js')
+          const {CaptureRecovery}=await (await import('./runtime-services.js')).loadMedia()
           const id=(await Nights.list())[0].id
           for(let i=0;i<4;i++)await CaptureRecovery.stage(id,'clip-'+i+'.webm',
             new Blob([new Uint8Array(1024*1024+1).fill(i)]))
@@ -337,7 +347,8 @@ class CaptureCases:
                     self.assertEqual(z.read(f'clip-{i}.webm'),bytes([i])*(1024*1024+1))
             if workers:
                 self.assertTrue(p.evaluate("started>0 && started<=4"))
-            self.assertEqual(p.evaluate("""async()=>{
+            self.assertEqual(p.evaluate("""async ()=>{
+             const {MediaJobs}=await import('./media-jobs.js')
              const a=new Blob([new Uint8Array(1024*1024),'a'])
              const b=new Blob([new Uint8Array(1024*1024),'b'])
              return [await MediaJobs.identical(a,a),await MediaJobs.identical(a,b)]

@@ -6,7 +6,8 @@ from test_runtime import exercise
 
 def run_case(code):
     exercise("""
-      for(const module of ['draw-session','theme-profiles','stage-themes','camera-games','event-preferences'])require('./'+module+'.js')
+      const {CameraGames}=require('./camera-games.js')
+      const {EventPreferences}=require('./event-preferences.js')
       const elements=new Map(EventPreferences.keys.map(id=>[id,{tagName:'INPUT',type:'text',id,value:''}]))
       const el=id=>elements.get(id)
       const checkbox=id=>Object.assign(el(id),{type:'checkbox',checked:true})

@@ -1,4 +1,5 @@
-import { EventTitle, Gingerbread } from './runtime-services.js'
+import { EventTitle } from './title.js'
+import { Gingerbread } from './gingerbread.js'
 // One logo per event. Placement coordinates describe the available travel,
 // so the mark stays inside the frame when its aspect ratio changes.
 export const createLogoEditor= ({eventName, yearSuffix, cookie, changed}) => {

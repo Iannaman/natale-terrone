@@ -1,7 +1,13 @@
 /* The original Christmas artwork is used unaltered. Other event names are typeset locally. */
-window.Gingerbread=(()=>{
- const original=new Image()
- original.src='assets/titolo.png'
+export const Gingerbread=(()=>{
+ let image
+ function originalArt(){
+  if(!image){
+   image=new Image()
+   image.src='assets/titolo.png'
+  }
+  return image
+ }
  const texture=new Map()
  function tile(ctx,style){
   if(!texture.has(style)){
@@ -38,8 +44,8 @@ window.Gingerbread=(()=>{
  function art(text){
   const c=document.createElement('canvas'),p=c.getContext('2d')
   c.width=2172;c.height=724
-  if(original.naturalWidth&&/^natale\s+terrone\s+2026$/i.test(text.trim())){
-   p.drawImage(original,0,0);return c
+  if(originalArt().naturalWidth&&/^natale\s+terrone\s+2026$/i.test(text.trim())){
+   p.drawImage(originalArt(),0,0);return c
   }
   const glyphs=Array.from(new Intl.Segmenter('it',{granularity:'grapheme'}).segment(text),part=>part.segment)
   p.font='900 310px "Arial Rounded MT Bold","Trebuchet MS",Arial,sans-serif'
@@ -69,9 +75,9 @@ window.Gingerbread=(()=>{
    }
    p.restore()
   }
-  if(original.naturalWidth)for(const right of [0,1]){
+  if(originalArt().naturalWidth)for(const right of [0,1]){
    const x=right?1977:0
-   p.drawImage(original,x,0,195,724,x,0,195,724)
+   p.drawImage(originalArt(),x,0,195,724,x,0,195,724)
   }
   return c
  }
@@ -86,5 +92,5 @@ window.Gingerbread=(()=>{
   ctx.drawImage(mark,(w-width)/2,h-height*.78,width,height)
   ctx.restore()
  }
- return {original,art,stamp}
+ return {get original(){return originalArt()},art,stamp}
 })()

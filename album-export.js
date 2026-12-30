@@ -1,5 +1,5 @@
 /* ZIP32, UTF-8 filenames, no compression. Leave large video bodies as Blobs. */
-window.AlbumExport=(()=>{
+export function createAlbumExport(MediaJobs){
  const u16=n=>new Uint8Array([n,n>>>8])
  const u32=n=>new Uint8Array([n,n>>>8,n>>>16,n>>>24])
  function prepare(items){
@@ -35,4 +35,4 @@ window.AlbumExport=(()=>{
   return new Blob([...parts,...dir,u32(0x06054b50),u32(0),count,count,u32(bytes),u32(offset),u16(0)],{type:'application/zip'})
  }
  return {zip}
-})()
+}

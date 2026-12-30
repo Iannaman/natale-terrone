@@ -1,14 +1,15 @@
-import { EventTitle, StageThemes } from './runtime-services.js'
+import { EventTitle } from './title.js'
+import { StageThemes } from './stage-themes.js'
 import { bindNights } from './serate.js'
 import { $, check, downloadTemp } from './stage-tools.js'
 
 // Bind persistence only after all scene and desk controls exist.
 export function bindEventSession(night,lottery,stage,director){
  // Preferenze trasferibili
- const preferences=night.EventPreferences.bind({
+ const preferences=night.services.EventPreferences.bind({
   lookup:$,pointers:lottery.pointerDesigns,
   validateMedia(data){
-   director.festival.validate(data.festival)
+   director.validateFestival(data.festival)
    lottery.backingPlayer.mixer.validate(data.mixer)
    lottery.identity.branding.validate(data.logo)
    EventTitle.validate(data.titleStyle)
@@ -17,8 +18,8 @@ export function bindEventSession(night,lottery,stage,director){
  const validateSettings=preferences.validate
  function packSettings(){
   return preferences.pack(lottery.identity.eventName,{
-   eventTheme:night.theme.id,autoPaused:stage.autoPaused&&stage.modes().some(check),
-   festival:director.festival.config,mixer:lottery.backingPlayer.mixer.config,
+   eventTheme:night.theme.id,autoPaused:stage.autoPaused,
+   festival:director.festivalConfig,mixer:lottery.backingPlayer.mixer.config,
    titleStyle:structuredClone(lottery.identity.branding.title()),logo:lottery.identity.branding.settings(),
    guests:lottery.copyList(lottery.phase==='home'||lottery.demo?lottery.rosterEditor.draft:lottery.rosterAll),
    pointer:lottery.pref.pointer,sound:lottery.on,music:lottery.backingPlayer.wantsMusic
@@ -27,10 +28,10 @@ export function bindEventSession(night,lottery,stage,director){
  function applySettings(data,guests,logoImage){
    $('resetBrand').disabled=true
    lottery.identity.restoreName(data.values.eventSuffix)
-   director.festival.load(data.festival);lottery.backingPlayer.mixer.load(data.mixer);lottery.identity.branding.restore(data.logo,logoImage,data.titleStyle)
+   director.loadFestival(data.festival);lottery.backingPlayer.mixer.load(data.mixer);lottery.identity.branding.restore(data.logo,logoImage,data.titleStyle)
    lottery.rosterEditor.replace(guests)
    preferences.apply(data.values)
-   stage.setAutoPaused(data.autoPaused===true&&stage.modes().some(check))
+   stage.setAutoPaused(data.autoPaused===true)
    lottery.setPointer(data.pointer);lottery.restoreSound(data.sound);lottery.backingPlayer.setBacking(!!data.music);lottery.sync()
   }
  $('exportAll').onclick=()=>downloadTemp(new Blob([JSON.stringify(packSettings(),null,2)],{type:'application/json'}),lottery.identity.fileLabel+'-Serata.json')
@@ -69,7 +70,7 @@ export function bindEventSession(night,lottery,stage,director){
    if(lottery.identity.logoFailure)throw lottery.identity.logoFailure
    saved.values.eventSuffix=night.nt.row.title
    applySettings(saved,guests,lottery.identity.takeLogo())
-   if(check('countEnabled') && !(Date.parse(stage.clock.value)>Date.now())){
+   if(check('countEnabled') && !(Date.parse(stage.deadline)>Date.now())){
     $('countEnabled').checked=false;$('countEnabled').onchange()
    }
   }
@@ -101,15 +102,15 @@ export function bindEventSession(night,lottery,stage,director){
  },true)
  bindNights(night.nt,{
   damagedPlan:night.damagedPlan,
-  canOpen:()=>stage.view.hidden&&!stage.reel.active&&!lottery.busy&&!stage.cameraSession.currentTake&&!lottery.demo,
-  pause:()=>{if(director.desk.open)director.desk.close();clearTimeout(lottery.timer);lottery.stopListening()},
+  canOpen:()=>stage.canOpen&&!lottery.busy&&!lottery.demo,
+  pause:()=>{director.closeDesk();clearTimeout(lottery.timer);lottery.stopListening()},
   resume:()=>{stage.controls();lottery.schedule()},
   rename:title=>{$('resetBrand').disabled=true;lottery.identity.suffix.value=title;lottery.identity.renameEvent()},brand:lottery.identity.showBrand,decodeLogo:lottery.identity.branding.decode,download:downloadTemp,validateSettings,validateGame:lottery.validateGame,connect:stage.connectFolder,
   safeToLeave(){
-   if(director.showDesk.confirming||stage.cameraSession.encodingPhotos||stage.cameraSession.finishingMovies||director.crowd?.saving||stage.captures.busy())throw Error('Attendi il completamento dei salvataggi.')
-   if(stage.captures.unconfirmed()&&!confirm('Alcune riprese non sono verificate. Verifica le copie sul disco prima di lasciare la serata. Continuare?'))return false
+   if(director.saving||stage.saving)throw Error('Attendi il completamento dei salvataggi.')
+   if(stage.unconfirmed()&&!confirm('Alcune riprese non sono verificate. Verifica le copie sul disco prima di lasciare la serata. Continuare?'))return false
    return true
   }
  })
- stage.photos.loadFolder()
+ stage.loadFolder()
 }

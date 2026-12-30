@@ -1,6 +1,6 @@
 /* Local protocol prototype. A future transport must authenticate each seat,
    bind its ID outside the message body and expose only live.submit/view. */
-window.StageParticipation=(()=>{
+export const StageParticipation=(()=>{
  const version=1
  const valid=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(id)
  function requireValid(ok){if(!ok)throw Error('Configurazione del turno non valida.')}

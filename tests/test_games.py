@@ -14,8 +14,26 @@ sys.path.pop(0)
 
 def js(code):
     base="""
-    global.window=globalThis
-    for(const f of ['theme-profiles','stage-themes','control-protocol','game-rules','evolution','arena','show-plan','borgo','smorfia'])require('./'+f+'.js')
+    const {StageProfiles}=require('./theme-profiles.js')
+    const {StageThemes}=require('./stage-themes.js')
+    const {StageProtocol}=require('./control-protocol.js')
+    const {StageGames}=require('./game-rules.js')
+    const {StageEvolution}=require('./evolution.js')
+    const {StageArena}=require('./arena.js')
+    const {StagePlan}=require('./show-plan.js')
+    const {StageVillage}=require('./borgo.js')
+    const {StageSmorfia}=require('./smorfia.js')
+    // Build an isolated set of services from alternate catalogue data.
+    function compile(change){
+      const ctx=structuredClone({StageProfiles,StageProtocol})
+      change(ctx.StageProfiles,ctx.StageProtocol.scenes)
+      ctx.StageThemes=require('./stage-themes.js').createThemes(ctx.StageProfiles)
+      ctx.StageGames=require('./game-rules.js').createGames(ctx.StageProtocol)
+      ctx.StageEvolution=require('./evolution.js').createEvolution(ctx.StageGames)
+      ctx.StagePlan=require('./show-plan.js').createPlan({...ctx,StageArena,StageVillage})
+      ctx.Nights=require('./event-store.js').createEventStore(ctx)
+      return ctx
+    }
     const {createRoundController}=require('./round-controller.js')
     const {createRemoteDirector}=require('./remote-director.js')
     const assert=require('node:assert/strict'),P=StagePlan,V=StageVillage
@@ -29,7 +47,8 @@ class Games(unittest.TestCase):
         keys,mobile=js("console.log(JSON.stringify([Object.keys(P.labels),P.mobile]))")
         self.assertCountEqual(keys,tel.SCENES)
         self.assertCountEqual(mobile,[k[4:] for k in tel.ACTIONS if k.startswith('cue-')])
-        self.assertIn(b'window.StageProtocol = ',tel.handset_page())
+        self.assertIn(b'export const StageProtocol = ',tel.handset_page())
+        self.assertNotIn(b'window.StageProtocol',tel.handset_page())
         self.assertIn(b'new Option(sceneNames[k],k)',tel.handset_page())
         self.assertCountEqual(js("console.log(JSON.stringify(Object.keys(P.labels).filter(P.game)))"),tel.ROUNDS)
         self.assertCountEqual(js("console.log(JSON.stringify(P.games))"),tel.GAMES)
@@ -235,15 +254,11 @@ class Games(unittest.TestCase):
 
     def test_round_variants_use_the_same_engine_without_merging_history(self):
         self.assertTrue(js("""
-        const vm=require('node:vm'),fs=require('node:fs')
-        const ctx=vm.createContext({structuredClone,crypto})
-        ctx.window=ctx
-        const load=id=>vm.runInContext(fs.readFileSync(id+'.js','utf8'),ctx)
-        for(const m of ['theme-profiles','stage-themes','control-protocol'])load(m)
-        for(const id of StageGames.rounds){
-          ctx.StageProtocol.scenes['alt-'+id]={...StageProtocol.scenes[id],round:7,quick:false}
-        }
-        for(const m of ['game-rules','evolution','show-plan','event-store'])load(m)
+        const ctx=compile((_,scenes)=>{
+          for(const id of StageGames.rounds){
+            scenes['alt-'+id]={...scenes[id],round:7,quick:false}
+          }
+        })
         const plan=ctx.StagePlan,row=ctx.Nights.create('Prova','2026-12-30','neutral')
         const show=row.show=plan.fresh(plan.setup('neutral'))
         const turns=createRoundController(ctx,show,()=>0),room={}
@@ -280,15 +295,6 @@ class Games(unittest.TestCase):
 
     def test_invalid_module_cannot_replace_a_working_contract(self):
         self.assertTrue(js("""
-        const vm=require('node:vm'),fs=require('node:fs')
-        function compile(change){
-          const ctx=vm.createContext({structuredClone})
-          ctx.window=ctx
-          function load(id){vm.runInContext(fs.readFileSync(id+'.js','utf8'),ctx)}
-          load('theme-profiles');load('control-protocol')
-          change(ctx.StageProfiles,ctx.StageProtocol.scenes)
-          for(const m of ['stage-themes','game-rules','evolution','show-plan'])load(m)
-        }
         compile(()=>{})
         for(const change of [
           p=>p.themes.push({...p.themes[0]}),p=>p.templates[0].theme='assente',

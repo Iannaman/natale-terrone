@@ -20,9 +20,11 @@ I test simulano sette varianti dei motori a turni e una serata con un tema e un 
 
 ## Refactoring della regia
 
-Il punto di avvio è passato da 2.908 righe a meno di 80. La regia carica 48 moduli ES privati. I 33 componenti migrati che prima scrivevano su `window` includono mixer, comandi delle partite, scaletta, ricerca, gestione dei dispositivi, regia separata, effetti video, musica di Lupi e controllo da telefono. La prova dei giochi a turni collega il motore e il telefono a due cataloghi separati nello stesso processo. Il sorteggio cerca esplicitamente gli elementi HTML, anche quelli che compaiono solo dopo un cambio di scena. La prova browser copre il caso in cui altri script occupino gli stessi nomi dei pulsanti.
+La pagina della regia è passata da uno script di 2.908 righe e numerosi script globali a un punto di avvio e 75 moduli ES. Le applicazioni di regia, archivio e diagnostica caricano i servizi con import espliciti. Le pagine Telefono e Pubblico ricevono dal servizio locale il protocollo e le illustrazioni necessari, nello stesso modulo privato della loro interfaccia. Nessuna API del prodotto viene registrata su `window`.
 
-`app.js` apre la serata, gestisce l’eventuale recupero dei servizi di salvataggio e costruisce le sessioni. Prima si crea l’estrazione, poi la proiezione e infine la regia. I collegamenti necessari in senso inverso leggono la sessione corrente quando arriva un comando. L’archivio viene collegato per ultimo, quando sono disponibili tutti i controlli.
+La proiezione offre tre interfacce dedicate. Il sorteggio usa l’ingresso audio e i comandi di avvio. Il salvataggio accede alle operazioni di ripristino e verifica delle copie. La regia legge lo stato della proiezione e dispone di comandi per scene, automatismi, riprese, media e dispositivi. Il monitor riceve una lettura dello stato a ogni aggiornamento. Solo l’anteprima locale usa lo stream. Il telefono riceve una selezione esplicita di dati operativi.
+
+I test verificano che le pagine funzionino senza API globali, che le transizioni blocchino i comandi al momento opportuno e che i servizi di registrazione siano condivisi nella sessione. Se una risorsa di salvataggio non arriva, il caricatore usa un secondo URL con la stessa impronta. Un secondo errore blocca l’apertura della serata. In Sala restano disponibili le prove senza salvataggio.
 
 | Area | Modifica e verifica |
 | --- | --- |
@@ -62,7 +64,7 @@ Il punto di avvio è passato da 2.908 righe a meno di 80. La regia carica 48 mod
 ## Limiti e manutenzione
 
 - In caso di riavvio si può riprendere la partita da appunti privati. Il servizio Live non ripristina automaticamente ruoli, voti o cartelle. Salvare questi dati richiederebbe definire accesso e cancellazione.
-- Il confine di compatibilità è in `runtime-services.js`. Alcune API restano pubbliche per gli script tradizionali e le pagine autonome. I servizi caricabili di nuovo in caso di errore passano dalla procedura di avvio. I moduli della regia usano import nominati. Le interfacce di proiezione e sorteggio sono ancora ampie. Per le nuove funzionalità estendere i componenti specifici senza aggiungere altri riferimenti condivisi.
+- Le sessioni di proiezione e sorteggio restano i componenti più estesi. Le funzionalità future devono usare le interfacce di sessione e mantenere il rilascio delle risorse nello stesso componente che le apre.
 - I video completi rimangono nella scheda finché l’operatore libera le copie verificate.
 - Per una distribuzione commerciale restano aperte la verifica dei diritti su immagini, musica e marchi, la revisione indipendente di rete e dati personali e una procedura di aggiornamento con recupero della versione precedente. L’impronta di build identifica il frontend. Non autentica il pacchetto di installazione.
 - Prima della serata controllare sul portatile il volume reale dei brani, la leggibilità dei premi sul proiettore e il passaggio a narratore con telefoni sul Wi-Fi della sala.

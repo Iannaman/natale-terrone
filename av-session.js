@@ -1,5 +1,5 @@
 /* Explicit, in-memory permission session. Consumers own only their clones. */
-window.StageInputs=function({constraints,notify,ended}){
+export const StageInputs=function({constraints,notify,ended}){
  let source=null,opening=null,serial=0
  const denied=new Set(),waiting=new Set(),used=new Set()
  const devices=['video','audio']

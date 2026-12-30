@@ -9,7 +9,7 @@ class GamesCases:
         p.click('[data-tab=scene]')
         p.click('[data-tile=quiz]')
         p.click('[data-group-link=program]')
-        self.assertEqual(p.locator('[data-game-toggle]').count(),p.evaluate('StagePlan.games.length'))
+        self.assertEqual(p.locator('[data-game-toggle]').count(),p.evaluate('async()=>(await import("./show-plan.js")).StagePlan.games.length'))
         p.uncheck('[data-game-toggle=quiz]')
         p.select_option('[data-tombola-mode]','smorfia')
         p.click('[data-config]')
@@ -28,7 +28,7 @@ class GamesCases:
         r.click('[data-draw]:enabled')
         p.wait_for_selector('.arStage .smorfiaCard svg')
         n=p.inner_text('.arNumbers .latest')
-        self.assertIn(p.evaluate('n=>StageSmorfia.name(n)',int(n)),p.inner_text('.smorfiaCard'))
+        self.assertIn(p.evaluate('async n=>(await import("./smorfia.js")).StageSmorfia.name(n)',int(n)),p.inner_text('.smorfiaCard'))
         r.select_option('[data-board-mode]','simple')
         p.wait_for_selector('.smorfiaCard',state='detached')
         self.assertEqual(p.inner_text('.arNumbers .latest'),n)
@@ -108,7 +108,7 @@ class GamesCases:
         r.click('[data-show-action=podium]')
         self.assertEqual(p.locator('#showScreen .win').count(),3)
         self.assertIn('5 pt',p.text_content('#showScreen'))
-        self.wait_saved("async()=> (await Nights.list())[0]?.show?.history.length===5")
+        self.wait_saved("async ()=>(await (await import('./event-store.js')).Nights.list())[0]?.show?.history.length===5")
         r.close()
         p.reload()
         p.locator('#join').wait_for()
@@ -150,7 +150,8 @@ class GamesCases:
         p.locator('#showScreen:visible').wait_for()
         p.locator('#slidesView:visible').wait_for()
         self.assertTrue(p.is_hidden('#showScreen'))
-        self.assertTrue(p.evaluate("""()=>{
+        self.assertTrue(p.evaluate("""async ()=>{
+          const {StagePlan}=await import('./show-plan.js')
           const s=StagePlan.fresh(StagePlan.setup('neutral'))
           s.steps[0].key='camera'
           try{StagePlan.validate(s,'neutral');return false}catch{return true}
@@ -169,7 +170,7 @@ class GamesCases:
         r.set_default_timeout(10000)
         r.set_viewport_size(dict(width=1024,height=680))
         r.click('[data-layout=simple]')
-        for key in self.p.evaluate('StagePlan.games'):
+        for key in self.p.evaluate('async()=>(await import("./show-plan.js")).StagePlan.games'):
             self.open_game(r,key)
             r.wait_for_selector('[data-game-return]')
             r.click('[data-tab=scene]')
@@ -201,7 +202,7 @@ class GamesCases:
         self.assertTrue(r.is_disabled('[data-draw]'))
         r.select_option('[data-board-mode]','smorfia')
         self.assertEqual(p.locator('.arPrizes .awarded').count(),5)
-        self.wait_saved("async()=> (await Nights.list())[0]?.show?.board?.manual?.[4]?.[1]==='Vincitore 4'")
+        self.wait_saved("async ()=>(await (await import('./event-store.js')).Nights.list())[0]?.show?.board?.manual?.[4]?.[1]==='Vincitore 4'")
         r.close()
         p.reload()
         p.wait_for_selector('#join')
@@ -228,7 +229,7 @@ class GamesCases:
             r.check('[data-village-role='+role+']')
         r.click('[data-village-save]')
         r.locator('[data-village-saved]').filter(has_text='salvati').wait_for()
-        self.wait_saved("async()=> (await Nights.list())[0]?.show?.villageSetup?.names[0]==='Anna privata'")
+        self.wait_saved("async ()=>(await (await import('./event-store.js')).Nights.list())[0]?.show?.villageSetup?.names[0]==='Anna privata'")
         r.close()
         p.reload()
         p.wait_for_selector('#join')
@@ -305,8 +306,8 @@ class GamesCases:
         r.click('[data-show-action=close]')
         r.click('[data-show-action=reveal]')
         p.wait_for_selector('#showScreen .win')
-        self.wait_saved("""async()=> (await Nights.list()).some(row=>
-          row.eventTheme==='aurora' && row.show?.history[0]?.kind==='rapido')""")
+        self.wait_saved("""async ()=>{const {Nights}=await import('./event-store.js');return (await Nights.list()).some(row=>
+          row.eventTheme==='aurora' && row.show?.history[0]?.kind==='rapido')}""")
         r.close()
         p.reload()
         p.wait_for_function("document.documentElement.dataset.stage==='ready'")
@@ -317,9 +318,9 @@ class GamesCases:
 
     def test_p0_desk_unavailable_model_kept_on_save(self):
         p=self.p
-        p.evaluate("""()=>localStorage.setItem('stagebrio-models-v1',JSON.stringify([
+        p.evaluate("""async ()=>localStorage.setItem('stagebrio-models-v1',JSON.stringify([
          {name:'Altro kit',setup:{theme:'assente',steps:[]}},
-         {name:'Serata pronta',setup:StagePlan.setup('birthday')}
+         {name:'Serata pronta',setup:(await import('./show-plan.js')).StagePlan.setup('birthday')}
         ]))""")
         p.click('#nightHome')
         p.click('#newNight')

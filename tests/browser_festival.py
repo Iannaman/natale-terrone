@@ -68,8 +68,8 @@ class FestivalCases:
             r.set_input_files('[data-fest-add]',other)
             r.wait_for_function("document.querySelector('[data-fest-category]').options.length===5")
             self.assertFalse(p.is_visible('#palcoMedia img'))
-            self.wait_saved("async()=> (await Nights.list())[0].settings.festival.fit==='none'")
-            self.assertFalse(p.evaluate("async()=>JSON.stringify((await Nights.list())[0].settings).includes('Applausi')"))
+            self.wait_saved("async ()=>(await (await import('./event-store.js')).Nights.list())[0].settings.festival.fit==='none'")
+            self.assertFalse(p.evaluate("async ()=>JSON.stringify((await (await import('./event-store.js')).Nights.list())[0].settings).includes('Applausi')"))
             r.click('[data-fest-clear]')
             self.assertTrue(r.is_disabled('[data-fest-media]'))
 
@@ -156,7 +156,8 @@ class FestivalCases:
 
     def test_inputs_jpeg_on_disk_after_preview_close(self):
         p=self.p
-        p.evaluate("""async()=>{
+        p.evaluate("""async ()=>{
+          const {Nights}=await import('./event-store.js')
           const dir=await (await navigator.storage.getDirectory()).getDirectoryHandle('Scatti',{create:true})
           await Nights.link((await Nights.list())[0].id,dir)
         }""")
@@ -176,7 +177,8 @@ class FestivalCases:
         p.click('#prepareHome')
         p.click('#tryCam')
         # Reconstruct the expected 10.x stamp on the exact same raw webcam frame.
-        p.evaluate("""()=>{
+        p.evaluate("""async ()=>{
+          const {Gingerbread}=await import('./gingerbread.js')
           const original=HTMLCanvasElement.prototype.toBlob
           HTMLCanvasElement.prototype.toBlob=function(cb,type,...rest){
             if(type==='image/jpeg'&&!window.expectedStamp){
@@ -198,7 +200,8 @@ class FestivalCases:
         p.click('#testShot')
         p.locator('#peripheralState').filter(has_text='Foto verificata su disco in Scatti').wait_for()
         self.assertIn('KB',p.inner_text('#peripheralState'))
-        self.assertTrue(p.evaluate("""async()=>{
+        self.assertTrue(p.evaluate("""async ()=>{
+          const {Nights}=await import('./event-store.js')
           const row=(await Nights.list())[0],dir=await Nights.directory(row.id)
           const file=await (await dir.getFileHandle(row.media[0].name)).getFile()
           const image=await createImageBitmap(file)
@@ -239,8 +242,9 @@ class FestivalCases:
         }""")
         p.wait_for_function("document.querySelector('.whereSave').textContent.includes('Nuova')")
         p.evaluate("finishJPEG()")
-        self.wait_saved("async()=> (await Nights.list())[0].media[1]?.verified===true")
-        self.assertTrue(p.evaluate("""async()=>{
+        self.wait_saved("async ()=>(await (await import('./event-store.js')).Nights.list())[0].media[1]?.verified===true")
+        self.assertTrue(p.evaluate("""async ()=>{
+          const {Nights}=await import('./event-store.js')
           const row=(await Nights.list())[0],root=await navigator.storage.getDirectory()
           const dir=await root.getDirectoryHandle('Scatti')
           if(!(await (await root.getDirectoryHandle('Nuova')).keys().next()).done)return false
@@ -251,7 +255,8 @@ class FestivalCases:
 
     def test_inputs_original_biscotto_pixels(self):
         p=self.p
-        self.assertTrue(p.evaluate("""async()=>{
+        self.assertTrue(p.evaluate("""async ()=>{
+         const {Gingerbread}=await import('./gingerbread.js')
          const original=new Image();original.src='assets/titolo.png';await original.decode()
          await Gingerbread.original.decode()
          const art=Gingerbread.art('Natale Terrone 2026')
@@ -295,13 +300,13 @@ class FestivalCases:
         self.assertEqual(p.evaluate('testInputs.length'),1)
         self.assertEqual(r.input_value('[data-crowd-mode]'),'off')
         self.assertIn('Crowd-hands',result.value.suggested_filename)
-        self.assertEqual(p.evaluate("async()=>CaptureRecovery.fragments.keys((await Nights.list())[0].id)"),[])
+        self.assertEqual(p.evaluate("async ()=>{const {Nights}=await import('./event-store.js');const {CaptureRecovery}=await (await import('./runtime-services.js')).loadMedia();return CaptureRecovery.fragments.keys((await Nights.list())[0].id)}"),[])
         self.has_logo(result.value,True)  # decode an actual video frame via Chromium
         self.assertGreater(result.value.path().stat().st_size,1000)
         self.assertTrue(p.is_visible('#crowdScreen'))
         self.assertTrue(p.is_hidden('#crowdRec'))
         self.assertTrue(p.evaluate("crowdTracks.every(t=>t.readyState==='ended')"))
-        p.wait_for_function('async()=> (await Nights.list())[0].media.length===1')
+        p.wait_for_function('async ()=>(await (await import("./event-store.js")).Nights.list())[0].media.length===1')
         r.keyboard.press('Escape')
         self.assertTrue(p.is_hidden('#crowdScreen'))
 
@@ -343,7 +348,7 @@ class FestivalCases:
         self.assertEqual(r.input_value('[data-crowd-mode]'),'off')
         r.click('[data-game=wave]')
         self.assertEqual(p.evaluate('denials'),1)
-        self.assertEqual(p.evaluate('async()=> (await Nights.list())[0].media.length'),0)
+        self.assertEqual(p.evaluate('async ()=>(await (await import("./event-store.js")).Nights.list())[0].media.length'),0)
         self.assertTrue(p.is_visible('#crowdScreen'))
 
     def test_crowd_effects_all_and_reduced_motion(self):
@@ -548,8 +553,9 @@ class FestivalCases:
 
     def test_festival_event_privacy_and_upgrade(self):
         p=self.p
-        p.wait_for_function('async()=> (await Nights.list())[0]?.settings?.values')
-        p.evaluate("""async()=>{
+        p.wait_for_function('async ()=>(await (await import("./event-store.js")).Nights.list())[0]?.settings?.values')
+        p.evaluate("""async ()=>{
+          const {Nights}=await import('./event-store.js')
           const row=(await Nights.list())[0]
           delete row.settings.festival
           await Nights.write(row)
@@ -568,9 +574,9 @@ class FestivalCases:
         p.press('[data-fest-bpm]','Tab')
         p.uncheck('[data-pool=star]')
         p.select_option('[data-fest-crowd-time]','20')
-        self.wait_saved("""async()=>{const f=(await Nights.list())[0].settings.festival
+        self.wait_saved("""async ()=>{const {Nights}=await import('./event-store.js');const f=(await Nights.list())[0].settings.festival
           return f?.bpm===100&&f.crowdTime===20&&!f.pool.includes('star')}""")
-        self.assertFalse(p.evaluate("async()=>JSON.stringify((await Nights.list())[0].settings).includes('riservato.gif')"))
+        self.assertFalse(p.evaluate("async ()=>JSON.stringify((await (await import('./event-store.js')).Nights.list())[0].settings).includes('riservato.gif')"))
         p.reload()
         p.wait_for_function("document.documentElement.dataset.stage==='ready'")
         p.keyboard.press('r')

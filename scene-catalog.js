@@ -1,4 +1,6 @@
-import { StageGames, StagePlan, StageProtocol } from './runtime-services.js'
+import { StageGames } from './game-rules.js'
+import { StagePlan } from './show-plan.js'
+import { StageProtocol } from './control-protocol.js'
 import { Passage } from './passage.js'
 
 /* Each window has its own cue. Only explicit actions go through the shared show desk. */

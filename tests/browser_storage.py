@@ -32,7 +32,7 @@ class StorageCases:
     def test_stagebrio_startup_error(self):
         p=self.p
         p.route('**/event-store.js*',lambda route:route.fulfill(content_type='application/javascript',
-            body="window.Nights={session:async()=>{throw Error('Archivio in prova')}}"))
+            body="export const Nights={session:async()=>{throw Error('Archivio in prova')}}"))
         p.reload(wait_until='domcontentloaded')
         p.locator('html[data-stage="error"]').wait_for(state='attached')
         p.locator('#boot').filter(has_text='Avvio non riuscito').wait_for()
@@ -96,7 +96,7 @@ class StorageCases:
             p.click('#next')
         self.assertEqual(len(set(names)),2)
         p.locator('#summary:visible').wait_for()
-        p.wait_for_function("async()=> (await Nights.get(new URL(location.href).searchParams.get('serata'))).game?.finished")
+        p.wait_for_function("async ()=>(await (await import('./event-store.js')).Nights.get(new URL(location.href).searchParams.get('serata'))).game?.finished")
         p.reload()
         p.locator('#map.drawList').wait_for()
         self.assertEqual(p.locator('#map div').count(),2)
@@ -140,14 +140,17 @@ class StorageCases:
         p.locator('#join').wait_for()
         self.assertEqual(p.locator('html').get_attribute('data-event-theme'),'birthday')
         self.assertEqual(p.input_value('#momentText'),'Arriva la torta!')
-        self.assertTrue(p.evaluate("""()=>{
+        self.assertTrue(p.evaluate("""async ()=>{
+          const {Nights}=await import('./event-store.js')
           const copy=JSON.parse(Nights.backup(Nights.create('Festa','2027-01-10','neutral')))
           copy.eventTheme='unknown'
           try{Nights.unpack(copy);return false}catch{return true}
         }"""))
 
     def test_theme_live_message_isolation(self):
-        result=self.p.evaluate("""()=>{
+        result=self.p.evaluate("""async ()=>{
+          const {StageBrio}=await import('./stagebrio.js')
+          const {StageParticipation}=await import('./participation.js')
           const {live,arena}=StageParticipation.create('a')
           for(let i=0;i<60;i++)arena.register('p'+i,'team')
           const round=arena.open(['A','B'],60000)
@@ -165,7 +168,8 @@ class StorageCases:
             ['A','B'],['options','phase','remainingMs','room','round','version'],dict(version=1,phase='idle')])
 
     def test_theme_arena_timing_and_score(self):
-        result=self.p.evaluate("""()=>{
+        result=self.p.evaluate("""async ()=>{
+          const {StageParticipation}=await import('./participation.js')
           let t=0
           const {live,arena}=StageParticipation.create('arena',()=>t)
           arena.register('a','blue');arena.register('b','red')
@@ -200,7 +204,7 @@ class StorageCases:
         desk.locator('[data-show-action=round]').first.click()
         desk.locator('[data-show-action=answer]').nth(1).click()
         desk.click('[data-show-action=close]')
-        self.wait_saved("async()=> (await Nights.get(new URL(location.href).searchParams.get('serata')||localStorage.getItem('nt-11-active')))?.show?.round?.phase==='closed'")
+        self.wait_saved("async ()=>(await (await import('./event-store.js')).Nights.get(new URL(location.href).searchParams.get('serata')||localStorage.getItem('nt-11-active')))?.show?.round?.phase==='closed'")
 
     def test_p0_storage_script_retry(self):
         p=self.p
@@ -216,18 +220,18 @@ class StorageCases:
         p.wait_for_function("document.documentElement.dataset.stage==='ready'",timeout=15000)
         self.assertEqual(len(attempts),2)
         self.assertIn('retry=1',attempts[-1])
-        self.assertTrue(p.evaluate("typeof CaptureRecovery.stillSaved==='function'"))
+        self.assertTrue(p.evaluate("async()=>typeof (await (await import('./runtime-services.js')).loadMedia()).CaptureRecovery.stillSaved==='function'"))
         self.assertEqual(p.evaluate('testInputs'),[])
 
     def test_p0_storage_unavailable_blocks_probe(self):
         p=self.p
-        self.wait_saved("async()=>!!(await Nights.list())[0]?.settings")
-        original=p.evaluate("async()=> (await Nights.list())[0].id")
+        self.wait_saved("async ()=>!!(await (await import('./event-store.js')).Nights.list())[0]?.settings")
+        original=p.evaluate("async ()=>(await (await import('./event-store.js')).Nights.list())[0].id")
         p.route('**/recovery.js*',lambda route:route.abort())
         p.reload(wait_until='domcontentloaded')
         p.locator('#boot').filter(has_text='Modulo di salvataggio non disponibile').wait_for()
         self.assertEqual(p.get_attribute('html','data-stage'),'error')
-        self.assertEqual(p.evaluate("async()=> (await Nights.list()).map(r=>r.id)"),[original])
+        self.assertEqual(p.evaluate("async ()=>{const {Nights}=await import('./event-store.js');return (await Nights.list()).map(r=>r.id)}"),[original])
         self.open_sala()
         self.assertTrue(p.is_visible('#storageMissing'))
         self.assertTrue(p.is_disabled('#files'))
@@ -237,8 +241,9 @@ class StorageCases:
     def test_p0_pages_upgrade_from_r3(self):
         # The public site runs under a repository subdirectory, without the kit.
         p=self.p
-        self.wait_saved("async()=>!!(await Nights.list())[0]?.settings")
-        event_id=p.evaluate("""async()=>{
+        self.wait_saved("async ()=>!!(await (await import('./event-store.js')).Nights.list())[0]?.settings")
+        event_id=p.evaluate("""async ()=>{
+          const {Nights}=await import('./event-store.js')
           const row=(await Nights.list())[0]
           delete row.show;delete row.eventTheme;delete row.settings.eventTheme
           delete row.settings.values.momentText
@@ -255,14 +260,16 @@ class StorageCases:
         self.assertEqual(p.text_content('#result h1'),'Ada')
         self.assertEqual(p.get_attribute('html','data-event-theme'),'natale')
         self.assertTrue(p.evaluate("base=>[...document.scripts].filter(n=>n.src).every(n=>n.src.startsWith(base))",prefix))
-        self.assertEqual(p.evaluate("async id=>(await Nights.get(id)).game.order",event_id),[2,0])
+        self.assertEqual(p.evaluate("async id=>(await (await import('./event-store.js')).Nights.get(id)).game.order",event_id),[2,0])
         self.assertEqual(p.evaluate('testInputs'),[])
 
     def test_p0_rescue_bad_plan_preserves_original(self):
         import json
         p=self.open_theme('birthday')
-        self.wait_saved("async()=>!!(await Nights.get(localStorage.getItem('nt-11-active')))?.settings")
-        source=p.evaluate("""async()=>{
+        self.wait_saved("async ()=>!!(await (await import('./event-store.js')).Nights.get(localStorage.getItem('nt-11-active')))?.settings")
+        source=p.evaluate("""async ()=>{
+          const {Nights}=await import('./event-store.js')
+          const {CaptureRecovery}=await (await import('./runtime-services.js')).loadMedia()
           const row=await Nights.get(localStorage.getItem('nt-11-active'))
           row.settings.guests=[{name:'Ada',pic:'',present:true},{name:'Bruno',pic:'',present:true}]
           row.settings.values.hallKiss=true
@@ -288,6 +295,8 @@ class StorageCases:
         p.wait_for_function('previous=>location.href!==previous',arg=previous)
         p.wait_for_selector('#join')
         state=p.evaluate("""async id=>{
+          const {Nights}=await import('./event-store.js')
+          const {CaptureRecovery}=await (await import('./runtime-services.js')).loadMedia()
           const before=await Nights.get(id),copy=await Nights.get(localStorage.getItem('nt-11-active'))
           return [before.show.steps[0].key,before.settings.values.hallKiss,
            copy.show.steps[0].key,copy.recovered,copy.eventTheme,copy.settings.guests.length,
@@ -301,7 +310,8 @@ class StorageCases:
         p=self.p
         r=self.show_desk()
         self.close_quiz(r)
-        source=p.evaluate("""async()=>{
+        source=p.evaluate("""async ()=>{
+          const {Nights}=await import('./event-store.js')
           const row=(await Nights.list())[0]
           row.title='Regia principale';row.show.round.answers[0]=0
           return (await Nights.write(row)).id
@@ -323,6 +333,8 @@ class StorageCases:
         r.click('[data-show-action=reveal]')
         p.wait_for_selector('#showScreen .win')
         state=p.evaluate("""async id=>{
+          const {StagePlan}=await import('./show-plan.js')
+          const {Nights}=await import('./event-store.js')
           const original=await Nights.get(id),copy=await Nights.get(localStorage.getItem('nt-11-active'))
           return [original.title,original.show.round.answers[0],original.show.history.length,
              copy.show.round.answers[0],copy.show.history.length,StagePlan.scores(copy.show)]
@@ -333,8 +345,10 @@ class StorageCases:
     def test_p0_cleanup_rechecks_disk_and_restages(self):
         p=self.p
         p.on('dialog',lambda d:d.accept())
-        self.wait_saved("async()=>!!(await Nights.list())[0]?.settings")
-        p.evaluate("""async()=>{
+        self.wait_saved("async ()=>!!(await (await import('./event-store.js')).Nights.list())[0]?.settings")
+        p.evaluate("""async ()=>{
+          const {Nights}=await import('./event-store.js')
+          const {CaptureRecovery}=await (await import('./runtime-services.js')).loadMedia()
           const row=(await Nights.list())[0],root=await navigator.storage.getDirectory()
           const dir=await root.getDirectoryHandle('Foto',{create:true})
           await Nights.link(row.id,dir)
@@ -348,7 +362,8 @@ class StorageCases:
         p.click('#desk [data-act="media"]')
         p.click('#retryMedia')
         p.locator('#mediaReport').filter(has_text='Verificate su disco: 3').wait_for()
-        p.evaluate("""async()=>{
+        p.evaluate("""async ()=>{
+          const {Nights}=await import('./event-store.js')
           const dir=await Nights.directory((await Nights.list())[0].id)
           await dir.removeEntry('absent.jpg')
           const out=await (await dir.getFileHandle('changed.jpg')).createWritable()
@@ -358,7 +373,9 @@ class StorageCases:
         p.locator('#mediaReport').filter(has_text='Copie liberate: 1 · Conservate: 2').wait_for()
         self.assertEqual(p.locator('#savedTakes a').count(),2)
         self.assertTrue(p.is_disabled('#freeMedia'))
-        result=p.evaluate("""async()=>{
+        result=p.evaluate("""async ()=>{
+          const {Nights}=await import('./event-store.js')
+          const {CaptureRecovery}=await (await import('./runtime-services.js')).loadMedia()
           const row=(await Nights.list())[0],dir=await Nights.directory(row.id)
           const staged=await CaptureRecovery.pending(row.id)
           return [row.media.filter(m=>m.verified).map(m=>m.name),await Promise.all(staged.map(async m=>[m.name,await m.blob.text()])),
@@ -387,7 +404,7 @@ class StorageCases:
         r.locator('[data-pane=show] [data-note]').filter(has_text='Esito sospeso').wait_for()
         self.assertTrue(p.is_hidden('#nightAlert'))
         self.assertFalse(p.is_visible('#showScreen .win'))
-        self.assertEqual(p.evaluate("async()=> (await Nights.list())[0].show.history"),[])
+        self.assertEqual(p.evaluate("async ()=>(await (await import('./event-store.js')).Nights.list())[0].show.history"),[])
         with p.expect_download() as save:
             r.click('[data-show-action=backup]')
         state=json.loads(save.value.path().read_bytes())['show']
@@ -397,7 +414,7 @@ class StorageCases:
         p.evaluate('window.allowArena=true')
         r.evaluate("""()=>{const b=document.querySelector('[data-show-action=reveal]');b.click();b.click()}""")
         p.wait_for_selector('#showScreen .win')
-        self.assertEqual(p.evaluate("async()=> (await Nights.list())[0].show.history.length"),1)
+        self.assertEqual(p.evaluate("async ()=>(await (await import('./event-store.js')).Nights.list())[0].show.history.length"),1)
         self.assertIn('Verde · 1',r.text_content('[data-pane=show]'))
         r.close()
 
@@ -405,13 +422,13 @@ class StorageCases:
         p=self.p
         r=self.show_desk()
         self.close_quiz(r)
-        p.evaluate("async()=>{const row=(await Nights.list())[0];row.title='Altra regia';await Nights.write(row)}")
+        p.evaluate("async ()=>{const {Nights}=await import('./event-store.js');const row=(await Nights.list())[0];row.title='Altra regia';await Nights.write(row)}")
         r.click('[data-show-action=reveal]')
         r.locator('[data-pane=show] [data-note]').filter(has_text='Esito sospeso').wait_for()
         r.locator('[data-storage]').filter(has_text='altra scheda').wait_for(state='attached')
         self.assertTrue(p.is_hidden('#nightAlert'))
         self.assertEqual(p.locator('#showScreen .win').count(),0)
-        self.assertEqual(p.evaluate("async()=>{const row=(await Nights.list())[0];return [row.title,row.show.history.length]}"),['Altra regia',0])
+        self.assertEqual(p.evaluate("async ()=>{const {Nights}=await import('./event-store.js');const row=(await Nights.list())[0];return [row.title,row.show.history.length]}"),['Altra regia',0])
         r.close()
 
     def test_p0_arena_midnight_reopen(self):
@@ -421,7 +438,7 @@ class StorageCases:
         p=self.open_theme('birthday')
         r=self.show_desk()
         self.close_quiz(r)
-        before=p.evaluate("async()=>{const row=await Nights.get(new URL(location.href).searchParams.get('serata'));return [row.id,row.day]}")
+        before=p.evaluate("async ()=>{const {Nights}=await import('./event-store.js');const row=await Nights.get(new URL(location.href).searchParams.get('serata'));return [row.id,row.day]}")
         p.clock.set_fixed_time(datetime(2026,12,25,23,0,10,tzinfo=timezone.utc))
         self.assertEqual(p.evaluate('new Date().getHours()'),0)
         r.close()
@@ -432,7 +449,7 @@ class StorageCases:
         p.wait_for_selector('#showScreen:visible h2')
         r.click('[data-show-action=reveal]')
         p.wait_for_selector('#showScreen .win')
-        self.assertEqual(p.evaluate("async id=>{const row=await Nights.get(id);return [row.id,row.day,row.show.history.length]}",before[0]),[*before,1])
+        self.assertEqual(p.evaluate("async id=>{const {Nights}=await import('./event-store.js');const row=await Nights.get(id);return [row.id,row.day,row.show.history.length]}",before[0]),[*before,1])
         r.close()
         p.reload()
         p.wait_for_selector('#join')
@@ -471,7 +488,8 @@ class StorageCases:
 
     def test_p0_revoked_folder_without_prompt(self):
         p=self.p
-        p.evaluate("""async()=>{
+        p.evaluate("""async ()=>{
+          const {Nights}=await import('./event-store.js')
           const root=await navigator.storage.getDirectory()
           const dir=await root.getDirectoryHandle('Riservato',{create:true})
           await Nights.link((await Nights.list())[0].id,dir)
@@ -519,7 +537,7 @@ class StorageCases:
         p.keyboard.press('Alt+b')
         self.assertTrue(p.is_hidden('[data-blackout]'))
         self.assertFalse(p.is_visible('#take'))
-        self.assertEqual(p.evaluate("async()=> (await Nights.list())[0].media.length"),0)
+        self.assertEqual(p.evaluate("async ()=>(await (await import('./event-store.js')).Nights.list())[0].media.length"),0)
 
     def test_p0_completed_movie_survives_blackout(self):
         p=self.p
@@ -540,23 +558,23 @@ class StorageCases:
         with p.expect_download() as video:
             p.evaluate('()=>{deliverClip();deliverClip()}')
         self.assertGreater(video.value.path().stat().st_size,100)
-        self.wait_saved("async()=> (await Nights.list())[0].media.length===1")
-        self.assertEqual(p.evaluate("async()=> (await CaptureRecovery.pending((await Nights.list())[0].id)).length"),1)
-        self.assertEqual(p.evaluate("async()=>CaptureRecovery.fragments.keys((await Nights.list())[0].id)"),[])
+        self.wait_saved("async ()=>(await (await import('./event-store.js')).Nights.list())[0].media.length===1")
+        self.assertEqual(p.evaluate("async ()=>{const {Nights}=await import('./event-store.js');const {CaptureRecovery}=await (await import('./runtime-services.js')).loadMedia();return (await CaptureRecovery.pending((await Nights.list())[0].id)).length}"),1)
+        self.assertEqual(p.evaluate("async ()=>{const {Nights}=await import('./event-store.js');const {CaptureRecovery}=await (await import('./runtime-services.js')).loadMedia();return CaptureRecovery.fragments.keys((await Nights.list())[0].id)}"),[])
 
     def test_p0_fragments_survive_lost_recorder_and_stay_private(self):
         """Close a recorder's page before onstop. Its Web Lock must die with it."""
         import zipfile
         p=self.p
-        self.wait_saved("async()=>!!(await Nights.list())[0]?.settings")
+        self.wait_saved("async ()=>!!(await (await import('./event-store.js')).Nights.list())[0]?.settings")
         event_id=p.evaluate("localStorage.getItem('nt-11-active')")
         # No camera or visibility listener in this isolated writer. Simulate a
         # terminated producer without relying on process-crash timing in CI.
         writer=self.context.new_page()
         writer.goto(self.base+'archivio.html')
-        for script in ('recovery.js','recording-journal.js'):
-            writer.add_script_tag(url=self.base+script)
         writer.evaluate("""async id=>{
+          const {CaptureRecovery}=await (await import('./runtime-services.js')).loadMedia()
+          const {RecordingJournal}=await import('./recording-journal.js')
           const storage=CaptureRecovery.fragments
           const journal=RecordingJournal.create({id,storage,locks:navigator.locks,warn:console.warn})
           window.interrupted=journal.begin()
@@ -564,11 +582,14 @@ class StorageCases:
           interrupted.append(new Blob(['-middle']),'video/webm')
         }""",event_id)
         writer.wait_for_function("""async id=>{
+          const {CaptureRecovery}=await (await import('./runtime-services.js')).loadMedia()
           const s=CaptureRecovery.fragments
           const [key]=await s.keys(id)
           return !!key&&(await s.read(id,key)).length===2
         }""",arg=event_id,timeout=10000)
         self.assertEqual(p.evaluate("""async id=>{
+          const {CaptureRecovery}=await (await import('./runtime-services.js')).loadMedia()
+          const {RecordingJournal}=await import('./recording-journal.js')
           const storage=CaptureRecovery.fragments
           const reader=RecordingJournal.create({id,storage,locks:navigator.locks})
           return [(await reader.restore()).length,(await CaptureRecovery.pending(id)).length]
@@ -594,17 +615,19 @@ class StorageCases:
         with zipfile.ZipFile(album.value.path()) as z:
             self.assertEqual(z.read(save.value.suggested_filename),b'header-middle')
         self.assertEqual(p.evaluate("""async id=>{
+          const {Nights}=await import('./event-store.js')
           const row=await Nights.get(id)
           return [row.media.length,JSON.parse(Nights.backup(row)).media.length]
         }""",event_id),[0,0])
         p.once('dialog',lambda dialog:dialog.accept())
         p.click('#clearPartials')
         p.wait_for_selector('#partialMedia',state='hidden')
-        self.assertEqual(p.evaluate('id=>CaptureRecovery.fragments.keys(id)',event_id),[])
+        self.assertEqual(p.evaluate('async id=>(await (await import("./runtime-services.js")).loadMedia()).CaptureRecovery.fragments.keys(id)',event_id),[])
 
     def test_p0_fragments_promote_atomically_and_isolate_events(self):
         p=self.p
-        result=p.evaluate("""async()=>{
+        result=p.evaluate("""async ()=>{
+          const {CaptureRecovery}=await (await import('./runtime-services.js')).loadMedia()
           const log=CaptureRecovery.fragments,blob=new Blob(['chunk'])
           for(const id of ['one','two']){
             await log.append(id,'a',{seq:0,blob})
@@ -633,16 +656,20 @@ class StorageCases:
         p.click('#runSlides')
         p.click('#manualVideo')
         p.wait_for_selector('#take.red')
-        p.wait_for_function("""async()=>{
+        p.wait_for_function("""async ()=>{
+          const {CaptureRecovery}=await (await import('./runtime-services.js')).loadMedia()
           const id=localStorage.getItem('nt-11-active')
           return (await CaptureRecovery.fragments.keys(id)).length===1
         }""",timeout=9000)
         p.click('#abortTake')
-        p.wait_for_function("""async()=>{
+        p.wait_for_function("""async ()=>{
+          const {CaptureRecovery}=await (await import('./runtime-services.js')).loadMedia()
           const id=localStorage.getItem('nt-11-active')
           return !(await CaptureRecovery.fragments.keys(id)).length
         }""")
-        self.assertEqual(p.evaluate("""async()=>{
+        self.assertEqual(p.evaluate("""async ()=>{
+          const {Nights}=await import('./event-store.js')
+          const {CaptureRecovery}=await (await import('./runtime-services.js')).loadMedia()
           const id=localStorage.getItem('nt-11-active')
           return [(await CaptureRecovery.pending(id)).length,(await Nights.get(id)).media.length]
         }"""),[0,0])

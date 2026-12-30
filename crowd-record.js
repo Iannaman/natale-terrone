@@ -1,5 +1,5 @@
 /* Record the physical camera only. Screen captures and game text never enter the source. */
-window.CrowdRecorder=function({getVideo,getAudio,compose,save,explain,warn,journal}){
+export const CrowdRecorder=function({MovieRecorder,getVideo,getAudio,compose,save,explain,warn,journal}){
  const screen=document.getElementById('crowdScreen'),badge=document.getElementById('crowdRec')
  let mode='off',sound=false,game=null,current=null,report='',writing=0
  function clear(t){

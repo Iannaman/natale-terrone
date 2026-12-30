@@ -123,8 +123,8 @@ footer{color:#aec8dd;font-size:12px;text-align:center}
  <button type="button" id="forget" hidden>Dimentica il posto su questo telefono</button>
 </main>
 <footer>Nessun account · Nessuna ripresa dal telefono<br>StageBrio Live · 11.8 Beta 1</footer>
-<!--smorfia-->
-<script>
+<script type="module">
+/*smorfia*/
 const q=s=>document.querySelector(s),key='sb-live-seat'
 const receiptKey='sb-live-receipt'
 let lobby='',receipt=null,failures=0,uncertain='',ready=false
@@ -214,7 +214,7 @@ function ticket(data){
  q('#prize').textContent=''
  q('#symbol').replaceChildren()
  if(!b)return
- if(b.smorfia)window.StageSmorfia?.render(q('#symbol'),b.drawn.at(-1))
+ if(b.smorfia&&typeof StageSmorfia!=='undefined')StageSmorfia.render(q('#symbol'),b.drawn.at(-1))
  const last=b.drawn.at(-1),hits=new Set(b.drawn)
  q('#drawn').textContent=b.drawn.length+' / 90 estratti'
  q('#lastBall b').textContent=last||'–'

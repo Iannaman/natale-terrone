@@ -1,5 +1,8 @@
+import { StagePlan } from './show-plan.js'
+import { StageThemes } from './stage-themes.js'
+
 /* IndexedDB contains local metadata and profile photos. Captures stay on disk. */
-window.Nights = (() => {
+export function createEventStore({StagePlan,StageThemes}){
   const DB = 'nt-serate-v11'
   const LAST = 'nt-11-active'
   const FORMAT = 'nt-backup-11.0'
@@ -244,4 +247,6 @@ window.Nights = (() => {
     return {row,memory,start,dirty,flush,confirmRound:()=>flush(true),go,status,get conflict(){return conflict},get leaving(){return leaving}}
   }
   return {get,list,write,link,directory,create,duplicate,backup,unpack,recover,today,validDay,session}
-})()
+}
+
+export const Nights=createEventStore({StagePlan,StageThemes})

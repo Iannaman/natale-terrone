@@ -6,8 +6,12 @@ from test_runtime import exercise
 
 def run_case(code):
     exercise("""
-        for(const name of ['movie-recorder','recording-journal','capture-archive','album-export'])
-          require('./'+name+'.js')
+        const {MovieRecorder}=require('./movie-recorder.js')
+        const {RecordingJournal}=require('./recording-journal.js')
+        const {CaptureArchive}=require('./capture-archive.js')
+        const {MediaJobs}=require('./media-jobs.js')
+        const {createAlbumExport}=require('./album-export.js')
+        const AlbumExport=createAlbumExport(MediaJobs)
         const held=new Set(),warnings=[],parts=new Map()
         const locks={async request(id,options,fn){
           assert.equal(options.ifAvailable,true)

@@ -13,7 +13,6 @@ spec.loader.exec_module(catalog)
 def exercise(code):
     script = """
     global.window=globalThis
-    require('./av-session.js')
     const assert=require('node:assert/strict')
     function deferred(){
       let resolve,reject
@@ -32,10 +31,9 @@ def exercise(code):
 
 class RuntimeTests(unittest.TestCase):
     def test_release_graph_and_entrypoints(self):
-        import graphlib
-        graph = catalog.SCRIPTS | catalog.SALA
-        self.assertEqual(len(catalog.FILES), len(set(catalog.FILES)))
-        self.assertEqual(set(graphlib.TopologicalSorter(graph).static_order()), set(graph))
+        self.assertEqual(len(catalog.FILES),len(set(catalog.FILES)))
+        for page,name in catalog.ENTRY_POINTS.items():
+            catalog.validate_order(page,[name+'.js'])
         for page, files in [
             ('archivio.html', ['control-protocol.js','evolution.js','evolution.js']),
             ('archivio.html', ['evolution.js','control-protocol.js']),
@@ -62,24 +60,22 @@ class RuntimeTests(unittest.TestCase):
             source('first', "export const start=1")
             source('second', "export const run=1")
             with self.assertRaisesRegex(ValueError, 'Unreachable'):
-                build.validate_modules(root)
+                build.validate_modules(root, ['app'])
             source('first', "import { unknown } from './second.js'", "export const start=1")
             with self.assertRaisesRegex(ValueError, 'missing exports'):
-                build.validate_modules(root)
+                build.validate_modules(root, ['app'])
             source('first', "import { run } from './second.js'", "export const start=run")
-            build.validate_modules(root)
+            build.validate_modules(root, ['app'])
             source('second', "import { start } from './first.js'", "export const run=start")
             with self.assertRaises(graphlib.CycleError):
-                build.validate_modules(root)
+                build.validate_modules(root, ['app'])
             source('second', "import { item } from '../private.js'", "export const run=item")
             with self.assertRaisesRegex(ValueError, 'unexpected module'):
-                build.validate_modules(root)
+                build.validate_modules(root, ['app'])
 
     def test_private_modules_load_without_dom_or_global_registration(self):
         import json
         exercise("""
-        for(const file of ['control-protocol','game-rules','theme-profiles','stage-themes',
-                           'arena','evolution','show-plan'])require('./'+file+'.js')
         const before=new Set(Reflect.ownKeys(window))
         for(const file of """ + json.dumps(catalog.MODULES) + """){
           const api=await import('./'+file+'.js')
@@ -108,10 +104,62 @@ class RuntimeTests(unittest.TestCase):
             html = entry.read_text(encoding='utf-8')
             self.assertLess(html.index('type="importmap"'),html.index('type="module"'))
             imports = json.loads(re.search(r'<script type="importmap">(.*?)</script>',html)[1])['imports']
-            self.assertEqual(set(imports), {'./'+name+'.js' for name in catalog.MODULES})
+            self.assertEqual({key for key in imports if '?' not in key}, {'./'+name+'.js' for name in catalog.MODULES})
+            self.assertIn('./recovery.js?retry=1',imports)
             for path, target in imports.items():
-                digest = hashlib.sha256((folder/path).read_bytes()).hexdigest()[:12]
-                self.assertEqual(target, path+'?v=test&h='+digest)
+                file, _, retry = path.partition('?')
+                digest = hashlib.sha256((folder/file).read_bytes()).hexdigest()[:12]
+                self.assertEqual(target, file+'?v=test&h='+digest+('&'+retry if retry else ''))
+
+    def test_projection_state_tracks_transitions_without_leaking_session_objects(self):
+        exercise("""
+        const {createProjectionState}=require('./projection-state.js')
+        const source={live:false,inHall:false,playing:false,pending:false,take:null,alarm:false,
+                      countdown:false,scheduled:false,name:id=>'Test '+id}
+        const state=createProjectionState(source)
+        assert.equal(Object.isFrozen(state),true)
+        assert.equal(state.scene,'')
+        assert.equal(state.locked,false)
+        source.live=true
+        assert.equal(state.scene,'slides')
+        source.inHall=true
+        assert.equal(state.scene,'hall')
+        source.pending=true
+        assert.equal(state.locked,true)
+        assert.equal(state.busy,false)
+        source.pending=false
+        source.scheduled=true
+        assert.equal(state.locked,false)
+        for(const flag of ['countdown','alarm','playing']){
+          source[flag]=true
+          assert.equal(state.locked,true)
+          source[flag]=false
+        }
+        source.take={kind:'video',stream:{private:true}}
+        assert.equal(state.capturing,true)
+        assert.equal(state.recording,false)
+        assert.equal(state.activity,'Test video')
+        source.take.recorder={}
+        assert.equal(state.recording,true)
+        assert.equal(state.busy,true)
+        assert.ok(!JSON.stringify(state).includes('private'))
+        source.take=null
+        assert.equal(state.locked,false)
+        assert.equal(state.activity,'')
+        """)
+
+    def test_recovery_loader_shares_its_media_services(self):
+        exercise("""
+        const {loadStorage,loadMedia}=require('./runtime-services.js')
+        const [first,second,probe]=await Promise.all([loadStorage(),loadStorage(),loadMedia()])
+        for(const key of ['MovieRecorder','CaptureRecovery','MediaJobs']){
+          assert.equal(first[key],second[key])
+          assert.equal(second[key],probe[key])
+        }
+        assert.equal(probe.CapturePanel,undefined)
+        assert.equal(probe.RecordingJournal,undefined)
+        assert.equal(typeof first.CapturePanel.create,'function')
+        """)
 
     def test_capture_clock_handles_stale_deadlines_and_rechecks_at_fire(self):
         exercise("""
@@ -168,6 +216,7 @@ class RuntimeTests(unittest.TestCase):
             getUserMedia(){calls++;return request.promise}
         }},configurable:true})
         const track=kind=>({kind,readyState:'live',stop(){this.readyState='ended'},addEventListener(){}})
+        const {StageInputs}=require('./av-session.js')
         const inputs=StageInputs({constraints:()=>({video:true,audio:true}),notify(){},ended(){}})
         const camera=track('video')
         const starting=inputs.start()

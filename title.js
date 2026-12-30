@@ -1,6 +1,8 @@
+import { Gingerbread } from './gingerbread.js'
+
 // The event name belongs to the session. Store only its formatting and visibility.
 // Offsets match HTML input selections (UTF-16), expanded to grapheme boundaries.
-window.EventTitle = (() => {
+export const EventTitle = (() => {
   const fonts = {
     elegant:['Elegante','Georgia, serif','italic 700'],
     roman:['Classico','"Times New Roman", serif','700'],

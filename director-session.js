@@ -1,9 +1,14 @@
-import { CrowdRecorder, DrawSession, EventTitle, Nights, StageBrio, StageGames, StagePlan, StageProtocol } from './runtime-services.js'
+import { DrawSession } from './draw-session.js'
+import { EventTitle } from './title.js'
+import { Nights } from './event-store.js'
+import { StageBrio } from './stagebrio.js'
+import { StageGames } from './game-rules.js'
+import { StagePlan } from './show-plan.js'
+import { StageProtocol } from './control-protocol.js'
 import { createRemoteDirector } from './remote-director.js'
 import { Passage, PassagePlayer } from './passage.js'
 import { DirectorUI } from './regia.js'
 import { LiveGuest } from './live-guest.js'
-import { StageFestival } from './festival.js'
 import { DeskControl } from './desk-control.js'
 import { LiveAudience } from './audience.js'
 import { SceneCatalog } from './scene-catalog.js'
@@ -20,37 +25,26 @@ export function createDirector(night,lottery,stage){
  // La finestra separata controlla la stessa sessione. Nessuna seconda acquisizione.
  const root=document.documentElement,desk=$('desk'),board=desk.querySelector('.console')
  let remote=null,remoteBoard=null,manualHide=false
- const crowd=CrowdRecorder({
-  getVideo:()=>stage.inputs.get({video:stage.camConstraints(),audio:false},true),
-  getAudio:()=>stage.hallStream?.getAudioTracks().find(t=>t.readyState==='live'),
-  compose:take=>lottery.backingPlayer.mixer.record(lottery.audio,stage.cameraSession.movieSource(take),take),
-  journal:stage.captures.journal,
-  save:(blob,label,ext,key)=>stage.saveTake(blob,label,ext,null,true,stage.captures.folder,key),
-  explain:stage.inputs.describe,warn:stage.camNotice
- })
- const festival=StageFestival({
-  crowd,
-  view:stage.view,mixer:lottery.backingPlayer.mixer,choose,localDesk:desk,held:stage.held,
+ const crowd=stage.camera.createCrowd()
+ const festival=stage.scenes.createFestival({
+  crowd,choose,localDesk:desk,
   blocked:()=>{
    if(lottery.backingPlayer.mixer.black)return 'Ripristina la proiezione.'
-   if(stage.view.hidden||!stage.inHall)return 'Avvia la Giostra per andare in onda.'
+   if(!stage.state.live||!stage.state.inHall)return 'Avvia la Giostra per andare in onda.'
    if(guest?.active)return 'Prima disconnetti Live Guest.'
-   if(document.hidden||!stage.canProject()||document.querySelector('dialog[open]:not(#desk)'))return 'Attendi la fine dell’attività.'
+   if(document.hidden||!stage.scenes.canProject()||document.querySelector('dialog[open]:not(#desk)'))return 'Attendi la fine dell’attività.'
    return ''
   },
-  begin:()=>{stage.capturePlan.pause();stage.pauseAlbum();expandTools(false)},
-  end:()=>{if(stage.inHall&&!desk.open){stage.resumeAlbum();stage.planTake()}},
+  begin:()=>{stage.scenes.hold();expandTools(false)},
+  end:()=>{if(stage.state.inHall&&!desk.open){stage.scenes.resume()}},
   changed:()=>night.nt.dirty(),
   automation:()=>{
-   if(!stage.inHall)return
-   if(showDesk?.active)stage.pauseAuto()
-   if(!stage.autoEnabled())stage.setAutoPaused(false)
-   stage.hallButtons()
-   $('toggleAuto').hidden=!stage.autoEnabled()||!!stage.priorTimer
-   $('toggleAuto').setAttribute('aria-pressed',String(stage.autoEnabled()))
+   if(!stage.state.inHall)return
+   if(showDesk?.active)stage.automation.pauseAuto()
+   stage.automation.refresh()
   }
  })
- for(const [id,g] of Object.entries(stage.games)){
+ for(const [id,g] of Object.entries(stage.camera.games)){
   const b=document.createElement('button');b.dataset.act='cam-'+id;b.textContent=g.name+(g.key?' · '+g.key:'')
   board.querySelector('[data-games]').append(b)
  }
@@ -62,14 +56,14 @@ export function createDirector(night,lottery,stage){
  $('moreLive').onclick=()=>expandTools(!$('slideTools').classList.contains('expanded'))
  function hideCommands(hide){
   manualHide=hide;root.classList.toggle('clean',hide)
-  if(!hide)stage.controls()
+  if(!hide)stage.scenes.controls()
  }
  function openDesk(){
   if(lottery.backingPlayer.mixer.black&&!remoteBoard)return
   if(remote&&!remote.closed){remote.focus();return}
   if(desk.open){board.closeOptions?.(false);desk.close();return}
-  if(document.querySelector('dialog[open]')||stage.reel.active||stage.cameraSession.currentTake||lottery.karaoke.singing||!lottery.groupBox.hidden)return
-  stage.capturePlan.pause();clearTimeout(lottery.timer);stage.pauseAlbum();desk.showModal();monitor.refreshDesk(board)
+  if(document.querySelector('dialog[open]')||stage.state.playing||stage.state.capturing||lottery.karaoke.singing||!lottery.groupBox.hidden)return
+  stage.scenes.hold();desk.showModal();monitor.refreshDesk(board)
  }
  $('deskLive').onclick=$('deskHome').onclick=openDesk
  // The start panel follows the existing home, including the historic theme.
@@ -79,14 +73,14 @@ export function createDirector(night,lottery,stage){
   if($('nights').open)$('newNight').click()
  }
  $('startResume').onclick=()=>$('nightHome').click()
- $('startDemo').onclick=()=>stage.demoMenu()
- $('startCheck').onclick=()=>stage.openDevices()
- desk.onclose=()=>{stage.controls();if(!document.querySelector('dialog[open]')){stage.resumeAlbum();stage.planTake();lottery.schedule()}}
+ $('startDemo').onclick=()=>stage.scenes.demoMenu()
+ $('startCheck').onclick=()=>stage.devices.openDevices()
+ desk.onclose=()=>{stage.scenes.controls();if(!document.querySelector('dialog[open]')){stage.scenes.resume();lottery.schedule()}}
  function guestUnavailable(){
   if(showDesk?.active)return 'Prima chiudi la scaletta.'
   if(lottery.backingPlayer.mixer.black)return 'Prima ripristina la proiezione.'
-  if(stage.view.hidden)return 'Prima avvia Slideshow o Giostra dalla regia.'
-  if(stage.cameraSession.currentTake||stage.activeAlarm||lottery.busy||stage.priorTimer||stage.reel.active||stage.router?.pending||document.querySelector('dialog[open]:not(#desk)'))return 'Attendi la fine dell’attività.'
+  if(!stage.state.live)return 'Prima avvia Slideshow o Giostra dalla regia.'
+  if(stage.state.locked||lottery.busy||document.querySelector('dialog[open]:not(#desk)'))return 'Attendi la fine dell’attività.'
   return ''
  }
  let guestPaused=false
@@ -95,8 +89,8 @@ export function createDirector(night,lottery,stage){
   if(paused!==guestPaused){
    guestPaused=paused
    if(paused){festival.stop();crowd.reset()}
-   stage.capturePlan.reset()
-   if(!paused)stage.planTake()
+   stage.automation.resetClock()
+   if(!paused)stage.automation.planTake()
   }
   lottery.backingPlayer.mix()
   if(remoteBoard&&!remote.closed)monitor.refreshDesk(remoteBoard)
@@ -106,7 +100,7 @@ export function createDirector(night,lottery,stage){
   remoteBoard?.audience?.close()
   remoteBoard?.stopPhone?.()
   showDesk?.unbind(remoteBoard)
-  stage.router?.cancel()
+  stage.scenes.cancel()
   const old=guest
   guest=remote=remoteBoard=null
   document.documentElement.classList.remove('separateDirector')
@@ -168,8 +162,8 @@ export function createDirector(night,lottery,stage){
   remoteBoard.querySelector('[data-status]').textContent=''
   wireDesk(remoteBoard);win.addEventListener('keydown',keyBindings.shortcuts,true)
   remoteBoard.querySelector('[data-guest-open]').setAttribute('aria-expanded','false')
-  guest=LiveGuest.attach(remoteBoard,{available:guestUnavailable,changed:guestChanged,mixer:lottery.backingPlayer.mixer,cameraStream:opts=>stage.inputs.get(opts),
-   orb:()=>$(stage.inHall?'orbPane':'crystal'),webcam:()=>stage.selectedInput('cameraChoice')})
+  guest=LiveGuest.attach(remoteBoard,{available:guestUnavailable,changed:guestChanged,mixer:lottery.backingPlayer.mixer,cameraStream:opts=>stage.devices.guestCamera(opts),
+   orb:()=>$(stage.state.inHall?'orbPane':'crystal'),webcam:()=>stage.devices.cameraChoice()})
    if(withGuest)guest.show()
   win.addEventListener('pagehide',()=>endDirector(win),{once:true})
   desk.close();hideCommands(true);monitor.refreshDesk(remoteBoard)
@@ -183,7 +177,7 @@ export function createDirector(night,lottery,stage){
   get remoteBoard(){return remoteBoard},
   get showDesk(){return showDesk}
  }))
- const monitor=createDirectorStatus(night,lottery,stage,Object.freeze({
+ const monitor=createDirectorStatus(night,lottery,stage.readStatus,Object.freeze({
   crowd, festival,
   get board(){return board},
   get desk(){return desk},
@@ -194,7 +188,7 @@ export function createDirector(night,lottery,stage){
   get showDesk(){return showDesk}
  }))
  function switchScene(mode,instant){
-  stage.goToScene(mode==='hall',instant,instant&&remote&&!remote.closed?remote:window)
+  stage.scenes.goToScene(mode==='hall',instant,instant&&remote&&!remote.closed?remote:window)
  }
  const blackout=document.createElement('div')
  blackout.dataset.blackout='';blackout.hidden=true
@@ -220,17 +214,17 @@ export function createDirector(night,lottery,stage){
    if(lottery.backingPlayer.mixer.black){
     if(lottery.activeIntro)lottery.activeIntro.cancelled=true
     clearTimeout(lottery.timer);lottery.cancelCharge();lottery.resetDrag()
-    stage.router?.cancel()
+    stage.scenes.cancel()
     if(desk.open&&!remoteBoard)desk.append(blackout)
     blackout.showPopover?.()
    }else if(blackout.parentElement!==document.body)document.body.append(blackout)
    if(lottery.backingPlayer.mixer.black){
     showDesk?.suspend()
-    stage.releaseInputs(true);festival.disarm()
+    stage.devices.releaseInputs(true);festival.disarm()
     night.participation.arena.pause()
     guest?.stop('Proiezione oscurata. Sorgente disconnessa.')
-    stage.capturePlan.pause()
-   }else{stage.planTake();lottery.schedule()}
+    stage.automation.pauseClock()
+   }else{stage.automation.planTake();lottery.schedule()}
   }
   remoteBoard?.audience?.changed()
   redrawStudio()
@@ -271,14 +265,14 @@ export function createDirector(night,lottery,stage){
    info(key,step){
     const dance=key==='hall',tree=key==='backTree',media=dance||key==='slides'
     const orb=media&&(!!step?.frame||check(dance?'orbEnabled':'slideOrb'))
-    const src=tree&&night.classic?'assets/albero.png':media&&(!dance||orb)?stage.album.lastElementChild?.getAttribute('src')||stage.photos.first||'':''
+    const src=tree&&night.classic?'assets/albero.png':media&&(!dance||orb)?stage.media.preview:''
     const style=lottery.identity.branding.title()
     const pos=media?EventTitle.position(style,key):{x:50,y:tree?5:50}
     return {src,x:pos.x,y:pos.y,black:lottery.backingPlayer.mixer.black,frame:orb?step?.frame||PresentationControls.frame(key):'',
      title:tree||media&&style.visible[key]&&step?.decor!=='hide'?lottery.identity.eventName:'',
-     directReason:!stage.canProject()?'Attendi la fine dell’attività.':tree&&stage.view.hidden?'Sei già nella schermata iniziale.':'',
+     directReason:!stage.scenes.canProject()?'Attendi la fine dell’attività.':tree&&!stage.state.live?'Sei già nella schermata iniziale.':'',
      toolReason:key==='guest'&&showDesk.active?'Passa a regia libera prima di collegare un ospite.':'',
-     info:media?(dance?'Microfono · '+$('hallStyle').selectedOptions[0].text+' · ':'')+(orb?Passage.labels[step?.frame]||PresentationControls.frameName(key):'Schermo intero')+' · '+stage.photos.count+' foto':''}
+     info:media?(dance?'Microfono · '+$('hallStyle').selectedOptions[0].text+' · ':'')+(orb?Passage.labels[step?.frame]||PresentationControls.frameName(key):'Schermo intero')+' · '+stage.media.count+' foto':''}
    }
   })
   q('load-song').onclick=()=>q('song-file').click()
@@ -311,9 +305,9 @@ export function createDirector(night,lottery,stage){
    if(box===remoteBoard&&guest)guest.syncVolume()
    if(!q('pane="mixer"').hidden){
     levels.forEach(sync=>sync())
-    set(q('mix-play'),'disabled',!lottery.backingPlayer.trackUrl||stage.inHall||stage.activeAlarm||stage.reel.active||lottery.karaoke.singing)
+    set(q('mix-play'),'disabled',!lottery.backingPlayer.trackUrl||stage.state.inHall||stage.state.activeAlarm||stage.state.playing||lottery.karaoke.singing)
     set(q('mix-play'),'textContent',lottery.backingPlayer.wantsMusic&&!lottery.backingPlayer.waitingGesture?'Pausa':'Riprendi')
-    set(q('song-name'),'textContent',lottery.backingPlayer.candidate?'Apertura…':$('trackInfo').textContent.startsWith('Brano non')?$('trackInfo').textContent:!lottery.backingPlayer.trackUrl?'Nessun brano':stage.inHall?'Sottofondo in pausa in Giostra':lottery.backingPlayer.trackName||'Sottofondo incluso')
+    set(q('song-name'),'textContent',lottery.backingPlayer.candidate?'Apertura…':$('trackInfo').textContent.startsWith('Brano non')?$('trackInfo').textContent:!lottery.backingPlayer.trackUrl?'Nessun brano':stage.state.inHall?'Sottofondo in pausa in Giostra':lottery.backingPlayer.trackName||'Sottofondo incluso')
    }
    const cfg=lottery.backingPlayer.mixer.config
    for(const el of selectors)set(el,'value',String(cfg[el.dataset.mixOption]))
@@ -327,9 +321,7 @@ export function createDirector(night,lottery,stage){
 
  const passPlayer=PassagePlayer(lottery.backingPlayer.mixer,lottery.backingPlayer.disposeAudio)
  function switchPass(step){
-  stage.setPass(step)
-  lottery.backingPlayer.mixer.passage(stage.livePass)
-  stage.view.toggleAttribute('data-hide-mark',stage.livePass.decor==='hide')
+  stage.scenes.setPass(step)
   passPlayer.load(step)
  }
  showDesk=createShowDesk(night.nt,{
@@ -344,78 +336,77 @@ export function createDirector(night,lottery,stage){
   liveChanged:()=>remoteBoard?.audience?.changed(),
   livePoll:()=>remoteBoard?.audience?.poll(),
   backup:()=>downloadTemp(new Blob([Nights.backup(night.nt.row)],{type:'application/json'}),'Serata-'+night.nt.row.day+'-arena.json'),
-  detach:()=>{detach();remoteBoard?.openStudio('show')},photos:()=>stage.photos.count,recording:()=>!!stage.cameraSession.currentTake?.recorder||crowd.recording,
+  detach:()=>{detach();remoteBoard?.openStudio('show')},photos:()=>stage.media.count,recording:()=>stage.state.recording||crowd.recording,
   moment:()=>$('momentText').value.trim()||night.theme.moment||'È l’ora dello sbusto!',
   wishes:()=>$('wishes').value.trim()||night.theme.wishes,
-  hasFinale:()=>!!(stage.captures.folder||stage.selectedReel?.length||stage.savedMedia.some(m=>!m.recovered)),
-  hall:()=>stage.inHall,
-  scene:()=>stage.view.hidden?'':stage.inHall?'hall':'slides',
-  reason:()=>night.loadFailure?'Recupera la serata da Serate prima di procedere.':lottery.demo?'Esci dalla demo.':lottery.backingPlayer.mixer.black?'Ripristina la proiezione.':guest?.active?'Disconnetti Live Guest.':stage.priorTimer||stage.finish||check('countEnabled')?'Finale programmato. Dalla schermata iniziale cerca Countdown nella regia principale e disattiva il conto alla rovescia per usare la scaletta.':stage.cameraSession.currentTake||crowd.recording?'Attendi la fine della ripresa.':festival.active?'Ferma il gioco o il contenuto in onda.':'Concludi l’attività o chiudi il pannello principale.',
-  ready:()=>!night.loadFailure&&!lottery.demo&&!guest?.active&&!stage.router?.pending&&!stage.cameraSession.currentTake&&!stage.reel.active&&!stage.activeAlarm&&!lottery.busy&&!lottery.karaoke.singing&&lottery.groupBox.hidden&&
-     !stage.priorTimer&&!stage.finish&&!check('countEnabled')&&!lottery.backingPlayer.mixer.black&&!festival.active&&!crowd.recording&&!document.querySelector('dialog[open]:not(#desk)'),
+  hasFinale:()=>stage.media.hasFinale,
+  hall:()=>stage.state.inHall,
+  scene:()=>stage.state.scene,
+  reason:()=>night.loadFailure?'Recupera la serata da Serate prima di procedere.':lottery.demo?'Esci dalla demo.':lottery.backingPlayer.mixer.black?'Ripristina la proiezione.':guest?.active?'Disconnetti Live Guest.':stage.state.countdown||stage.state.scheduled||check('countEnabled')?'Finale programmato. Dalla schermata iniziale cerca Countdown nella regia principale e disattiva il conto alla rovescia per usare la scaletta.':stage.state.capturing||crowd.recording?'Attendi la fine della ripresa.':festival.active?'Ferma il gioco o il contenuto in onda.':'Concludi l’attività o chiudi il pannello principale.',
+  ready:()=>!night.loadFailure&&!lottery.demo&&!guest?.active&&!stage.state.pending&&!stage.state.capturing&&!stage.state.playing&&!stage.state.activeAlarm&&!lottery.busy&&!lottery.karaoke.singing&&lottery.groupBox.hidden&&
+     !stage.state.countdown&&!stage.state.scheduled&&!check('countEnabled')&&!lottery.backingPlayer.mixer.black&&!festival.active&&!crowd.recording&&!document.querySelector('dialog[open]:not(#desk)'),
   sceneTo(key,step){
    remoteBoard?.audience?.hide()
    switchPass(['canzone','lupi'].includes(key)?{...step,music:'mute'}:step)
-   clearTimeout(lottery.timer);stage.pauseAuto()
+   clearTimeout(lottery.timer);stage.automation.pauseAuto()
    if(lottery.applause.active)lottery.stopListening()
    lottery.cancelCharge();lottery.resetDrag()
    if(key==='backTree'){
-    if(!stage.view.hidden)stage.leaveProjection()
+    if(stage.state.live)stage.scenes.leaveProjection()
     else lottery.schedule()
    }else if(key==='hall'||key==='slides'){
     const hallMode=key==='hall'
-    if(stage.view.hidden||stage.inHall!==hallMode){
-     stage.albumSetup(hallMode)
-     stage.startProjection(hallMode)
-    }else{lottery.backingPlayer.mixer.transition();stage.updateOrb();stage.resumeAlbum()}
-   }else if(!key){if(!stage.view.hidden)stage.leaveProjection();else lottery.schedule()}
-   else if(key==='finale'&&!showDesk.cover)stage.startFilm(true)
-   else{stage.pauseAlbum();if(stage.inHall)crowd.reset();lottery.backingPlayer.mixer.transition()}
+    if(!stage.state.live||stage.state.inHall!==hallMode){
+     stage.scenes.start(hallMode)
+    }else{lottery.backingPlayer.mixer.transition();stage.scenes.updateOrb();stage.media.resumeAlbum()}
+   }else if(!key){if(stage.state.live)stage.scenes.leaveProjection();else lottery.schedule()}
+   else if(key==='finale'&&!showDesk.cover)stage.media.startFilm(true)
+   else{stage.media.pauseAlbum();if(stage.state.inHall)crowd.reset();lottery.backingPlayer.mixer.transition()}
   },
-  release(){switchPass(null);stage.pauseAuto();stage.hallButtons();stage.updateOrb();stage.resumeAlbum();stage.planTake();lottery.schedule()}
+  release(){switchPass(null);stage.automation.pauseAuto();stage.scenes.hallButtons();stage.scenes.updateOrb();stage.scenes.resume();lottery.schedule()}
  })
  const remoteDirector=createRemoteDirector({StageGames,StagePlan,StageProtocol})
  const handset=remoteDirector.connect(showDesk,night.nt.row.show,consent=>({
-  consent,capture:stage.inputs.active,projecting:!stage.view.hidden,hall:stage.inHall,visible:!document.hidden,
-  canOperate:!stage.router?.pending,storageReady:!stage.lowReserve()&&!stage.captures.error,
-  videoReady:!stage.inHall||!check('clipAudio')||stage.hallStream?.active,
-  hasPictures:stage.photos.count>1&&(!stage.inHall||!$('movieOrb').hidden),
-  automation:stage.automationStatus().mode,black:lottery.backingPlayer.mixer.black,muted:lottery.backingPlayer.mixer.quiet,volume:+$('level').value,
-  activity:stage.cameraSession.currentTake?stage.games[stage.cameraSession.currentTake.kind].name+' in corso':stage.reel.active?'Proiezione':guest?.active?'Ospite':''
+  consent,capture:stage.devices.active,projecting:stage.state.live,hall:stage.state.inHall,visible:!document.hidden,
+  canOperate:!stage.state.pending,storageReady:stage.media.storageReady,
+  videoReady:stage.camera.videoReady,
+  hasPictures:stage.media.hasPictures,
+  automation:stage.automation.automationStatus().mode,black:lottery.backingPlayer.mixer.black,muted:lottery.backingPlayer.mixer.quiet,volume:+$('level').value,
+  activity:stage.state.capturing?stage.state.activity+' in corso':stage.state.playing?'Proiezione':guest?.active?'Ospite':''
  }),{
-  pauseAuto:stage.pauseAuto,quiet:()=>emergency('quiet'),
+  pauseAuto:stage.automation.pauseAuto,quiet:()=>emergency('quiet'),
   volume:delta=>lottery.backingPlayer.mixer.set('music',Math.min(100,Math.max(0,+$('level').value+delta))),
   picture:()=>$('skipSlide').click(),effect:()=>remoteBoard?.querySelector('[data-act=visual]').click(),
-  capture:key=>stage.cameraSession.beginTake(key==='video',key,true)
+  capture:key=>stage.camera.begin(key==='video',key,true)
  })
  function wireDesk(box){
   showDesk.bind(box,box!==board)
   if(box!==board){
    const quiet=()=>lottery.backingPlayer.mixer.black||document.hidden
-   const free=()=>!quiet()&&!stage.reel.active&&!stage.cameraSession.currentTake&&!stage.activeAlarm&&!stage.priorTimer&&!guest?.active&&!festival.active&&!lottery.busy&&!document.querySelector('dialog[open]')
+   const free=()=>!quiet()&&!stage.state.playing&&!stage.state.capturing&&!stage.state.activeAlarm&&!stage.state.countdown&&!guest?.active&&!festival.active&&!lottery.busy&&!document.querySelector('dialog[open]')
    box.audience=LiveAudience(box,{
     clubs:()=>showDesk.clubs,lockTeams:()=>showDesk.locked,game:()=>showDesk.audience,board:()=>showDesk.board,village:()=>showDesk.village,syncArena:showDesk.syncArena,quiet,
     onAir:()=>showDesk.cover&&showDesk.state.key===showDesk.state.kind,
     allowInvite:()=>free()&&(!showDesk.cover||showDesk.state.key==='welcome'),
-    allowPulse:()=>free()&&!stage.view.hidden&&!showDesk.cover
+    allowPulse:()=>free()&&stage.state.live&&!showDesk.cover
    })
   }
   box.syncFestival=festival.bind(box)
-  box.querySelector('[data-session-toggle]').onclick=stage.toggleSession
+  box.querySelector('[data-session-toggle]').onclick=stage.devices.toggleSession
   box.querySelector('[data-song-toggle]').onclick=()=>passPlayer.toggle()
   wireStudio(box)
   DeskControl.bind(box,{
    detached:box!==board,
    state:()=>showDesk.state,
-   capture:()=>stage.inputs.active,
-   automationStatus:stage.automationStatus,pauseAuto:stage.pauseAuto,resumeAuto:stage.resumeAuto,
-   clearAuto:()=>{if(stage.automationStatus().canClear){stage.disableAuto();night.nt.dirty()}},
+   capture:()=>stage.devices.active,
+   automationStatus:stage.automation.automationStatus,pauseAuto:stage.automation.pauseAuto,resumeAuto:stage.automation.resumeAuto,
+   clearAuto:()=>{if(stage.automation.automationStatus().canClear){stage.automation.disableAuto();night.nt.dirty()}},
    ...handset,
    projectionVisible:()=>!document.hidden&&!lottery.backingPlayer.mixer.black&&!document.querySelector('dialog[open]')&&!!remoteBoard,
    jump:()=>showDesk.command('slides'),
    off:()=>showDesk.suspend(),
    resume:closed=>showDesk.command(closed?'return-round':'resume'),
-   hint:()=>passPlayer.notice|| (lottery.backingPlayer.mixer.black?'Ripristina la proiezione per continuare.':stage.cameraSession.currentTake?'Ripresa in corso · Esc per annullare':guest?.active?'Disconnetti Live Guest per scattare.':showDesk.cover?'Riprese sospese durante '+showDesk.state.label+'. Vai alle foto per scattare.':stage.view.hidden?'Per scattare avvia Slideshow o Giostra.':stage.reel.active||stage.activeAlarm||stage.priorTimer?'Attendi la fine della proiezione.':showDesk.active?'Scaletta attiva · riprese automatiche sospese':stage.captures.folder?'Salvataggio nella cartella della serata':'Salvataggio tramite download')
+   hint:()=>passPlayer.notice|| (lottery.backingPlayer.mixer.black?'Ripristina la proiezione per continuare.':stage.state.capturing?'Ripresa in corso · Esc per annullare':guest?.active?'Disconnetti Live Guest per scattare.':showDesk.cover?'Riprese sospese durante '+showDesk.state.label+'. Vai alle foto per scattare.':!stage.state.live?'Per scattare avvia Slideshow o Giostra.':stage.state.playing||stage.state.activeAlarm||stage.state.countdown?'Attendi la fine della proiezione.':showDesk.active?'Scaletta attiva · riprese automatiche sospese':stage.media.folderSelected?'Salvataggio nella cartella della serata':'Salvataggio tramite download')
   })
   if(box===board){
    box.querySelector('[data-phone-open]').onclick=openPhone
@@ -427,19 +418,19 @@ export function createDirector(night,lottery,stage){
    intro.querySelector('button').onclick=()=>detach(true)
   }
   box.syncPresentation=PresentationControls.bind(box,{
-   active:()=>stage.view.hidden?'':stage.inHall?'hall':'slides',
-   locked:()=>!!(guest?.active||stage.cameraSession.currentTake||stage.reel.active||lottery.busy||stage.activeAlarm||stage.priorTimer||stage.router?.pending||document.querySelector('dialog[open]:not(#desk)')),
-   title:lottery.identity.branding.title,updateOrb:stage.updateOrb,accept:stage.selectPhotos,
+   active:()=>stage.state.scene,
+   locked:()=>!!(guest?.active||stage.state.locked||lottery.busy||document.querySelector('dialog[open]:not(#desk)')),
+   title:lottery.identity.branding.title,updateOrb:stage.scenes.updateOrb,accept:stage.media.selectPhotos,
    commit:theme=>{
     if(theme)lottery.identity.showBrand()
-    else if(!stage.view.hidden)lottery.identity.branding.project(stage.inHall?'hall':'slides')
+    else if(stage.state.live)lottery.identity.branding.project(stage.state.inHall?'hall':'slides')
     night.nt.dirty()
    }
   })
   optionsPanel.fastControls(box)
   const panel=box.querySelector('[data-inspect]')
   panel.ontoggle=()=>{if(panel.open)StageBrio.update(box,monitor.diagnostics())}
-  box.querySelector('[data-capacity]').onclick=stage.checkStorage
+  box.querySelector('[data-capacity]').onclick=stage.media.checkStorage
   box.querySelector('[data-report]').onclick=()=>downloadTemp(new Blob([JSON.stringify({...StageBrio.metrics(),...monitor.diagnostics()},null,2)],{type:'application/json'}),'StageBrio-diagnostica.json')
   DirectorUI.bind(box,{...optionsPanel.navigation,refresh:()=>monitor.refreshDesk(box)})
   if(box===board)desk.querySelector('.close').addEventListener('click',()=>box.closeOptions(false))
@@ -447,30 +438,30 @@ export function createDirector(night,lottery,stage){
   const choose=box.querySelector('[data-act=folder]'),host=box.ownerDocument.defaultView
   const input=box.querySelector('[data-reel-files]')
   input.onchange=()=>{
-   if(input.files.length)stage.selectReel(input.files)
+   if(input.files.length)stage.media.selectReel(input.files)
    input.value='';monitor.refreshDesk(box)
   }
   choose.onclick=async e=>{
    e.stopPropagation()
    if(!host.showDirectoryPicker){input.click();return}
    try{
-    await stage.connectFolder(await host.showDirectoryPicker({mode:'readwrite'}))
+    await stage.media.connectFolder(await host.showDirectoryPicker({mode:'readwrite'}))
     monitor.refreshDesk(box)
-   }catch(err){if(err.name!=='AbortError')stage.camNotice('Cartella non accessibile. Riprova con una cartella dedicata alla festa.')}
+   }catch(err){if(err.name!=='AbortError')stage.camera.camNotice('Cartella non accessibile. Riprova con una cartella dedicata alla festa.')}
   }
   for(const toggle of box.querySelectorAll('[data-auto-id]'))toggle.onchange=()=>{
-   if(toggle.disabled||guest?.active||stage.cameraSession.currentTake||stage.reel.active||stage.activeAlarm||stage.priorTimer)return monitor.refreshDesk(box)
-   if(stage.view.hidden&&(box!==board||lottery.busy||lottery.backingPlayer.mixer.black||!box.hasAttribute('data-configuring')))return monitor.refreshDesk(box)
+   if(toggle.disabled||guest?.active||stage.state.busy)return monitor.refreshDesk(box)
+   if(!stage.state.live&&(box!==board||lottery.busy||lottery.backingPlayer.mixer.black||!box.hasAttribute('data-configuring')))return monitor.refreshDesk(box)
    const id=toggle.dataset.autoId
    $(id).checked=toggle.checked;$(id).onchange()
-   if(!stage.view.hidden)stage.initCameraMode()
+   if(stage.state.live)stage.camera.initCameraMode()
    night.nt.dirty();monitor.refreshDesk(box)
   }
   box.querySelector('[data-volume]').oninput=e=>{
    $('level').value=e.target.value;night.nt.dirty();lottery.backingPlayer.mix();monitor.setText(box.querySelector('[data-level]'),e.target.value+'%');
   }
   box.onclick=e=>{
-   const b=e.target.closest('[data-act]');if(!b||b.disabled||stage.router?.pending)return
+   const b=e.target.closest('[data-act]');if(!b||b.disabled||stage.state.pending)return
    const a=b.dataset.act
    if(lottery.backingPlayer.mixer.black&&a!=='stop')return
    if(showDesk.cover&&!['pop','stop'].includes(a))return
@@ -481,23 +472,23 @@ export function createDirector(night,lottery,stage){
    if(a==='pop')return detach()
    if(a==='showOrb'){$('showOrb').click();monitor.refreshDesk(box);return}
    if(a==='hide'){hideCommands(!manualHide);if(desk.open)desk.close();return}
-   if(a==='stop'){if(festival.active)festival.stop();else if(stage.reel.active)stage.endFilm();else stage.cameraSession.cancelTake();return}
-   if(stage.cameraSession.currentTake||stage.reel.active||document.querySelector('dialog[open]:not(#desk)'))return
+   if(a==='stop'){if(festival.active)festival.stop();else if(stage.state.playing)stage.media.endFilm();else stage.camera.cancel();return}
+   if(stage.state.capturing||stage.state.playing||document.querySelector('dialog[open]:not(#desk)'))return
    if(desk.open)desk.close()
    const host=box.ownerDocument.defaultView
-   if(a==='demoMenu')stage.demoMenu(host)
-   else if(a==='resetGame')stage.requestReset(host)
-   else if(a==='backTree')stage.requestTree(host)
-   else if(a.startsWith('cam-')){const k=a.slice(4);stage.cameraSession.beginTake(!!stage.games[k].movie,k)}
+   if(a==='demoMenu')stage.scenes.demoMenu(host)
+   else if(a==='resetGame')stage.scenes.requestReset(host)
+   else if(a==='backTree')stage.scenes.requestTree(host)
+   else if(a.startsWith('cam-')){const k=a.slice(4);stage.camera.begin(!!stage.camera.games[k].movie,k)}
    else if(['hall','slides'].includes(a))switchScene(a,box===remoteBoard)
-   else if(a==='media')stage.openTakes()
+   else if(a==='media')stage.media.openTakes()
    else if(a==='people')$(lottery.phase==='home'?'join':'manageLive')?.click()
    else if(a==='visual'){const v=$('liveStyle');v.selectedIndex=(v.selectedIndex+1)%v.length;v.onchange()}
-   else if(a==='nextTurn'&&!lottery.busy&&stage.view.hidden&&lottery.phase==='home'){
+   else if(a==='nextTurn'&&!lottery.busy&&!stage.state.live&&lottery.phase==='home'){
     if(DrawSession.canStart(lottery.rosterEditor.draft))lottery.begin(lottery.copyList(lottery.rosterEditor.draft),false)
    }
-   else if(a==='nextTurn'&&!lottery.busy&&stage.view.hidden)$(lottery.phase==='ready'?'shake':lottery.phase==='stage'?'applause':'next')?.click()
-   else if(a==='replay'||a==='finale')stage.startFilm(a==='finale')
+   else if(a==='nextTurn'&&!lottery.busy&&!stage.state.live)$(lottery.phase==='ready'?'shake':lottery.phase==='stage'?'applause':'next')?.click()
+   else if(a==='replay'||a==='finale')stage.media.startFilm(a==='finale')
    else $(a)?.click()
   }
  }
@@ -521,25 +512,44 @@ export function createDirector(night,lottery,stage){
   get showDesk(){return showDesk}
  }))
  window.addEventListener('pagehide',()=>{
-  stage.devicePanel.hide()
-  stage.cameraSession.stopAllTakes();stage.stopHallMic();stage.visuals.stop();stage.endFilm();stage.photos.pause()
+  stage.devices.hide()
   festival.disarm();guest?.stop();remote?.close()
  })
  window.addEventListener('pageshow',event=>{
   if(!event.persisted)return
-  stage.devicePanel.show()
-  if(stage.activeAlarm)stage.visuals.start('alarm')
-  else if(stage.inHall)stage.visuals.start('hall')
-  stage.resumeAlbum();stage.planTake()
+  stage.devices.show()
  })
 
- return Object.freeze({
-  board, desk, expandTools, monitor, openDesk,
-  crowd,
-  festival,
-  get guest(){return guest},
-  get remote(){return remote},
-  get remoteBoard(){return remoteBoard},
-  get showDesk(){return showDesk}
+ // The projection can request an action without knowing which window is open.
+ const projection=Object.freeze({
+  openDesk,expandTools,
+  get deskOpen(){return desk.open},
+  get covered(){return !!showDesk?.cover},
+  get planActive(){return !!showDesk?.active},
+  holdChange:()=>showDesk?.holdChange(),suspendPlan:()=>showDesk?.suspend(),
+  get guestActive(){return !!guest?.active},
+  get guestCamera(){return !!guest?.camera},
+  get duck(){return !!guest?.duck},
+  stopGuest:reason=>guest?.stop(reason),
+  get crowdActive(){return !!crowd.active},
+  resetCrowd:()=>crowd.reset(),
+  get festivalActive(){return festival.active},
+  get festivalAuto(){return festival.automatic},
+  get pendingLabels(){return festival.pendingLabels},
+  paintFestival:now=>festival.paint(now),enterFestival:()=>festival.enter(),
+  stopFestival:resume=>festival.stop(resume),disarmFestival:resume=>festival.disarm(resume),
+  audienceChanged:()=>remoteBoard?.audience?.changed(),
+  clearConsent:()=>remoteBoard?.clearConsent?.(),
+  refresh(){
+   if(desk.open)monitor.refreshDesk(board)
+   if(remoteBoard&&!remote.closed)monitor.refreshDesk(remoteBoard)
+  }
  })
+ const events=Object.freeze({
+  get saving(){return !!(showDesk.confirming||crowd.saving)},
+  get festivalConfig(){return festival.config},
+  validateFestival:data=>festival.validate(data),loadFestival:data=>festival.load(data),
+  closeDesk(){if(desk.open)desk.close()}
+ })
+ return Object.freeze({projection,events})
 }

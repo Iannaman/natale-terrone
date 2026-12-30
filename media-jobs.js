@@ -1,5 +1,5 @@
 /* Same algorithms on the main thread and in a bounded pool of short-lived workers. */
-;(()=>{
+export const MediaJobs=(()=>{
  const table=Uint32Array.from({length:256},(_,c)=>{
   for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0)
   return c
@@ -24,15 +24,15 @@
   }
   return file?true:~crc
  }
- if(typeof document==='undefined'){
+ if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope){
   self.onmessage=async e=>{
    try{self.postMessage({value:await calculate(e.data)})}
    catch{self.postMessage({failed:true})}
   }
   return
  }
- const url=document.currentScript.src
- const lanes=Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1))
+ const url=import.meta.url
+ const lanes=Math.max(1,Math.min(4,(globalThis.navigator?.hardwareConcurrency||2)-1))
  async function batch(tasks,progress=()=>{}){
   let cursor=0,done=0
   const result=[]
@@ -41,9 +41,9 @@
    try{
     while(cursor<tasks.length){
      const n=cursor++,task=tasks[n]
-     if(window.Worker){
+     if(typeof Worker!=='undefined'){
       try{
-       worker??=new Worker(url)
+       worker??=new Worker(url,{type:'module'})
        result[n]=await new Promise((resolve,reject)=>{
         worker.onmessage=e=>e.data.failed?reject():resolve(e.data.value)
         worker.onerror=e=>{e.preventDefault();reject()}
@@ -60,7 +60,7 @@
   await Promise.all(Array.from({length:Math.min(tasks.length,lanes)},lane))
   return result
  }
- window.MediaJobs={
+ return {
   checksums:(items,progress)=>batch(items.map(({blob})=>({blob})),progress),
   identical:async(file,blob)=>blob.size<block?calculate({file,blob}):(await batch([{file,blob}]))[0]
  }

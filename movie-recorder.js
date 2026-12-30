@@ -1,6 +1,6 @@
 /* Shared encoder for Slideshow, Dance Cam, Crowd Control and the isolated
    hardware test. Only the regia supplies a persistent journal. */
-window.MovieRecorder=(()=>{
+export const MovieRecorder=(()=>{
  function start({stream,journal,accept,stop,save,error,empty,done}){
   const candidates=['video/webm;codecs=vp8,opus','video/webm','video/mp4']
   const mimeType=candidates.find(m=>MediaRecorder.isTypeSupported(m))

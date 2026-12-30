@@ -1,6 +1,6 @@
 /* Keep the 11.x event DB and completed capture keys compatible.
    A recording can survive even if the event revision conflicts. */
-window.CaptureRecovery = (() => {
+export function createRecovery(MediaJobs){
   function journal(mode, run) {
     return new Promise((resolve,reject) => {
       const open = indexedDB.open('nt-pending-captures',1)
@@ -104,4 +104,4 @@ window.CaptureRecovery = (() => {
     return {availableMiB,folderAccess,lowQuota:availableMiB!==null&&availableMiB<128}
   }
   return {stage,pending,remove,write,explain,capacity,stillSaved,fragments}
-})()
+}

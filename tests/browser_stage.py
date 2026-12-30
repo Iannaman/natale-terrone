@@ -28,8 +28,9 @@ class StageCases:
 
     def test_frame_scene_save_and_upgrade(self):
         p=self.p
-        p.wait_for_function('async()=> (await Nights.list())[0]?.settings?.values')
-        p.evaluate("""async()=>{
+        p.wait_for_function('async ()=>(await (await import("./event-store.js")).Nights.list())[0]?.settings?.values')
+        p.evaluate("""async ()=>{
+          const {Nights}=await import('./event-store.js')
           const row=(await Nights.list())[0]
           delete row.settings.values.slideFrameStyle
           delete row.settings.values.hallFrameStyle
@@ -45,7 +46,7 @@ class StageCases:
         p.click('#desk [data-frame-choice=gala]')
         p.select_option('#desk [data-scene-target]','hall')
         p.click('#desk [data-frame-choice=neon]')
-        self.wait_saved("""async()=>{const v=(await Nights.list())[0].settings.values
+        self.wait_saved("""async ()=>{const {Nights}=await import('./event-store.js');const v=(await Nights.list())[0].settings.values
           return v.slideFrameStyle==='gala'&&v.hallFrameStyle==='neon'&&v.slideOrb}""")
         p.reload()
         p.wait_for_function("document.documentElement.dataset.stage==='ready'")
@@ -117,7 +118,7 @@ class StageCases:
         self.assertTrue(p.is_hidden('#projectionLogo'))
         p.check('#desk [data-display-orb]')
         self.assertTrue(p.is_hidden('#plinth span'))
-        p.wait_for_function("async()=>!(await Nights.list())[0].settings.titleStyle.visible.slides")
+        p.wait_for_function("async ()=>!(await (await import('./event-store.js')).Nights.list())[0].settings.titleStyle.visible.slides")
         p.reload()
         p.click('#hallOpen')
         self.assertTrue(p.is_checked('#orbEnabled'))
@@ -127,14 +128,15 @@ class StageCases:
         p.wait_for_selector('#projectionLogo:visible')
         p.select_option('#desk [data-position]','top')
         p.eval_on_selector('#desk [data-shift=x]',"e=>{e.value=13;e.dispatchEvent(new Event('input'))}")
-        p.wait_for_function("async()=> (await Nights.list())[0].settings.titleStyle.layout?.hall?.x===13")
+        p.wait_for_function("async ()=>(await (await import('./event-store.js')).Nights.list())[0].settings.titleStyle.layout?.hall?.x===13")
         p.uncheck('#desk [data-display-name]')
         self.assertTrue(p.is_hidden('#projectionLogo'))
 
     def test_stage_themes_and_upgrade(self):
         p=self.p
-        p.wait_for_function('async()=> (await Nights.list())[0]?.settings?.titleStyle')
-        p.evaluate("""async()=>{
+        p.wait_for_function('async ()=>(await (await import("./event-store.js")).Nights.list())[0]?.settings?.titleStyle')
+        p.evaluate("""async ()=>{
+         const {Nights}=await import('./event-store.js')
          const row=(await Nights.list())[0]
          delete row.settings.values.slideOrb
          await Nights.write(row)
@@ -149,7 +151,7 @@ class StageCases:
             else:
                 self.assertIn('gradient',p.eval_on_selector('#titleSample span','e=>e.style.backgroundImage'))
         p.click('#logoApply')
-        p.wait_for_function("async()=> (await Nights.list())[0].settings.titleStyle.theme==='cookie'")
+        p.wait_for_function("async ()=>(await (await import('./event-store.js')).Nights.list())[0].settings.titleStyle.theme==='cookie'")
         p.reload()
         p.wait_for_selector('#head h1 canvas.biscotto')
         self.assertEqual(p.get_attribute('#head h1 canvas.biscotto','aria-label'),'Natale Terrone')

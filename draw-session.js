@@ -1,5 +1,5 @@
 /* Roster validation and durable checkpoints for the gift chain and the independent draw. */
-window.DrawSession=(()=>{
+export const DrawSession=(()=>{
  const displayName=n=>n.trim().normalize('NFC').toLocaleLowerCase('it-IT')
  function copyList(rows){return rows.map(p=>({name:p.name,present:p.present!==false,pic:p.pic||''}))}
  function parseBook(value){

@@ -1,5 +1,10 @@
+import { StageInputs } from './av-session.js'
+import { CrowdRecorder } from './crowd-record.js'
+import { Gingerbread } from './gingerbread.js'
+
 /* Local, opt-in capture check. No album, event data, filenames or handles in reports. */
-window.SalaMedia=function(){
+export function SalaMedia({MovieRecorder,CaptureRecovery}){
+ const original=Gingerbread.original
  const $=id=>document.getElementById(id)
  let message='',problem='',clip,extension,photo
  const inputs=StageInputs({
@@ -8,6 +13,7 @@ window.SalaMedia=function(){
   ended:()=>{problem='Ingresso scollegato durante la prova.'}
  })
  const rec=CrowdRecorder({
+  MovieRecorder,
   getVideo:()=>inputs.get({video:true},true),
   getAudio:()=>null,
   compose:t=>t.stream,
@@ -36,8 +42,8 @@ window.SalaMedia=function(){
    if(!c.width||!c.height)throw Error('Fotogramma assente.')
    const ctx=c.getContext('2d')
    ctx.drawImage(preview,0,0)
-   if(!Gingerbread.original.naturalWidth)throw Error('Grafica Biscotto non disponibile. Controlla il kit.')
-   Gingerbread.stamp(ctx,Gingerbread.original)
+   if(!original.naturalWidth)throw Error('Grafica Biscotto non disponibile. Controlla il kit.')
+   Gingerbread.stamp(ctx,original)
    photo=new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.95))
   }
   if(i===49&&(!rec.recording||!$('crowdVideo')?.videoWidth))throw Error('Video centrale non disponibile.')

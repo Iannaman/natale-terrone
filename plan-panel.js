@@ -1,4 +1,4 @@
-import { StagePlan } from './runtime-services.js'
+import { StagePlan } from './show-plan.js'
 import { Passage } from './passage.js'
 
 /* Edit by occurrence, not by scene ID. The show cursor stays attached to

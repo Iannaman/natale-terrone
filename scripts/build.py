@@ -15,7 +15,7 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'dist'
 sys.path.insert(0,str(ROOT / 'collaudo'))
-from runtime_catalog import FILES, MODULES, ROOM_FILES, SCRIPTS, validate_order
+from runtime_catalog import ENTRY_POINTS, FILES, MODULES, ROOM_FILES, ROOM_MODULES, validate_order
 
 
 class Page(HTMLParser):
@@ -30,9 +30,8 @@ class Page(HTMLParser):
     def handle_starttag(self, tag, attrs):
         info = dict(attrs)
         if tag == 'script' and 'src' in info:
-            entry = urlsplit(info['src']).path == 'app.js'
-            if 'async' in info or 'defer' in info or (info.get('type') == 'module') != entry:
-                raise ValueError('Unexpected script execution order')
+            if 'async' in info or 'defer' in info or info.get('type') != 'module':
+                raise ValueError('Expected an ordered ES module entry')
             self.scripts.append(urlsplit(info['src']).path)
         if 'id' in info:
             if info['id'] in self.ids:
@@ -75,14 +74,18 @@ def stamp_assets(out, version):
         source=page.read_text(encoding='utf-8')
         pattern=r"""((?:src|href)=["'])([^"']+\.(?:css|js))(\?[^"']*)?(?=["'])"""
         html=re.sub(pattern,lambda m:m[1]+versioned(m[2]).replace('&','&amp;'),source)
-        if page.name == 'index.html':
-            # Import maps fingerprint transitive dependencies without rewriting JS.
-            imports = {'./'+name+'.js': versioned('./'+name+'.js') for name in MODULES}
-            data = json.dumps({'imports': imports}, separators=(',', ':'))
-            entry = '<script type="module"'
-            if html.count(entry) != 1 or 'type="importmap"' in html:
-                raise ValueError('Expected one application entry and no manual import map')
-            html = html.replace(entry, f'<script type="importmap">{data}</script>\n'+entry)
+        # Keep import URLs identical for every consumer of the same dependency.
+        names = MODULES + (ROOM_MODULES if page.name == 'sala.html' else ())
+        imports = {'./'+name+'.js': versioned('./'+name+'.js') for name in names}
+        # Only the recovery loader can request an alternative URL.
+        loader = (out/'runtime-services.js').read_text(encoding='utf-8')
+        for path in re.findall(r"import\('([./a-z0-9-]+\.js)\?retry=1'\)", loader):
+            imports[path+'?retry=1'] = imports[path]+'&retry=1'
+        data = json.dumps({'imports': imports}, separators=(',', ':'))
+        entry = '<script type="module"'
+        if html.count(entry) != 1 or 'type="importmap"' in html:
+            raise ValueError('Expected one application entry and no manual import map')
+        html = html.replace(entry, f'<script type="importmap">{data}</script>\n'+entry)
         page.write_text(html,encoding='utf-8',newline='')
 
 
@@ -123,13 +126,12 @@ def validate_catalogues(out, node):
         return values
 
     protocol = (out/'control-protocol.js').read_text(encoding='utf-8')
-    json.loads(protocol.removeprefix('window.StageProtocol = '), object_pairs_hook=unique)
+    json.loads(protocol.removeprefix('export const StageProtocol = '), object_pairs_hook=unique)
     if node:
         # Exercise the actual registry constructors even on a static-only build.
         subprocess.run([node, '-e', """
-            global.window = globalThis
-            for (const name of ['control-protocol', 'game-rules', 'theme-profiles', 'stage-themes',
-                                'evolution', 'show-plan', 'camera-games']) require('./'+name+'.js')
+            const {StagePlan} = require('./show-plan.js')
+            const {StageThemes} = require('./stage-themes.js')
             for (const id of Object.keys(StagePlan.presets)) {
                 const plan = StagePlan.setup(id)
                 StagePlan.validate(StagePlan.fresh(plan), plan.theme)
@@ -141,10 +143,13 @@ def validate_catalogues(out, node):
         """], cwd=out, check=True)
 
 
-def validate_modules(out):
-    """Check the small named-import dialect even on Windows kits without Node."""
-    names = ('app', *MODULES)
-    if len(set(names)) != len(names) or set(MODULES).intersection(SCRIPTS):
+def validate_modules(out, entries=None):
+    """Check all entry points, literal dynamic imports and named exports offline."""
+    if entries is None:
+        entries = [name for page, name in ENTRY_POINTS.items() if (out/page).is_file()]
+    modules = MODULES + (ROOM_MODULES if 'sala' in entries else ())
+    names = (*entries, *modules)
+    if len(set(names)) != len(names):
         raise ValueError('Duplicate module in runtime catalogue')
     sources = {n: (out/(n+'.js')).read_text(encoding='utf-8') for n in names}
     exports = {n: set(re.findall(r'^export (?:const|(?:async )?function) ([\w$]+)', src, re.M))
@@ -152,19 +157,22 @@ def validate_modules(out):
     graph = {n: set() for n in names}
     for owner, source in sources.items():
         for line in source.splitlines():
-            if not line.lstrip().startswith('import ') and not re.search(r'\bimport\s*\(', line):
-                continue
-            match = re.fullmatch(r"import \{ ([\w$, ]+) \} from '\./([a-z0-9-]+)\.js'", line)
-            if not match or match[2] not in MODULES:
-                raise ValueError(f'{owner}: unexpected module import {line}')
-            dependency = match[2]
-            missing = {n.strip() for n in match[1].split(',')} - exports[dependency]
-            if missing:
-                raise ValueError(f'{owner}: {dependency} missing exports {sorted(missing)}')
-            graph[owner].add(dependency)
-    # A finite DAG in which only app has no incoming edge has no orphan subtrees.
+            if re.match(r'^\s*import\b(?!\s*[.(])', line):
+                match = re.fullmatch(r"import \{ ([\w$, ]+) \} from '\./([a-z0-9-]+)\.js'", line)
+                if not match or match[2] not in modules:
+                    raise ValueError(f'{owner}: unexpected module import {line}')
+                dependency = match[2]
+                missing = {n.strip() for n in match[1].split(',')} - exports[dependency]
+                if missing:
+                    raise ValueError(f'{owner}: {dependency} missing exports {sorted(missing)}')
+                graph[owner].add(dependency)
+            for call in re.finditer(r'\bimport\s*\(', line):
+                target = re.match(r"'\./([a-z0-9-]+)\.js(\?retry=1)?'\)",line[call.end():])
+                if not target or target[1] not in modules or (target[2] and owner != 'runtime-services'):
+                    raise ValueError(f'{owner}: unexpected module import {line}')
+                graph[owner].add(target[1])
     list(graphlib.TopologicalSorter(graph).static_order())
-    unused = set(MODULES).difference(*graph.values())
+    unused = set(modules).difference(*graph.values())
     if unused:
         raise ValueError(f'Unreachable modules: {sorted(unused)}')
 

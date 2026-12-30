@@ -81,8 +81,8 @@ class GuestCases:
         r.keyboard.press('Alt+x')
         self.assertEqual(r.evaluate('source.readyState'),'ended')
         self.assertEqual(r.input_value('[data-lg=name]'),'')
-        self.assertEqual(p.evaluate("async()=> (await Nights.list())[0].media.length"),0)
-        self.assertFalse(p.evaluate("async()=> JSON.stringify(await Nights.list()).includes('bad()')"))
+        self.assertEqual(p.evaluate("async ()=>(await (await import('./event-store.js')).Nights.list())[0].media.length"),0)
+        self.assertFalse(p.evaluate("async ()=>JSON.stringify(await (await import('./event-store.js')).Nights.list()).includes('bad()')"))
 
     def test_guest_screen_refusal_and_cancel(self):
         r=self.guest_desk()

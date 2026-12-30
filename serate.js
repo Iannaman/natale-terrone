@@ -1,4 +1,7 @@
-import { EventTitle, Nights, StagePlan, StageThemes } from './runtime-services.js'
+import { EventTitle } from './title.js'
+import { Nights } from './event-store.js'
+import { StagePlan } from './show-plan.js'
+import { StageThemes } from './stage-themes.js'
 /* Operator controls are intentionally separate from the projected scene. */
 export const bindNights= (session, hooks) => {
   const $ = id => document.getElementById(id)

@@ -1,4 +1,4 @@
-import { StagePlan } from './runtime-services.js'
+import { StagePlan } from './show-plan.js'
 import { ProjectionMonitor } from './projection-monitor.js'
 import { DirectorUI } from './regia.js'
 

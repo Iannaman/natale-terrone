@@ -1,4 +1,5 @@
-import { StageEvolution, StageGames } from './runtime-services.js'
+import { StageEvolution } from './evolution.js'
+import { StageGames } from './game-rules.js'
 /* Detached operator. The projection receives a public invite, fixed reaction labels
    or aggregate counts, never request text, moderation controls or operator tokens. */
 export const LiveAudience=function(box,api){

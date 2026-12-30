@@ -1,6 +1,13 @@
+import { StageArena } from './arena.js'
+import { StageEvolution } from './evolution.js'
+import { StageGames } from './game-rules.js'
+import { StageProtocol } from './control-protocol.js'
+import { StageThemes } from './stage-themes.js'
+import { StageVillage } from './borgo.js'
+
 /* A reusable setup contains only typed styling, scene IDs and durations.
    Questions, answers, scores, names and media stay on the event record. */
-window.StagePlan=(()=>{
+export function createPlan({StageArena,StageEvolution,StageGames,StageProtocol,StageThemes,StageVillage}){
  const {scenes,maxSteps}=StageProtocol
  const keys=Object.keys(scenes)
  const labels=Object.freeze(Object.fromEntries(keys.map(k=>[k,scenes[k].name])))
@@ -138,4 +145,6 @@ window.StagePlan=(()=>{
   s.history.push(structuredClone(r))
  }
  return {labels,maxSteps,manual,game,games,available,timed,after,mobile,presets,teams,setup,clean,fresh,validate,template,apply,scores,checkRound,start,answer,reveal}
-})()
+}
+
+export const StagePlan=createPlan({StageArena,StageEvolution,StageGames,StageProtocol,StageThemes,StageVillage})

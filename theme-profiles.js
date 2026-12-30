@@ -1,6 +1,6 @@
 /* Trusted, local catalogue. IDs are permanent backup keys. Each theme has a
    default running order. Additional templates can share the same theme. */
-window.StageProfiles={
+export const StageProfiles={
  themes:[
   {id:'neutral',label:'Festa neutra',caption:'Insieme stasera',rule:'sequence',frame:'cinema',
    music:'assets/festa.mp3',alarm:'assets/festa.mp3',wishes:'Grazie per questa serata!',moment:'Tutti in pista!',

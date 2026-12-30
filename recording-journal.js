@@ -1,6 +1,6 @@
 /* One lock per clip, held from before the first write through completion.
    A second tab may recover orphans without touching a running recorder. */
-window.RecordingJournal=(()=>{
+export const RecordingJournal=(()=>{
  function create({id,storage,locks,warn,identifier=()=>crypto.randomUUID()}){
   const lockName=key=>'stagebrio-recording/'+id+'/'+key
   function begin(){

@@ -1,6 +1,8 @@
+import { StageSmorfia } from './smorfia.js'
+
 /* Arena uses the event only for called numbers and confirmed team answers.
    Each participant's card belongs to the active Live room. */
-window.StageArena=(()=>{
+export const StageArena=(()=>{
  const prizes=['Ambo','Terno','Quaterna','Cinquina','Tombola']
  const minimum=[2,3,4,5,15]
  const drafts=new WeakMap()

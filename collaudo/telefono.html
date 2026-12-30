@@ -122,8 +122,8 @@ main h2{color:#ffdc91;border-top:1px solid #344d6a;padding-top:13px}
 <button data-key="mute">Silenzia</button><button data-key="sound">Riattiva audio</button></section>
 </main>
 <button id="leave" hidden>Scollega telefono</button>
-<!--protocol-->
-<script>
+<script type="module">
+/*protocol*/
 const q=s=>document.querySelector(s)
 q('#unsecured').hidden=location.protocol!=='http:'||location.hostname==='127.0.0.1'
 const links=[...document.querySelectorAll('nav a')]

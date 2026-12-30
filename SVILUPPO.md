@@ -45,7 +45,9 @@ Per usare un eseguibile Chromium già presente imposta `TEST_CHROMIUM` al suo pe
 | director-session.js | Collega regia locale, finestra separata, telefono e giochi |
 | director-settings.js, director-status.js, director-keys.js | Separano impostazioni, stato dei comandi e scorciatoie |
 | event-session.js | Ripristina la serata, applica le preferenze e collega l’archivio |
-| runtime-services.js | Importa una volta le API degli script condivisi con le pagine autonome |
+| runtime-services.js | Carica e verifica i servizi di salvataggio, con un solo nuovo tentativo per file |
+| projection-state.js | Fornisce lo stato in sola lettura e le condizioni che bloccano i comandi |
+| archive.js, collaudo/sala.js | Avviano Archivio e diagnostica con dipendenze esplicite |
 | av-session.js, device-panel.js, applause-meter.js | Sessione audio e video, prova degli ingressi, soglia dell’applausometro |
 | capture-schedule.js, capture-engine.js | Pianificazione automatica e acquisizione di foto e video |
 | show-reel.js | Preparazione e rilascio dei media per replay e montaggio finale |
@@ -214,10 +216,18 @@ Il punto di composizione è `app.js`. Passa ai moduli le funzioni che leggono lo
 
 Le funzioni `createRoundController` e `createRemoteDirector` ricevono il catalogo con cui lavorano. La prova `test_round_variants_use_the_same_engine_without_merging_history` collega lo stesso codice a un catalogo alternativo, riproduce le varianti e verifica che risultati e comandi restino distinti.
 
+### Confini delle sessioni
+
+`createProjection` restituisce tre interfacce immutabili, `desk`, `draw` ed `events`. Consegna a ogni destinatario solo quella che usa. La regia raggruppa i comandi in `scenes`, `automation`, `camera`, `media` e `devices`. Per la disponibilità immediata consulta `state`. Una transizione in attesa di conferma imposta `locked` anche quando `busy` è falso. Il monitor legge `readStatus()` una volta per aggiornamento. La diagnostica serializza soltanto le proprietà previste. Non passare l’intera lettura al telefono o ai log.
+
+`createDirector` restituisce `projection` ed `events`. Durante l’avvio il riferimento alla regia può ancora mancare. Le richieste di aggiornamento risolvono il destinatario al momento della chiamata, così il cambio di finestra non lascia riferimenti obsoleti. I comandi di apertura, pausa e chiusura restano nella sessione proprietaria.
+
+La creazione di un nuovo modulo non deve avviare dispositivi o modificare la pagina. Per una prova browser importa il servizio nella funzione passata a Playwright. Per accedere alla stessa istanza dei servizi multimediali usa `loadMedia()` da `runtime-services.js`. Le pagine mobili devono funzionare anche con il solo documento HTML restituito dal servizio locale.
+
 ### Aggiungere un modulo
 
 1. Registra il file senza estensione in `MODULES` dentro `collaudo/runtime_catalog.py`. Esporta funzioni con `export function`, `export async function` o `export const`. Inizializza il DOM quando la sessione chiama la funzione. Gli ID della pagina si risolvono con `$` importato da `stage-tools.js`.
-2. Importa dal modulo che utilizza la funzione. Usa una riga come `import { createKaraoke } from './karaoke.js'`. Il solo punto d’ingresso HTML della regia è `app.js`. La build verifica i nomi, i cicli e la raggiungibilità, poi genera una mappa con l’impronta di ogni file. Le pagine Archivio e Sala continuano a usare gli script classici di `SCRIPTS` e `SALA`. Per una modifica condivisa verifica tutte le pagine interessate.
+2. Importa dal modulo che utilizza la funzione. Usa una riga come `import { createKaraoke } from './karaoke.js'`. Il solo punto d’ingresso HTML della regia è `app.js`. La build verifica i nomi, i cicli e la raggiungibilità, poi genera una mappa con l’impronta di ogni file. Archivio e Sala hanno ingressi separati in `ENTRY_POINTS`. Riserva `ROOM_MODULES` alle dipendenze specifiche della diagnostica. Per una modifica condivisa verifica tutte le pagine interessate.
 3. Isola la logica di dominio da pulsanti, archivi e finestre. Per una nuova operazione asincrona prova l’esito normale, l’annullamento e la risposta tardiva dopo un riavvio.
 4. Esegui `python scripts/build.py --sala`, `python -m unittest discover -s tests -v` e `python scripts/kit.py`. Il pacchetto include soltanto i file autorizzati. Non aggiungere cartelle personali all’elenco.
 

@@ -2,7 +2,7 @@ import { StageMixer } from './mixer.js'
 import { $ } from './stage-tools.js'
 
 // Playback requests, volume and object URLs belong to this event.
-export function createBackingPlayer(night,peers,host){
+export function createBackingPlayer(night,operator,host){
  const mixer=StageMixer({level:$('level'),enabled:()=>host.on,changed:()=>{mix();night.nt.dirty()}})
  let backing=new Audio();backing.loop=true
  let fallbackMusic, wantsMusic=false,trackUrl=host.defaultSong,ducked=false
@@ -45,7 +45,7 @@ export function createBackingPlayer(night,peers,host){
   backing.src=trackUrl=host.defaultSong
   setBacking(true)
  }
- function mix(lower=ducked){ducked=lower;mixer.lower(host.applause.active,lower||host.lowerShow||peers.director?.guest?.duck);$('vol').textContent=$('level').value+'%'}
+ function mix(lower=ducked){ducked=lower;mixer.lower(host.applause.active,lower||host.lowerShow||operator()?.duck);$('vol').textContent=$('level').value+'%'}
  $('level').oninput=()=>mix()
  function playback(){
   settleMusic();if(!$('cinema').hidden){pauseBacking();return}

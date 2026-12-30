@@ -1,6 +1,8 @@
+import { StageProtocol } from './control-protocol.js'
+
 /* A scene ID belongs to an event. The engine is reusable. The wire code is
    the existing Live room contract and never replaces an ID in saved results. */
-window.StageGames=(()=>{
+export function createGames(StageProtocol){
  const valid=(ok,id)=>{if(!ok)throw Error('Gioco o turno non valido · '+id)}
  const team=i=>Number.isInteger(i)&&i>=0&&i<3
  const question=({row})=>({prompt:row[0],choices:row.slice(1,4),correct:row[4]})
@@ -90,4 +92,6 @@ window.StageGames=(()=>{
   return g.start.replace('{n}',number+1)+' · '+g.round+' s'
  }
  return Object.freeze({ids,rounds,quick:Object.freeze(quick),get,round,points,accepts,poll,startLabel})
-})()
+}
+
+export const StageGames=createGames(StageProtocol)

@@ -1,4 +1,5 @@
-import { StageGames, StageThemes } from './runtime-services.js'
+import { StageGames } from './game-rules.js'
+import { StageThemes } from './stage-themes.js'
 /* One directory of the existing controls. The search box never owns event data. */
 export const DirectorUI=(()=>{
  const $=id=>document.getElementById(id)

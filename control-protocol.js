@@ -1,4 +1,4 @@
-window.StageProtocol = {
+export const StageProtocol = {
  "version": 1,
  "maxSteps": 20,
  "controls": ["slides","next","pause","resume","close","reveal","return-round","draw","mute","sound","softer","louder","pauseAuto","photo","video","effect","picture","kiss","free"],

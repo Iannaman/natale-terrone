@@ -1,5 +1,5 @@
 /* Private session, deliberately outside the event record, phone preview and backups. */
-window.StageVillage=(()=>{
+export const StageVillage=(()=>{
  const roles={wolf:'Lupo',guard:'Custode',local:'Paesano',seer:'Veggente',medium:'Medium',mayor:'Sindaco'}
  const extras={seer:'scopre di notte se un altro giocatore è un lupo',medium:'scopre il ruolo di chi esce al consiglio',mayor:'il suo voto al consiglio vale doppio'}
  const required=(condition,message)=>{if(!condition)throw Error(message)}

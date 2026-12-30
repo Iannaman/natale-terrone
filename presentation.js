@@ -1,4 +1,4 @@
-import { EventTitle } from './runtime-services.js'
+import { EventTitle } from './title.js'
 /* One panel per director window. Only the original scene inputs and title are persisted. */
 export const PresentationControls=(()=>{
  const $=id=>document.getElementById(id)

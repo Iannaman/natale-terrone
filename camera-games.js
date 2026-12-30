@@ -1,6 +1,6 @@
 /* Capture actions have a different lifecycle from scored rounds. The same
    definitions supply the desk buttons, shortcuts and portable rotation list. */
-window.CameraGames=(()=>{
+export const CameraGames=(()=>{
  const entries=[
   {id:'kiss',name:'Kiss Cam',key:'C'},
   {id:'video',name:'Video',key:'V',movie:true},

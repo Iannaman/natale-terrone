@@ -1,6 +1,8 @@
+import { StageGames } from './game-rules.js'
+
 /* Stable team slots keep legacy scores, even when the display names change.
    Tournaments are windows into the confirmed history, never a second ledger. */
-window.StageEvolution=(()=>{
+export function createEvolution(StageGames){
  const palette=['#9bf1d5','#94d2ff','#ffbf80','#ffadca','#d4b8ff','#ffe488','#fafafa']
  const colors=['Menta','Azzurro','Arancio','Rosa','Lilla','Oro','Bianco']
  const symbols=['','★','◆','●','▲','♥','☀','♞','⚡']
@@ -50,5 +52,6 @@ window.StageEvolution=(()=>{
   colors:Object.freeze(colors),symbols:Object.freeze(symbols)
  })
  return {defaults,names,online,validate,check,points,standings,options}
-})()
+}
 
+export const StageEvolution=createEvolution(StageGames)

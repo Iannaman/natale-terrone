@@ -654,7 +654,9 @@ class LiveIntegration(unittest.TestCase):
             try:
                 p=browser.new_page()
                 p.goto(self.pc.origin+'/')
-                data=p.evaluate("""()=>{
+                data=p.evaluate("""async ()=>{
+                  const {StageArena}=await import('./arena.js')
+                  const {StagePlan}=await import('./show-plan.js')
                   const plan=StagePlan.fresh(StagePlan.setup('natale'))
                   const old=StagePlan.validate(plan,'natale')
                   plan.steps.push({key:'sfida',seconds:0},{key:'tombola',seconds:0})
@@ -1133,7 +1135,9 @@ class LiveIntegration(unittest.TestCase):
             try:
                 p=browser.new_page()
                 p.goto(self.pc.origin+'/')
-                result=p.evaluate("""()=>{
+                result=p.evaluate("""async ()=>{
+ const {StageEvolution}=await import('./evolution.js')
+ const {StagePlan}=await import('./show-plan.js')
  const E=StageEvolution,P=StagePlan,s=P.fresh(P.setup('natale'))
  const legacy=P.validate(structuredClone(s),'natale')
  const evo=s.evo=E.defaults()

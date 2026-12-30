@@ -9,12 +9,12 @@ class DevicesCases:
             if turn:
                 p.reload()
             p.wait_for_function("document.documentElement.dataset.stage==='ready'")
-            self.assertTrue(p.evaluate("""Array.from(document.scripts).some(s=>{
+            self.assertTrue(p.evaluate("""async()=>{const {StageBrio}=await import('./stagebrio.js');return Array.from(document.scripts).some(s=>{
               if(!s.src)return false
               const u=new URL(s.src)
               return u.pathname.endsWith('/app.js')&&u.searchParams.get('v')===StageBrio.version&&
                      /^[a-f0-9]{12}$/.test(u.searchParams.get('h'))
-            })"""))
+            })}"""))
             p.evaluate("""()=>{
               const md=navigator.mediaDevices, get=md.getUserMedia.bind(md)
               window.captured=[]
@@ -89,7 +89,7 @@ class DevicesCases:
         p.select_option(mode,'hall')
         p.check(orb)
         p.select_option(position,'top')
-        self.wait_saved("""async()=>{const s=(await Nights.list())[0]?.settings
+        self.wait_saved("""async ()=>{const {Nights}=await import('./event-store.js');const s=(await Nights.list())[0]?.settings
           return s?.titleStyle?.layout?.hall?.mode==='top' && !s.values.slideOrb}""")
         p.reload()
         p.wait_for_function("document.documentElement.dataset.stage==='ready'")
@@ -110,14 +110,14 @@ class DevicesCases:
             p.eval_on_selector('#titleSelection','(el,r)=>{el.focus();el.setSelectionRange(...r)}',[a,b])
             p.select_option('#titleFont',font)
         p.click('#logoApply')
-        self.wait_saved("async()=> (await Nights.list())[0]?.settings?.titleStyle?.styles?.[7]?.font==='mono'")
+        self.wait_saved("async ()=>(await (await import('./event-store.js')).Nights.list())[0]?.settings?.titleStyle?.styles?.[7]?.font==='mono'")
         before=p.inner_html('#head h1')
         p.click('#runSlides')
         p.keyboard.press('r')
         for theme in ['cookie','gold','ice','laser','sun','custom']:
             p.select_option('#desk [data-theme]',theme)
             self.assertEqual(p.inner_html('#head h1')==before,theme=='custom')
-        self.wait_saved("async()=> (await Nights.list())[0].settings.titleStyle.theme==='custom'")
+        self.wait_saved("async ()=>(await (await import('./event-store.js')).Nights.list())[0].settings.titleStyle.theme==='custom'")
         p.reload()
         p.wait_for_selector('#head h1 span')
         self.assertEqual(p.inner_html('#head h1'),before)
@@ -161,11 +161,12 @@ class DevicesCases:
     def open_sala(self):
         p=self.p
         root=Path(__file__).resolve().parents[1]
-        for name,mime in [('sala.html','text/html'),('sala-media.js','text/javascript')]:
+        for name,mime in [('sala.html','text/html'),('sala.js','text/javascript'),('sala-media.js','text/javascript')]:
             path=root/'collaudo'/name
             if path.is_file():
                 p.route('**/'+name,lambda route,request=None,path=path,mime=mime:route.fulfill(path=path,content_type=mime+'; charset=utf-8'))
         p.goto(self.base+'sala.html')
+        p.wait_for_selector('html[data-sala=ready]',state='attached')
         p.wait_for_selector('#files')
 
     def test_sala_assistant_capture(self):
@@ -301,7 +302,7 @@ class DevicesCases:
         self.assertAlmostEqual(p.evaluate("sounds.find(x=>x.src.endsWith('doppietta.mp3')).volume"),.77*.4)
         p.click('[data-mute=fx]')
         self.assertEqual(p.evaluate("sounds.find(x=>x.src.endsWith('doppietta.mp3')).volume"),0)
-        self.wait_saved("async()=> (await Nights.list())[0].settings?.mixer?.mic===55")
+        self.wait_saved("async ()=>(await (await import('./event-store.js')).Nights.list())[0].settings?.mixer?.mic===55")
         p.reload()
         p.wait_for_selector('html[data-stage=ready]')
         p.keyboard.press('r')
@@ -519,4 +520,4 @@ class DevicesCases:
         p.click('#shake')
         p.locator('#roomNoise').filter(has_text='Accesso negato').wait_for()
         p.click('#manualDraw')
-        p.wait_for_function("async()=>(await Nights.list())[0]?.game?.order.length===1")
+        p.wait_for_function("async ()=>(await (await import('./event-store.js')).Nights.list())[0]?.game?.order.length===1")

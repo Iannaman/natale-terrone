@@ -1,5 +1,5 @@
 /* Traditional associations with original vector illustrations. No downloads at show time. */
-window.StageSmorfia=(()=>{
+export const StageSmorfia=(()=>{
  const ink='#192a47',red='#f26b58',gold='#ffbb46',leaf='#36bc97',white='#fff7da',blue='#6ac5ef',rose='#ff9f91'
  const path=(d,c='none')=>'<path d="'+d+'" fill="'+c+'"/>'
  const dot=(x,y,r,c=ink)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'

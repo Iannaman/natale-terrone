@@ -1,4 +1,6 @@
-import { DrawSession, Nights, StageThemes } from './runtime-services.js'
+import { DrawSession } from './draw-session.js'
+import { Nights } from './event-store.js'
+import { StageThemes } from './stage-themes.js'
 import { ApplauseMeter } from './applause-meter.js'
 import { DrawReport } from './draw-report.js'
 import { $, check, downloadTemp, choose, pick } from './stage-tools.js'
@@ -9,7 +11,7 @@ import { installScenery } from './draw-scenery.js'
 import { createKaraoke } from './karaoke.js'
 
 // Home scene, drawing and roster lifecycle for one event.
-export async function createDrawScene(night,peers){
+export async function createDrawScene(night,projection,operator){
  const icon=d=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>',gift=!night.classic?icon('M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'):icon('M3 8h18v4H3z M5 12v9h14v-9M12 8v13M12 8C1 8 6 -4 12 8C18 -4 23 8 12 8'),cam=icon('M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0')
  let people=[],order=[],demo=false,busy=false,phase='home',audio,on=true,stock=['Danilo','Alessandra','Laura','Federica','Matteo','Chiara','Marco','Lucia','Vincenzo','Salvo','Angela','Peppe','Carmela','Antonio','Giulia','Marta','Fabio','Sara','Luca','Anna'],drag=null
  const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),nameOf=i=>esc(people[i].name),wait=t=>new Promise(r=>setTimeout(r,t))
@@ -42,7 +44,7 @@ export async function createDrawScene(night,peers){
  $('song').onchange=()=>{stopMusic();if(clip.startsWith("blob:"))URL.revokeObjectURL(clip);clip=$('song').files.length?URL.createObjectURL($('song').files[0]):defaultGift;$('giftInfo').textContent=$('song').files[0]?.name||'e-bellissimo.mp3'}
  $('resetGift').onclick=()=>{$('song').value='';$('song').onchange()}
  function face(el,i){el.style.backgroundImage=custom[i]?'url("'+custom[i]+'")':'';el.style.backgroundPosition=custom[i]?'center':pos(i);el.style.backgroundSize=custom[i]?'contain':'';el.style.backgroundRepeat='no-repeat'}
- const backingPlayer=createBackingPlayer(night,peers,Object.freeze({
+ const backingPlayer=createBackingPlayer(night,operator,Object.freeze({
   defaultSong, icon, savePrefs,
   get applause(){return applause},
   get karaoke(){return karaoke},
@@ -87,7 +89,7 @@ export async function createDrawScene(night,peers){
  // Once the draw is committed it must never be repeated.
  let activeIntro=null
  function drawBlocked(){
-  return backingPlayer.mixer.black||peers.stage?.router?.pending||peers.director?.showDesk?.cover||!$('slidesView').hidden
+  return backingPlayer.mixer.black||projection()?.pending||operator()?.covered||!$('slidesView').hidden
  }
  async function playIntro(mode,animation){
   if(busy||phase!=='ready'||method!==mode||drawBlocked())return
@@ -166,7 +168,7 @@ export async function createDrawScene(night,peers){
  function bell(f,d=.5){if(!on||!window.AudioContext)return;audio??=new AudioContext();audio.resume();let a=audio.createOscillator(),v=audio.createGain();a.frequency.value=f;v.gain.value=.105;v.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+d);a.connect(v).connect(backingPlayer.mixer.effects(audio));a.start();a.stop(audio.currentTime+d)}
  $('sound').onclick=()=>{on=!on;backingPlayer.mixer.apply();pref.sound=on;savePrefs();speaker();backingPlayer.playback();if(!on){stopMusic();blast.pause()}else bell(880)}
  $('help').onclick=()=>{stopListening();$('restart').hidden=busy||phase==='home';$('restart').textContent=demo?'Esci dalla demo':'Azzera sorteggio';$('info').showModal()}
- $('restart').onclick=()=>{$('info').close();peers.stage?.requestReset()}
+ $('restart').onclick=()=>{$('info').close();projection()?.requestReset()}
  function lights(){
   if(!night.classic){$('fir').innerHTML=phase==='home'?StageThemes.art(night.theme):'';return}
   $('fir').innerHTML=Array.from({length:34},(_,i)=>{let y=20+Math.random()*65;return '<i class="light" style="top:'+y+'%;left:'+(48+(Math.random()-.5)*y)+'%;animation-delay:-'+Math.random()*4+'s"></i>'}).join('')}
@@ -216,7 +218,7 @@ export async function createDrawScene(night,peers){
  function home(){if(demo)selector.value=methods[pref.mode]?pref.mode:'random';cleanMode();$('saveWarning').hidden=true;drawState.clear();phase='home';demo=false;order=[];useRoster([]);endShow();clearTimeout(timer);document.body.className='';sync();$('summary').hidden=$('shade').hidden=$('result').hidden=true;$('head').hidden=$('actions').hidden=$('tree').hidden=false;lights()
  $('head').innerHTML='<h1></h1><small>Torroni Fuori Sede</small>';identity.showBrand()
  $('actions').innerHTML='<button class="primary" id="join">'+gift+' Inserisci partecipanti</button><button class="link" id="tryIt">'+icon('M7 4l12 8-12 8z')+'Modalità demo</button>'
- rosterEditor.homeCaption();$('join').onclick=rosterEditor.openList;$('tryIt').onclick=()=>peers.stage?.demoMenu()}
+ rosterEditor.homeCaption();$('join').onclick=rosterEditor.openList;$('tryIt').onclick=()=>projection()?.demoMenu()}
  const rosterEditor=createRosterEditor(night,Object.freeze({
   begin, cancelCharge, icon, identity, resetDrag,
   stopListening,
@@ -346,7 +348,7 @@ export async function createDrawScene(night,peers){
  for(let j=0;j<n;j++){let i=document.createElement('i'),f=j/(n-1),x=.45+f*width;i.className='pine';i.style.cssText='left:'+(flip?99.6-x:x)+'%;top:'+(y+(flip?1.5:0)+Math.sin(f*Math.PI*.85)*3-f*1.2)+'%;color:'+colors[(j+row*3)%6]+';animation-delay:-'+(.19*j+row*.22)+'s';$('town').append(i)}}}
  decoratePines()
 
- document.addEventListener('keydown',e=>{if(peers.stage?.router?.pending||peers.director?.showDesk?.cover||backingPlayer.mixer.black)return;if(!$('slidesView').hidden){
+ document.addEventListener('keydown',e=>{if(projection()?.pending||operator()?.covered||backingPlayer.mixer.black)return;if(!$('slidesView').hidden){
   if(document.querySelector('dialog[open]'))return
   if(e.code==='Escape'){e.preventDefault();if(e.repeat)return;if(!$('take').hidden)$('abortTake').click();else $('backTree').click()}
   if(e.code==='ArrowRight'&&$('take').hidden&&e.target.tagName!=='SELECT'){
@@ -363,7 +365,7 @@ export async function createDrawScene(night,peers){
  if(phase==='stage'){$('applause').click();return}
  if(phase==='ready'){if(method==='snowball')charge();else activate()}else $('next').click()
  })
- document.addEventListener('keyup',e=>{if(peers.stage?.router?.pending||peers.director?.showDesk?.cover||backingPlayer.mixer.black||!$("slidesView").hidden||karaoke.singing||!groupBox.hidden)return;if(e.code==='Space'&&phase==='ready'&&method==='snowball'&&!document.querySelector('dialog[open]'))release()})
+ document.addEventListener('keyup',e=>{if(projection()?.pending||operator()?.covered||backingPlayer.mixer.black||!$("slidesView").hidden||karaoke.singing||!groupBox.hidden)return;if(e.code==='Space'&&phase==='ready'&&method==='snowball'&&!document.querySelector('dialog[open]'))release()})
  window.addEventListener('blur',()=>{cancelCharge();resetDrag()})
  async function draw(replay){if(busy||phase!=='ready'||drawBlocked())return;busy=true;cleanMode();if(!power)power=.48;$('actions').hidden=true;let balls=[...$('fir').querySelectorAll('.ball')],chosen=Number.isInteger(replay)?$('b'+replay):balls[pick(balls.length)],id=+chosen.id.slice(1),giver=order.at(-1)
  order.push(id)
@@ -394,7 +396,7 @@ export async function createDrawScene(night,peers){
   $('map').innerHTML=order.map((id,i)=>'<div><strong>'+(i+1)+'</strong>'+nameOf(id)+'</div>').join('')
  }
   if(demo)$('again').textContent='Esci dalla demo'
-  $('again').onclick=()=>peers.stage?.requestReset()
+  $('again').onclick=()=>projection()?.requestReset()
   $('save').onclick=()=>drawHistory().text()
   plot()
   $('savePNG').onclick=()=>drawHistory().png()
@@ -463,11 +465,9 @@ export async function createDrawScene(night,peers){
  micLimit.oninput=threshold;threshold()
  const applause=ApplauseMeter.create({
   context:()=>audio??=new AudioContext(),
-  acquire:()=>peers.stage?.devicePanel.inputs.get({video:false,audio:{
-   ...peers.stage?.devicePanel.selectedInput('micChoice'),echoCancellation:true,autoGainControl:false,noiseSuppression:false
-  }}),
+  acquire:()=>projection().microphone(),
   threshold:()=>Number(micLimit.value),
-  level:data=>peers.stage?.devicePanel.volume(data),
+  level:data=>projection()?.volume(data),
   allowed:()=>!busy&&phase==='ready'&&method==='beat'&&!drawBlocked()&&groupBox.hidden&&!document.querySelector('dialog[open]'),
   onLevel(test,value,peak){
    $(test?'testFill':'crowdFill').style.width=value+'%'
@@ -475,7 +475,7 @@ export async function createDrawScene(night,peers){
   },
   onTrigger(value){power=value/100;draw()},
   onError(test,error){
-   $(test?'micReport':'roomNoise').textContent=error?peers.stage?.devicePanel.inputs.describe(error):'Microfono scollegato. Controlla il dispositivo.'
+   $(test?'micReport':'roomNoise').textContent=error?projection()?.describe(error):'Microfono scollegato. Controlla il dispositivo.'
   },
   onStop(){
    backingPlayer.mix()

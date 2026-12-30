@@ -1,10 +1,13 @@
+import { Nights } from './event-store.js'
+
 /* Album controls, recovery notices and directory permissions. */
-window.CapturePanel=(()=>{
- function create({$,nt,CaptureRecovery,photos,albumStatus,isDemo,damaged,isLive,canOpen,addPhotos,
+export const CapturePanel=(()=>{
+ function create({$,nt,services,photos,albumStatus,isDemo,damaged,isLive,canOpen,addPhotos,
                   prefix,refresh,resetReel,controls,planTake,pause,pauseAlbum,resumeAlbum,
                   camNotice,downloadBlob,downloadTemp}){
   let saveDir=null,lastSave='',recoveryError='',retrying=false,packing=false,restoring=false
   const savedMedia=[],takesDialog=$('mediaLog')
+  const {CaptureRecovery,RecordingJournal,CaptureArchive,AlbumExport}=services
   const archive=CaptureArchive.create({session:nt,storage:CaptureRecovery,allowed:()=>!isDemo()&&!damaged()})
   const journal=RecordingJournal.create({
    id:nt.row.id,storage:CaptureRecovery.fragments,locks:navigator.locks,

@@ -1,4 +1,6 @@
-import { StageEvolution, StageGames, StagePlan } from './runtime-services.js'
+import { StageEvolution } from './evolution.js'
+import { StageGames } from './game-rules.js'
+import { StagePlan } from './show-plan.js'
 import { createRoundController } from './round-controller.js'
 import { SceneRouter } from './scene-router.js'
 import { PlanPanel } from './plan-panel.js'

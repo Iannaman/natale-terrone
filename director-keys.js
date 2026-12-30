@@ -9,7 +9,7 @@ export function createDirectorKeys(night,lottery,stage,host){
   }
   if(lottery.backingPlayer.mixer.black&&e.view!==host.remote){e.preventDefault();e.stopImmediatePropagation();return}
   const deskRoot=host.remoteBoard||host.board
-  if(e.key==='Escape'&&deskRoot.hasAttribute('data-configuring')&&(host.remoteBoard||host.desk.open)&&!stage.router?.pending&&!stage.cameraSession.currentTake&&!stage.reel.active&&!host.festival.active&&!host.guest?.air){
+  if(e.key==='Escape'&&deskRoot.hasAttribute('data-configuring')&&(host.remoteBoard||host.desk.open)&&!stage.state.pending&&!stage.state.capturing&&!stage.state.playing&&!host.festival.active&&!host.guest?.air){
    if(e.target.closest?.('[data-find]')&&!deskRoot.querySelector('.matches').hidden)return
    e.preventDefault();e.stopImmediatePropagation();deskRoot.closeOptions();return
   }
@@ -21,8 +21,8 @@ export function createDirectorKeys(night,lottery,stage,host){
    else if(!e.target.matches?.('input,textarea,select,button'))e.stopImmediatePropagation()
    return
   }
-  if(host.guest?.keys(e)||!stage.router?.pending&&host.festival.keys(e))return
-  if(!stage.router?.pending&&!host.guest&&e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key.toLowerCase()==='l'){
+  if(host.guest?.keys(e)||!stage.state.pending&&host.festival.keys(e))return
+  if(!stage.state.pending&&!host.guest&&e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key.toLowerCase()==='l'){
    e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)host.openGuest()
    return
   }
@@ -30,34 +30,34 @@ export function createDirectorKeys(night,lottery,stage,host){
      ['c','v','d','s','g','h'].includes(e.key.toLowerCase())){
    e.preventDefault();e.stopImmediatePropagation();return
   }
-  if(stage.router?.pending){
-   if(e.target.ownerDocument!==stage.router.pending.dialog.ownerDocument){e.preventDefault();e.stopImmediatePropagation()}
+  if(stage.state.pending){
+   if(e.target.ownerDocument!==stage.state.pending.dialog.ownerDocument){e.preventDefault();e.stopImmediatePropagation()}
    return
   }
   const k=e.key.toLowerCase()
-  if(e.altKey&&!e.ctrlKey&&!e.metaKey&&k==='0'&&!stage.view.hidden&&!lottery.backingPlayer.mixer.black&&!host.guest?.active&&!document.querySelector('dialog[open]:not(#desk)')){
+  if(e.altKey&&!e.ctrlKey&&!e.metaKey&&k==='0'&&stage.state.live&&!lottery.backingPlayer.mixer.black&&!host.guest?.active&&!document.querySelector('dialog[open]:not(#desk)')){
    e.preventDefault();e.stopImmediatePropagation()
-   if(!e.repeat&&stage.autoEnabled()){stage.disableAuto();night.nt.dirty();stage.camNotice('Automatismi disattivati.')}
+   if(!e.repeat&&stage.automation.autoEnabled()){stage.automation.disableAuto();night.nt.dirty();stage.camera.camNotice('Automatismi disattivati.')}
    return
   }
   if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
-  if(stage.reel.active){e.preventDefault();e.stopImmediatePropagation();if(k==='escape')stage.endFilm();return}
+  if(stage.state.playing){e.preventDefault();e.stopImmediatePropagation();if(k==='escape')stage.media.endFilm();return}
   if(e.target.matches?.('input:not([type=range]):not([type=checkbox]),textarea,select,[contenteditable=true]'))return
   if(e.shiftKey&&['c','v','d'].includes(k)){
    e.preventDefault();e.stopImmediatePropagation()
-   if(stage.view.hidden||stage.cameraSession.currentTake||stage.activeAlarm||stage.priorTimer||host.guest?.active||lottery.backingPlayer.mixer.black||document.querySelector('dialog[open]:not(#desk)'))return
+   if(!stage.state.live||stage.state.capturing||stage.state.activeAlarm||stage.state.countdown||host.guest?.active||lottery.backingPlayer.mixer.black||document.querySelector('dialog[open]:not(#desk)'))return
    const id={c:'hallKiss',v:'autoMovie',d:'autoGames'}[k]
-   $(id).checked=!check(id);$(id).onchange();stage.initCameraMode()
-   stage.camNotice(stage.autoNames[id]+' · Automatico '+(check(id)?stage.held()?'in pausa':'attivo':'disattivato'))
+   $(id).checked=!check(id);$(id).onchange();stage.camera.initCameraMode()
+   stage.camera.camNotice(stage.automation.autoNames[id]+' · Automatico '+(check(id)?stage.automation.held()?'in pausa':'attivo':'disattivato'))
    return
   }
-  if(k==='t'&&!stage.view.hidden&&!stage.cameraSession.currentTake&&!host.guest?.active&&!lottery.backingPlayer.mixer.black&&!document.querySelector('dialog[open]:not(#desk)')){
+  if(k==='t'&&stage.state.live&&!stage.state.capturing&&!host.guest?.active&&!lottery.backingPlayer.mixer.black&&!document.querySelector('dialog[open]:not(#desk)')){
    e.preventDefault();e.stopImmediatePropagation()
    if(host.desk.open)host.desk.close()
-   stage.requestTree(e.view||window)
+   stage.scenes.requestTree(e.view||window)
    return
   }
-  if((k==='/'||k==='?')&&!stage.cameraSession.currentTake&&!lottery.karaoke.singing&&lottery.groupBox.hidden){
+  if((k==='/'||k==='?')&&!stage.state.capturing&&!lottery.karaoke.singing&&lottery.groupBox.hidden){
    if(document.querySelector('dialog[open]:not(#desk):not(#settings)'))return
    if($('settings').open&&k==='?')return
    e.preventDefault();e.stopImmediatePropagation()
@@ -68,24 +68,24 @@ export function createDirectorKeys(night,lottery,stage,host){
    else active.querySelector('[data-keys]').click()
    return
   }
-  if(host.desk.open&&!document.querySelector('dialog[open]:not(#desk)')&&(['s','g','h','f','m'].includes(k)||stage.cameraKeys[k])){
-   const action=stage.cameraKeys[k]?'cam-'+stage.cameraKeys[k]:{s:'slides',g:'hall',h:'hide',f:'full',m:'musicQuick'}[k]
+  if(host.desk.open&&!document.querySelector('dialog[open]:not(#desk)')&&(['s','g','h','f','m'].includes(k)||stage.camera.cameraKeys[k])){
+   const action=stage.camera.cameraKeys[k]?'cam-'+stage.camera.cameraKeys[k]:{s:'slides',g:'hall',h:'hide',f:'full',m:'musicQuick'}[k]
    e.preventDefault();e.stopImmediatePropagation()
    host.board.querySelector('[data-act="'+action+'"]').click()
    return
   }
   if(document.querySelector('dialog[open]')&&!(host.desk.open&&k==='r'))return
   if(lottery.karaoke.singing||!lottery.groupBox.hidden)return
-  const live=!stage.view.hidden
+  const live=stage.state.live
   let fn
   if(k==='r')fn=host.openDesk
   else if(k==='h')fn=()=>host.hideCommands(!host.manualHide)
   else if(k==='f')fn=()=>$('full').click()
-  else if(k==='m'&&!stage.inHall&&!stage.activeAlarm)fn=()=>$('musicQuick').click()
+  else if(k==='m'&&!stage.state.inHall&&!stage.state.activeAlarm)fn=()=>$('musicQuick').click()
   else if(k==='g'||k==='s')fn=()=>host.switchScene(k==='g'?'hall':'slides',!!host.remoteBoard)
-  else if(live&&!stage.activeAlarm&&!stage.priorTimer&&stage.cameraKeys[k])fn=()=>stage.cameraSession.beginTake(!!stage.games[stage.cameraKeys[k]].movie,stage.cameraKeys[k])
-  else if(live&&host.remoteBoard&&e.view!==window&&k==='escape')fn=()=>stage.cameraSession.currentTake?stage.cameraSession.cancelTake():stage.requestTree(host.remote)
-  else if(live&&e.view!==window&&['+','-','='].includes(k))fn=()=>stage.resizeOrb(k==='-'?-1:1)
+  else if(live&&!stage.state.activeAlarm&&!stage.state.countdown&&stage.camera.cameraKeys[k])fn=()=>stage.camera.begin(!!stage.camera.games[stage.camera.cameraKeys[k]].movie,stage.camera.cameraKeys[k])
+  else if(live&&host.remoteBoard&&e.view!==window&&k==='escape')fn=()=>stage.state.capturing?stage.camera.cancel():stage.scenes.requestTree(host.remote)
+  else if(live&&e.view!==window&&['+','-','='].includes(k))fn=()=>stage.scenes.resizeOrb(k==='-'?-1:1)
   if(fn){e.preventDefault();e.stopImmediatePropagation();fn()}
  }
  window.addEventListener('keydown',shortcuts,true)

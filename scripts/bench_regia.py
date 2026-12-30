@@ -22,7 +22,9 @@ def measure(page):
     }""")
     print('Mutazioni in 3,5 s:',count)
     page.keyboard.press('Escape')
-    page.evaluate("""async()=>{
+    page.evaluate("""async ()=>{
+      const {Nights}=await import('./event-store.js')
+      const {CaptureRecovery}=await (await import('./runtime-services.js')).loadMedia()
       const id=(await Nights.list())[0].id
       const bytes=new Uint8Array(8*1024*1024)
       for(let i=0;i<8;i++)await CaptureRecovery.stage(id,'clip-'+i+'.webm',new Blob([bytes]))

@@ -1,4 +1,4 @@
-import { StageInputs } from './runtime-services.js'
+import { StageInputs } from './av-session.js'
 import { PresentationControls } from './presentation.js'
 
 /* Peripheral setup is scoped to the projection window. Preview tracks are

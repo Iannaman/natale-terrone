@@ -197,9 +197,9 @@ Fai il DJ con due panettoni!</textarea>
 <div id="rosterViews"><button class="link" id="previewPhoto">Foto di gruppo</button><button class="link" id="fromSetup">Slideshow</button></div>
 </dialog>
 
-<dialog id="intervals"><button class="close" aria-label="Chiudi intervalli" onclick="this.parentNode.close()">×</button><h2>Foto e video</h2><button class="glassBtn editLogo">Titolo e logo</button><div id="liveSlot"></div><button class="primary" onclick="this.closest('dialog').close()">Fatto</button></dialog><dialog id="info"><button class="close" aria-label="Chiudi guida" onclick="info.close()">×</button><h2>Come si gioca</h2><p class="gold">Versione <span data-app-version></span></p><p>Da Modalità demo scegli 3 o 20 amici. Per fare una pausa premi G e conferma. Torna all’albero per riprendere dallo stesso punto. In Regia puoi uscire dalla demo o azzerare il sorteggio con due conferme.</p><p>Il conto alla rovescia per lo sbusto è comune a Giostra e Slideshow. Imposta data e ora in una delle due modalità. Durante la proiezione puoi modificarle da Altri comandi → Opzioni.</p><p>R apre la regia, F lo schermo intero e H nasconde i comandi. S e G aprono Slideshow e Giostra. Durante lo spettacolo usa C per Kiss Cam, D per Dance Cam, V per il video, M per la musica, + e − per lo zoom, Esc per annullare.</p><p>Ognuno porta un regalo con il proprio nome. Il primo sorteggio decide chi comincia.</p><p>Scegli una modalità in basso a sinistra o nelle impostazioni. Scuoti l’albero, spara con la doppietta quando passa il mirino, agita la bottiglia trascinandola o premendo più volte, lancia la palla di neve, attiva il microfono per gli applausi oppure esibisciti sotto i riflettori. Ogni nome ha la stessa probabilità. La pallina che cade indica chi riceve il tuo regalo e scuote l’albero al turno successivo.</p><p>Premi «Regalo aperto!» per festeggiare. Puoi regolare l’avvio automatico nelle impostazioni. L’ultimo regala al primo. Segui le frecce rosse per rivedere tutti gli scambi.</p><p class="gold">Puoi anche premere Spazio o usare il pulsante sotto l’albero.</p><button class="link" id="restart">Torna all’inizio</button></dialog>
+<dialog id="intervals"><button class="close" aria-label="Chiudi intervalli" onclick="this.parentNode.close()">×</button><h2>Foto e video</h2><button class="glassBtn editLogo">Titolo e logo</button><div id="liveSlot"></div><button class="primary" onclick="this.closest('dialog').close()">Fatto</button></dialog><dialog id="info"><button class="close" aria-label="Chiudi guida" onclick="this.closest('dialog').close()">×</button><h2>Come si gioca</h2><p class="gold">Versione <span data-app-version></span></p><p>Da Modalità demo scegli 3 o 20 amici. Per fare una pausa premi G e conferma. Torna all’albero per riprendere dallo stesso punto. In Regia puoi uscire dalla demo o azzerare il sorteggio con due conferme.</p><p>Il conto alla rovescia per lo sbusto è comune a Giostra e Slideshow. Imposta data e ora in una delle due modalità. Durante la proiezione puoi modificarle da Altri comandi → Opzioni.</p><p>R apre la regia, F lo schermo intero e H nasconde i comandi. S e G aprono Slideshow e Giostra. Durante lo spettacolo usa C per Kiss Cam, D per Dance Cam, V per il video, M per la musica, + e − per lo zoom, Esc per annullare.</p><p>Ognuno porta un regalo con il proprio nome. Il primo sorteggio decide chi comincia.</p><p>Scegli una modalità in basso a sinistra o nelle impostazioni. Scuoti l’albero, spara con la doppietta quando passa il mirino, agita la bottiglia trascinandola o premendo più volte, lancia la palla di neve, attiva il microfono per gli applausi oppure esibisciti sotto i riflettori. Ogni nome ha la stessa probabilità. La pallina che cade indica chi riceve il tuo regalo e scuote l’albero al turno successivo.</p><p>Premi «Regalo aperto!» per festeggiare. Puoi regolare l’avvio automatico nelle impostazioni. L’ultimo regala al primo. Segui le frecce rosse per rivedere tutti gli scambi.</p><p class="gold">Puoi anche premere Spazio o usare il pulsante sotto l’albero.</p><button class="link" id="restart">Torna all’inizio</button></dialog>
 <div id="town" hidden></div><div id="show" hidden><div id="neon">E' BELLISSIMO!</div><div id="guest"><div id="bubble"></div><div id="actor"></div></div></div><canvas id="spark" hidden></canvas>
-<dialog id="settings"><button class="close" aria-label="Chiudi impostazioni" onclick="settings.close()">×</button><div class="settingsHead"><h2>Opzioni della serata<small data-app-version></small></h2><div class="finder" data-find></div></div>
+<dialog id="settings"><button class="close" aria-label="Chiudi impostazioni" onclick="this.closest('dialog').close()">×</button><div class="settingsHead"><h2>Opzioni della serata<small data-app-version></small></h2><div class="finder" data-find></div></div>
 <div class="settingsNav" aria-label="Vai alla sezione">
 <button type="button" data-hub-home>Impostazioni per attività</button>
 <button data-route="name">Nome e logo</button><button data-route="mode">Sorteggio</button><button data-route="karaoke">Karaoke</button><button data-route="cast">Personaggi</button><button data-route="music">Audio</button><button data-route="json">Importa ed esporta</button>
@@ -240,7 +240,7 @@ Mo’ voglio vedere come lo porti in treno!</textarea>
 <h3>Serata e file</h3>
 <div class="studioRow"><button class="glassBtn" id="savedAtHome" hidden>Riprese</button><button class="glassBtn" data-route="nights">Serate e backup</button><button class="glassBtn" id="exportAll">Esporta serata</button><button class="glassBtn" id="importAll">Importa serata</button></div><input hidden type="file" id="importJSON" accept=".json,application/json"><p id="backupReport">Il JSON include elenco, ritratti e impostazioni. Musica, sfondi personali e riprese restano separati.</p>
 <p>Le modifiche sono immediate. I file personali vanno ricaricati se aggiorni la pagina.</p>
-<button class="primary" onclick="settings.close()">Fatto</button></dialog>
+<button class="primary" onclick="this.closest('dialog').close()">Fatto</button></dialog>
 <div id="prop" hidden></div><div id="missile" hidden></div>
 <section id="stage" hidden role="dialog" aria-label="Provino di Natale"><i class="beam"></i><i class="beam"></i><small>Torroni Fuori Sede • Show</small><h2 id="performer"></h2><p id="taskText"></p><button id="applause" class="primary">Applausi! Fai cadere la pallina</button><div><button id="changeTask" class="link">Cambia prova</button><button id="exitStage" class="link">Torna all’albero</button></div></section>
 <div id="weapon" hidden><svg viewBox="0 0 160 500">
@@ -659,20 +659,6 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  <div id="nightList"></div>
  <p class="nightNote">Il backup contiene la rubrica con foto profilo, le impostazioni, il sorteggio e l’elenco delle riprese. Conserva a parte la cartella live, lo slideshow e i brani. I dati del browser possono essere cancellati.</p>
 </dialog>
-<script src="stagebrio.js"></script>
-<script src="theme-profiles.js"></script>
-<script src="stage-themes.js"></script>
-<script src="participation.js"></script>
-<script src="smorfia.js"></script>
-<script src="borgo.js"></script>
-<script src="arena.js"></script>
-<script src="control-protocol.js"></script>
-<script src="game-rules.js"></script>
-<script src="evolution.js"></script>
-<script src="show-plan.js"></script>
-<script src="event-store.js"></script>
-<script src="media-jobs.js"></script>
-<script src="recovery.js"></script>
 <dialog id="logoEditor" aria-labelledby="logoHeading">
  <button class="close" id="logoClose" aria-label="Annulla modifiche">×</button>
  <h2 id="logoHeading">Titolo e logo</h2>
@@ -732,8 +718,6 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  <div id="logoError" role="alert"></div>
  <footer><button class="link" id="logoCancel">Annulla</button><button class="primary" id="logoApply">Applica</button></footer>
 </dialog>
-<script src="gingerbread.js"></script>
-<script src="title.js"></script>
 <template id="liveGuestPanel">
 <section class="lgPanel" hidden aria-label="Ospite in diretta">
  <div class="lgBar"><h3>Ospite in diretta</h3><span data-lg="state" role="status">Fuori onda</span><button data-lg="close" aria-label="Chiudi Live Guest">Chiudi</button></div>
@@ -781,14 +765,4 @@ body:has(>.console){margin:0;background:#061329;color:#fff4db;user-select:none;p
  </div>
 </section>
 </template>
-<script src="av-session.js"></script>
-<script src="movie-recorder.js"></script>
-<script src="crowd-record.js"></script>
-<script src="draw-session.js"></script>
-<script src="camera-games.js"></script>
-<script src="event-preferences.js"></script>
-<script src="recording-journal.js"></script>
-<script src="capture-archive.js"></script>
-<script src="album-export.js"></script>
-<script src="capture-panel.js"></script>
 <script type="module" src="app.js"></script></html>

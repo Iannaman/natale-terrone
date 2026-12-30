@@ -53,7 +53,7 @@ class EventsCases:
         p.wait_for_function('previous => location.href !== previous', arg=first)
         p.locator('#next:enabled').wait_for()
         self.assertEqual(p.locator('#result h1').inner_text(), drawn)
-        self.assertEqual(p.evaluate('async()=> (await Nights.list()).length'), 4)
+        self.assertEqual(p.evaluate('async ()=>(await (await import("./event-store.js")).Nights.list()).length'), 4)
         p.click('#next')
         self.assertEqual(p.locator('#fir .ball').count(), 2)
 
@@ -63,8 +63,9 @@ class EventsCases:
         p.locator('#nights[open]:not([aria-busy])').wait_for()
         p.set_input_files('#nightFile', {'name':'error.json', 'mimeType':'application/json','buffer':b'{}'})
         p.locator('#nightMessage').filter(has_text='Backup non valido').wait_for()
-        self.assertEqual(p.evaluate('async()=> (await Nights.list()).length'), 1)
-        result = p.evaluate("""async()=>{
+        self.assertEqual(p.evaluate('async ()=>(await (await import("./event-store.js")).Nights.list()).length'), 1)
+        result = p.evaluate("""async ()=>{
+          const {Nights}=await import('./event-store.js')
           const row = await Nights.write(Nights.create('A','2030-01-03'))
           await Nights.write({...row,title:'B'})
           try{ await Nights.write({...row,title:'C'}); return 'not rejected' }
@@ -90,7 +91,7 @@ class EventsCases:
             p.locator('#errors').filter(has_text='2 file').wait_for()
             p.click('#makeNight')
             p.locator('#notice a').wait_for()
-            row = p.evaluate("async()=> (await Nights.list()).find(r=>r.media.length)")
+            row = p.evaluate("async ()=>{const {Nights}=await import('./event-store.js');return (await Nights.list()).find(r=>r.media.length)}")
             self.assertEqual(row['day'], '2026-12-19')
             self.assertEqual(len(row['media']), 2)
             p.goto(self.base + 'archivio.html?serata=' + row['id'])
@@ -110,8 +111,8 @@ class EventsCases:
         with p.expect_download(timeout=20000) as captured:
             p.click('#desk [data-act="cam-freeze"]')
             p.locator('#take.scenic.frozen').wait_for(timeout=12000)
-        p.wait_for_function('async()=> (await Nights.list())[0].media.length===1')
-        entry = p.evaluate("async()=> (await Nights.list())[0].media[0]")
+        p.wait_for_function('async ()=>(await (await import("./event-store.js")).Nights.list())[0].media.length===1')
+        entry = p.evaluate("async ()=>(await (await import('./event-store.js')).Nights.list())[0].media[0]")
         self.assertEqual(entry['name'], captured.value.suggested_filename)
         self.assertEqual(entry['bytes'], captured.value.path().stat().st_size)
         self.assertGreater(entry['bytes'], 1000)
@@ -158,9 +159,10 @@ class EventsCases:
     def test_midnight_cutoff_and_dedicated_folder(self):
         p = self.p
         p.locator('#join').wait_for()
-        self.assertEqual(p.evaluate("Nights.today(new Date(2027,0,1,1,23))"), '2026-12-31')
-        self.assertEqual(p.evaluate("Nights.today(new Date(2027,0,1,12,0))"), '2027-01-01')
-        p.evaluate("""async()=>{
+        self.assertEqual(p.evaluate("async()=>(await import('./event-store.js')).Nights.today(new Date(2027,0,1,1,23))"), '2026-12-31')
+        self.assertEqual(p.evaluate("async()=>(await import('./event-store.js')).Nights.today(new Date(2027,0,1,12,0))"), '2027-01-01')
+        p.evaluate("""async ()=>{
+          const {Nights}=await import('./event-store.js')
           const dir=await navigator.storage.getDirectory()
           const live=await dir.getDirectoryHandle('live',{create:true})
           const row=(await Nights.list())[0]
@@ -197,7 +199,7 @@ class EventsCases:
         with p.expect_download() as image:
             p.click('#next')
         self.assertTrue(image.value.suggested_filename.endswith('-regali.png'))
-        p.wait_for_function('async()=> (await Nights.list())[0]?.game?.finished')
+        p.wait_for_function('async ()=>(await (await import("./event-store.js")).Nights.list())[0]?.game?.finished')
         p.reload()
         p.locator('#summary:visible').wait_for()
         with p.expect_download() as history:
@@ -207,8 +209,9 @@ class EventsCases:
     def test_p0_portable_settings_ignore_unregistered_inputs(self):
         import json
         p=self.p
-        self.wait_saved("async()=>!!(await Nights.list())[0]?.settings")
-        expected=p.evaluate("""()=>{
+        self.wait_saved("async ()=>!!(await (await import('./event-store.js')).Nights.list())[0]?.settings")
+        expected=p.evaluate("""async ()=>{
+          const {EventPreferences}=await import('./event-preferences.js')
           const keys=EventPreferences.keys
           const extra=document.createElement('input')
           extra.id='temporaryOperatorField'
@@ -219,7 +222,7 @@ class EventsCases:
           seconds.dispatchEvent(new Event('input',{bubbles:true}))
           return [...keys].sort()
         }""")
-        self.wait_saved("async()=> (await Nights.list())[0]?.settings?.values.photoSec==='17'")
+        self.wait_saved("async ()=>(await (await import('./event-store.js')).Nights.list())[0]?.settings?.values.photoSec==='17'")
         p.click('#gear')
         with p.expect_download() as save:
             p.click('#exportAll')

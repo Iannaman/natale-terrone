@@ -40,17 +40,36 @@ class DirectorCases:
         p.click('#nightSubmit')
         p.wait_for_function('previous=>location.href!==previous',arg=before)
         p.locator('#join').wait_for()
-        self.wait_saved("async()=>!!(await Nights.get(new URL(location.href).searchParams.get('serata'))).settings")
-        row=p.evaluate("async()=>Nights.get(new URL(location.href).searchParams.get('serata'))")
+        self.wait_saved("async ()=>!!(await (await import('./event-store.js')).Nights.get(new URL(location.href).searchParams.get('serata'))).settings")
+        row=p.evaluate("async ()=>(await import('./event-store.js')).Nights.get(new URL(location.href).searchParams.get('serata'))")
         self.assertEqual(row['media'],[])
         self.assertEqual(row['settings']['guests'],[])
         self.assertEqual(row['show']['history'],[])
         self.assertIsNone(row['game'])
         self.assertEqual(len(row['show']['steps']),6)
         self.assertEqual(row['settings']['values']['slideFrameStyle'],'neon')
-        self.assertTrue(p.evaluate("async()=>!(await Nights.directory(new URL(location.href).searchParams.get('serata')))"))
+        self.assertTrue(p.evaluate("async ()=>!(await (await import('./event-store.js')).Nights.directory(new URL(location.href).searchParams.get('serata')))"))
         for key in ['hallKiss','autoGames','autoMovie','countEnabled']:
             self.assertFalse(p.is_checked('#'+key))
+
+    def test_p0_desk_main_archive_and_probe_keep_services_private(self):
+        p=self.p
+        def private():
+            exposed=p.evaluate("""()=>[
+                'StageBrio','StageProfiles','StageThemes','StageProtocol','StageParticipation',
+                'StageSmorfia','StageVillage','StageArena','StageGames','StageEvolution','StagePlan',
+                'Nights','MediaJobs','CaptureRecovery','Gingerbread','EventTitle','StageInputs',
+                'MovieRecorder','CrowdRecorder','DrawSession','CameraGames','EventPreferences',
+                'RecordingJournal','CaptureArchive','AlbumExport','CapturePanel','SalaMedia'
+            ].filter(key=>Object.hasOwn(window,key))""")
+            self.assertEqual(exposed,[])
+        private()
+        p.goto(self.base+'archivio.html')
+        p.wait_for_function("typeof document.getElementById('makeNight').onclick==='function'")
+        private()
+        self.open_sala()
+        private()
+        self.assertEqual(p.evaluate('testInputs'),[])
 
     def test_p0_desk_private_modules_and_shadowed_element_ids(self):
         p = self.p
@@ -168,7 +187,8 @@ class DirectorCases:
         r.click('[data-cue-go]')
         self.assertIn('02',r.inner_text('[aria-current=step]'))
         self.assertNotIn('riservat',p.inner_text('body'))
-        self.wait_saved("""async()=>{
+        self.wait_saved("""async ()=>{
+          const {Nights}=await import('./event-store.js')
           const {show}=await Nights.get(localStorage.getItem('nt-11-active'))
           return show.index===1 && show.steps[1].name==='Bis riservato' && show.steps[0].name==='Apertura riservata'
         }""")
@@ -215,7 +235,8 @@ class DirectorCases:
         self.assertTrue(p.is_hidden('#projectionLogo'))
         r.wait_for_selector('[data-song-toggle]:visible')
         self.assertTrue(p.evaluate("localTrack.audio.loop && !released.includes(localTrack.url)"))
-        self.wait_saved("""async()=>{
+        self.wait_saved("""async ()=>{
+          const {Nights}=await import('./event-store.js')
           const row=await Nights.get(localStorage.getItem('nt-11-active'))
           const step=row.show.steps[1]
           return step.scroll==='off' && step.music==='file' && !JSON.stringify(row.show).includes('ritornello')
@@ -234,7 +255,8 @@ class DirectorCases:
         r.close()
 
     def test_p0_desk_pass_schema_and_legacy_models(self):
-        self.assertTrue(self.p.evaluate("""()=>{
+        self.assertTrue(self.p.evaluate("""async ()=>{
+          const {StagePlan}=await import('./show-plan.js')
           const s=StagePlan.fresh(StagePlan.setup('neutral'))
           const old=StagePlan.validate(s,'neutral')
           if(JSON.stringify(old.steps)!==JSON.stringify(s.steps))return false
@@ -257,7 +279,7 @@ class DirectorCases:
         p.click('[data-layout=simple]')
         p.click('[data-tab=scene]')
         self.assertCountEqual(p.locator('[data-tile]').evaluate_all('(nodes)=>nodes.map(n=>n.dataset.tile)'),
-                              p.evaluate("Object.keys(StagePlan.labels).concat('guest','crowd')"))
+                              p.evaluate("async()=>Object.keys((await import('./show-plan.js')).StagePlan.labels).concat('guest','crowd')"))
         p.click('[data-tile=quiz]')
         self.assertTrue(p.is_hidden('#showScreen'))
         self.assertNotIn('Quanti minuti',p.inner_text('[data-pane=scene]'))
@@ -316,7 +338,8 @@ class DirectorCases:
         r.click('[data-cue-go]')
         r.click('[data-show-action=next]')
         self.assertIn('Classifica',p.inner_text('#showScreen h2'))
-        self.wait_saved("""async()=>{
+        self.wait_saved("""async ()=>{
+            const {Nights}=await import('./event-store.js')
             const {show}=await Nights.get(localStorage.getItem('nt-11-active'))
             return show.steps.length===9 && show.index===8
         }""")
@@ -374,9 +397,10 @@ class DirectorCases:
             p.click('[data-tile='+key+']')
             self.assertTrue(p.eval_on_selector('#desk','e=>e.scrollWidth<=e.clientWidth+1'))
         self.assertEqual(p.evaluate('testInputs'),[])
-        self.assertEqual(p.evaluate("Object.keys(StagePlan.labels).filter(StagePlan.manual).sort()"),['backTree','finale','hall'])
-        self.assertEqual(p.evaluate("StagePlan.mobile.filter(StagePlan.manual)"),[])
-        self.assertTrue(p.evaluate("""()=>{
+        self.assertEqual(p.evaluate("async()=>{const {StagePlan}=await import('./show-plan.js');return Object.keys(StagePlan.labels).filter(StagePlan.manual).sort()}"),['backTree','finale','hall'])
+        self.assertEqual(p.evaluate("async()=>{const {StagePlan}=await import('./show-plan.js');return StagePlan.mobile.filter(StagePlan.manual)}"),[])
+        self.assertTrue(p.evaluate("""async ()=>{
+          const {StagePlan}=await import('./show-plan.js')
           const s=StagePlan.fresh(StagePlan.setup('neutral'))
           s.steps.push({key:'backTree',seconds:0})
           const copy=StagePlan.validate(JSON.parse(JSON.stringify(s)),s.theme)
@@ -431,7 +455,8 @@ class DirectorCases:
         r.wait_for_selector('[data-automation][data-mode=plan]')
         r.close()
         p.wait_for_function("!document.documentElement.classList.contains('separateDirector')")
-        self.wait_saved("""async()=>{
+        self.wait_saved("""async ()=>{
+          const {Nights}=await import('./event-store.js')
           const s=(await Nights.get(localStorage.getItem('nt-11-active')))?.settings
           return s?.autoPaused && s.values.autoMovie && s.values.autoGames
         }""")
@@ -444,7 +469,7 @@ class DirectorCases:
             self.assertIn(label,p.inner_text('#desk [data-auto-summary]'))
         p.click('#desk [data-auto-resume]')
         p.wait_for_selector('#desk [data-auto-pause]')
-        self.wait_saved("async()=>(await Nights.get(localStorage.getItem('nt-11-active')))?.settings?.autoPaused===false")
+        self.wait_saved("async ()=>(await (await import('./event-store.js')).Nights.get(localStorage.getItem('nt-11-active')))?.settings?.autoPaused===false")
         p.keyboard.press('Alt+0')
         p.wait_for_selector('#desk [data-automation]',state='hidden')
         self.assertFalse(p.is_checked('#autoMovie'))
@@ -714,7 +739,7 @@ class DirectorCases:
         p.click('#start')
         for mode in ('snowball','cork','shot'):
             p.select_option('#chooseMode',mode)
-            p.wait_for_function("async mode=>(await Nights.list())[0]?.game?.method===mode",arg=mode)
+            p.wait_for_function("async mode=>(await (await import('./event-store.js')).Nights.list())[0]?.game?.method===mode",arg=mode)
             # Pause the projectile in flight so the blackout is independent of CPU speed.
             p.evaluate("""mode=>{
               document.getElementById('squirrel').checked=false
@@ -736,7 +761,7 @@ class DirectorCases:
             self.assertTrue(p.is_visible('#shake'))
             self.assertEqual(p.input_value('#chooseMode'),mode)
             self.assertEqual(p.locator('#fir .ball').count(),3)
-            self.assertEqual(p.evaluate("async()=>(await Nights.list())[0].game.order"),[])
+            self.assertEqual(p.evaluate("async ()=>(await (await import('./event-store.js')).Nights.list())[0].game.order"),[])
         p.select_option('#chooseMode','snowball')
         p.click('#shake')
-        p.wait_for_function("async()=>(await Nights.list())[0].game.order.length===1")
+        p.wait_for_function("async ()=>(await (await import('./event-store.js')).Nights.list())[0].game.order.length===1")

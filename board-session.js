@@ -1,4 +1,7 @@
-import { StageArena, StageGames, StageSmorfia, StageVillage } from './runtime-services.js'
+import { StageArena } from './arena.js'
+import { StageGames } from './game-rules.js'
+import { StageSmorfia } from './smorfia.js'
+import { StageVillage } from './borgo.js'
 import { VillageMusic } from './village-music.js'
 import { VillageDesk } from './borgo-desk.js'
 

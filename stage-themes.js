@@ -1,5 +1,7 @@
+import { StageProfiles } from './theme-profiles.js'
+
 // IDs are part of the backup format. A missing ID identifies a pre-Alpha 9 event.
-window.StageThemes=(()=>{
+export function createThemes(StageProfiles){
  const profiles=Object.create(null),presets=Object.create(null)
  const frames=Object.freeze(['orb','cinema','instant','gala','neon','portrait','minimal'])
  const path=d=>typeof d==='string'&&/^[Mm][MmLlHhVvCcSsQqTtAaZz0-9., +\-]+$/.test(d)
@@ -106,4 +108,6 @@ window.StageThemes=(()=>{
   return '<svg class="themeArt" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+'</svg>'
  }
  return Object.freeze({get,art,configure,activate,models,frames,disabled:Object.freeze(disabled)})
-})()
+}
+
+export const StageThemes=createThemes(StageProfiles)

@@ -1,4 +1,6 @@
-import { EventTitle, Gingerbread, StageBrio } from './runtime-services.js'
+import { EventTitle } from './title.js'
+import { Gingerbread } from './gingerbread.js'
+import { StageBrio } from './stagebrio.js'
 import { createLogoEditor } from './logo.js'
 import { $ } from './stage-tools.js'
 

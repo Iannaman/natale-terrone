@@ -1,4 +1,5 @@
-import { StageEvolution, StageGames } from './runtime-services.js'
+import { StageEvolution } from './evolution.js'
+import { StageGames } from './game-rules.js'
 /* Private preparation and turn controls. The projection gets only public
    choices, timing and confirmed outcomes. Drafts are scoped to this desk. */
 export const RoundPanel=(()=>{

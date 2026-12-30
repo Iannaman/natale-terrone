@@ -1,4 +1,8 @@
-import { CameraGames, Nights } from './runtime-services.js'
+import { createProjectionState } from './projection-state.js'
+import { CrowdRecorder } from './crowd-record.js'
+import { StageFestival } from './festival.js'
+import { CameraGames } from './camera-games.js'
+import { Nights } from './event-store.js'
 import { CaptureSchedule } from './capture-schedule.js'
 import { ProjectionAlbum } from './projection-album.js'
 import { SceneRouter } from './scene-router.js'
@@ -10,7 +14,7 @@ import { $, check, downloadBlob, downloadTemp, choose, pick, renderCap } from '.
 import { createCameraSession } from './camera-session.js'
 
 // Projection, routing and shared device lifecycle.
-export function createProjection(night,lottery,peers){
+export function createProjection(night,lottery,operator){
  const panel=$('applausePanel'),title=$('noiseTitle')
  let neonTimer
  new MutationObserver(()=>{
@@ -65,7 +69,7 @@ export function createProjection(night,lottery,peers){
  }
  const photos=ProjectionAlbum.create({
   album,pick,warmImages,albumStatus,
-  active:()=>!peers.director?.showDesk?.cover&&!peers.director?.festival?.active&&!reel.active&&!view.hidden&&!activeAlarm&&!cameraSession.currentTake&&(!inHall||!$('movieOrb').hidden),
+  active:()=>!operator()?.covered&&!operator()?.festivalActive&&!reel.active&&!view.hidden&&!activeAlarm&&!cameraSession.currentTake&&(!inHall||!$('movieOrb').hidden),
   interval:()=>passRoll()?Number($('every').value)*1000:0,
   changed:()=>{$('albumError').textContent='';$('slideError').textContent=''}
  })
@@ -80,7 +84,7 @@ export function createProjection(night,lottery,peers){
  function controls(){
   clearTimeout(idle);view.classList.remove('quiet')
   if(!document.querySelector('dialog[open]'))idle=setTimeout(()=>{
-   if(!document.querySelector('dialog[open]')&&!cameraSession.currentTake&&!(document.activeElement?.tagName==='SELECT'&&document.activeElement.matches(':focus-visible'))){view.classList.add('quiet');peers.director?.expandTools(false)}
+   if(!document.querySelector('dialog[open]')&&!cameraSession.currentTake&&!(document.activeElement?.tagName==='SELECT'&&document.activeElement.matches(':focus-visible'))){view.classList.add('quiet');operator()?.expandTools(false)}
   },3600)
  }
  view.onpointermove=view.onpointerdown=view.onfocusin=controls
@@ -89,16 +93,16 @@ export function createProjection(night,lottery,peers){
  $('slideTools').onfocusout=()=>{if(!view.hidden)controls()}
  const router=SceneRouter.create({
   state:()=>({hidden:view.hidden,inHall,phase:lottery.phase,demo:lottery.demo,film:reel.active,taking:!!cameraSession.currentTake,activeAlarm,finish,
-   black:lottery.backingPlayer.mixer.black,covered:!!peers.director?.showDesk?.cover,guest:!!peers.director?.guest?.active,
+   black:lottery.backingPlayer.mixer.black,covered:!!operator()?.covered,guest:!!operator()?.guestActive,
    blocked:lottery.busy||lottery.karaoke.singing||!lottery.groupBox.hidden||!!priorTimer,backLabel:night.backLabel}),
   pause:()=>{
    clearTimeout(lottery.timer);capturePlan.pause()
    if(lottery.applause.active)lottery.stopListening()
    lottery.cancelCharge();lottery.resetDrag()
-   return peers.director?.showDesk?.holdChange()
+   return operator()?.holdChange()
   },
   resume:()=>{lottery.schedule();planTake();if(!view.hidden)controls()},
-  release:()=>peers.director?.showDesk?.suspend(),
+  release:()=>operator()?.suspendPlan(),
   enter:(hallMode,instant)=>{
    prepareProjection(hallMode)
    if(instant&&(!check('countEnabled')||Date.parse(clock.value)>Date.now()))startProjection(hallMode)
@@ -159,7 +163,7 @@ export function createProjection(night,lottery,peers){
   audioContext:()=>lottery.audioContext(),
   hallMeter:()=>hallMeter,inHall:()=>inHall,
   shiftCenter:()=>!!finish&&!cameraSession.currentTake,
-  drawFestival:now=>peers.director?.festival?.paint(now)
+  drawFestival:now=>operator()?.paintFestival(now)
  })
  const {lowMotion,frameStats,armAudio}=visuals
  function stopHallMic(){
@@ -230,7 +234,7 @@ export function createProjection(night,lottery,peers){
   }
  }
  $('showOrb').onclick=()=>{
-  if(!cameraSession.currentTake&&!activeAlarm&&!peers.director?.guest?.active){
+  if(!cameraSession.currentTake&&!activeAlarm&&!operator()?.guestActive){
    const el=$(inHall?'orbEnabled':'slideOrb')
    el.checked=!passFrame();delete livePass.frame;updateOrb()
   }
@@ -238,7 +242,7 @@ export function createProjection(night,lottery,peers){
  $('orbVillage').style.backgroundImage=getComputedStyle(document.body).backgroundImage
  $('startHall').onclick=()=>startProjection(true)
  function openHall(){
-  if(!inHall)peers.director?.festival.enter()
+  if(!inHall)operator()?.enterFestival()
   view.setAttribute('aria-label','Giostra musicale');inHall=true;lottery.backingPlayer.pauseBacking();hall.hidden=false
   $('globeStage').hidden=true
   $('orbPane').append(album)
@@ -247,7 +251,7 @@ export function createProjection(night,lottery,peers){
   visuals.start('hall')
  }
  function closeHall(){
-  peers.director?.festival.disarm(false)
+  operator()?.disarmFestival(false)
   $('globeStage').append($('clockNeon'))
   $('flurry').before(album)
   inHall=false;view.setAttribute('aria-label','Slideshow');visuals.stop();stopHallMic()
@@ -284,7 +288,7 @@ export function createProjection(night,lottery,peers){
   if(view.hidden||activeAlarm||config.open||$('intervals').open||takesDialog.open||(!takeBox.hidden&&!inHall))return
   const id=activeScale(),el=$(id)
   if(!inHall&&!check('slideOrb'))return
-  if(inHall&&$('movieOrb').hidden&&!peers.director?.festival?.active){$('orbEnabled').checked=true;showGlobe(true)}
+  if(inHall&&$('movieOrb').hidden&&!operator()?.festivalActive){$('orbEnabled').checked=true;showGlobe(true)}
   el.value=Number(el.value)+sign*Number(el.step)
   el.oninput();controls()
  }
@@ -300,16 +304,13 @@ export function createProjection(night,lottery,peers){
   clearTimeout(noticeJob);$('camStatus').textContent=message;$('camStatus').hidden=false
   noticeJob=setTimeout(()=>$('camStatus').hidden=true,4800)
  }
- const captures=night.CapturePanel.create({
-  $,nt:night.nt,CaptureRecovery:night.CaptureRecovery,photos,albumStatus,controls,planTake,pauseAlbum,resumeAlbum,
+ const captures=night.services.CapturePanel.create({
+  $,nt:night.nt,services:night.services,photos,albumStatus,controls,planTake,pauseAlbum,resumeAlbum,
   camNotice,downloadBlob,downloadTemp,
   isDemo:()=>lottery.demo,damaged:()=>night.loadFailure,prefix:()=>lottery.identity.fileLabel,
   canOpen:()=>!cameraSession.currentTake&&!reel.active,isLive:()=>!view.hidden,
   addPhotos:()=>check('addAlbum'),resetReel:()=>{selectedReel=null},pause:()=>capturePlan.pause(),
-  refresh(){
-   if(peers.director?.desk.open)peers.director?.monitor.refreshDesk(peers.director?.board)
-   if(peers.director?.remoteBoard&&!peers.director?.remote.closed)peers.director?.monitor.refreshDesk(peers.director?.remoteBoard)
-  }
+  refresh(){operator()?.refresh()}
  })
  const {savedMedia,saveTake,checkStorage,restoreCaptures,restoreFolder,connectFolder,
   lowReserve,openTakes,recoverySummary,updateMediaLinks}=captures
@@ -374,11 +375,11 @@ export function createProjection(night,lottery,peers){
  }
  for(const id of ['photoSec','videoSec'])$(id).onchange=()=>readSeconds($(id))
  function modes(){return ['hallKiss','autoMovie','autoGames']}
- function autoEnabled(){return modes().some(id=>check(id))||!!(inHall&&peers.director?.festival?.automatic)}
+ function autoEnabled(){return modes().some(id=>check(id))||!!(inHall&&operator()?.festivalAuto)}
  // Selections live in the event. An elapsed deadline never grants permission to resume.
  let autoPaused=false
  const autoNames={hallKiss:'Kiss Cam',autoMovie:'Video',autoGames:'Sfide'}
- function held(){return autoPaused||!!peers.director?.showDesk?.active}
+ function held(){return autoPaused||!!operator()?.planActive}
  function pauseAuto(){
   capturePlan.reset()
   if(!autoPaused&&autoEnabled()){
@@ -388,11 +389,11 @@ export function createProjection(night,lottery,peers){
   }
  }
  function resumeBlock(){
-  if(peers.director?.showDesk?.active)return 'Scaletta attiva'
+  if(operator()?.planActive)return 'Scaletta attiva'
   if(view.hidden)return 'Avvia Slideshow o Giostra'
   if(lottery.backingPlayer.mixer.black)return 'Ripristina la proiezione'
-  if(peers.director?.guest?.active)return 'Disconnetti Live Guest'
-  if(cameraSession.currentTake||peers.director?.festival.active||reel.active||activeAlarm||priorTimer||router?.pending||document.hidden||document.querySelector('dialog[open]:not(#desk)'))return 'Attendi la fine dell’attività'
+  if(operator()?.guestActive)return 'Disconnetti Live Guest'
+  if(cameraSession.currentTake||operator()?.festivalActive||reel.active||activeAlarm||priorTimer||router?.pending||document.hidden||document.querySelector('dialog[open]:not(#desk)'))return 'Attendi la fine dell’attività'
   if(night.loadFailure||captures.error||lowReserve())return 'Verifica il salvataggio'
   if(inputs.pending||inputs.blocked('video')&&modes().some(check))return 'Verifica la webcam sul PC'
   return ''
@@ -401,23 +402,23 @@ export function createProjection(night,lottery,peers){
   if(!autoPaused||!autoEnabled()||resumeBlock())return
   autoPaused=false
   capturePlan.reset()
-  peers.director?.festival.enter()
+  operator()?.enterFestival()
   initCameraMode()
  }
  function automationStatus(){
   const enabled=autoEnabled()
   if(!enabled)return {mode:'off'}
-  const mode=peers.director?.showDesk?.active?'plan':autoPaused?'paused':'ready'
+  const mode=operator()?.planActive?'plan':autoPaused?'paused':'ready'
   const reason=resumeBlock()
   const summary=modes().filter(check).map(id=>{
    const interval=$(delays[id]).selectedOptions[0]?.textContent||''
    const unavailable=id==='autoMovie'&&!canFilm()?' · verifica audio':id==='autoGames'&&!pool().length?' · nessuna sfida disponibile':''
    return autoNames[id]+' · '+interval+unavailable
   })
-  if(inHall)summary.push(...peers.director?.festival.pendingLabels)
-  const state=mode==='ready'?(reason?'Automatismi in attesa · '+reason:peers.director?.desk.open?'Automatismi pronti alla chiusura della regia':'Automatismi abilitati'):
+  if(inHall)summary.push(...operator()?.pendingLabels)
+  const state=mode==='ready'?(reason?'Automatismi in attesa · '+reason:operator()?.deskOpen?'Automatismi pronti alla chiusura della regia':'Automatismi abilitati'):
    'Automatismi in pausa · '+(reason||'Alla riattivazione gli intervalli ripartono da zero')
-  return {mode,state,summary:summary.join('   /   '),canResume:mode==='paused'&&!reason,canClear:!cameraSession.currentTake&&!peers.director?.festival.active&&!router?.pending}
+  return {mode,state,summary:summary.join('   /   '),canResume:mode==='paused'&&!reason,canClear:!cameraSession.currentTake&&!operator()?.festivalActive&&!router?.pending}
  }
  function hallButtons(){
   for(const [id,label] of [['roll','Scorri foto'],['hallKiss','Kiss Cam'],['autoMovie','Video casuali']]){
@@ -433,11 +434,11 @@ export function createProjection(night,lottery,peers){
     initCameraMode()
    }
   }
-  view.dataset.auto=held()&&autoEnabled()?'Automatismi in pausa':[check('hallKiss')?'Kiss Cam':'',check('autoMovie')?'Video casuali':'',check('autoGames')?'Sfide':'',inHall&&peers.director?.festival?.automatic?'Palco / Crowd':''].filter(Boolean).join(' · ')
+  view.dataset.auto=held()&&autoEnabled()?'Automatismi in pausa':[check('hallKiss')?'Kiss Cam':'',check('autoMovie')?'Video casuali':'',check('autoGames')?'Sfide':'',inHall&&operator()?.festivalAuto?'Palco / Crowd':''].filter(Boolean).join(' · ')
  }
  $('hallKiss').onchange=()=>{$('hallTiming').hidden=!check('hallKiss')}
  function disableAuto(){
-  peers.director?.festival.disarm()
+  operator()?.disarmFestival()
   autoPaused=false
   for(const id of modes()){$(id).checked=false;$(id).onchange()}
   capturePlan.reset();hallButtons()
@@ -452,7 +453,7 @@ export function createProjection(night,lottery,peers){
  function canFilm(){return !check('clipAudio')||(!inHall?!inputs.blocked('audio'):hallStream?.active)}
  const capturePlan=CaptureSchedule.create({
   channels:modes(),pick,rest:()=>$('rest').value,
-  allowed:()=>!held()&&!resumeBlock()&&!peers.director?.desk.open&&!captures.busy()&&!cameraSession.finishingMovies,
+  allowed:()=>!held()&&!resumeBlock()&&!operator()?.deskOpen&&!captures.busy()&&!cameraSession.finishingMovies,
   interval(id){
    if(!check(id)||id==='autoMovie'&&!canFilm()||id==='autoGames'&&!pool().length)return null
    return Number($(delays[id]).value)
@@ -467,12 +468,12 @@ export function createProjection(night,lottery,peers){
   }
  })
  function planTake(){
-  if(peers.director?.showDesk?.active)pauseAuto()
+  if(operator()?.planActive)pauseAuto()
   capturePlan.plan()
  }
 
  function initCameraMode(){
-  if(!autoEnabled()&&!peers.director?.festival.automatic)autoPaused=false
+  if(!autoEnabled()&&!operator()?.festivalAuto)autoPaused=false
   night.nt.dirty()
   hallButtons();$('manualVideo').textContent='Video · '+$('duration').value+' s'
   reflectSize()
@@ -483,7 +484,7 @@ export function createProjection(night,lottery,peers){
   updateMediaLinks();planTake()
  }
  $('toggleAuto').onclick=()=>{disableAuto();night.nt.dirty()}
- const cameraSession=createCameraSession(night,lottery,peers,Object.freeze({
+ const cameraSession=createCameraSession(night,lottery,operator,Object.freeze({
   autoEnabled, camNotice, capturePlan, captures, controls,
   passFrame, planTake, randomLine, readSeconds, ring,
   setCue, showGlobe, takesDialog, view,
@@ -508,7 +509,7 @@ export function createProjection(night,lottery,peers){
   get takeBox(){return takeBox}
  }))
  document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){night.participation.arena.pause();releaseInputs();peers.director?.festival.disarm();stopProbe();endFilm();cameraSession.cancelTake();capturePlan.pause();if(inHall)stopHallMic()}
+  if(document.hidden){night.participation.arena.pause();releaseInputs();operator()?.disarmFestival();stopProbe();endFilm();cameraSession.cancelTake();capturePlan.pause();if(inHall)stopHallMic()}
   else if(!view.hidden){updateClock();if(inHall&&!hallStream&&!$('devices').open)startHallMic();planTake()}
  })
  let priorTimer=null
@@ -537,11 +538,11 @@ export function createProjection(night,lottery,peers){
   const text=$('momentText').value.trim()||night.theme.moment
   if(text)announcement.textContent=text
   else announcement.innerHTML="E' L'ORA DELLO <em>SBUSTO</em>"
-  activeAlarm=true;peers.director?.guest?.stop('Collegamento chiuso per il finale.');router?.cancel();clearInterval(clockTimer);finish=0
+  activeAlarm=true;operator()?.stopGuest('Collegamento chiuso per il finale.');router?.cancel();clearInterval(clockTimer);finish=0
   $('timeUp').hidden=false
   endFilm()
   for(const d of document.querySelectorAll('dialog[open]'))d.close()
-  cameraSession.stopAllTakes();pauseAlbum();peers.director?.expandTools(false)
+  cameraSession.stopAllTakes();pauseAlbum();operator()?.expandTools(false)
   if(inHall)closeHall()
   $('clockNeon').hidden=$('globeStage').hidden=$('slidePrefs').hidden=$('skipSlide').hidden=true
   view.classList.remove('timed')
@@ -561,7 +562,7 @@ export function createProjection(night,lottery,peers){
   if(view.hidden&&lottery.phase!=='home'){clearTimeout(lottery.timer);if(lottery.phase==='celebrate')lottery.stopMusic()}
   clearInterval(clockTimer);finish=deadline
   const dialog=hallMode?hallSetup:config
-  dialog.close();peers.director?.expandTools(false);if(view.hidden||inHall!==hallMode)lottery.backingPlayer.mixer.transition()
+  dialog.close();operator()?.expandTools(false);if(view.hidden||inHall!==hallMode)lottery.backingPlayer.mixer.transition()
   view.hidden=false;document.body.classList.add('inSlides')
   lottery.identity.branding.project(hallMode?'hall':'slides')
   view.classList.toggle('timed',!!finish)
@@ -587,8 +588,8 @@ export function createProjection(night,lottery,peers){
  $('backTree').onclick=()=>requestTree()
  function leaveProjection(){
   lottery.backingPlayer.mixer.transition()
-  peers.director?.guest?.stop()
-  endFilm();cameraSession.stopAllTakes();peers.director?.expandTools(false);$('liveStyle').hidden=true;if(inHall)closeHall()
+  operator()?.stopGuest()
+  endFilm();cameraSession.stopAllTakes();operator()?.expandTools(false);$('liveStyle').hidden=true;if(inHall)closeHall()
   pauseAlbum();clearTimeout(idle);clearInterval(clockTimer);finish=0
   if(activeAlarm){activeAlarm=false;visuals.stop();alarm.pause();alarm.currentTime=0;$('timeUp').hidden=true;lottery.backingPlayer.playback();$('countEnabled').checked=false;$('countEnabled').onchange()}
   if(priorTimer){clock.value=priorTimer.date;$('countEnabled').checked=priorTimer.enabled;$('countEnabled').onchange();priorTimer=null}
@@ -638,7 +639,7 @@ export function createProjection(night,lottery,peers){
  const devicePanel=StageDevices.create({
   $,check,audioContext:()=>lottery.audioContext(),inHall:()=>inHall,
   canOpen:()=>!cameraSession.currentTake&&!reel.active,
-  canStart:()=>!lottery.backingPlayer.mixer.black&&!cameraSession.currentTake&&!peers.director?.guest?.active&&!reel.active&&!peers.director?.crowd?.active,
+  canStart:()=>!lottery.backingPlayer.mixer.black&&!cameraSession.currentTake&&!operator()?.guestActive&&!reel.active&&!operator()?.crowdActive,
   prepare(){
    capturePlan.pause()
    if(lottery.applause.active)lottery.stopListening()
@@ -648,11 +649,11 @@ export function createProjection(night,lottery,peers){
    if(inHall&&!document.hidden&&!$('devices').open)startHallMic()
    planTake()
   },
-  reset(){cameraSession.cameraInput.reset();peers.director?.remoteBoard?.clearConsent?.()},
+  reset(){cameraSession.cameraInput.reset();operator()?.clearConsent()},
   endConsumers(){
-   lottery.stopListening();peers.director?.crowd?.reset()
+   lottery.stopListening();operator()?.resetCrowd()
    if(cameraSession.currentTake)cameraSession.cancelTake()
-   if(peers.director?.guest?.camera)peers.director?.guest.stop('Webcam disattivata.')
+   if(operator()?.guestCamera)operator()?.stopGuest('Webcam disattivata.')
    if(inHall){stopHallMic();micProblem('Ingressi spenti. Premi Riprova microfono per riattivarlo.')}
   },
   saveTest:cameraSession.saveTest
@@ -664,15 +665,15 @@ export function createProjection(night,lottery,peers){
  const reel=StageReel.create({
   cinema:$('cinema'),stage:stageFilm,caption:$('filmTitle'),mixer:lottery.backingPlayer.mixer,pick,
   before(){
-   peers.director?.festival.stop(false)
+   operator()?.stopFestival(false)
    clearTimeout(lottery.timer);capturePlan.pause();pauseAlbum();lottery.backingPlayer.pauseBacking()
   },
   after(){lottery.backingPlayer.playback();controls();resumeAlbum();planTake();lottery.schedule()},
-  problem(message){camNotice(message);peers.director?.openDesk()}
+  problem(message){camNotice(message);operator()?.openDesk()}
  })
  const endFilm=reel.stop
  function startFilm(finale){
-  if(peers.director?.guest?.active||cameraSession.currentTake||activeAlarm||lottery.busy||lottery.karaoke.singing||!lottery.groupBox.hidden||lottery.backingPlayer.mixer.black)return
+  if(operator()?.guestActive||cameraSession.currentTake||activeAlarm||lottery.busy||lottery.karaoke.singing||!lottery.groupBox.hidden||lottery.backingPlayer.mixer.black)return
   reel.start(finale,{
    folder:captures.folder,files:selectedReel,media:savedMedia,sound:lottery.on,music:spareBeat,
    title:lottery.identity.eventName+lottery.identity.yearSuffix('  ·  '),wishes:$('wishes').value.trim()||night.theme.wishes
@@ -680,31 +681,124 @@ export function createProjection(night,lottery,peers){
  }
  $('endFilm').onclick=endFilm
 
- return Object.freeze({
-  album, albumSetup, autoEnabled, autoNames, automationStatus, camConstraints,
-  camNotice, cameraKeys, cameraSession, canProject, capturePlan, captures,
-  checkStorage, clock, config, connectFolder, controls, disableAuto,
-  endFilm, frameStats, games, goToScene, hallButtons, hallSetup,
-  held, initCameraMode, inputs, leaveProjection, lowReserve, modes,
-  openDevices, openTakes, passFrame, pauseAlbum, pauseAuto, photos,
-  planTake, prepareProjection, recoverySummary, reel, releaseInputs, requestTree,
-  resizeOrb, restoreCaptures, restoreFolder, resumeAlbum, resumeAuto, saveTake,
-  savedMedia, selectPhotos, selectedInput, stageFilm, startFilm, startProjection,
-  stopHallMic, takesDialog, toggleSession, updateOrb, view, visuals,
-  get activeAlarm(){return activeAlarm},
-  get autoPaused(){return autoPaused},
-  demoMenu,
-  devicePanel,
-  get finish(){return finish},
-  get hallStream(){return hallStream},
+ // A live read-only view for commands. No timer, take or router leaves the session.
+ const state=createProjectionState({
+  get live(){return !view.hidden},
   get inHall(){return inHall},
-  get livePass(){return livePass},
-  get priorTimer(){return priorTimer},
-  requestReset,
-  router,
-  get selectedReel(){return selectedReel},
-  setAutoPaused(value){autoPaused=value},
-  setPass(step){livePass=step?{...step}:{}},
+  get alarm(){return activeAlarm},
+  get countdown(){return !!priorTimer},
+  get scheduled(){return !!finish},
+  get pending(){return !!router.pending},
+  get playing(){return reel.active},
+  get take(){return cameraSession.currentTake},
+  name:kind=>games[kind].name
+ })
+
+ // Read the monitor once per refresh. Keep streams out of the phone state and logs.
+ function readStatus(){
+  const take=cameraSession.currentTake
+  const picture=$('previewFrame').querySelector('img')||stageFilm.querySelector('img')||
+   (state.live&&!activeAlarm&&(!inHall||!$('movieOrb').hidden)&&album.lastElementChild)
+  return {
+   live:state.live,inHall,activeAlarm,countdown:state.countdown,scheduled:state.scheduled,
+   capturing:!!take,activity:state.activity,playing:state.playing,stream:take?.stream,
+   photoCount:photos.count,canReplay:savedMedia.some(m=>m.movie&&!m.recovered),
+   picture:picture?.src,level:visuals.level,frameStats:{...frameStats},
+   paint(canvas){
+    const c=visuals.canvas
+    if(c.width&&c.height)canvas.getContext('2d').drawImage(c,0,0,280,158)
+   },
+   source:captures.folder?'Cartella · '+captures.folder.name:selectedReel?'Finale · '+selectedReel.length+' file selezionati':'Download automatici · Cartella da scegliere',
+   folderSelected:!!captures.folder,info:{...captures.info},unconfirmed:captures.unconfirmed(),
+   storageError:!!captures.error,lastSave:captures.lastSave,stats:captures.stats(),recovery:recoverySummary(),
+   lowReserve:lowReserve(),awake:devicePanel.awake,message:devicePanel.message,
+   inputsActive:inputs.active,inputsPending:inputs.pending,videoBlocked:inputs.blocked('video'),
+   micActive:hallStream?.active,autoPaused,autoEnabled:autoEnabled(),due:capturePlan.remaining(),
+   frame:passFrame(),canProject:canProject()
+  }
+ }
+
+ const scenes=Object.freeze({
+  demoMenu,requestReset,requestTree,controls,canProject,goToScene,leaveProjection,hallButtons,updateOrb,resizeOrb,
+  cancel:()=>router.cancel(),
+  prepare(hall){prepareProjection(hall);return hall?hallSetup:config},
+  start(hall){albumSetup(hall);startProjection(hall)},
+  hold(){capturePlan.pause();clearTimeout(lottery.timer);pauseAlbum()},
+  resume(){resumeAlbum();planTake()},
+  setPass(step){
+   livePass=step?{...step}:{}
+   lottery.backingPlayer.mixer.passage(livePass)
+   view.toggleAttribute('data-hide-mark',livePass.decor==='hide')
+  },
+  createFestival:options=>StageFestival({...options,view,mixer:lottery.backingPlayer.mixer,held})
+ })
+ const automation=Object.freeze({
+  pauseAuto,resumeAuto,disableAuto,automationStatus,held,autoEnabled,autoNames,planTake,
+  pauseClock:()=>capturePlan.pause(),resetClock:()=>capturePlan.reset(),
+  refresh(){
+   if(!autoEnabled())autoPaused=false
+   hallButtons()
+   $('toggleAuto').hidden=!autoEnabled()||!!priorTimer
+   $('toggleAuto').setAttribute('aria-pressed',String(autoEnabled()))
+  }
+ })
+ const camera=Object.freeze({
+  games,cameraKeys,camNotice,initCameraMode,begin:cameraSession.beginTake,cancel:cameraSession.cancelTake,
+  get videoReady(){return !inHall||!check('clipAudio')||hallStream?.active},
+  createCrowd:()=>CrowdRecorder({
+   MovieRecorder:night.services.MovieRecorder,
+   getVideo:()=>inputs.get({video:camConstraints(),audio:false},true),
+   getAudio:()=>hallStream?.getAudioTracks().find(t=>t.readyState==='live'),
+   compose:take=>lottery.backingPlayer.mixer.record(lottery.audio,cameraSession.movieSource(take),take),
+   journal:captures.journal,
+   save:(blob,label,ext,key)=>saveTake(blob,label,ext,null,true,captures.folder,key),
+   explain:inputs.describe,warn:camNotice
+  })
+ })
+ const media=Object.freeze({
+  checkStorage,selectPhotos,connectFolder,pauseAlbum,resumeAlbum,startFilm,endFilm,
+  get folderSelected(){return !!captures.folder},
+  get count(){return photos.count},
+  get hasPictures(){return photos.count>1&&(!inHall||!$('movieOrb').hidden)},
+  get preview(){return album.lastElementChild?.getAttribute('src')||photos.first||''},
+  get hasFinale(){return !!(captures.folder||selectedReel?.length||savedMedia.some(m=>!m.recovered))},
+  get storageReady(){return !lowReserve()&&!captures.error},
+  openTakes(){openTakes();return takesDialog},
+  setWhole(value){album.classList.toggle('whole',value)},
   selectReel(files){selectedReel=Array.from(files).filter(f=>!f.webkitRelativePath||f.webkitRelativePath.split('/').length===2)}
  })
+ const devices=Object.freeze({
+  toggleSession,releaseInputs,openDevices,
+  get active(){return inputs.active},
+  guestCamera:opts=>inputs.get(opts),cameraChoice:()=>selectedInput('cameraChoice'),
+  hide(){
+   devicePanel.hide()
+   cameraSession.stopAllTakes();stopHallMic();visuals.stop();endFilm();photos.pause()
+  },
+  show(){
+   devicePanel.show()
+   if(activeAlarm)visuals.start('alarm')
+   else if(inHall)visuals.start('hall')
+   scenes.resume()
+  }
+ })
+
+ // The draw and event store each have a separate, smaller set of operations.
+ const draw=Object.freeze({
+  demoMenu,requestReset,describe:inputs.describe,volume:devicePanel.volume,
+  get pending(){return state.pending},
+  microphone:()=>inputs.get({video:false,audio:{
+   ...selectedInput('micChoice'),echoCancellation:true,autoGainControl:false,noiseSuppression:false
+  }})
+ })
+ const events=Object.freeze({
+  controls,restoreCaptures,restoreFolder,checkStorage,connectFolder,
+  get deadline(){return clock.value},
+  get autoPaused(){return autoPaused&&modes().some(check)},
+  setAutoPaused(value){autoPaused=value&&modes().some(check)},
+  get canOpen(){return !state.live&&!state.playing&&!state.capturing},
+  get saving(){return !!(cameraSession.encodingPhotos||cameraSession.finishingMovies||captures.busy())},
+  unconfirmed:()=>captures.unconfirmed(),loadFolder:()=>photos.loadFolder()
+ })
+ return Object.freeze({desk:Object.freeze({state,scenes,automation,camera,media,devices,readStatus}),draw,events})
 }
