@@ -1,6 +1,6 @@
 /* Shared slideshow for the photo and dance scenes. A superseded decode must
    never publish an old frame or start a second interval. */
-window.ProjectionAlbum=(()=>{
+export const ProjectionAlbum=(()=>{
  const photoExt=/\.(jpe?g|png|gif|webp|avif|bmp)$/i
  function create({album,pick,warmImages,albumStatus,active,interval,changed}){
   let files=[],bag=[],last='',revision=0,timer,local=false

@@ -9,8 +9,10 @@ ROOT = Path(__file__).resolve().parents[1]
 def verify(source):
     script = """
     global.window = globalThis
-    for (const module of ['draw-session','draw-report','projection-album','scene-router'])
-        require('./'+module+'.js')
+    require('./draw-session.js')
+    const {DrawReport}=require('./draw-report.js')
+    const {ProjectionAlbum}=require('./projection-album.js')
+    const {SceneRouter}=require('./scene-router.js')
     const assert = require('node:assert/strict')
     ;(async()=> {
     """ + source + """

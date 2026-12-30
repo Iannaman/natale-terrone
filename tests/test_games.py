@@ -15,7 +15,9 @@ sys.path.pop(0)
 def js(code):
     base="""
     global.window=globalThis
-    for(const f of ['theme-profiles','stage-themes','control-protocol','game-rules','evolution','arena','show-plan','borgo','smorfia','round-controller','remote-director','capture-engine'])require('./'+f+'.js')
+    for(const f of ['theme-profiles','stage-themes','control-protocol','game-rules','evolution','arena','show-plan','borgo','smorfia'])require('./'+f+'.js')
+    const {createRoundController}=require('./round-controller.js')
+    const {createRemoteDirector}=require('./remote-director.js')
     const assert=require('node:assert/strict'),P=StagePlan,V=StageVillage
     """
     return json.loads(subprocess.run(['node','-e',base+code],cwd=ROOT,check=True,
@@ -96,7 +98,7 @@ class Games(unittest.TestCase):
     def test_round_boundaries_all_kinds_and_stale_vote(self):
         self.assertTrue(js("""
         let now=0
-        const plan=P.fresh(P.setup('neutral')), room={}, turns=RoundController(plan,()=>now)
+        const plan=P.fresh(P.setup('neutral')), room={}, turns=createRoundController({StageEvolution,StageGames,StagePlan},plan,()=>now)
         plan.hiddenGames=['quiz']
         for(const k of ['lupi','tombola','quiz','missing'])assert.throws(()=>turns.start(k,0,0,room))
         assert.equal(plan.round,null)
@@ -146,7 +148,7 @@ class Games(unittest.TestCase):
         s.steps[0].name='Privato'
         const desk={state:{canRun:true,key:'slides',kind:'quiz',phase:'closed',canReveal:true},
                     active:true,available:k=>P.available(s,k)}
-        const state=RemoteDirector.snapshot(desk,s,{visible:true,canOperate:true})
+        const state=createRemoteDirector({StageGames,StagePlan,StageProtocol}).snapshot(desk,s,{visible:true,canOperate:true})
         assert.ok(state.allowed.includes('return-round'))
         assert.ok(!state.allowed.includes('reveal'))
         assert.ok(!JSON.stringify(state).includes('Privato'))
@@ -213,7 +215,7 @@ class Games(unittest.TestCase):
 
     def test_phase_scores_are_playable_distinct_and_cached(self):
         self.assertTrue(js("""
-        require('./village-music.js')
+        const {VillageMusic}=require('./village-music.js')
         ;(async()=>{
           const files=new Set()
           for(const phase of Object.keys(V.phases)){
@@ -241,17 +243,18 @@ class Games(unittest.TestCase):
         for(const id of StageGames.rounds){
           ctx.StageProtocol.scenes['alt-'+id]={...StageProtocol.scenes[id],round:7,quick:false}
         }
-        for(const m of ['game-rules','evolution','show-plan','round-controller','event-store','remote-director'])load(m)
+        for(const m of ['game-rules','evolution','show-plan','event-store'])load(m)
         const plan=ctx.StagePlan,row=ctx.Nights.create('Prova','2026-12-30','neutral')
         const show=row.show=plan.fresh(plan.setup('neutral'))
-        const turns=ctx.RoundController(show,()=>0),room={}
+        const turns=createRoundController(ctx,show,()=>0),room={}
+        const handset=createRemoteDirector(ctx)
         show.evo=ctx.StageEvolution.defaults()
         show.evo.song=['Uno','Due','Tre',0]
         for(const key of StageGames.rounds){
           const id='alt-'+key,g=ctx.StageGames.round(id)
           show.steps.push({key:id,seconds:0})
           const desk={state:{key:id,canRun:true,duelReady:true,canChallenge:true},available:k=>plan.available(show,k)}
-          const state=ctx.RemoteDirector.snapshot(desk,show,{visible:true,canOperate:true})
+          const state=handset.snapshot(desk,show,{visible:true,canOperate:true})
           assert.equal(state.scene,id)
           assert.ok(state.allowed.includes(id)&&!state.allowed.includes(key))
           turns.start(id,0,1,room)
@@ -328,7 +331,6 @@ class Games(unittest.TestCase):
 
     def test_inactive_boards_reject_commands_and_do_not_leak_packets(self):
         self.assertTrue(js("""
-        require('./village-music.js')
         const {BoardSession}=require('./board-session.js')
         let engine='',updates=0
         const show=P.fresh(P.setup('neutral'))

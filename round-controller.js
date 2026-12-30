@@ -1,6 +1,6 @@
 /* One monotonic clock per performance. Session.confirmRound is the sole commit
    path for scores. A lost Live room cannot supply results to a later room. */
-window.RoundController=(show,clock=()=>performance.now())=>{
+export function createRoundController({StageEvolution,StageGames,StagePlan},show,clock=()=>performance.now()){
  const online=StageEvolution.online
  let deadline=0,sequence=1,owner=null
  const active=()=>!!show.round&&show.round.phase!=='revealed'

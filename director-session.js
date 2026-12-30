@@ -1,4 +1,5 @@
-import { CrowdRecorder, DrawSession, EventTitle, Nights, RemoteDirector, StageBrio } from './runtime-services.js'
+import { CrowdRecorder, DrawSession, EventTitle, Nights, StageBrio, StageGames, StagePlan, StageProtocol } from './runtime-services.js'
+import { createRemoteDirector } from './remote-director.js'
 import { Passage, PassagePlayer } from './passage.js'
 import { DirectorUI } from './regia.js'
 import { LiveGuest } from './live-guest.js'
@@ -373,7 +374,8 @@ export function createDirector(night,lottery,stage){
   },
   release(){switchPass(null);stage.pauseAuto();stage.hallButtons();stage.updateOrb();stage.resumeAlbum();stage.planTake();lottery.schedule()}
  })
- const handset=RemoteDirector.connect(showDesk,night.nt.row.show,consent=>({
+ const remoteDirector=createRemoteDirector({StageGames,StagePlan,StageProtocol})
+ const handset=remoteDirector.connect(showDesk,night.nt.row.show,consent=>({
   consent,capture:stage.inputs.active,projecting:!stage.view.hidden,hall:stage.inHall,visible:!document.hidden,
   canOperate:!stage.router?.pending,storageReady:!stage.lowReserve()&&!stage.captures.error,
   videoReady:!stage.inHall||!check('clipAudio')||stage.hallStream?.active,

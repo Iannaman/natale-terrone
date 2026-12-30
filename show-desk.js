@@ -1,4 +1,6 @@
-import { RoundController, SceneRouter, StageEvolution, StageGames, StagePlan } from './runtime-services.js'
+import { StageEvolution, StageGames, StagePlan } from './runtime-services.js'
+import { createRoundController } from './round-controller.js'
+import { SceneRouter } from './scene-router.js'
 import { PlanPanel } from './plan-panel.js'
 import { RoundPanel } from './round-panel.js'
 import { BoardSession } from './board-session.js'
@@ -15,7 +17,7 @@ export const createShowDesk=(session,bridge)=>{
  const E=StageEvolution
  let evo=s.evo||E.defaults(),names=E.names(evo.clubs)
  const liveGame=E.online
- const turns=RoundController(s)
+ const turns=createRoundController({StageEvolution,StageGames,StagePlan},s)
  const openRound=turns.active
  const boards=BoardSession.create({show:s,bridge,panels,screen,save,publish,note,make,action,focusGame,
   context:()=>({room,live,engine:StageGames.get(current)?.engine})})

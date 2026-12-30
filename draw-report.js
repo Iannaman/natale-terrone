@@ -1,5 +1,5 @@
 /* Both exports use the same event snapshot, even if a photo takes time to decode. */
-window.DrawReport=(()=>{
+export const DrawReport=(()=>{
  const next=(i,n)=>(i+1)%n
  function layoutGifts(n,w,h){
   const cols=Math.min(n,Math.max(2,Math.round(Math.sqrt(n*w/h*.72))))

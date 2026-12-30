@@ -1,6 +1,6 @@
 /* A handset receives only the operational state. Never include a cue title,
    media file, question, role, private vote or recording in this envelope. */
-window.RemoteDirector=(()=>{
+export function createRemoteDirector({StageGames,StagePlan,StageProtocol}){
  function snapshot(desk,show,ctx){
   const s=desk.state,{phase}=s,allowed=[]
   const {automation,visible,canOperate,consent,capture,projecting,black,hall,muted,volume}=ctx
@@ -82,4 +82,4 @@ window.RemoteDirector=(()=>{
   return {phoneState:consent=>snapshot(desk,show,context(consent)),dispatch}
  }
  return {snapshot,connect}
-})()
+}

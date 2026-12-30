@@ -181,6 +181,7 @@ class RecordingTests(unittest.TestCase):
         await assert.rejects(archive.commit(item,{}),/parziale/)
         assert.equal(await archive.index(item),false)
         assert.equal(CaptureArchive.pending(item),false)
+        const {StageReel}=require('./show-reel.js')
         for(const sources of [{media:[item]},{files:[item]},
           {folder:{async *values(){yield {...item,kind:'file'}}}}]){
           assert.deepEqual(await StageReel.sources(sources,()=>true),[])

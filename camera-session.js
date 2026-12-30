@@ -1,14 +1,16 @@
-import { StageCapture } from './runtime-services.js'
+import { createCameraScenery } from './cam-scene.js'
+import { StageCapture } from './capture-engine.js'
 import { $, check, renderCap } from './stage-tools.js'
 
 // Own the pending take and all outstanding photo and movie completions.
 export function createCameraSession(night,lottery,peers,host){
+ const scenery=createCameraScenery($('camScene'))
  let currentTake=null
  const {stopCamera,movieSource,encodePhoto}=StageCapture.compositor(lottery.identity.branding,lottery.identity.cookieArt)
  const cameraInput=StageCapture.camera((opts,automatic)=>host.inputs.get(opts,automatic))
  function finishTake(take){
   if(take!==currentTake)return
-  window.camScene?.stop();currentTake=null;$('cue').hidden=true;stopCamera(take);host.takeBox.hidden=true;lottery.identity.branding.project(host.inHall?'hall':'slides');$('recordBadge').hidden=true
+  scenery.stop();currentTake=null;$('cue').hidden=true;stopCamera(take);host.takeBox.hidden=true;lottery.identity.branding.project(host.inHall?'hall':'slides');$('recordBadge').hidden=true
   $('previewFrame').replaceChildren();$('taking').classList.remove('recording')
   if(take.preview)URL.revokeObjectURL(take.preview);clearTimeout(take.hold);host.takeBox.classList.remove('printed','red');$('counter').hidden=true;$('photoFlash').hidden=true;$('movieOrb').classList.remove('onAir');host.capturePlan.finished();if(host.inHall&&take.movie)host.showGlobe(host.passFrame())
   else host.resumeAlbum()
@@ -114,7 +116,7 @@ export function createCameraSession(night,lottery,peers,host){
   peers.director?.remoteBoard?.audience?.changed()
   $('counter').hidden=true;$('camTitle').textContent=host.games[kind].name
   host.takeBox.dataset.kind=kind;peers.director?.expandTools(false)
-  if(host.games[kind].decor&&check('camDecor'))window.camScene?.start(host.games[kind].decor,host.lowMotion,renderCap())
+  if(host.games[kind].decor&&check('camDecor'))scenery.start(host.games[kind].decor,host.lowMotion,renderCap())
   host.pauseAlbum()
   host.takeBox.hidden=false;host.takeBox.classList.toggle('movie',movie&&host.inHall)
   $('kissFrame').hidden=movie&&host.inHall;$('kissFrame').querySelector('strong').textContent=movie?'Video':kind==='photo'?'Foto':'Kiss Cam'
@@ -154,7 +156,7 @@ export function createCameraSession(night,lottery,peers,host){
     take.previous=s;host.ring(Math.max(1,s),seconds,true)
     $('takeState').textContent=(movie?'Video fra ':'Scatto fra ')+Math.max(1,s)+' s'
    },()=>{
-    if(host.games[kind].freeze){window.camScene?.freeze();host.setCue('IMMOBILI!');$('takeState').textContent='Fermi così…';$('counter').hidden=true
+    if(host.games[kind].freeze){scenery.freeze();host.setCue('IMMOBILI!');$('takeState').textContent='Fermi così…';$('counter').hidden=true
      take.startTimer=setTimeout(()=>{if(currentTake===take){cue.hidden=true;snapPhoto(take)}},1200);return}
     cue.hidden=true;$('counter').hidden=true;movie?recordMovie(take):snapPhoto(take)
    })

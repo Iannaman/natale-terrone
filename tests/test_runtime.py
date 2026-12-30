@@ -13,8 +13,7 @@ spec.loader.exec_module(catalog)
 def exercise(code):
     script = """
     global.window=globalThis
-    for(const name of ['av-session','capture-engine','capture-schedule',
-                       'visual-effects','visual-engine','show-reel'])require('./'+name+'.js')
+    require('./av-session.js')
     const assert=require('node:assert/strict')
     function deferred(){
       let resolve,reject
@@ -118,6 +117,7 @@ class RuntimeTests(unittest.TestCase):
         exercise("""
         let time=0,ok=true,seconds=-60
         const work=[],started=[]
+        const {CaptureSchedule}=require('./capture-schedule.js')
         const scheduler=CaptureSchedule.create({
           channels:['kiss'],interval:()=>seconds,rest:()=>5,allowed:()=>ok,
           pick:()=>7,now:()=>time,later:(fn,delay)=>work.push({fn,delay}),cancel(){},
@@ -202,6 +202,7 @@ class RuntimeTests(unittest.TestCase):
         exercise("""
         const queue=[deferred(),deferred()]
         let calls=0,released=0
+        const {StageCapture}=require('./capture-engine.js')
         const camera=StageCapture.camera(()=>queue[calls++].promise)
         const stream={getTracks:()=>[{stop(){released++}}]}
         const old=camera.acquire({movie:false},{video:true},false,()=>true)
@@ -240,6 +241,7 @@ class RuntimeTests(unittest.TestCase):
     def test_effect_catalog_runs_every_mode_and_releases_the_frame(self):
         exercise("""
         const frames=[],paints=[]
+        const {StageVisuals}=require('./visual-engine.js')
         const loop=StageVisuals.loop(fn=>frames.push(fn),()=>{})
         loop.start(()=>paints.push(1))
         loop.start(()=>paints.push(2))
@@ -248,6 +250,7 @@ class RuntimeTests(unittest.TestCase):
         loop.stop()
         frames[2](12)
         assert.deepEqual(paints,[2])
+        const {StageEffects}=require('./visual-effects.js')
         const effects=StageEffects.catalog
         assert.equal(new Set(effects.map(e=>e.id)).size,effects.length)
         assert.deepEqual(effects.slice(0,5).map(e=>e.id),[1,2,3,4,5])
@@ -279,6 +282,7 @@ class RuntimeTests(unittest.TestCase):
           yield {kind:'directory',name:'scene.mp4'}
           yield {kind:'file',name:'montaggio.webm'}
         }}
+        const {StageReel}=require('./show-reel.js')
         const read=args=>StageReel.sources(args,()=>true)
         assert.deepEqual((await read({folder,files,media})).map(x=>x.source.name),['montaggio.webm'])
         assert.deepEqual((await read({files,media})).map(x=>x.source.name),['serata.mp4','foto.JPEG'])
@@ -298,6 +302,7 @@ class RuntimeTests(unittest.TestCase):
         global.Audio=Track
         global.document={createElement:()=>new Track()}
         const cinema={hidden:true},stage={replaceChildren(node){this.node=node}}
+        const {StageReel}=require('./show-reel.js')
         const reel=StageReel.create({cinema,stage,caption:{classList:{remove(){}}},
           mixer:{link:t=>tracks.push(t),forget(){}},pick:()=>0,before(){},after(){stopped++},
           problem:message=>failures.push(message)})
@@ -323,7 +328,7 @@ class RuntimeTests(unittest.TestCase):
 
     def test_applause_discards_late_stream_and_triggers_only_once(self):
         exercise("""
-        require('./applause-meter.js')
+        const {ApplauseMeter}=require('./applause-meter.js')
         const frames=[],fired=[],stopped=[]
         global.requestAnimationFrame=fn=>frames.push(fn)
         global.cancelAnimationFrame=()=>{}

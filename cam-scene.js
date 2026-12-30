@@ -1,6 +1,6 @@
 /* Scenografie locali. Il canvas è separato dalla traccia inviata a MediaRecorder. */
-window.camScene=(()=>{
- const canvas=document.getElementById('camScene'),box=canvas.parentElement,c=canvas.getContext('2d')
+export function createCameraScenery(canvas){
+ const box=canvas.parentElement,c=canvas.getContext('2d')
  const tau=Math.PI*2,{sin,cos}=Math
  const themes={
   freeze:['#26dcff','#c641ff','#fd639b'],dance:['#24fafa','#fd48c7','#9971ff'],
@@ -226,4 +226,4 @@ window.camScene=(()=>{
  }
  addEventListener('resize',repaint)
  return {start,stop,freeze}
-})()
+}

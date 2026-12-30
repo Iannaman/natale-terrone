@@ -1,6 +1,6 @@
 /* The meter analyses a temporary stream only. It never routes the microphone
    to the speakers and cannot trigger an action after the operator stops it. */
-window.ApplauseMeter=(()=>{
+export const ApplauseMeter=(()=>{
  function create({context,acquire,level,allowed,threshold,onLevel,onTrigger,onError,onStop}){
   let current=null
   function stop(){

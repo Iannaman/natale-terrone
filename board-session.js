@@ -1,4 +1,5 @@
-import { StageArena, StageGames, StageSmorfia, StageVillage, VillageMusic } from './runtime-services.js'
+import { StageArena, StageGames, StageSmorfia, StageVillage } from './runtime-services.js'
+import { VillageMusic } from './village-music.js'
 import { VillageDesk } from './borgo-desk.js'
 
 /* One board instance per event. Only the active instance may project, accept

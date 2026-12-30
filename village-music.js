@@ -1,6 +1,6 @@
 /* Short original scores, synthesized once per phase. Local PCM keeps the venue offline
    and routes all playback through the same emergency mute as the rest of the show. */
-window.VillageMusic=(()=>{
+export const VillageMusic=(()=>{
  // Tempo, four bass notes and a sixteen-beat melody in MIDI pitches. Zero means rest.
  const scores={
   deal:[88,[45,41,43,40],[64,69,72,0,65,69,72,76,74,71,67,0,68,71,64,0]],

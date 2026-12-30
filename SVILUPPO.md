@@ -212,6 +212,8 @@ La suite del kit registra l’elenco selezionato in `piano-test.json` prima dell
 
 Il punto di composizione è `app.js`. Passa ai moduli le funzioni che leggono lo stato aggiornato e le azioni consentite. Un modulo può essere provato in isolamento con un orologio o un dispositivo simulato. Il proprietario di una risorsa deve rilasciarla sia alla chiusura normale sia quando un’operazione termina in ritardo. Il replay prende in prestito un URL dell’archivio. Il montaggio genera e rilascia URL temporanei propri.
 
+Le funzioni `createRoundController` e `createRemoteDirector` ricevono il catalogo con cui lavorano. La prova `test_round_variants_use_the_same_engine_without_merging_history` collega lo stesso codice a un catalogo alternativo, riproduce le varianti e verifica che risultati e comandi restino distinti.
+
 ### Aggiungere un modulo
 
 1. Registra il file senza estensione in `MODULES` dentro `collaudo/runtime_catalog.py`. Esporta funzioni con `export function`, `export async function` o `export const`. Inizializza il DOM quando la sessione chiama la funzione. Gli ID della pagina si risolvono con `$` importato da `stage-tools.js`.

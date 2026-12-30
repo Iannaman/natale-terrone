@@ -20,7 +20,7 @@ I test simulano sette varianti dei motori a turni e una serata con un tema e un 
 
 ## Refactoring della regia
 
-Il punto di avvio è passato da 2.908 righe a meno di 80. La regia carica 35 moduli ES privati. I 20 componenti migrati che prima scrivevano su `window` includono mixer, comandi delle partite, scaletta, ricerca, gestione dei dispositivi e regia separata. Il sorteggio cerca esplicitamente gli elementi HTML, anche quelli che compaiono solo dopo un cambio di scena. La prova browser copre il caso in cui altri script occupino gli stessi nomi dei pulsanti.
+Il punto di avvio è passato da 2.908 righe a meno di 80. La regia carica 48 moduli ES privati. I 33 componenti migrati che prima scrivevano su `window` includono mixer, comandi delle partite, scaletta, ricerca, gestione dei dispositivi, regia separata, effetti video, musica di Lupi e controllo da telefono. La prova dei giochi a turni collega il motore e il telefono a due cataloghi separati nello stesso processo. Il sorteggio cerca esplicitamente gli elementi HTML, anche quelli che compaiono solo dopo un cambio di scena. La prova browser copre il caso in cui altri script occupino gli stessi nomi dei pulsanti.
 
 `app.js` apre la serata, gestisce l’eventuale recupero dei servizi di salvataggio e costruisce le sessioni. Prima si crea l’estrazione, poi la proiezione e infine la regia. I collegamenti necessari in senso inverso leggono la sessione corrente quando arriva un comando. L’archivio viene collegato per ultimo, quando sono disponibili tutti i controlli.
 

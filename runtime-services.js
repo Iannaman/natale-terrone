@@ -1,30 +1,19 @@
 // Shared with archive, device diagnostics and standalone scripts. Capture their
 // public APIs once. Retryable storage services are injected after boot by app.js.
-export const ApplauseMeter=window.ApplauseMeter
 export const CameraGames=window.CameraGames
-export const CaptureSchedule=window.CaptureSchedule
 export const CrowdRecorder=window.CrowdRecorder
-export const DrawReport=window.DrawReport
 export const DrawSession=window.DrawSession
 export const EventTitle=window.EventTitle
 export const Gingerbread=window.Gingerbread
 export const Nights=window.Nights
-export const ProjectionAlbum=window.ProjectionAlbum
-export const RemoteDirector=window.RemoteDirector
-export const RoundController=window.RoundController
-export const SceneRouter=window.SceneRouter
 export const StageArena=window.StageArena
 export const StageBrio=window.StageBrio
-export const StageCapture=window.StageCapture
 export const StageEvolution=window.StageEvolution
 export const StageGames=window.StageGames
 export const StageInputs=window.StageInputs
 export const StageParticipation=window.StageParticipation
 export const StagePlan=window.StagePlan
 export const StageProtocol=window.StageProtocol
-export const StageReel=window.StageReel
 export const StageSmorfia=window.StageSmorfia
 export const StageThemes=window.StageThemes
 export const StageVillage=window.StageVillage
-export const StageVisuals=window.StageVisuals
-export const VillageMusic=window.VillageMusic

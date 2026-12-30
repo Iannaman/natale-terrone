@@ -1,6 +1,6 @@
 /* Keep existing IDs stable in event files. An effect draws a single frame
    and has no access to the console, device permissions or animation clock. */
-window.StageEffects=(()=>{
+export const StageEffects=(()=>{
  const tau=Math.PI*2
  function bars({c,w,h,room,cy,f,dot,value}){
   const n=room?112:84

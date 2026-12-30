@@ -1,6 +1,8 @@
+import { StageEffects } from './visual-effects.js'
+
 /* Exactly one animation loop owns the projection. A cancelled frame
    may already be queued when the director switches to another scene. */
-window.StageVisuals=(()=>{
+export const StageVisuals=(()=>{
  function loop(request,cancel){
   let current=null
   function stop(){

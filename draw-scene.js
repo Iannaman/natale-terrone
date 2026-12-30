@@ -1,4 +1,6 @@
-import { ApplauseMeter, DrawReport, DrawSession, Nights, StageThemes } from './runtime-services.js'
+import { DrawSession, Nights, StageThemes } from './runtime-services.js'
+import { ApplauseMeter } from './applause-meter.js'
+import { DrawReport } from './draw-report.js'
 import { $, check, downloadTemp, choose, pick } from './stage-tools.js'
 import { createEventBrand } from './event-brand.js'
 import { createBackingPlayer } from './backing-player.js'

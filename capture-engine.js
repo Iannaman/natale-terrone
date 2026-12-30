@@ -1,6 +1,6 @@
 /* Capture streams belong to the take that requested them. A late permission
    reply can only be reused by an identical, explicit photo request. */
-window.StageCapture=(()=>{
+export const StageCapture=(()=>{
  function camera(get){
   let pending=null,generation=0
   async function acquire(take,options,automatic,current){

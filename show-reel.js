@@ -1,6 +1,6 @@
 /* Separate the event's media archive from the lifetime of a single screening.
    A replay borrows its URL. Only the montage owns the URLs it creates. */
-window.StageReel=(()=>{
+export const StageReel=(()=>{
  const timing=Object.freeze({decode:4500,startup:18000,reel:45000,wishes:180000,video:1800,photo:1200})
  const excluded=name=>/-Prova-webcam-\d{4}-/.test(name)||/^StageBrio-Parziale-/i.test(name)
  async function sources({folder,files,media},active){

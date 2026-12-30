@@ -1,6 +1,6 @@
 /* Projection changes are committed only after the operator confirms in the
    window that started the action. The show clock is separate from round timers. */
-window.SceneRouter=(()=>{
+export const SceneRouter=(()=>{
  function countdown(clock=()=>performance.now()){
   let cue=null
   function arm(ms){cue={end:clock()+ms,held:null}}

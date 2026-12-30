@@ -1,6 +1,6 @@
 /* One timer for automatic captures. All intervals use a monotonic clock.
    The wall clock is used only by the caller to check the event finale. */
-window.CaptureSchedule=(()=>{
+export const CaptureSchedule=(()=>{
  function create({channels,interval,rest,allowed,fire,pick,
                   now=()=>performance.now(),later=setTimeout,cancel=clearTimeout}){
   let pending=null,lastEnd=-Infinity,retryAt=-Infinity

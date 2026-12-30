@@ -55,7 +55,7 @@ class DirectorCases:
     def test_p0_desk_private_modules_and_shadowed_element_ids(self):
         p = self.p
         p.add_init_script("""{
-          for(const id of ['join','add','setup','head','actions','opts','listen','phrases','snow','settings']){
+          for(const id of ['join','add','setup','head','actions','opts','listen','phrases','snow','settings','camScene']){
             Object.defineProperty(window,id,{value:null,configurable:true})
           }
         }""")
@@ -70,7 +70,8 @@ class DirectorCases:
           })
         }"""))
         self.assertEqual(p.evaluate("""['DirectorUI','BoardSession','StageDevices','StageMixer','LiveGuest',
-          'createShowDesk','bindNights','PresentationControls'].filter(key=>key in window)"""),[])
+          'createShowDesk','bindNights','PresentationControls','StageCapture','StageReel',
+          'StageEffects','VillageMusic','RemoteDirector','RoundController'].filter(key=>key in window)"""),[])
         p.click('#join')
         p.fill('#names', 'Ada, Luca, Rosa')
         p.click('#add')
