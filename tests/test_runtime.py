@@ -408,3 +408,157 @@ class RuntimeTests(unittest.TestCase):
         assert.deepEqual(fired,[90])
         assert.ok(!meter.active)
         """)
+
+    def test_scopes_release_once_even_when_cleanup_fails(self):
+        exercise("""
+        const {createResources}=require('./session-resources.js')
+        const events=[],errors=[]
+        const root=createResources(e=>errors.push(e.message))
+        const child=root.child()
+        const early=child.defer(()=>events.push('early'))
+        child.defer(()=>events.push('last'))
+        child.defer(()=>{throw Error('node')})
+        child.defer(async()=>{throw Error('context')})
+        child.defer(()=>events.push('first'))
+        early()
+        early()
+        child.dispose()
+        await tick()
+        assert.deepEqual(events,['early','first','last'])
+        assert.deepEqual(errors,['node','context'])
+        assert.equal(root.size,0)
+        child.defer(()=>events.push('late'))
+        const other=root.child()
+        other.defer(()=>events.push('other'))
+        root.dispose()
+        root.dispose()
+        assert.ok(other.closed)
+        assert.deepEqual(events.slice(3),['late','other'])
+        assert.equal(root.size,0)
+        """)
+
+    def test_cached_page_has_one_suspend_and_one_resume_per_visit(self):
+        exercise("""
+        const {createResources,bindPageLifetime}=require('./session-resources.js')
+        const page=new EventTarget(),doc=new EventTarget(),root=createResources()
+        let paused=0,resumed=0,left=0
+        const send=(kind,persisted=true)=>page.dispatchEvent(Object.assign(new Event(kind),{persisted}))
+        const visible=value=>{doc.hidden=!value;doc.dispatchEvent(new Event('visibilitychange'))}
+        bindPageLifetime(root,{suspend:()=>paused++,resume:()=>resumed++,leave:()=>left++},page,doc)
+        for(let i=1;i<=2000;i++){
+          if(i%2)visible(false)
+          send('pagehide')
+          visible(false)
+          send('pagehide')
+          if(i%3)visible(true)
+          assert.equal(resumed,i-1)
+          send('pageshow')
+          visible(true)
+          send('pageshow')
+          assert.deepEqual([paused,resumed,left],[i,i,i])
+          assert.equal(root.size,3)
+        }
+        send('pagehide',false)
+        visible(true)
+        assert.deepEqual([paused,resumed,left,root.size],[2001,2000,2001,0])
+        """)
+
+    def test_resources_48_hour_simulation_rejects_late_callbacks(self):
+        exercise("""
+        const {createResources}=require('./session-resources.js')
+        const {createProjectionClock}=require('./projection-clock.js')
+        const root=createResources()
+        const handles=new Map(),urls=new Set(),elements=new Map()
+        let id=0,now=Date.UTC(2030,0,1,16),fired=0,unexpected=0
+        Date.now=()=>now
+        global.setTimeout=global.setInterval=global.requestAnimationFrame=fn=>{handles.set(++id,fn);return id}
+        global.clearTimeout=global.clearInterval=global.cancelAnimationFrame=key=>handles.delete(key)
+        URL.createObjectURL=()=>{const key='blob:'+ ++id;urls.add(key);return key}
+        URL.revokeObjectURL=key=>{if(!urls.delete(key))unexpected++}
+        global.Audio=class {pause(){}}
+        const el=k=>{
+          if(!elements.has(k))elements.set(k,{value:'',querySelector:()=>({})})
+          return elements.get(k)
+        }
+        global.document={getElementById:el}
+        const clock=createProjectionClock({
+          night:{nt:{row:{day:'2030-01-02'}},theme:{alarm:'test',moment:'Fine'}},
+          resources:root,mixer:{link(){},forget(){}},armAudio(){},sound:()=>false,finale:()=>fired++
+        })
+        const baseline=root.size
+        const run=()=>{for(const fn of [...handles.values()])fn(now)}
+        // Six eight-hour nights. Every second has four real countdown updates.
+        for(let night=1;night<=6;night++){
+          el('deadline').value=new Date(now+8*3600000).toISOString()
+          el('countEnabled').checked=true
+          assert.ok(clock.prepare(false))
+          clock.resume()
+          for(let minute=0;minute<480;minute++){
+            const take=root.child()
+            take.url({})
+            take.stream({getTracks:()=>[{stop(){}}]})
+            const stale=()=>unexpected++
+            take.frame(stale)
+            take.timeout(stale,500)
+            take.interval(stale,1000)
+            const callbacks=[...handles.values()]
+            take.dispose()
+            clock.pause()
+            for(const fn of callbacks)fn()
+            assert.equal(handles.size,0)
+            assert.equal(root.size,baseline)
+            clock.resume()
+            for(let step=0;step<240;step++){now+=250;run()}
+            assert.equal(handles.size,minute===479?0:1)
+            assert.equal(urls.size,0)
+          }
+          assert.equal(clock.active,true)
+          assert.equal(fired,night)
+          clock.stop()
+          assert.equal(root.size,baseline)
+          assert.equal(unexpected,0)
+        }
+        root.dispose()
+        assert.equal(root.size,0)
+        """)
+
+    def test_microphone_10000_replacements_and_ended_tracks(self):
+        exercise("""
+        const {createResources}=require('./session-resources.js')
+        const {createAudioInput}=require('./audio-input.js')
+        const released=new Set(),errors=[]
+        const resources=createResources(error=>errors.push(error))
+        let opens=0,closes=0,ready=0,failed=0
+        const context=()=>({
+          async resume(){},createAnalyser:()=>({}),
+          createMediaStreamSource(){
+            opens++
+            return {connect(){},disconnect(){closes++}}
+          }
+        })
+        const input=createAudioInput({resources,context,acquire:p=>p,ready(){ready++},failed(){failed++}})
+        const baseline=resources.size
+        for(let i=0;i<10000;i++){
+          const pending=deferred()
+          const track={readyState:'live',stop(){assert.ok(!released.has(i));released.add(i)}}
+          const stream={getTracks:()=>[track],getAudioTracks:()=>[track]}
+          const opening=input.start(pending.promise)
+          await Promise.resolve()
+          if(i%2===0)input.stop()
+          pending.resolve(stream)
+          await opening
+          if(i%2){
+            const stale=track.onended
+            if(i%4===1)stale()
+            input.stop()
+            stale()
+          }
+          assert.equal(track.onended,null)
+          assert.equal(input.active,false)
+          assert.equal(resources.size,baseline)
+        }
+        assert.equal(released.size,10000)
+        assert.deepEqual([ready,failed,opens,closes],[5000,2500,5000,5000])
+        assert.deepEqual(errors,[])
+        resources.dispose()
+        """)

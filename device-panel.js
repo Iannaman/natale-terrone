@@ -33,16 +33,15 @@ export const StageDevices=(()=>{
   }
   return {release,enable,get active(){return !!lock&&!lock.released}}
  }
- function create({$,check,audioContext,inHall,canOpen,canStart,prepare,resume,reset,endConsumers,saveTest}){
-  let testStream,probeTicket=0,testFrame=0,testNode,enumeration=0
+ function create({$,check,resources,audioContext,inHall,canOpen,canStart,prepare,resume,reset,endConsumers,saveTest}){
+  let testStream,probeTicket=0,probeScope,enumeration=0
   const screen=screenLock(()=>navigator.wakeLock.request('screen'),msg=>{$('awakeState').textContent=msg})
   function keepAwake(){
    if(check('awake')&&!document.hidden)screen.enable()
    else screen.release()
   }
   $('awake').onchange=keepAwake
-  document.addEventListener('visibilitychange',keepAwake)
-  document.addEventListener('pointerdown',keepAwake,{once:true})
+  resources.listen(document,'pointerdown',keepAwake,{once:true})
   function volume(samples){
    let sum=0;for(let s of samples)sum+=s*s
    return Math.max(0,Math.min(100,Math.round((10*Math.log10(sum/samples.length+1e-10)+70)*100/70)))
@@ -65,20 +64,21 @@ export const StageDevices=(()=>{
    }
   }
   devicesList()
-  navigator.mediaDevices?.addEventListener?.('devicechange',devicesList)
+  if(navigator.mediaDevices?.addEventListener)resources.listen(navigator.mediaDevices,'devicechange',devicesList)
   function stopProbe(){
-   probeTicket++;testStream?.getTracks().forEach(t=>t.stop());testStream=null
-   cancelAnimationFrame(testFrame);testNode?.disconnect();testNode=null
+   probeTicket++
+   probeScope?.dispose()
+   probeScope=testStream=null
    $('testShot').hidden=true;$('monitor').srcObject=null;$('monitor').hidden=true;$('meterTest').value=0;$('peripheralState').textContent=''
   }
   async function probe(video){
-   stopProbe();const t=probeTicket
+   stopProbe();const t=probeTicket,scope=probeScope=resources.child()
    $('peripheralState').textContent='In attesa del permesso…'
    try{
-    const stream=await inputs.get({video:video?camConstraints():false,audio:video?false:selectedInput('micChoice')})
-    if(probeTicket!==t){stream.getTracks().forEach(tr=>tr.stop());return}
+    const stream=scope.stream(await inputs.get({video:video?camConstraints():false,audio:video?false:selectedInput('micChoice')}))
+    if(scope.closed)return
     testStream=stream;devicesList()
-    for(const track of stream.getTracks())track.addEventListener('ended',()=>{
+    for(const track of stream.getTracks())scope.listen(track,'ended',()=>{
      if(probeTicket!==t)return
      stopProbe()
      $('peripheralState').textContent='Segnale interrotto. Verifica il collegamento e riprova.'
@@ -92,9 +92,12 @@ export const StageDevices=(()=>{
     }else{
      const audio=audioContext();await audio.resume();if(t!==probeTicket)return
      const meter=audio.createAnalyser(),data=new Float32Array(meter.fftSize)
-     testNode=audio.createMediaStreamSource(stream);testNode.connect(meter)
+     const testNode=audio.createMediaStreamSource(stream)
+     scope.defer(()=>meter.disconnect())
+     scope.defer(()=>testNode.disconnect())
+     testNode.connect(meter)
      $('peripheralState').textContent='Parla o alza la musica per controllare il livello.'
-     function show(){if(t!==probeTicket)return;meter.getFloatTimeDomainData(data);$('meterTest').value=volume(data)*+$('gain').value/100;testFrame=requestAnimationFrame(show)}show()
+     function show(){if(t!==probeTicket)return;meter.getFloatTimeDomainData(data);$('meterTest').value=volume(data)*+$('gain').value/100;scope.frame(show)}show()
     }
    }catch(e){if(t===probeTicket){stopProbe();$('peripheralState').textContent='Segnale assente. '+inputs.describe(e)}}
   }

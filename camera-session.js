@@ -10,9 +10,9 @@ export function createCameraSession(night,lottery,operator,host){
  const cameraInput=StageCapture.camera((opts,automatic)=>host.inputs.get(opts,automatic))
  function finishTake(take){
   if(take!==currentTake)return
-  scenery.stop();currentTake=null;$('cue').hidden=true;stopCamera(take);host.takeBox.hidden=true;lottery.identity.branding.project(host.inHall?'hall':'slides');$('recordBadge').hidden=true
+  scenery.stop();currentTake=null;$('cue').hidden=true;take.scope.dispose();host.takeBox.hidden=true;lottery.identity.branding.project(host.inHall?'hall':'slides');$('recordBadge').hidden=true
   $('previewFrame').replaceChildren();$('taking').classList.remove('recording')
-  if(take.preview)URL.revokeObjectURL(take.preview);clearTimeout(take.hold);host.takeBox.classList.remove('printed','red');$('counter').hidden=true;$('photoFlash').hidden=true;$('movieOrb').classList.remove('onAir');host.capturePlan.finished();if(host.inHall&&take.movie)host.showGlobe(host.passFrame())
+  host.takeBox.classList.remove('printed','red');$('counter').hidden=true;$('photoFlash').hidden=true;$('movieOrb').classList.remove('onAir');host.capturePlan.finished();if(host.inHall&&take.movie)host.showGlobe(host.passFrame())
   else host.resumeAlbum()
   host.controls();host.planTake()
  }
@@ -31,14 +31,14 @@ export function createCameraSession(night,lottery,operator,host){
   host.capturePlan.pause()
   if(host.takesDialog.open)host.takesDialog.close()
   cancelTake();host.capturePlan.reset();$('normalPhoto').hidden=$('shootNow').hidden=true
-  $('camStatus').hidden=true;clearTimeout(host.noticeJob)
+  host.clearNotice()
  }
  function clockTake(take,duration,tick,done){
-  clearInterval(take.counter);clearTimeout(take.stopTimer)
+  take.counter?.();take.stopTimer?.()
   const end=performance.now()+duration
   function update(){if(take===currentTake)tick(Math.max(0,Math.ceil((end-performance.now())/1000)))}
-  update();take.counter=setInterval(update,150)
-  take.stopTimer=setTimeout(()=>{clearInterval(take.counter);if(currentTake===take)done()},duration)
+  update();take.counter=take.scope.interval(update,150)
+  take.stopTimer=take.scope.timeout(()=>{take.counter?.();if(currentTake===take)done()},duration)
  }
  // The projected overlay never enters the recording. Keep the original audio
  // tracks and allocate a second video track only for watermarked movies.
@@ -89,7 +89,7 @@ export function createCameraSession(night,lottery,operator,host){
    const v=take.video,c=document.createElement('canvas'),w=c.width=v.videoWidth,h=c.height=v.videoHeight
    const p=c.getContext('2d')
    if(!w||!h)throw Error()
-   p.drawImage(v,0,0,w,h);stopCamera(take)
+   p.drawImage(v,0,0,w,h);take.media.dispose()
    if(check('snapLight')&&!host.lowMotion){$('photoFlash').hidden=false;$('photoFlash').animate([{opacity:.8},{opacity:0}],{duration:280,fill:'forwards'})}
    $('takeState').textContent='Preparazione foto…'
    // The frame already exists. Closing the preview must not cancel encoding or saving.
@@ -99,20 +99,22 @@ export function createCameraSession(night,lottery,operator,host){
    if(warning)saving.then(()=>{host.captures.lastSave+=' · '+warning;host.camNotice(host.captures.lastSave)},()=>{})
    saving.catch(()=>{host.captures.lastSave='Errore durante il salvataggio. Verifica Album.';host.camNotice(host.captures.lastSave)})
    if(take!==currentTake)return
-   const preview=new Image();preview.src=take.preview=URL.createObjectURL(blob)
+   const preview=new Image();preview.src=take.scope.url(blob)
    host.takeBox.classList.add('printed');$('previewFrame').append(preview)
    $('takeState').textContent=host.randomLine('afterLines',night.classic?'Buon Natale!':night.theme.wishes);$('abortTake').textContent='Chiudi'
-   take.hold=setTimeout(()=>finishTake(take),+$('holdPhoto').value*1000)
+   take.scope.timeout(()=>finishTake(take),+$('holdPhoto').value*1000)
   }catch{host.captures.lastSave='Foto non salvata. Verifica la webcam e lo spazio disponibile.';failedTake(take,host.captures.lastSave)}
   finally{encodingPhotos--}
  }
  async function beginTake(movie,kind=movie?'video':'kiss',automatic=false){
   if(automatic&&(night.loadFailure||host.lowReserve()||host.captures.error))return
   if(operator()?.covered||lottery.backingPlayer.mixer.black||operator()?.guestActive||host.reel.active||$('devices').open||$('desk').open)return
-  if(currentTake||host.view.hidden||host.activeAlarm||document.hidden||host.config.open||host.hallSetup.open||$('intervals').open||host.takesDialog.open||host.priorTimer)return
+  if(host.suspended||currentTake||host.view.hidden||host.activeAlarm||document.hidden||host.config.open||host.hallSetup.open||$('intervals').open||host.takesDialog.open||host.priorTimer)return
   operator()?.stopFestival(false)
   host.capturePlan.started();$('camStatus').hidden=true;host.controls()
-  const take=currentTake={movie,kind}
+  const take=currentTake={movie,kind,scope:host.resources.child()}
+  take.media=take.scope.child()
+  take.media.defer(()=>stopCamera(take))
   operator()?.audienceChanged()
   $('counter').hidden=true;$('camTitle').textContent=host.games[kind].name
   host.takeBox.dataset.kind=kind;operator()?.expandTools(false)
@@ -128,7 +130,7 @@ export function createCameraSession(night,lottery,operator,host){
    if(movie&&host.inHall&&check('clipAudio')&&!host.hallStream?.getAudioTracks().some(a=>a.readyState==='live')){
     failedTake(take,'Attiva il microfono o disattiva l’audio dei video nelle opzioni della Giostra.');return
    }
-   take.startTimer=setTimeout(()=>failedTake(take,'Webcam non pronta. Controlla i permessi e riprova.'),30000)
+   take.startTimer=take.scope.timeout(()=>failedTake(take,'Webcam non pronta. Controlla i permessi e riprova.'),30000)
    if(movie&&check('clipAudio')){
     lottery.audioContext()
     await lottery.audio.resume()
@@ -138,17 +140,20 @@ export function createCameraSession(night,lottery,operator,host){
    const stream=await cameraInput.acquire(take,options,automatic,()=>currentTake===take)
    if(!stream)return
    take.stream=stream
+   take.media.stream(stream)
    if(movie&&host.inHall&&check('clipAudio')){
     const mic=host.hallStream?.getAudioTracks()[0]
     if(!mic||mic.readyState!=='live'){failedTake(take,'Il microfono non è attivo. Riprova o scegli Video senza audio.');return}
-    stream.addTrack(mic.clone())
+    const clone=mic.clone()
+    take.media.defer(()=>clone.stop())
+    stream.addTrack(clone)
    }
    stream.getVideoTracks()[0].onended=()=>failedTake(take,'Webcam scollegata. Operazione annullata.')
    const video=take.video=document.createElement('video');video.playsInline=true;video.muted=true;video.autoplay=true
    $(movie&&host.inHall?'orbPane':'previewFrame').append(video)
    video.classList.toggle('mirror',check('mirror'));video.srcObject=stream;await video.play()
    if(currentTake!==take)return
-   clearTimeout(take.startTimer)
+   take.startTimer?.()
    const cue=$('cue'),seconds=host.readSeconds($(movie?'videoSec':'photoSec'))
    cue.hidden=false;host.setCue(host.instruction(kind))
    clockTake(take,seconds*1000,s=>{
@@ -157,7 +162,7 @@ export function createCameraSession(night,lottery,operator,host){
     $('takeState').textContent=(movie?'Video fra ':'Scatto fra ')+Math.max(1,s)+' s'
    },()=>{
     if(host.games[kind].freeze){scenery.freeze();host.setCue('IMMOBILI!');$('takeState').textContent='Fermi così…';$('counter').hidden=true
-     take.startTimer=setTimeout(()=>{if(currentTake===take){cue.hidden=true;snapPhoto(take)}},1200);return}
+     take.startTimer=take.scope.timeout(()=>{if(currentTake===take){cue.hidden=true;snapPhoto(take)}},1200);return}
     cue.hidden=true;$('counter').hidden=true;movie?recordMovie(take):snapPhoto(take)
    })
   }catch(e){failedTake(take,host.inputs.describe(e))}

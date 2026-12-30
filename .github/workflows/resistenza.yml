@@ -1,0 +1,41 @@
+name: Prova di durata del kit
+
+on:
+  push:
+    branches: ['feature/regia-collaudo']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: durata-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  serata:
+    if: contains(github.event.head_commit.message, '[durata]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 42
+    strategy:
+      fail-fast: false
+      matrix:
+        fps: [30, 60]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Prepara il kit isolato e Chromium
+        run: |
+          python scripts/kit.py
+          python -m pip install -r tests/requirements.txt
+          python -m playwright install --with-deps chromium
+          python -m zipfile -e StageBrio-11.8-Beta1-Collaudo.zip "$RUNNER_TEMP/kit"
+      - name: Simula trenta minuti con video, regia separata e ospite
+        run: |
+          cd "$RUNNER_TEMP/kit"
+          mkdir risultati
+          python serata.py risultati 1800 ${{ matrix.fps }} --headless
+          cat risultati/sessione.json

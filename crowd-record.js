@@ -1,13 +1,11 @@
 /* Record the physical camera only. Screen captures and game text never enter the source. */
-export const CrowdRecorder=function({MovieRecorder,getVideo,getAudio,compose,save,explain,warn,journal}){
+export const CrowdRecorder=function({resources,MovieRecorder,getVideo,getAudio,compose,save,explain,warn,journal}){
  const screen=document.getElementById('crowdScreen'),badge=document.getElementById('crowdRec')
  let mode='off',sound=false,game=null,current=null,report='',writing=0
  function clear(t){
   if(t.closed)return
-  t.closed=true;clearTimeout(t.timeout)
-  t.stopComposition?.();t.releaseMix?.()
-  t.stream?.getTracks().forEach(track=>track.stop())
-  t.video.pause();t.video.srcObject=null;t.video.remove()
+  t.closed=true
+  t.scope.dispose()
   if(current===t){current=null;badge.hidden=true;delete screen.dataset.cam}
  }
  function failure(t,msg){
@@ -34,17 +32,25 @@ export const CrowdRecorder=function({MovieRecorder,getVideo,getAudio,compose,sav
   const video=document.createElement('video')
   video.muted=true;video.playsInline=true;video.id='crowdVideo';video.setAttribute('aria-hidden','true')
   screen.append(video)
-  const t=current={video,game}
+  const scope=resources.child()
+  const t=current={video,game,scope}
+  scope.defer(()=>{video.pause();video.srcObject=null;video.remove()})
+  scope.defer(()=>t.releaseMix?.())
+  scope.defer(()=>t.stopComposition?.())
   report='';layout()
-  t.timeout=setTimeout(()=>failure(t,'Webcam non pronta. Il gioco continua senza ripresa.'),12000)
+  t.timeout=scope.timeout(()=>failure(t,'Webcam non pronta. Il gioco continua senza ripresa.'),12000)
   try{
    if(!window.MediaRecorder)throw Error('Recorder')
-   const stream=await getVideo()
-   if(t!==current){stream.getTracks().forEach(track=>track.stop());return}
+   const stream=scope.stream(await getVideo())
+   if(scope.closed)return
    t.stream=stream
    if(sound){
     const mic=getAudio()
-    if(mic)stream.addTrack(mic.clone())
+    if(mic){
+     const clone=mic.clone()
+     scope.defer(()=>clone.stop())
+     stream.addTrack(clone)
+    }
     else report='Microfono assente. Registro solo il video.'
    }
    stream.getVideoTracks()[0].onended=()=>failure(t,'Webcam scollegata. Controlla la clip in Album.')
@@ -66,7 +72,7 @@ export const CrowdRecorder=function({MovieRecorder,getVideo,getAudio,compose,sav
     done(){writing--}
    })
    t.recorder=recording.recorder
-   clearTimeout(t.timeout);t.started=true;writing++;layout()
+   t.timeout();t.started=true;writing++;layout()
   }catch(e){
    failure(t,t.stream?'Registrazione non disponibile. Il gioco continua.':explain(e)+' Il gioco continua senza ripresa.')
   }

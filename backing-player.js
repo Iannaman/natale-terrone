@@ -27,8 +27,8 @@ export function createBackingPlayer(night,operator,host){
   if(e.target.closest?.('#musicQuick,#slideMusic,#pauseTrack,#sound'))return
   if(waitingGesture&&wantsMusic&&host.on&&!host.karaoke.singing&&$('hall').hidden&&$('timeUp').hidden)playback()
  }
- document.addEventListener('click',startDefault,true)
- document.addEventListener('keydown',startDefault,true)
+ host.resources.listen(document,'click',startDefault,true)
+ host.resources.listen(document,'keydown',startDefault,true)
  function setBacking(enabled){
   wantsMusic=enabled;host.pref.backgroundPaused=!enabled;host.savePrefs()
   if(!enabled&&!backing.paused&&mixer.config.fade){
@@ -78,7 +78,7 @@ export function createBackingPlayer(night,operator,host){
  function disposeAudio(el){
   const src=el.src
   el.pause();mixer.forget(el);el.removeAttribute('src');el.load()
-  if(src.startsWith('blob:'))URL.revokeObjectURL(src)
+  if(src.startsWith('blob:'))host.resources.revoke(src)
  }
  function settleMusic(){
   clearInterval(fadeTimer)
@@ -105,7 +105,7 @@ export function createBackingPlayer(night,operator,host){
   if(!file)return
   settleMusic()
   const fresh=candidate=new Audio()
-  fresh.loop=true;fresh.src=URL.createObjectURL(file)
+  fresh.loop=true;fresh.src=host.resources.url(file)
   mixer.link(fresh,'music',0,true)
   const info=$('trackInfo')
   info.textContent='Apertura del brano…'
@@ -132,8 +132,14 @@ export function createBackingPlayer(night,operator,host){
 
  $('musicQuick').onclick=$('slideMusic').onclick=$('pauseTrack').onclick=()=>setBacking(waitingGesture||!wantsMusic)
 
- $('removeTrack').onclick=()=>{wantsMusic=false;trackName='';pauseBacking();backing.removeAttribute('src');backing.load();if(trackUrl.startsWith('blob:'))URL.revokeObjectURL(trackUrl);trackUrl='';$('track').value='';playback()}
+ $('removeTrack').onclick=()=>{wantsMusic=false;trackName='';pauseBacking();backing.removeAttribute('src');backing.load();if(trackUrl.startsWith('blob:'))host.resources.revoke(trackUrl);trackUrl='';$('track').value='';playback()}
 
+ host.resources.defer(()=>{
+  ++musicRequest
+  pauseBacking()
+  disposeAudio(backing)
+  mixer.dispose()
+ })
  return Object.freeze({
   chooseBacking, disposeAudio, mix, mixer, pauseBacking, playback,
   setBacking,

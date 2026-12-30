@@ -521,3 +521,58 @@ class DevicesCases:
         p.locator('#roomNoise').filter(has_text='Accesso negato').wait_for()
         p.click('#manualDraw')
         p.wait_for_function("async ()=>(await (await import('./event-store.js')).Nights.list())[0]?.game?.order.length===1")
+
+    def test_p0_desk_cached_projection_preserves_eight_hour_deadline(self):
+        p=self.p
+        p.click('#slidesOpen')
+        p.check('#countEnabled')
+        result=p.evaluate("""()=>{
+          const el=id=>document.getElementById(id)
+          const base=Date.UTC(2030,0,1,16)
+          const real=Date.now
+          let now=base
+          const hours=[]
+          Date.now=()=>now
+          try{
+            const end=new Date(now+8*3600000)
+            el('deadline').value=new Date(+end-end.getTimezoneOffset()*60000).toISOString().slice(0,19)
+            el('runSlides').click()
+            for(let i=1;i<=8;i++){
+              window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}))
+              now=base+i*3600000
+              window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))
+              hours.push([el('remaining').textContent,!el('timeUp').hidden])
+            }
+            return hours
+          }finally{Date.now=real}
+        }""")
+        self.assertEqual(result,[[f'{h:02d}:00:00',h==0] for h in range(7,-1,-1)])
+        p.keyboard.press('Escape')
+        p.locator('#join').wait_for()
+        self.assertFalse(p.is_checked('#countEnabled'))
+        p.click('#slidesOpen')
+        p.click('#runSlides')
+        self.assertTrue(p.is_hidden('#timeUp'))
+
+    def test_p0_desk_late_hall_permission_is_released_after_exit(self):
+        p=self.p
+        p.evaluate("""()=>{
+          const md=navigator.mediaDevices,get=md.getUserMedia.bind(md)
+          md.getUserMedia=async options=>{
+            const stream=await get(options)
+            window.delayedTrack=stream.getAudioTracks()[0]
+            return new Promise(resolve=>{window.finishPermission=()=>resolve(stream)})
+          }
+        }""")
+        p.click('#hallOpen')
+        p.click('#startHall')
+        p.wait_for_function("typeof window.finishPermission==='function'")
+        p.keyboard.press('Escape')
+        p.wait_for_selector('#slidesView',state='hidden')
+        p.evaluate('finishPermission()')
+        p.wait_for_function("delayedTrack.readyState==='ended'")
+        self.assertEqual(p.evaluate("testInputs.length"),1)
+        p.click('#tryIt')
+        p.click('[data-choice=quick]')
+        p.wait_for_selector('#shake')
+        self.assertEqual(p.locator('#fir .ball').count(),3)

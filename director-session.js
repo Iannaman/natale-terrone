@@ -212,8 +212,7 @@ export function createDirector(night,lottery,stage){
    if(!lottery.backingPlayer.mixer.black)blackout.hidePopover?.()
    blackout.hidden=!lottery.backingPlayer.mixer.black
    if(lottery.backingPlayer.mixer.black){
-    if(lottery.activeIntro)lottery.activeIntro.cancelled=true
-    clearTimeout(lottery.timer);lottery.cancelCharge();lottery.resetDrag()
+    lottery.interrupt()
     stage.scenes.cancel()
     if(desk.open&&!remoteBoard)desk.append(blackout)
     blackout.showPopover?.()
@@ -348,9 +347,8 @@ export function createDirector(night,lottery,stage){
   sceneTo(key,step){
    remoteBoard?.audience?.hide()
    switchPass(['canzone','lupi'].includes(key)?{...step,music:'mute'}:step)
-   clearTimeout(lottery.timer);stage.automation.pauseAuto()
-   if(lottery.applause.active)lottery.stopListening()
-   lottery.cancelCharge();lottery.resetDrag()
+   lottery.pauseTurn()
+   stage.automation.pauseAuto()
    if(key==='backTree'){
     if(stage.state.live)stage.scenes.leaveProjection()
     else lottery.schedule()
@@ -511,14 +509,9 @@ export function createDirector(night,lottery,stage){
   get remoteBoard(){return remoteBoard},
   get showDesk(){return showDesk}
  }))
- window.addEventListener('pagehide',()=>{
-  stage.devices.hide()
+ function leave(){
   festival.disarm();guest?.stop();remote?.close()
- })
- window.addEventListener('pageshow',event=>{
-  if(!event.persisted)return
-  stage.devices.show()
- })
+ }
 
  // The projection can request an action without knowing which window is open.
  const projection=Object.freeze({
@@ -551,5 +544,5 @@ export function createDirector(night,lottery,stage){
   validateFestival:data=>festival.validate(data),loadFestival:data=>festival.load(data),
   closeDesk(){if(desk.open)desk.close()}
  })
- return Object.freeze({projection,events})
+ return Object.freeze({projection,events,leave})
 }

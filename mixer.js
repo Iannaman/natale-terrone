@@ -94,6 +94,12 @@ export const StageMixer=function({level,enabled,changed}){
   apply()
  }
  return {link,effects,record,lower,transition,apply,validate,set,toggle,raw,channels,
+  dispose(){
+   clearInterval(duckTimer)
+   for(const el of outputs.keys())el.removeEventListener('volumechange',guard)
+   outputs.clear()
+   fxBus?.disconnect()
+  },
   passage(value){pass=value;apply()},
   forget(el){el?.removeEventListener('volumechange',guard);outputs.delete(el)},weight(el,value){const row=outputs.get(el);if(row){row.weight=value;apply()}},
   load(data){cfg=validate(data);muted.clear();apply()},

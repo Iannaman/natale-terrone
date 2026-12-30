@@ -40,7 +40,12 @@ Per usare un eseguibile Chromium già presente imposta `TEST_CHROMIUM` al suo pe
 | serate.js e serate.css | Gestione delle serate e controlli operatore |
 | app.js | Apre la serata e collega le sessioni |
 | draw-scene.js | Coordina estrazione, rubrica, scenografia, identità dell’evento, sottofondo e karaoke |
-| projection-session.js | Coordina passaggi tra scene, proiezione, timer e dispositivi |
+| projection-session.js | Collega le interfacce di regia, sorteggio e salvataggio alla proiezione |
+| projection-controls.js, projection-frame.js, projection-assets.js | Conferme, cornici e precaricamento |
+| projection-clock.js, projection-automation.js, camera-cues.js | Scadenza assoluta del finale, intervalli di ripresa e messaggi |
+| draw-effects.js, draw-meter.js, draw-reveal.js | Interazione prima della scelta, applausometro e presentazione del risultato già registrato |
+| draw-audio.js, draw-celebration.js, draw-layout.js, draw-pointer.js | Audio, personaggi, foto di gruppo, riepilogo e puntatore |
+| session-resources.js, audio-input.js, hall-microphone.js | Rilascio delle risorse, richieste audio e collegamento della Giostra |
 | camera-session.js | Gestisce preavviso, scatto, filmato, annullamento e salvataggi in corso |
 | director-session.js | Collega regia locale, finestra separata, telefono e giochi |
 | director-settings.js, director-status.js, director-keys.js | Separano impostazioni, stato dei comandi e scorciatoie |
@@ -215,6 +220,12 @@ La suite del kit registra l’elenco selezionato in `piano-test.json` prima dell
 Il punto di composizione è `app.js`. Passa ai moduli le funzioni che leggono lo stato aggiornato e le azioni consentite. Un modulo può essere provato in isolamento con un orologio o un dispositivo simulato. Il proprietario di una risorsa deve rilasciarla sia alla chiusura normale sia quando un’operazione termina in ritardo. Il replay prende in prestito un URL dell’archivio. Il montaggio genera e rilascia URL temporanei propri.
 
 Le funzioni `createRoundController` e `createRemoteDirector` ricevono il catalogo con cui lavorano. La prova `test_round_variants_use_the_same_engine_without_merging_history` collega lo stesso codice a un catalogo alternativo, riproduce le varianti e verifica che risultati e comandi restino distinti.
+
+### Proprietà delle risorse
+
+`app.js` apre un gestore per la pagina e assegna una sessione figlia a proiezione e sorteggio. Per una ripresa o un test dei dispositivi usa `resources.child()`. Registra subito le operazioni di pulizia con `defer`, gli ascoltatori con `listen`, le tracce di proprietà con `stream` e gli URL temporanei con `url`. I comandi restituiti da `timeout`, `frame` e `interval` annullano il lavoro anche se la callback è già in coda. La chiusura con `dispose()` è ripetibile e gestisce anche risorse arrivate dopo una cancellazione. Controlla `closed` dopo ogni attesa prima di modificare la scena.
+
+La sospensione ferma le acquisizioni e i controlli in corso. Il ripristino da cache conserva i file della serata, riallinea il countdown e riattiva gli effetti visibili. Il sorteggio espone `pauseTurn()` per i passaggi e `interrupt()` per il buio. Dopo `commitDraw` il vincitore è fissato. Le operazioni di codifica e salvataggio già confermate devono terminare anche quando si chiude l’anteprima.
 
 ### Confini delle sessioni
 

@@ -2,7 +2,7 @@ import { Nights } from './event-store.js'
 
 /* Album controls, recovery notices and directory permissions. */
 export const CapturePanel=(()=>{
- function create({$,nt,services,photos,albumStatus,isDemo,damaged,isLive,canOpen,addPhotos,
+ function create({$,resources,nt,services,photos,albumStatus,isDemo,damaged,isLive,canOpen,addPhotos,
                   prefix,refresh,resetReel,controls,planTake,pause,pauseAlbum,resumeAlbum,
                   camNotice,downloadBlob,downloadTemp}){
   let saveDir=null,lastSave='',recoveryError='',retrying=false,packing=false,restoring=false
@@ -122,8 +122,8 @@ export const CapturePanel=(()=>{
    }catch{report.textContent='Rimozione non riuscita. Riprova.';return}
    finally{retrying=false;renderTakes()}
    for(const m of remove){
-    savedMedia.splice(savedMedia.indexOf(m),1);URL.revokeObjectURL(m.url)
-    if(m.slideUrl!==m.url)URL.revokeObjectURL(m.slideUrl)
+    savedMedia.splice(savedMedia.indexOf(m),1);resources.revoke(m.url)
+    if(m.slideUrl!==m.url)resources.revoke(m.slideUrl)
     if(m.album)photos.remove(m.slideUrl)
    }
    if(!savedMedia.length)recoveryError=''
@@ -150,7 +150,7 @@ export const CapturePanel=(()=>{
   }
   function showRecovered(item){
    if(savedMedia.some(m=>m.name===item.name))return
-   const url=URL.createObjectURL(item.blob)
+   const url=resources.url(item.blob)
    savedMedia.unshift({...item,url,slideUrl:url})
   }
   async function restoreCaptures(){
@@ -212,9 +212,9 @@ export const CapturePanel=(()=>{
    if(!blob?.size)throw Error('Ripresa vuota')
    lastSave=ext==='jpg'?'Salvataggio foto…':'Salvataggio video…'
    const names=new Set([...savedMedia,...nt.row.media].map(m=>m.name))
-   const name=CaptureArchive.filename(prefix(),type,ext,names),url=URL.createObjectURL(blob)
+   const name=CaptureArchive.filename(prefix(),type,ext,names),url=resources.url(blob)
    const item={url,name,blob,fragmentKey,demo:isDemo(),movie:ext!=='jpg',state:'In memoria',busy:true,album:showInAlbum&&ext==='jpg'&&addPhotos()}
-   item.slideUrl=item.album&&clean?URL.createObjectURL(clean):url
+   item.slideUrl=item.album&&clean?resources.url(clean):url
    savedMedia.unshift(item);updateMediaLinks()
    if(item.album)photos.add(item.slideUrl)
    try{

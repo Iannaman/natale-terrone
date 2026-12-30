@@ -1,5 +1,8 @@
+import { createResources, bindPageLifetime } from './session-resources.js'
 import { StageBrio } from './stagebrio.js'
 import { loadStorage } from './runtime-services.js'
+
+const resources=createResources()
 
 async function launch(){
  StageBrio.start()
@@ -26,7 +29,6 @@ async function launch(){
  StageThemes.activate(theme)
  const participation=StageParticipation.create(crypto.randomUUID())
  StageBrio.participationStatus=()=>({version:StageParticipation.version,phase:participation.live.view().phase})
- addEventListener('pagehide',()=>participation.arena.pause())
  const initialScene=classic?'Albero':'Inizio'
  const backLabel=classic?'Torna all’albero':'Torna alla scena iniziale'
 
@@ -38,15 +40,25 @@ async function launch(){
  let projection,director
  const operator=()=>director?.projection
  PresentationControls.install()
- const lottery=await createDrawScene(night,()=>projection?.draw,operator)
- projection=createProjection(night,lottery,operator)
+ const lottery=await createDrawScene(night,()=>projection?.draw,operator,resources.child())
+ projection=createProjection(night,lottery,operator,resources.child())
  director=createDirector(night,lottery,projection.desk)
- bindEventSession(night,lottery,projection.events,director.events)
+ bindEventSession(night,lottery,projection.events,director.events,resources)
+ bindPageLifetime(resources,{
+  suspend(){
+   participation.arena.pause()
+   lottery.suspend()
+   projection.suspend()
+  },
+  resume(){projection.resume();lottery.resume()},
+  leave:director.leave
+ })
  document.getElementById('deskHome').disabled=false
  StageBrio.finish(true)
 }
 
 launch().catch(error=>{
+ resources.dispose()
  StageBrio.finish(false)
  const notice=document.getElementById('boot')
  notice.hidden=false

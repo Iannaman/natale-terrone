@@ -23,10 +23,9 @@ export const StageCapture=(()=>{
  }
  function compositor(branding,cookieArt){
   function stopCamera(take){
-   clearInterval(take.counter);clearTimeout(take.stopTimer);clearTimeout(take.startTimer)
+   take.counter?.();take.stopTimer?.();take.startTimer?.()
    if(take.recorder&&take.recorder.state!=='inactive')try{take.recorder.stop()}catch{}
    take.stopComposition?.();take.releaseMix?.();take.releaseMix=null
-   take.stream?.getTracks().forEach(track=>track.stop())
    if(take.video){take.video.pause();take.video.srcObject=null;take.video.remove()}
   }
   function movieSource(take){

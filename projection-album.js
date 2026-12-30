@@ -1,13 +1,15 @@
+import { createResources } from './session-resources.js'
+
 /* Shared slideshow for the photo and dance scenes. A superseded decode must
    never publish an old frame or start a second interval. */
 export const ProjectionAlbum=(()=>{
  const photoExt=/\.(jpe?g|png|gif|webp|avif|bmp)$/i
- function create({album,pick,warmImages,albumStatus,active,interval,changed}){
+ function create({resources=createResources(),album,pick,warmImages,albumStatus,active,interval,changed}){
   let files=[],bag=[],last='',revision=0,timer,local=false
   const imported=new Set(),captures=new Set()
   function pause(){
    revision++
-   clearTimeout(timer)
+   timer?.()
   }
   function clearFrame(){
    pause()
@@ -15,10 +17,10 @@ export const ProjectionAlbum=(()=>{
    last=''
   }
   function schedule(){
-   clearTimeout(timer)
+   timer?.()
    if(files.length<2||!active())return
    const delay=interval()
-   if(delay>0)timer=setTimeout(next,delay)
+   if(delay>0)timer=resources.timeout(next,delay)
   }
   function resume(){
    if(!files.length||!active())return pause()
@@ -26,7 +28,7 @@ export const ProjectionAlbum=(()=>{
    schedule()
   }
   function release(url){
-   if(imported.delete(url))URL.revokeObjectURL(url)
+   if(imported.delete(url))resources.revoke(url)
   }
   function remove(url){
    captures.delete(url)
@@ -57,7 +59,7 @@ export const ProjectionAlbum=(()=>{
    const pics=Array.from(source).filter(f=>photoExt.test(f.name)&&!f.name.startsWith('.'))
    if(!pics.length)return false
    local=true
-   replace(pics.map(f=>URL.createObjectURL(f)),'da questo dispositivo')
+   replace(pics.map(f=>resources.url(f)),'da questo dispositivo')
    return true
   }
   function refill(){
@@ -81,7 +83,7 @@ export const ProjectionAlbum=(()=>{
     remove(url)
     release(url)
     albumStatus(files.length+' foto disponibili · immagine non leggibile saltata')
-    if(files.length)timer=setTimeout(next,100)
+    if(files.length)timer=resources.timeout(next,100)
     return
    }
    if(!current())return
@@ -90,7 +92,7 @@ export const ProjectionAlbum=(()=>{
    album.append(img)
    void img.offsetWidth
    img.classList.add('lit')
-   if(old)setTimeout(()=>old.remove(),1300)
+   if(old)resources.timeout(()=>old.remove(),1300)
    schedule()
   }
   async function loadFolder(){
@@ -105,9 +107,10 @@ export const ProjectionAlbum=(()=>{
      if(response.ok)names=(await response.json()).filter(f=>f.type==='file').map(f=>f.name)
     }
     const sources=[...new Set(names.filter(n=>typeof n==='string'&&photoExt.test(n)&&!n.includes('/')&&!n.includes('\\')).map(n=>'immagini/'+encodeURIComponent(n)))]
-    if(!local&&sources.length)replace(sources,'cartella immagini')
+    if(!resources.closed&&!local&&sources.length)replace(sources,'cartella immagini')
    }catch{}
   }
+  resources.defer(clearFrame)
   return {pause,resume,next,clearFrame,select,loadFolder,add,remove,
    get count(){return files.length},get first(){return files[0]}}
  }

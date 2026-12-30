@@ -11,8 +11,9 @@ export function createKaraoke(night,host){
 [00:18.00]Alza il calice lassù
 [00:21.00]il regalo adesso sei tu!`
  let songLines=[],lineIndex=-1,manual=false
- function resetK(){if(singAudio.src.startsWith('blob:'))URL.revokeObjectURL(singAudio.src);singAudio.src=night.classic?'assets/ritornello.mp3':night.theme.music;$('baseFile').value=$('lyricFile').value='';$('verses').value=defaultWords;$('lineTime').value=0}
+ function resetK(){if(singAudio.src.startsWith('blob:'))host.resources.revoke(singAudio.src);singAudio.src=night.classic?'assets/ritornello.mp3':night.theme.music;$('baseFile').value=$('lyricFile').value='';$('verses').value=defaultWords;$('lineTime').value=0}
  resetK()
+ host.resources.defer(()=>{singAudio.pause();host.backingPlayer.mixer.forget(singAudio)})
  $('singEnabled').checked=!!host.pref.karaoke
  function showSingBtn(){singBtn.hidden=!check('singEnabled')||host.closing||!['pair','celebrate'].includes(host.phase)||singing}
  $('singEnabled').onchange=()=>{host.pref.karaoke=check('singEnabled');host.savePrefs();showSingBtn()}
@@ -50,7 +51,7 @@ export function createKaraoke(night,host){
  }
  function openK(preview){
   if(singing||host.busy)return
-  clearTimeout(host.timer);host.stopMusic();host.stopListening();previewK=preview;singing=true
+  host.cancelAdvance();host.stopMusic();host.stopListening();previewK=preview;singing=true
   if(preview)$('settings').close()
   host.backingPlayer.pauseBacking();document.body.classList.add('singing');$('singScene').hidden=false
   songLines=parseSong($('verses').value,Math.max(0,+$('lineTime').value));showLine(manual?0:-1)

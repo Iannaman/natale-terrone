@@ -20,7 +20,7 @@ I test simulano sette varianti dei motori a turni e una serata con un tema e un 
 
 ## Refactoring della regia
 
-La pagina della regia è passata da uno script di 2.908 righe e numerosi script globali a un punto di avvio e 75 moduli ES. Le applicazioni di regia, archivio e diagnostica caricano i servizi con import espliciti. Le pagine Telefono e Pubblico ricevono dal servizio locale il protocollo e le illustrazioni necessari, nello stesso modulo privato della loro interfaccia. Nessuna API del prodotto viene registrata su `window`.
+La pagina della regia è passata da uno script di 2.908 righe e numerosi script globali a un punto di avvio e 91 moduli ES. Le applicazioni di regia, archivio e diagnostica caricano i servizi con import espliciti. Le pagine Telefono e Pubblico ricevono dal servizio locale il protocollo e le illustrazioni necessari, nello stesso modulo privato della loro interfaccia. Nessuna API del prodotto viene registrata su `window`.
 
 La proiezione offre tre interfacce dedicate. Il sorteggio usa l’ingresso audio e i comandi di avvio. Il salvataggio accede alle operazioni di ripristino e verifica delle copie. La regia legge lo stato della proiezione e dispone di comandi per scene, automatismi, riprese, media e dispositivi. Il monitor riceve una lettura dello stato a ogni aggiornamento. Solo l’anteprima locale usa lo stream. Il telefono riceve una selezione esplicita di dati operativi.
 
@@ -61,10 +61,18 @@ I test verificano che le pagine funzionino senza API globali, che le transizioni
 
 `event-preferences.js` limita il formato della serata ai controlli registrati. I campi temporanei aggiunti alla regia non modificano il backup. Prima della migrazione si verificano tema, partecipanti, sottosistemi multimediali, intervalli e opzioni. Una convalida fallita lascia invariati i dati di ingresso. Le prove coprono le vecchie serate, il rifiuto di valori non validi e la riapertura con un’interfaccia diversa.
 
+## Durata e chiusura delle sessioni
+
+La proiezione separa countdown, automatismi, cornici, messaggi, microfono e cambio scena. Il sorteggio conserva la decisione sul vincitore e sulla fase. Effetti, applausometro, audio, risultato, foto di gruppo e festeggiamenti non possono estrarre un secondo nome durante il ripristino.
+
+Il proprietario di ogni risorsa registra il rilascio in `session-resources.js`. Il ritorno dalla cache del browser tiene conto del tempo trascorso. La chiusura di una ripresa interrompe le tracce temporanee. Una foto già acquisita o una registrazione completa proseguono il salvataggio con il registro esistente.
+
+I test di `test_runtime.py` simulano sei scadenze di otto ore, 10.000 acquisizioni del microfono e 2.000 sospensioni. Queste prove verificano i callback e il rilascio delle risorse. Per verificare deriva, temperature e uso della memoria sul portatile di sala si usa `NOTTE.cmd` per otto ore effettive.
+
 ## Limiti e manutenzione
 
 - In caso di riavvio si può riprendere la partita da appunti privati. Il servizio Live non ripristina automaticamente ruoli, voti o cartelle. Salvare questi dati richiederebbe definire accesso e cancellazione.
-- Le sessioni di proiezione e sorteggio restano i componenti più estesi. Le funzionalità future devono usare le interfacce di sessione e mantenere il rilascio delle risorse nello stesso componente che le apre.
+- La regia mantiene ancora parte dei collegamenti fra finestre e della gestione dei comandi in `director-session.js`. I moduli di proiezione e sorteggio hanno un ciclo di vita comune. Le riprese e il salvataggio dei dati hanno durate distinte.
 - I video completi rimangono nella scheda finché l’operatore libera le copie verificate.
 - Per una distribuzione commerciale restano aperte la verifica dei diritti su immagini, musica e marchi, la revisione indipendente di rete e dati personali e una procedura di aggiornamento con recupero della versione precedente. L’impronta di build identifica il frontend. Non autentica il pacchetto di installazione.
 - Prima della serata controllare sul portatile il volume reale dei brani, la leggibilità dei premi sul proiettore e il passaggio a narratore con telefoni sul Wi-Fi della sala.

@@ -4,7 +4,7 @@ import { bindNights } from './serate.js'
 import { $, check, downloadTemp } from './stage-tools.js'
 
 // Bind persistence only after all scene and desk controls exist.
-export function bindEventSession(night,lottery,stage,director){
+export function bindEventSession(night,lottery,stage,director,resources){
  // Preferenze trasferibili
  const preferences=night.services.EventPreferences.bind({
   lookup:$,pointers:lottery.pointerDesigns,
@@ -91,19 +91,19 @@ export function bindEventSession(night,lottery,stage,director){
  if(!night.loadFailure){
   night.nt.start(snapshot);stage.restoreFolder()
   stage.checkStorage()
-  setInterval(()=>{if(!document.hidden)stage.checkStorage()},60000)
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)stage.checkStorage()})
+  resources.interval(()=>{if(!document.hidden)stage.checkStorage()},60000)
+  resources.listen(document,'visibilitychange',()=>{if(!document.hidden)stage.checkStorage()})
  }
- for(const name of ['change','input'])document.addEventListener(name,e=>{
+ for(const name of ['change','input'])resources.listen(document,name,e=>{
   if(e.target instanceof Element&&!e.target.closest('#nights,#logoEditor,.finder,.fastFields')&&!lottery.demo)night.nt.dirty()
  })
- document.addEventListener('close',e=>{
+ resources.listen(document,'close',e=>{
   if(['setup','settings','slidesConfig','hallConfig','devices','intervals'].includes(e.target.id)&&!lottery.demo)night.nt.dirty()
  },true)
  bindNights(night.nt,{
   damagedPlan:night.damagedPlan,
   canOpen:()=>stage.canOpen&&!lottery.busy&&!lottery.demo,
-  pause:()=>{director.closeDesk();clearTimeout(lottery.timer);lottery.stopListening()},
+  pause:()=>{director.closeDesk();lottery.pauseTurn()},
   resume:()=>{stage.controls();lottery.schedule()},
   rename:title=>{$('resetBrand').disabled=true;lottery.identity.suffix.value=title;lottery.identity.renameEvent()},brand:lottery.identity.showBrand,decodeLogo:lottery.identity.branding.decode,download:downloadTemp,validateSettings,validateGame:lottery.validateGame,connect:stage.connectFolder,
   safeToLeave(){
