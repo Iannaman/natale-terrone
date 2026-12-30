@@ -165,6 +165,8 @@ def genera(out):
         parts.append(f"<p>Collegamenti con webcam simulata completati · {int(info['ospiti'])}</p>")
     if cases:
         descrizioni={
+            'p0_desk_extension_theme_and_round':'Nuovo tema e variante di gioco dalla regia alla riapertura',
+            'p0_desk_unavailable_model_kept_on_save':'Conservazione dei modelli di serata incompatibili',
             'p0_cancelled_preload_log':'Windows · caricamento annullato senza alterare il log',
             'p0_storage_script_retry':'Ripristino del modulo di salvataggio all’avvio',
             'p0_storage_unavailable_blocks_probe':'Modulo mancante e blocco della prova di registrazione',

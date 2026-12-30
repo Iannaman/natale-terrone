@@ -1,20 +1,54 @@
 // IDs are part of the backup format. A missing ID identifies a pre-Alpha 9 event.
 window.StageThemes=(()=>{
- const profiles={
-  natale:{label:'Natale Terrone',caption:'Torroni Fuori Sede',rule:'chain',frame:'orb',
-   music:'music/A NATALE CON IL MAIALE PUOI.mp3',alarm:'music/ora-dello-sbusto.mp3',
-   wishes:'Buon Natale, famiglia!',moment:'',description:'Tema storico · albero, regali a catena e sbusto.'},
-  neutral:{label:'Festa neutra',caption:'Insieme stasera',rule:'sequence',frame:'cinema',
-   music:'assets/festa.mp3',alarm:'assets/festa.mp3',wishes:'Grazie per questa serata!',moment:'Tutti in pista!',
-   description:'Luci turchesi · estrazione singola e foto in formato cinema.'},
-  birthday:{label:'Compleanno',caption:'Buon compleanno!',rule:'sequence',frame:'neon',
-   music:'assets/festa.mp3',alarm:'assets/festa.mp3',wishes:'Tanti auguri!',moment:'Arriva la torta!',
-   description:'Candele e neon · estrazione singola e conto alla rovescia per la torta.'}
+ const profiles=Object.create(null),presets=Object.create(null)
+ const frames=Object.freeze(['orb','cinema','instant','gala','neon','portrait','minimal'])
+ const path=d=>typeof d==='string'&&/^[Mm][MmLlHhVvCcSsQqTtAaZz0-9., +\-]+$/.test(d)
+ const text=v=>typeof v==='string'&&v.trim()&&v.length<=200
+ const track=v=>typeof v==='string'&&/^(music|assets)\/[\w .-]+\.mp3$/.test(v)
+ function validate(ok,id){
+  if(!ok)throw Error('Profilo o modello non valido · '+id)
  }
- for(const [id,p] of Object.entries(profiles))Object.freeze(Object.assign(p,{id}))
+ function register({id,label,steps},theme){
+  validate(typeof id==='string'&&/^[a-z][a-z0-9-]{0,31}$/.test(id)&&!Object.hasOwn(presets,id)&&
+   text(label)&&text(steps)&&Object.hasOwn(profiles,theme),id)
+  presets[id]=Object.freeze([label,theme,steps])
+ }
+ for(const source of StageProfiles.themes){
+  const p=structuredClone(source),{id,rule}=p
+  validate((rule==='sequence'||rule==='chain'&&id==='natale')&&frames.includes(p.frame)&&
+   [p.caption,p.wishes,p.description].every(text)&&typeof p.moment==='string'&&
+   track(p.music)&&track(p.alarm),id)
+  if(rule==='sequence'){
+   validate(['accent','soft','sky'].every(k=>/^#[a-f0-9]{6}$/i.test(p.colors?.[k]))&&
+    path(p.art)&&(p.highlight===undefined||path(p.highlight))&&text(p.moment),id)
+   Object.freeze(p.colors)
+  }
+  profiles[id]=Object.freeze(p)
+  register(p,id)
+ }
+ for(const t of StageProfiles.templates)register(t,t.theme)
+ Object.freeze(profiles)
+ Object.freeze(presets)
  function get(id='natale'){
   if(typeof id!=='string'||!Object.hasOwn(profiles,id))throw Error('Tema della serata non riconosciuto.')
   return profiles[id]
+ }
+ // Apply the visual rule even in a restored event with no settings yet.
+ function activate(theme,root=document.documentElement){
+  root.dataset.eventTheme=theme.id
+  root.dataset.eventRule=theme.rule
+  for(const key of ['accent','soft','sky']){
+   if(theme.rule==='sequence')root.style.setProperty('--'+key,theme.colors[key])
+   else root.style.removeProperty('--'+key)
+  }
+ }
+ function models(scenes,max){
+  for(const [id,[,,steps]] of Object.entries(presets)){
+   const keys=steps.split(' ')
+   validate(keys.length<=max&&keys.every(k=>Object.hasOwn(scenes,k)),id)
+  }
+  validate(get('natale').rule==='chain'&&get('neutral').rule==='sequence','temi di base')
+  return presets
  }
  const disabled=['birds','squirrel','winter','twinkle','party','automatic','sign','village','characters','speech','singEnabled']
  function configure(theme){
@@ -65,10 +99,11 @@ window.StageThemes=(()=>{
   }
  }
  function art(theme){
-  const paths=theme.id==='birthday'?
-   '<path d="M25 62v18h50V62q0-6-6-6H31q-6 0-6 6ZM20 81h60M35 55V40m15 15V37m15 18V40M25 64q6 10 12 0 6 10 13 0 6 10 12 0 6 10 13 0"/><path fill="#ffe8aa" stroke="none" d="M35 25q-10 14 0 12 8 0 0-12M50 20q-10 14 0 13 8 0 0-13M65 25q-10 14 0 12 8 0 0-12"/>':
-   '<circle cx="50" cy="50" r="36" opacity=".28"/><path d="M16 50h10l6-14 9 32 10-49 10 60 8-41 5 12h10"/>'
+  const {art,ring,highlight}=get(theme.id)
+  if(!art)return ''
+  const paths=(ring?'<circle cx="50" cy="50" r="36" opacity=".28"/>':'')+
+   '<path d="'+art+'"/>'+(highlight?'<path fill="#ffe8aa" stroke="none" d="'+highlight+'"/>':'')
   return '<svg class="themeArt" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+'</svg>'
  }
- return Object.freeze({get,art,configure,disabled:Object.freeze(disabled)})
+ return Object.freeze({get,art,configure,activate,models,frames,disabled:Object.freeze(disabled)})
 })()

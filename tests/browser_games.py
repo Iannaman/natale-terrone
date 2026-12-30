@@ -275,3 +275,59 @@ class GamesCases:
         r.click('[data-free]')
         self.assertEqual(p.locator('#villageAudio').count(),0)
         r.close()
+
+    def test_p0_desk_extension_theme_and_round(self):
+        # Install two test-only definitions before normal startup. No desk patches.
+        p=self.p
+        root=Path(__file__).resolve().parents[1]/'dist'
+        def extend(name,extra):
+            source=(root/(name+'.js')).read_text(encoding='utf-8')
+            p.route('**/'+name+'.js*',lambda route:route.fulfill(
+                content_type='application/javascript; charset=utf-8',body=source+'\n;'+extra))
+        extend('control-protocol',"""StageProtocol.scenes.rapido={name:'Quiz rapido',round:12,points:true,
+            engine:'question',start:'Apri lampadina',phone:'Domanda rapida'}""")
+        extend('theme-profiles',"""StageProfiles.themes.push({...StageProfiles.themes[0],
+            id:'aurora',label:'Aurora',caption:'Una nuova luce',moment:'Inizia la serata',
+            colors:{accent:'#86e2ad',soft:'#132649',sky:'#152d39'},steps:'welcome rapido finale'})""")
+        p.reload()
+        p.wait_for_function("document.documentElement.dataset.stage==='ready'")
+        self.open_theme('aurora')
+        self.assertEqual(p.input_value('#momentText'),'Inizia la serata')
+        self.assertEqual(p.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()"),'#86e2ad')
+        self.assertIn('Una nuova luce',p.text_content('#head'))
+        r=self.show_desk()
+        self.assertEqual(r.locator('[data-momento] option').count(),3)
+        self.open_game(r,'rapido')
+        self.assertIn('12 s',r.inner_text('[data-for-air]'))
+        r.click('[data-for-air]')
+        p.wait_for_selector('#showScreen [data-clock]')
+        r.locator('[data-show-action=answer]').nth(1).click()
+        r.click('[data-show-action=close]')
+        r.click('[data-show-action=reveal]')
+        p.wait_for_selector('#showScreen .win')
+        self.wait_saved("""async()=> (await Nights.list()).some(row=>
+          row.eventTheme==='aurora' && row.show?.history[0]?.kind==='rapido')""")
+        r.close()
+        p.reload()
+        p.wait_for_function("document.documentElement.dataset.stage==='ready'")
+        self.assertEqual(p.get_attribute('html','data-event-theme'),'aurora')
+        r=self.show_desk()
+        self.assertIn('Verde · 1',r.text_content('[data-pane=show]'))
+        r.close()
+
+    def test_p0_desk_unavailable_model_kept_on_save(self):
+        p=self.p
+        p.evaluate("""()=>localStorage.setItem('stagebrio-models-v1',JSON.stringify([
+         {name:'Altro kit',setup:{theme:'assente',steps:[]}},
+         {name:'Serata pronta',setup:StagePlan.setup('birthday')}
+        ]))""")
+        p.click('#nightHome')
+        p.click('#newNight')
+        self.assertIn('Serata pronta',p.locator('#nightModel option').all_text_contents())
+        self.assertNotIn('Altro kit',p.locator('#nightModel option').all_text_contents())
+        p.click('#saveModel')
+        p.fill('#modelName','Terzo modello')
+        p.click('#modelConfirm')
+        p.locator('#nightMessage').filter(has_text='Modello salvato').wait_for()
+        self.assertEqual(p.evaluate("JSON.parse(localStorage.getItem('stagebrio-models-v1')).map(m=>m.name)"),
+                         ['Altro kit','Serata pronta','Terzo modello'])

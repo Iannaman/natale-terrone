@@ -6,9 +6,10 @@ window.DirectorUI=(()=>{
   hall:'Giostra',timer:'Countdown',logo:'Grafica',nights:'Serate',album:'Album',roster:'Sorteggio'
  }
  // key, label, panel, exact target, synonyms
+ const gameTerms=StageGames.ids.map(id=>[id,StageGames.get(id).name,StageGames.get(id).short].join(' ')).join(' ')
  const entries=[
  ['visibility','Giochi visibili in Scene','desk','visibility','abilita disabilita nascondi mostra elenco lista lupi lupus in tabula giochi tombola semplice smorfia napoletana immagini'],
- ['program','Scaletta e giochi','studio','show','quiz giochi voto mimo ordine scena domande podio tombola arena lampo canzone duello sfida'],
+ ['program','Scaletta e giochi','studio','show','giochi ordine scena domande podio arena '+gameTerms],
  ['steps','Ordine e durata dei passaggi','desk','steps','scaletta tempi intervallo modifica aggiungi duplica'],
  ['clubs','Personalizza squadre','desk','clubs','arena squadra nomi colori simboli'],
  ['cups','Tornei','desk','cups','arena torneo classifica premiazione'],
@@ -283,7 +284,7 @@ window.DirectorUI=(()=>{
   const doc=root.ownerDocument,host=root.querySelector('[data-find]')
   host.innerHTML='<input type="search" autocomplete="off" aria-label="Cerca opzioni" placeholder="Cerca opzioni  /"><div class="matches" hidden></div>'
   const input=host.firstElementChild,menu=host.lastElementChild
-  const classic=document.documentElement.dataset.eventTheme==='natale'
+  const classic=document.documentElement.dataset.eventRule==='chain'
   const hidden=['group','karaoke','shot','jokes','phrases','cast','extras','gift',...StageThemes.disabled]
   const index=classic?directory():directory().filter(item=>!hidden.includes(item.key)&&!StageThemes.disabled.includes(item.target)).map(item=>({
    ...item,title:item.title.replaceAll('dello sbusto','del finale').replaceAll('allo sbusto','al finale').replaceAll('per lo sbusto','per il finale'),

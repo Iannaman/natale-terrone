@@ -16,7 +16,7 @@ window.createLogoEditor = ({eventName, yearSuffix, cookie, changed}) => {
   }
   const keys = Object.keys(labels)
   function defaults() {
-    return {mode:'none',font:document.documentElement.dataset.eventTheme==='natale'?'cookie':'bold',text:'',png:'',places:Object.fromEntries(keys.map(key =>
+    return {mode:'none',font:document.documentElement.dataset.eventRule==='chain'?'cookie':'bold',text:'',png:'',places:Object.fromEntries(keys.map(key =>
       [key,{enabled:key==='photo',size:25,opacity:100,
         x:97,y:3}]))}
   }

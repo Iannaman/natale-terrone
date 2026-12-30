@@ -127,7 +127,11 @@ class Relay:
                 require(isinstance(hidden,list) and len(hidden)<=len(SCENES) and
                         all(isinstance(k,str) and k in GAMES for k in hidden) and len(hidden)==len(set(hidden)))
                 require(not any(k in state['allowed'] or 'cue-'+k in state['allowed'] for k in hidden))
-                require(set(state)-{'protocol','hidden','automation','plan','cursor','teams','duel'} == {'air','next','allowed','volume','muted','phase','hint','epoch','seconds'})
+                if 'scene' in state:
+                    scene = state['scene']
+                    require(isinstance(scene,str) and scene in GAMES and scene not in hidden)
+                    require(all(k == scene for k in state['allowed'] if k in ROUNDS))
+                require(set(state)-{'protocol','scene','hidden','automation','plan','cursor','teams','duel'} == {'air','next','allowed','volume','muted','phase','hint','epoch','seconds'})
                 if 'plan' in state or 'cursor' in state:
                     plan = state.get('plan')
                     require(isinstance(plan,list) and 1 <= len(plan) <= PROTOCOL['maxSteps'])
@@ -261,7 +265,7 @@ def post(handler, desk):
 
 def handset_page():
     html = Path(__file__).with_name('telefono.html').read_bytes()
-    return html.replace(b'<!--protocol-->', b'<script>'+PROTOCOL_SCRIPT+b'</script>')
+    return html.replace(b'<!--protocol-->', b'<script>'+PROTOCOL_SCRIPT.replace(b'<',b'\\u003c')+b'</script>')
 
 
 class Handset(BaseHTTPRequestHandler):

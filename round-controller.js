@@ -8,7 +8,7 @@ window.RoundController=(show,clock=()=>performance.now())=>{
  const ready=()=>{
   const r=show.round
   if(!r||r.phase!=='closed')return false
-  if(r.kind==='duello')return r.judge!==undefined
+  if(StageGames.round(r.kind).judged)return r.judge!==undefined
   return !online(r.kind)||r.sealed===true
  }
  if(show.round?.phase==='open')show.round.phase=show.round.left?'paused':'closed'
@@ -29,9 +29,8 @@ window.RoundController=(show,clock=()=>performance.now())=>{
  }
  function start(kind,question,team,room,poll){
   if(online(kind)&&!room)throw Error('Apri Pubblico prima di iniziare.')
-  StagePlan.start(show,kind,question,team)
+  StagePlan.start(show,kind,question,team,poll)
   const r=show.round
-  if(kind==='poll'&&poll){r.prompt=poll.prompt;r.choices=poll.options.slice()}
   sequence++
   owner=online(kind)?room:null
   deadline=clock()+r.left
@@ -59,7 +58,7 @@ window.RoundController=(show,clock=()=>performance.now())=>{
     r.phase='closed';r.left=0
     break
    case 'judge':
-    if(r.kind!=='duello'||r.phase!=='closed'||![0,1,2].includes(value))return false
+    if(!StageGames.round(r.kind).judged||r.phase!=='closed'||![0,1,2].includes(value))return false
     r.judge=value
     break
    case 'cancel':show.round=null;owner=null;break
@@ -72,7 +71,7 @@ window.RoundController=(show,clock=()=>performance.now())=>{
   if(!online(r?.kind)||!linked(room)||r.phase!=='closed'||r.sealed||data?.reconnecting||
      data?.turn!==sequence||!Array.isArray(data.answers))return false
   const next={...r,answers:data.answers.slice(),sealed:true}
-  if(r.kind==='lampo')next.order=data.order?.slice()
+  if(StageGames.round(r.kind).fast)next.order=data.order?.slice()
   // Validate before changing the pending turn, including the first-response order.
   StagePlan.checkRound(next,false)
   Object.assign(r,next)
@@ -80,11 +79,11 @@ window.RoundController=(show,clock=()=>performance.now())=>{
  }
  function audience(current,room){
   const r=show.round
-  if(!r||!linked(room)||!['quiz','poll'].includes(r.kind)&&!online(r.kind)||r.phase==='revealed'&&r.kind!==current)return null
-  const view={turn:sequence,kind:r.kind,phase:r.phase,left:remaining(),prompt:r.prompt,options:r.choices}
-  if(r.phase==='revealed'&&r.kind!=='poll')view.correct=r.correct
+  if(!r||!linked(room)||!StageGames.round(r.kind).wire||r.phase==='revealed'&&r.kind!==current)return null
+  const view={turn:sequence,kind:StageGames.round(r.kind).wire,phase:r.phase,left:remaining(),prompt:r.prompt,options:r.choices}
+  if(r.phase==='revealed'&&!StageGames.round(r.kind).vote)view.correct=r.correct
   if(online(r.kind)&&r.phase==='revealed'){view.scores=StagePlan.scores(show);view.answers=r.answers}
-  if(r.kind==='lampo'&&r.phase==='revealed')view.bonus=StageEvolution.points(r).indexOf(2)
+  if(StageGames.round(r.kind).fast&&r.phase==='revealed')view.bonus=StageEvolution.points(r).indexOf(2)
   return view
  }
  return {active,linked,ready,tick,pause,start,move,seal,audience,remaining}

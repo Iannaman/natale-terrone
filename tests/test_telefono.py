@@ -41,6 +41,15 @@ class ControlTests(unittest.TestCase):
     def send(self,key='quiz'):
         self.call(False,dict(op='send',key=key,token=self.phone,revision=self.revision))
 
+    def test_scene_key_matches_allowed_game(self):
+        self.state.update(scene="quiz")
+        self.pair()
+        for scene in ("lupi","poll","slides","assente",None):
+            self.state.update(scene=scene)
+            self.assertRaises(tel.Denied,self.sync)
+        self.state.update(scene="lupi",allowed=[],hidden=["lupi"])
+        self.assertRaises(tel.Denied,self.sync)
+
     def test_pairing_consent_isolation_and_revoke(self):
         self.pair()
         for role,args in [(False,dict(op='pair',code=self.pin)),(True,dict(op='stop',token=self.phone)),

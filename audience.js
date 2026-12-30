@@ -14,7 +14,8 @@ window.LiveAudience=function(box,api){
  const write=(el,text)=>{if(el.textContent!==text)el.textContent=text}
  button.hidden=false
  open.disabled=!local
- const defaults={prompt:'Quale sfida facciamo?',options:['Ola','Mani in alto']}
+ const defaults=StageGames.poll
+ const liveNames=StageGames.ids.map(StageGames.get).filter(g=>g.online||g.board).map(g=>g.name).join(', ')
  function fields(){
   const item=draft||defaults
   q('prompt').value=item.prompt;q('a').value=item.options[0];q('b').value=item.options[1]
@@ -144,7 +145,7 @@ window.LiveAudience=function(box,api){
   write(q('count'),data.online+' online · '+data.seats+'/60 posti')
   api.syncArena(data,roomKey)
   const quiet=api.quiet()
-  write(status,quiet?'Interazioni sospese. Ripristina la proiezione.':'Stanza attiva · I telefoni giocano in Sfida, Quiz lampo, Indovina la canzone, Tombola e Lupi del Borgo.')
+  write(status,quiet?'Interazioni sospese. Ripristina la proiezione.':'Stanza attiva · Giochi con telefono · '+liveNames)
   invite.disabled=quiet||!q('admit').checked||!api.allowInvite()
   if(invite.disabled&&!room.hidden)toggle(false)
   const hearts=data.reactions,labels={clap:'👏',heart:'💛',fire:'🔥'}

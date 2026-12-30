@@ -14,7 +14,7 @@ window.EventTitle = (() => {
     gold:['#fff6b8','#d58316','#5d2906'],laser:['#ffe6ff','#ff53dd','#8f0a89'],sun:['#ffda78','#ff506a','#611040']}
   // Legacy, unstyled Christmas events use the historic JPEG stamp by default.
   // Keep that automatic mode distinct from the explicit Custom selection.
-  const legacy=v=>!v.theme&&document.documentElement.dataset.eventTheme==='natale'&&
+  const legacy=v=>!v.theme&&document.documentElement.dataset.eventRule==='chain'&&
     /^Natale\s/i.test(v.name)&&!v.styles.some(Boolean)
   function syncTheme(select,v){
     let auto=select.querySelector('option[value="auto"]')

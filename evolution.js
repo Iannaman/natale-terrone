@@ -4,9 +4,8 @@ window.StageEvolution=(()=>{
  const palette=['#9bf1d5','#94d2ff','#ffbf80','#ffadca','#d4b8ff','#ffe488','#fafafa']
  const colors=['Menta','Azzurro','Arancio','Rosa','Lilla','Oro','Bianco']
  const symbols=['','★','◆','●','▲','♥','☀','♞','⚡']
- const scenes=StageProtocol.scenes
- const kinds=Object.keys(scenes).filter(k=>scenes[k].points)
- const online=k=>!!scenes[k]?.live
+ const kinds=StageGames.rounds.filter(k=>StageGames.get(k).points)
+ const online=k=>!!StageGames.get(k)?.online
  const defaults=()=>({
   clubs:['Verde','Blu','Arancio'].map((n,i)=>[n,palette[i],'']),
   cups:[],song:null,duel:['Chi conquista la sala?',0,1]
@@ -38,35 +37,11 @@ window.StageEvolution=(()=>{
   })
   return structuredClone({clubs,cups:list,song,duel})
  }
- function check(r){
-  if(r.kind==='lampo'){
-   valid(r.left<=10000)
-   if(r.sealed)valid(Array.isArray(r.order)&&new Set(r.order).size===r.order.length&&
-    r.order.every(i=>index(i)&&r.answers[i]!==null)&&r.order.length===r.answers.filter(a=>a!==null).length)
-   else valid(r.order===undefined)
-  }
-  if(r.kind==='duello'){
-   valid(index(r.other)&&r.other!==r.team&&r.answers.every(a=>a===null))
-   valid(r.judge===undefined?r.phase!=='revealed':index(r.judge)&&['closed','revealed'].includes(r.phase))
-  }
- }
- function points(r){
-  const scores=[0,0,0]
-  if(r.kind==='poll')return scores
-  if(r.kind==='duello'){
-   if(r.judge===0||r.judge===1)scores[r.judge===0?r.team:r.other]=1
-   return scores
-  }
-  r.answers.forEach((v,i)=>{if(v===r.correct&&(r.kind!=='mime'||r.team===i))scores[i]++})
-  if(r.kind==='lampo'){
-   const first=r.order.find(i=>scores[i])
-   if(first!==undefined)scores[first]++
-  }
-  return scores
- }
+ const check=r=>StageGames.round(r.kind).check?.(r)
+ const points=StageGames.points
  function standings(s,cup){
   const scores=[0,0,0],rounds=cup?s.history.slice(cup.from,cup.to??s.history.length).filter(r=>cup.games.includes(r.kind)):
-   s.history.filter(r=>r.kind!=='poll')
+   s.history.filter(r=>StageGames.round(r.kind).points)
   for(const r of rounds)points(r).forEach((value,i)=>scores[i]+=value)
   return {scores,count:rounds.length}
  }

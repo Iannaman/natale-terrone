@@ -33,7 +33,7 @@ try{
  damagedPlan=structuredClone(nt.row)
  nt.row.show=StagePlan.fresh(StagePlan.setup(theme.id))
 }
-document.documentElement.dataset.eventTheme=theme.id
+StageThemes.activate(theme)
 const participation=StageParticipation.create(crypto.randomUUID())
 StageBrio.participationStatus=()=>({version:StageParticipation.version,phase:participation.live.view().phase})
 addEventListener('pagehide',()=>participation.arena.pause())
@@ -1419,25 +1419,12 @@ function setupCue(kind,initial){
 }
 setupCue('photo',['Mettiti in posa!','Facciamoci una foto!'])
 setupCue('video',['VIDEO IN PARTENZA'])
-const games={
- kiss:{name:'Kiss Cam',key:'C'},video:{name:'Video',key:'V',movie:true},
- dance:{name:'Dance Cam',key:'D',movie:true},mistletoe:{name:classic?'Bacio sotto il vischio':'Cuore a due'},
- freeze:{name:'Freeze Dance'},toast:{name:'Brindisi Cam'},face:{name:classic?'Faccia da terrone':'Faccia buffa'},photo:{name:'Foto',key:'P'}
-}
+const cameraGames=CameraGames.create(theme.rule,{choose,randomLine,menus:cueMenus})
+const {games,instruction,pool:variants,shortcuts:cameraKeys}=cameraGames
 const recentLines={}
 function randomLine(id,fallback){
  const a=$(id).value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
  return recentLines[id]=choose(a,recentLines[id])||fallback
-}
-function instruction(kind){
- if(kind==='photo')return 'In posa!'
- if(!classic&&kind==='mistletoe')return 'Formate un cuore con le mani!'
- if(!classic&&kind==='face')return 'La vostra espressione più buffa!'
- if(kind==='dance')return randomLine('danceLines','Tutti in pista!')
- if(kind==='mistletoe')return 'Un bacio sotto il vischio, anche al volo!'
- if(kind==='face')return choose(['Imita questa faccia 🤪','Hai finito la lasagna? 😱','Chi ha preso il mio regalo? 🧐','Il cenone è appena iniziato 😵‍💫'])
- if(kind==='toast')return 'Alzate i bicchieri!'
- return cueMenus[kind==='video'?'video':'photo']()
 }
 function ring(n,total,beep){
  const el=$('counter');el.hidden=false;el.textContent=n
@@ -1455,12 +1442,7 @@ $('gamesDelay').onchange=()=>capturePlan.invalidate('autoGames')
 $('openShows').onclick=()=>{$('challenges').open=true;$('challenges').scrollIntoView({block:'start'})}
 $('camDecor').checked=pref.camDecor!==false
 $('camDecor').onchange=()=>{pref.camDecor=check('camDecor');savePrefs()}
-const variants=Object.keys(games).slice(2).filter(k=>k!=='photo')
-for(const kind of variants){
- let l=document.createElement('label')
- l.innerHTML='<input id="pool-'+kind+'" type="checkbox" checked>'+games[kind].name
- $('gamePool').append(l)
-}
+cameraGames.bindPool($('gamePool'))
 $('autoGames').onchange=()=>{capturePlan.invalidate('autoGames')}
 
 function readSeconds(field){
@@ -1688,7 +1670,7 @@ async function beginTake(movie,kind=movie?'video':'kiss',automatic=false){
  remoteBoard?.audience?.changed()
  $('counter').hidden=true;$('camTitle').textContent=games[kind].name
  takeBox.dataset.kind=kind;expandTools(false)
- if(kind!=='photo'&&check('camDecor'))window.camScene?.start(!classic&&kind==='mistletoe'?'kiss':kind,lowMotion,renderCap())
+ if(games[kind].decor&&check('camDecor'))window.camScene?.start(games[kind].decor,lowMotion,renderCap())
  pauseAlbum()
  takeBox.hidden=false;takeBox.classList.toggle('movie',movie&&inHall)
  $('kissFrame').hidden=movie&&inHall;$('kissFrame').querySelector('strong').textContent=movie?'Video':kind==='photo'?'Foto':'Kiss Cam'
@@ -1722,15 +1704,13 @@ async function beginTake(movie,kind=movie?'video':'kiss',automatic=false){
   if(currentTake!==take)return
   clearTimeout(take.startTimer)
   const cue=$('cue'),seconds=readSeconds($(movie?'videoSec':'photoSec'))
-  cue.hidden=false;let phrase=instruction(kind)
-  if(kind==='freeze')phrase='Ballate a tempo!'
-  setCue(phrase)
+  cue.hidden=false;setCue(instruction(kind))
   clockTake(take,seconds*1000,s=>{
    if(!s||s===take.previous)return
    take.previous=s;ring(Math.max(1,s),seconds,true)
    $('takeState').textContent=(movie?'Video fra ':'Scatto fra ')+Math.max(1,s)+' s'
   },()=>{
-   if(kind==='freeze'){window.camScene?.freeze();setCue('IMMOBILI!');$('takeState').textContent='Fermi così…';$('counter').hidden=true
+   if(games[kind].freeze){window.camScene?.freeze();setCue('IMMOBILI!');$('takeState').textContent='Fermi così…';$('counter').hidden=true
     take.startTimer=setTimeout(()=>{if(currentTake===take){cue.hidden=true;snapPhoto(take)}},1200);return}
    cue.hidden=true;$('counter').hidden=true;movie?recordMovie(take):snapPhoto(take)
   })
@@ -2825,8 +2805,8 @@ function shortcuts(e){
   else active.querySelector('[data-keys]').click()
   return
  }
- if(desk.open&&!document.querySelector('dialog[open]:not(#desk)')&&['s','g','h','f','m','c','v','d','p'].includes(k)){
-  const action={s:'slides',g:'hall',h:'hide',f:'full',m:'musicQuick',c:'cam-kiss',p:'cam-photo',v:'cam-video',d:'cam-dance'}[k]
+ if(desk.open&&!document.querySelector('dialog[open]:not(#desk)')&&(['s','g','h','f','m'].includes(k)||cameraKeys[k])){
+  const action=cameraKeys[k]?'cam-'+cameraKeys[k]:{s:'slides',g:'hall',h:'hide',f:'full',m:'musicQuick'}[k]
   e.preventDefault();e.stopImmediatePropagation()
   board.querySelector('[data-act="'+action+'"]').click()
   return
@@ -2840,7 +2820,7 @@ function shortcuts(e){
  else if(k==='f')fn=()=>full.click()
  else if(k==='m'&&!inHall&&!activeAlarm)fn=()=>$('musicQuick').click()
  else if(k==='g'||k==='s')fn=()=>switchScene(k==='g'?'hall':'slides',!!remoteBoard)
- else if(live&&!activeAlarm&&!priorTimer&&['c','v','d','p'].includes(k))fn=()=>beginTake(k==='v'||k==='d',({c:'kiss',p:'photo',v:'video',d:'dance'})[k])
+ else if(live&&!activeAlarm&&!priorTimer&&cameraKeys[k])fn=()=>beginTake(!!games[cameraKeys[k]].movie,cameraKeys[k])
  else if(live&&remoteBoard&&e.view!==window&&k==='escape')fn=()=>currentTake?cancelTake():requestTree(remote)
  else if(live&&e.view!==window&&['+','-','='].includes(k))fn=()=>resizeOrb(k==='-'?-1:1)
  if(fn){e.preventDefault();e.stopImmediatePropagation();fn()}

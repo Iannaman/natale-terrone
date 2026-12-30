@@ -36,7 +36,9 @@ Con le cartelle di carta usa **Premi manuali**. Scrivi, se vuoi, il nome da most
 - Ogni notte i lupi indicano una vittima. Il custode protegge un posto, anche il proprio. Dopo la discussione il consiglio vota un altro giocatore. Vince la scelta con più voti. In caso di parità o di protezione nessuno esce. Il borgo vince eliminando i lupi, i lupi vincono raggiungendo almeno la parità. Si distribuiscono un custode, un lupo ogni quattro giocatori e i restanti paesani.
 - I ruoli e i voti rimangono in memoria e non entrano nei backup. Evita di ricaricare la pagina principale. In caso di perdita della stanza puoi continuare senza telefoni e raccogliere nuovamente le scelte del turno. Dopo un riavvio, **Riprendi da appunti del narratore** permette di reinserire fase, turno, posti, ruoli e giocatori in gara. Occorrono appunti privati. Si riparte senza telefoni, indizi o voti precedenti.
 
-Per dettagli di manutenzione vedi [Verifica tecnica](DEBITO-TECNICO.md).
+Il telefono del conduttore mostra il comando di avvio del gioco selezionato quando è disponibile. I modelli di serata che richiedono un tema o un gioco assente nel kit rimangono salvati e tornano disponibili con una versione compatibile.
+
+Per la manutenzione consulta la [verifica tecnica](DEBITO-TECNICO.md) e la [guida per aggiungere giochi e temi](SVILUPPO.md#estendere-giochi-e-temi).
 
 ## Prova di usabilità della regia
 

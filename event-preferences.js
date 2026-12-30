@@ -7,7 +7,7 @@ window.EventPreferences=(()=>{
   hall:'hallStyle orbEnabled hallFrameStyle videoSize',
   photo:'hallKiss hallDelay photoSec snapLight photoLines photoRandom photoFixed afterLines holdPhoto',
   video:'autoMovie movieDelay duration videoSec clipAudio videoLines videoRandom videoFixed',
-  games:'autoGames gamesDelay pool-dance pool-mistletoe pool-freeze pool-toast pool-face danceLines',
+  games:['autoGames','gamesDelay',...CameraGames.pool.map(k=>'pool-'+k),'danceLines'].join(' '),
   capture:'rest beeps camDecor roll addAlbum',
   slides:'wholePicture every slideOrb slideFrameStyle slideSize',
   finale:'countEnabled momentText deadline alarmStyle flashDance',
@@ -21,8 +21,10 @@ window.EventPreferences=(()=>{
  const record=value=>!!value&&typeof value==='object'&&!Array.isArray(value)
 
  function migrate(data,theme){
-  const values={momentText:theme.moment,slideOrb:true,slideFrameStyle:'orb',hallFrameStyle:'orb',
+  const values={momentText:theme.moment,slideOrb:true,slideFrameStyle:theme.frame,hallFrameStyle:theme.rule==='chain'?'orb':'neon',
    camDecor:true,...data.values}
+  // Never opt an older event into newly installed automatic challenges.
+  for(const id of CameraGames.pool)if(!Object.hasOwn(values,'pool-'+id))values['pool-'+id]=false
   if(data.fullEventName!==true){
    const old=values.eventSuffix
    if(typeof old!=='string'||old.length>24)throw Error('Nome precedente non valido.')

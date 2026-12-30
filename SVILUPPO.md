@@ -43,6 +43,11 @@ Per usare un eseguibile Chromium già presente imposta `TEST_CHROMIUM` al suo pe
 | capture-schedule.js, capture-engine.js | Pianificazione automatica e acquisizione di foto e video |
 | show-reel.js | Preparazione e rilascio dei media per replay e montaggio finale |
 | visual-engine.js, visual-effects.js | Ciclo grafico e catalogo degli effetti per musica e microfono |
+| theme-profiles.js, stage-themes.js | Temi, modelli di serata, regole grafiche e predefiniti |
+| control-protocol.js, game-rules.js | Scene, motori dei giochi a turni, convalida e punteggi |
+| show-desk.js, plan-panel.js | Coordinamento tra finestre, avanzamento ed editor della scaletta |
+| board-session.js, round-panel.js | Ciclo dei tabelloni, preparazione dei turni e comandi di gioco |
+| camera-games.js | Sfide webcam, scorciatoie, suggerimenti e rotazione automatica |
 | evolution.js, tournament-panel.js | Regole di classifica e interfaccia per tornei e premiazioni |
 | collaudo/runtime_catalog.py | Moduli, dipendenze e file autorizzati nella distribuzione |
 | draw-session.js e draw-report.js | Elenco invitati, ripresa partita, conferma dell’estrazione e riepiloghi |
@@ -109,9 +114,46 @@ La prova aggiuntiva `tests/test_chromium_tab.py` è riservata al runner Linux di
 3. Prova Esc e Alt + X, revoca dal browser, finestra ridotta a icona, cambio risoluzione e distacco webcam. Controlla la ripresa degli automatismi e del volume, la continuità del countdown e l’assenza di fotogrammi ospite nell’album.
 4. Esegui il collaudo di otto ore sul portatile di riferimento. Se un servizio cambia il proprio layout, ripeti il controllo dei bordi e della privacy prima dell’uso in sala.
 
+## Estendere giochi e temi
+
+I moduli fanno parte della distribuzione verificata. Un backup contiene identificatori e dati di serata. Nessun codice viene importato dal file dell’utente. Mantieni gli ID già distribuiti e conserva la durata storica dei turni. Per una variante con tempi o regole diversi assegna un ID nuovo.
+
+### Un gioco con regole esistenti
+
+Aggiungi una voce a `scenes` in `control-protocol.js`. Il contenuto dopo `window.StageProtocol = ` deve essere JSON valido. Questa voce dimostra una variante da dodici secondi.
+
+```json
+"rapido": {
+  "name": "Quiz rapido", "engine": "question", "round": 12, "points": true,
+  "start": "Apri domanda {n}", "phone": "Apri quiz rapido"
+}
+```
+
+La variante compare nelle impostazioni di visibilità, in Scene, nella scaletta, nella ricerca, sul telefono del conduttore e nei tornei. `short`, `icon` (tracciato SVG) e `hint` personalizzano la tessera. Con `quick: true` i giochi locali senza giudice ricevono anche una scorciatoia nella regia libera.
+
+| Motore | Configurazione | Ingresso |
+| --- | --- | --- |
+| `question` | `points: true` | Domande e tre risposte gestite dalla regia |
+| `vote` | Ometti `points` | Due opzioni senza punteggio |
+| `mime` | `points: true` | Una squadra e un suggerimento privato |
+| `challenge`, `speed`, `song` | `points: true` e `live: true` | Stanza Live, prima risposta in `speed`, sorgente audio in `song` |
+| `duel` | `points: true` | Due squadre e decisione del conduttore |
+
+I motori collegati al pubblico trasmettono al massimo 20 secondi. Mimo e duello accettano fino a 3.600 secondi. Il campo `wire` in `game-rules.js` conserva il codice della meccanica accettata da Live, mentre `kind` nello storico identifica la variante. Il telecomando riceve l’ID di scena nel campo opzionale `scene`. Usa il servizio Python e la pagina della stessa build. Il servizio aggiornato accetta anche gli stati precedenti.
+
+Una nuova meccanica richiede regole, interfaccia e prove dedicate. Per un tabellone registra un motore e una sessione in `board-session.js`. Esplicita il proprietario dei dati permanenti, le informazioni pubbliche, l’uscita e la disconnessione. `bingo` e `village` hanno ciascuno un solo stato per serata. Per nuovi messaggi di rete aggiorna anche validazione Python e pagina del pubblico. Le sfide della webcam si definiscono in `camera-games.js`. Le attività della rotazione mancanti nei vecchi backup vengono inizializzate disattivate.
+
+### Un tema grafico
+
+In `theme-profiles.js` aggiungi un elemento a `themes` seguendo il profilo `neutral`. Imposta un ID univoco, `rule: 'sequence'`, testi, cornice, colori esadecimali, tracciato `art`, eventuale `highlight`, due percorsi audio locali e la scaletta `steps` con ID separati da spazi. La regola `chain` è riservata al tema storico. Ogni tema genera il proprio modello iniziale. Per riusare un tema con un altro ordine aggiungi soltanto un elemento a `templates`. Registra eventuali nuovi file in `collaudo/runtime_catalog.py`.
+
+### Verifica delle estensioni
+
+La build con Node verifica chiavi duplicate del protocollo, motori, durate, profili, audio e riferimenti delle scalette. Il percorso locale senza Node esegue il controllo JSON e demanda il caricamento dei moduli al browser. Le prove in `tests/test_games.py` esercitano le varianti, i dati rifiutati, le copie e il ripristino. I casi `test_p0_desk_extension_theme_and_round` e `test_p0_desk_unavailable_model_kept_on_save` verificano l’interfaccia e la riapertura di una serata in un browser isolato.
+
 ## Alpha 9 · Contratti e limiti
 
-Il commit 468dd98 è il riferimento di Alpha 8.4 R3. I nomi dei file di backup e i formati precedenti restano validi. `eventTheme` identifica il profilo nel record e nelle impostazioni. L’assenza del campo significa `natale`. I profili sono definiti in `stage-themes.js`. L’importazione respinge profili sconosciuti o incoerenti. Il nome della serata e il logo restano indipendenti. La duplicazione mantiene il tema e azzera sorteggio e indice delle riprese.
+Il commit 468dd98 è il riferimento di Alpha 8.4 R3. I nomi dei file di backup e i formati precedenti restano validi. `eventTheme` identifica il profilo nel record e nelle impostazioni. L’assenza del campo significa `natale`. I profili sono definiti in `theme-profiles.js` e convalidati in `stage-themes.js`. L’importazione respinge profili sconosciuti o incoerenti. Il nome della serata e il logo restano indipendenti. La duplicazione mantiene il tema e azzera sorteggio e indice delle riprese.
 
 Il sorteggio storico conclude il giro tra ultimo e primo. Le nuove serate `neutral` e `birthday` usano l’ordine dei presenti, senza abbinamenti. Entrambe le regole registrano il risultato prima di mostrarlo. Il limite di 24 partecipanti riguarda il sorteggio.
 

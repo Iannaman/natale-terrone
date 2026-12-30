@@ -15,7 +15,7 @@ sys.path.pop(0)
 def js(code):
     base="""
     global.window=globalThis
-    for(const f of ['stage-themes','control-protocol','evolution','arena','show-plan','borgo','smorfia','round-controller','remote-director','capture-engine'])require('./'+f+'.js')
+    for(const f of ['theme-profiles','stage-themes','control-protocol','game-rules','evolution','arena','show-plan','borgo','smorfia','round-controller','remote-director','capture-engine'])require('./'+f+'.js')
     const assert=require('node:assert/strict'),P=StagePlan,V=StageVillage
     """
     return json.loads(subprocess.run(['node','-e',base+code],cwd=ROOT,check=True,
@@ -229,4 +229,123 @@ class Games(unittest.TestCase):
           assert.equal(files.size,5)
           console.log(true)
         })()
+        """))
+
+    def test_round_variants_use_the_same_engine_without_merging_history(self):
+        self.assertTrue(js("""
+        const vm=require('node:vm'),fs=require('node:fs')
+        const ctx=vm.createContext({structuredClone,crypto})
+        ctx.window=ctx
+        const load=id=>vm.runInContext(fs.readFileSync(id+'.js','utf8'),ctx)
+        for(const m of ['theme-profiles','stage-themes','control-protocol'])load(m)
+        for(const id of StageGames.rounds){
+          ctx.StageProtocol.scenes['alt-'+id]={...StageProtocol.scenes[id],round:7,quick:false}
+        }
+        for(const m of ['game-rules','evolution','show-plan','round-controller','event-store','remote-director'])load(m)
+        const plan=ctx.StagePlan,row=ctx.Nights.create('Prova','2026-12-30','neutral')
+        const show=row.show=plan.fresh(plan.setup('neutral'))
+        const turns=ctx.RoundController(show,()=>0),room={}
+        show.evo=ctx.StageEvolution.defaults()
+        show.evo.song=['Uno','Due','Tre',0]
+        for(const key of StageGames.rounds){
+          const id='alt-'+key,g=ctx.StageGames.round(id)
+          show.steps.push({key:id,seconds:0})
+          const desk={state:{key:id,canRun:true,duelReady:true,canChallenge:true},available:k=>plan.available(show,k)}
+          const state=ctx.RemoteDirector.snapshot(desk,show,{visible:true,canOperate:true})
+          assert.equal(state.scene,id)
+          assert.ok(state.allowed.includes(id)&&!state.allowed.includes(key))
+          turns.start(id,0,1,room)
+          assert.equal(turns.remaining(),7000)
+          const packet=turns.audience(id,room)
+          assert.equal(packet?.kind,g.wire)
+          if(!g.online&&!g.judged)turns.move('answer',{team:1,choice:show.round.correct},room)
+          turns.move('close',null,room)
+          if(g.online)turns.seal({turn:packet.turn,answers:[null,show.round.correct,null],order:[1]},room)
+          if(g.judged)turns.move('judge',1,room)
+          assert.ok(turns.ready())
+          plan.reveal(show)
+          assert.equal(show.history.at(-1).kind,id)
+          assert.equal(ctx.StageEvolution.points(show.round)[1],g.fast?2:g.points?1:0)
+        }
+        const backup=JSON.parse(ctx.Nights.backup(row))
+        const copy=ctx.Nights.unpack(backup)
+        assert.deepEqual([...plan.scores(copy.show)],[0,7,0])
+        assert.equal(copy.show.history.length,StageGames.rounds.length)
+        assert.throws(()=>P.validate(backup.show,'neutral'))
+        console.log(true)
+        """))
+
+    def test_invalid_module_cannot_replace_a_working_contract(self):
+        self.assertTrue(js("""
+        const vm=require('node:vm'),fs=require('node:fs')
+        function compile(change){
+          const ctx=vm.createContext({structuredClone})
+          ctx.window=ctx
+          function load(id){vm.runInContext(fs.readFileSync(id+'.js','utf8'),ctx)}
+          load('theme-profiles');load('control-protocol')
+          change(ctx.StageProfiles,ctx.StageProtocol.scenes)
+          for(const m of ['stage-themes','game-rules','evolution','show-plan'])load(m)
+        }
+        compile(()=>{})
+        for(const change of [
+          p=>p.themes.push({...p.themes[0]}),p=>p.templates[0].theme='assente',
+          p=>p.themes[0].art='M0 0"><text>',p=>p.themes[0].colors.sky='red',
+          p=>p.themes[1].music='../file.mp3',p=>p.themes[0].steps='welcome sconosciuto',
+          (_,s)=>s.quiz.engine='assente',(_,s)=>s.quiz.round=21,(_,s)=>s.quiz.quick='true',
+          (_,s)=>s.quiz.live=true,(_,s)=>s.quiz.points=false,(_,s)=>s.quiz.board=true,
+          (_,s)=>s.pick00={...s.quiz},(_,s)=>s.mute={...s.quiz},(_,s)=>s.copy={...s.tombola}
+        ])assert.throws(()=>compile(change))
+        assert.ok(Object.isFrozen(StageGames.get('quiz')))
+        assert.ok(Object.isFrozen(StageThemes.get('neutral').colors))
+        assert.ok(Object.isFrozen(StagePlan.presets.birthday))
+        console.log(true)
+        """))
+
+    def test_duplicate_move_remove_preserves_occurrence_and_cursor(self):
+        self.assertTrue(js("""
+        require('./passage.js')
+        require('./plan-panel.js')
+        const s=P.fresh(P.setup('neutral'))
+        s.steps=[{key:'quiz',seconds:0},{key:'quiz',seconds:0},{key:'slides',seconds:0}]
+        s.index=1
+        const anchor=s.steps[1],edit=(i,op,key)=>PlanPanel.edit(s,i,op,key)
+        assert.equal(edit(0,'duplicate').selected,1)
+        assert.equal(s.steps[s.index],anchor)
+        assert.equal(edit(2,'down').selected,3)
+        assert.equal(s.steps[s.index],anchor)
+        assert.equal(edit(3,'down'),null)
+        edit(3,'remove')
+        assert.equal(s.index,2)
+        edit(0,'remove')
+        assert.equal(s.index,1)
+        s.hiddenGames=['quiz']
+        assert.equal(edit(0,'duplicate'),null)
+        assert.equal(edit(0,'add','quiz'),null)
+        assert.equal(edit(0,'add','missing'),null)
+        assert.equal(edit(0,'add','moment').selected,2)
+        assert.equal(P.after(s,s.index),2)
+        console.log(true)
+        """))
+
+    def test_inactive_boards_reject_commands_and_do_not_leak_packets(self):
+        self.assertTrue(js("""
+        require('./village-music.js')
+        require('./board-session.js')
+        let engine='',updates=0
+        const show=P.fresh(P.setup('neutral'))
+        const b=BoardSession.create({show,bridge:{ready:()=>true},panels:new Map(),
+          publish:()=>updates++,context:()=>({engine})})
+        assert.equal(b.command('draw'),false)
+        engine='bingo'
+        b.current.enter()
+        assert.ok(b.command('draw'))
+        assert.ok(b.packet('bingo'))
+        engine='village'
+        assert.equal(b.packet('bingo'),null)
+        assert.equal(b.command('new-board'),false)
+        assert.equal(b.command('draw'),false)
+        assert.equal(b.packet('village'),null)
+        assert.equal(updates,1)
+        assert.equal(show.board.drawn.length,1)
+        console.log(true)
         """))

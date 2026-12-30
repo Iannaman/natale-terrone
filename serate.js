@@ -36,11 +36,20 @@ window.bindNights = (session, hooks) => {
     tell('Backup richiesto. Verifica il JSON nei Download e conserva separatamente i file originali.')
   }
   const model=$('nightModel'),modelKey='stagebrio-models-v1'
+  function readModels(){
+    const data=JSON.parse(localStorage.getItem(modelKey)??'[]')
+    if(!Array.isArray(data))throw Error('Archivio dei modelli non valido.')
+    return data
+  }
   function savedModels(){
-    try{
-      const data=JSON.parse(localStorage.getItem(modelKey)||'[]')
-      return data.map(({name,setup})=>({name,setup:StagePlan.clean(setup)}))
-    }catch{return []}
+    let rows
+    try{rows=readModels()}catch{return []}
+    // An event can reference a module installed in a different build.
+    // Hide only the incompatible entry, preserving it on the next save.
+    return rows.flatMap(row=>{
+      if(!row||typeof row.name!=='string')return []
+      try{return [{name:row.name,setup:StagePlan.clean(row.setup)}]}catch{return []}
+    })
   }
   let models=[]
   const selectedModel=()=>models[model.selectedIndex]?.setup||StagePlan.setup('neutral')
@@ -48,6 +57,7 @@ window.bindNights = (session, hooks) => {
     model.replaceChildren()
     models=Object.entries(StagePlan.presets).map(([id,[name]])=>({name,setup:StagePlan.setup(id)})).concat(savedModels())
     for(const entry of models)model.add(new Option(entry.name,entry.name))
+    model.selectedIndex=Object.keys(StagePlan.presets).indexOf('neutral')
     model.onchange=()=>{
       const plan=selectedModel()
       $('nightTheme').value=plan.theme
@@ -63,11 +73,14 @@ window.bindNights = (session, hooks) => {
     if(!$('modelSave').hidden)$('modelName').focus()
   }
   $('modelConfirm').onclick=task(async()=>{
-    const name=$('modelName').value.trim(),saved=savedModels()
-    if(!name||[...saved.map(x=>x.name),...Object.values(StagePlan.presets).map(x=>x[0])].includes(name))
-      throw Error('Scegli un nome di modello nuovo.')
+    const name=$('modelName').value.trim()
     await session.flush()
-    saved.push({name,setup:StagePlan.template(active)})
+    const setup=StagePlan.template(active)
+    let saved
+    try{saved=readModels()}catch{throw Error('Archivio dei modelli illeggibile. Nessuna modifica salvata.')}
+    if(!name||[...saved.map(x=>x?.name),...Object.values(StagePlan.presets).map(x=>x[0])].includes(name))
+      throw Error('Scegli un nome di modello nuovo.')
+    saved.push({name,setup})
     localStorage.setItem(modelKey,JSON.stringify(saved))
     $('modelSave').hidden=true
     tell('Modello salvato. Lo trovi in Nuova serata.')

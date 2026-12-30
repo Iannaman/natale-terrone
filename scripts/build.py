@@ -102,6 +102,35 @@ def build(out, local=False, sala=False):
             raise
 
 
+def validate_catalogues(out, node):
+    """Reject duplicate wire keys before JSON or JavaScript can discard them."""
+    def unique(pairs):
+        values = {}
+        for key, value in pairs:
+            if key in values:
+                raise ValueError(f'Chiave di protocollo duplicata: {key}')
+            values[key] = value
+        return values
+
+    protocol = (out/'control-protocol.js').read_text(encoding='utf-8')
+    json.loads(protocol.removeprefix('window.StageProtocol = '), object_pairs_hook=unique)
+    if node:
+        # Exercise the actual registry constructors even on a static-only build.
+        subprocess.run([node, '-e', """
+            global.window = globalThis
+            for (const name of ['control-protocol', 'game-rules', 'theme-profiles', 'stage-themes',
+                                'evolution', 'show-plan', 'camera-games']) require('./'+name+'.js')
+            for (const id of Object.keys(StagePlan.presets)) {
+                const plan = StagePlan.setup(id)
+                StagePlan.validate(StagePlan.fresh(plan), plan.theme)
+                const theme = StageThemes.get(plan.theme)
+                for (const file of [theme.music, theme.alarm]) {
+                    if (!require('node:fs').existsSync(file)) throw Error('Audio mancante · '+file)
+                }
+            }
+        """], cwd=out, check=True)
+
+
 def prepare(out, local, sala):
     node = shutil.which('node')
     if not node and not local:
@@ -124,6 +153,7 @@ def prepare(out, local, sala):
     if sala:
         for name in ROOM_FILES:
             shutil.copyfile(ROOT / 'collaudo' / name, out / name)
+    validate_catalogues(out, node)
     stamp_assets(out,version)
     for page in out.glob('*.html'):
         parser = Page(out, node)

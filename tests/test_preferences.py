@@ -6,7 +6,7 @@ from test_runtime import exercise
 
 def run_case(code):
     exercise("""
-      for(const module of ['draw-session','stage-themes','event-preferences'])require('./'+module+'.js')
+      for(const module of ['draw-session','theme-profiles','stage-themes','camera-games','event-preferences'])require('./'+module+'.js')
       const elements=new Map(EventPreferences.keys.map(id=>[id,{tagName:'INPUT',type:'text',id,value:''}]))
       const el=id=>elements.get(id)
       const checkbox=id=>Object.assign(el(id),{type:'checkbox',checked:true})
@@ -105,4 +105,27 @@ class PreferenceTests(unittest.TestCase):
                                   {id:'fps',type:'password',tagName:'INPUT'},{id:'other'}]){
           assert.throws(()=>EventPreferences.bind({lookup:id=>id==='fps'?replacement:el(id)}),/fps/)
         }
+        """)
+
+    def test_camera_activities_share_pool_and_migrate_older_events_safely(self):
+        run_case("""
+        const cues={choose:a=>a[0],randomLine:()=> 'ritmo',menus:{photo:()=> 'foto',video:()=> 'video'}}
+        const plain=CameraGames.create('sequence',cues),winter=CameraGames.create('chain',cues)
+        for(const k of CameraGames.pool){
+          assert.ok(EventPreferences.keys.includes('pool-'+k))
+          assert.ok(plain.instruction(k))
+          assert.ok(winter.instruction(k))
+          checkbox('pool-'+k)
+        }
+        assert.equal(plain.games.mistletoe.decor,'kiss')
+        assert.equal(winter.games.mistletoe.decor,'mistletoe')
+        assert.equal(plain.instruction('dance'),'ritmo')
+        for(const id of ['video','photo','kiss','dance']){
+          assert.equal(plain.shortcuts[plain.games[id].key.toLowerCase()],id)
+        }
+        const saved=base()
+        delete saved.values['pool-freeze']
+        prefs.validate(saved)
+        assert.equal(saved.values['pool-freeze'],false)
+        assert.equal(saved.values['pool-toast'],true)
         """)

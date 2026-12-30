@@ -5,16 +5,7 @@ window.SceneCatalog=(()=>{
   slides:'M3 5h18v14H3z M3 16l5-5 5 5 3-3 5 5 M16 9h1',
   hall:'M2 11v3 M6 6v12 M10 2v20 M14 8v9 M18 5v14 M22 10v4',
   moment:'M3 10h5l11-6v15L8 14H3z M7 14l2 7h3l-2-6 M22 10v4',
-  quiz:'M8 8a4 4 0 1 1 6 3.5q-2 .8-2 3 M12 19h.1 M3 4v16 M21 4v16',
-  poll:'M3 20h18 M5 16v-6h3v6z M11 16V4h3v12z M17 16V7h3v9z',
-  mime:'M8 6a2.5 2.5 0 1 1 5 0a2.5 2.5 0 1 1-5 0 M3 5l2 6 6-1 6 2 4-6 M11 10l1 5-6 6 M12 15l5 2 1 5',
-  lampo:'M13 2L4 14h7l-1 8 10-13h-8z',
-  canzone:'M9 18V5l12-3v13M9 9l12-3M9 18a3 3 0 1 1-3-3h3 M21 15a3 3 0 1 1-3-3h3',
-  duello:'M3 4l16 16M5 19L21 3M3 14l7 7M14 21l7-7',
   premi:'M8 3l4 7 4-7 M4 3l5 8 M20 3l-5 8 M18 16a6 6 0 1 1-12 0 6 6 0 1 1 12 0',
-  sfida:'M8 3h8v6a4 4 0 0 1-8 0z M8 5H3v2a5 5 0 0 0 5 5 M16 5h5v2a5 5 0 0 1-5 5 M12 13v6 M7 20h10',
-  lupi:'M3 3l6 4h6l6-4-1 12-8 7-8-7z M7 11l2 2m8-2-2 2m-5 3h4l-2 2z',
-  tombola:'M3 3h18v18H3z M9 3v18 M15 3v18 M3 9h18 M3 15h18',
   podium:'M2 20V10h6V4h8v9h6v7z M8 10v10 M16 13v7 M11 8l1-1v5',
   backTree:'M4 13h16v8H4z M2 9h20v4H2z M12 9v12 M12 9C-2 9 7-4 12 9C17-4 26 9 12 9',
   finale:'M10 15l-7 6 3-10z M12 11l6-6 M10 7V2 M16 14l5 1 M19 10h3 M14 4l1-2 M13 18v3',
@@ -54,7 +45,7 @@ window.SceneCatalog=(()=>{
     const icon=doc.createElementNS('http://www.w3.org/2000/svg','svg')
     const path=doc.createElementNS(icon.namespaceURI,'path')
     icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true')
-    path.setAttribute('d',icons[key]);icon.append(path)
+    path.setAttribute('d',StageGames.get(key)?.icon||icons[key]||icons.welcome);icon.append(path)
     card.append(icon,doc.createTextNode(name))
     card.onclick=()=>choose(key)
     list.append(card)
@@ -140,16 +131,10 @@ window.SceneCatalog=(()=>{
     key==='crowd'?'Scegli un gioco nel pannello Crowd. Richiede la Giostra.':
     key==='hall'||key==='slides'?local.info:
     tree?'Torna al sorteggio. Estrazione e avanzamento restano manuali.':
-    key==='lampo'?'10 secondi. Vale la prima risposta di ogni squadra. La più rapida tra quelle corrette prende due punti.':
-    key==='canzone'?'Prepara tre titoli e scegli la sorgente sulla regia PC. Il pubblico vota dal telefono.':
-    key==='duello'?'Due squadre, 30 secondi. Alla fine assegna il punto o dichiara parità.':
     key==='premi'?'Mostra i vincitori della serata e l’ultimo torneo. La premiazione non chiude il torneo.':
-    key==='lupi'?'Da 5 a 20 giocatori. Ruoli segreti e voti in sala o sui telefoni. La regia guida notte e consiglio.':
-    key==='tombola'?'Estrai a mano. Per le cartelle digitali apri Pubblico prima del primo numero.':
-    key==='sfida'?'Gli invitati di Live rispondono in squadra. Apri la sfida quando sono pronti.':
-    game?v.activeTurn?'Torna al turno in sospeso. I dati restano memorizzati.':'Metti in onda il titolo, poi avvia il turno dal pannello del gioco.':
+    StageGames.get(key)?.hint|| (game?v.activeTurn?'Torna al turno in sospeso. I dati restano memorizzati.':'Metti in onda il titolo, poi avvia il turno dal pannello del gioco.':
     key==='finale'&&v.hasFinale?'Avvia la proiezione finale con i contenuti disponibili.':
-    key==='podium'?'Classifica aggiornata con gli esiti salvati.':'Mostra il messaggio sul proiettore.'
+    key==='podium'?'Classifica aggiornata con gli esiti salvati.':'Mostra il messaggio sul proiettore.')
    const blocked=local.black?'Ripristina la proiezione.':tool?local.toolReason:fromMain?local.directReason:api.remote?v.reason:''
    text(hint,blocked||(step?.music==='file'&&!Passage.track(step)?'Brano da ricollegare. Il passo proseguirà senza sottofondo.':note))
    const reopen=active&&api.remote&&P.games.includes(key)

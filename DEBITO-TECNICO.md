@@ -1,6 +1,6 @@
 # StageBrio · Architettura e debito tecnico della regia
 
-29 dicembre 2026 · Base 11.8 beta 1 · Ramo `feature/regia-collaudo`
+30 dicembre 2026 · Base 11.8 beta 1 · Ramo `feature/regia-collaudo`
 
 ## Interventi eseguiti
 
@@ -9,6 +9,14 @@
 - Una singola raccolta locale di 90 disegni alimenta proiettore, regia e cartella. Il servizio pubblico riusa lo stesso file integrandolo nella pagina. Il cambio di modalità non crea una partita nuova.
 - Le regole di Lupi del Borgo e i disegni sono in moduli indipendenti. Il server valida posto, fase e destinatario della scelta. Il conteggio viene chiuso prima di risolvere la fase. Ruoli e voti restano fuori da evento, modello e backup.
 - Nessuna nuova libreria da installare. La distribuzione esplicita e il kit includono i moduli e lo sfondo. Il collaudo si svolge su `feature/regia-collaudo`. Il ramo precedente `feature/regia-impostazioni` ha pubblicato automaticamente su Pages.
+
+## Giochi e temi modulari
+
+La regia coordina i passaggi tra scene, il salvataggio e le finestre. L’editor della scaletta vive in `plan-panel.js`, la preparazione e la conduzione dei turni in `round-panel.js`, le sessioni dei tabelloni in `board-session.js`. Quest’ultimo gestisce anche la perdita della stanza Live e ferma la musica del narratore all’uscita dal gioco. Una scena fuori onda non può ricevere estrazioni o trasmettere il proprio tabellone.
+
+Le definizioni di giochi a turni e temi alimentano anche il menu del telefono, la ricerca in regia e i modelli di serata, secondo la rispettiva funzione. I modelli incompatibili restano nell’archivio locale e un salvataggio successivo conserva le loro voci. Una lista illeggibile blocca la sovrascrittura. La [guida alle estensioni](SVILUPPO.md#estendere-giochi-e-temi) descrive i contratti e le prove.
+
+I test simulano sette varianti dei motori a turni e una serata con un tema e un quiz aggiunti per la prova. Il catalogo è locale e viene caricato all’avvio. Una meccanica inedita richiede implementazione e collaudo, in particolare quando cambia il formato dei dati sul telefono. Le sfide della webcam hanno un ciclo di acquisizione distinto. I comandi Crowd ed effetti video restano sottosistemi separati.
 
 ## Refactoring della regia
 
