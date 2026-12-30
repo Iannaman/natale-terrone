@@ -291,6 +291,7 @@ function reset(msg){
  watching=true;watch.textContent='Nascondi';watch.hidden=true
  order='';rows=[];step.replaceChildren();q('#plan').open=false
  clearTimeout(job);serial++;token=proof='';rev=seen=0;busy=false
+ delete q('#air').dataset.revision
  q('main').hidden=q('#leave').hidden=true
  q('#catalog').open=false;cue.selectedIndex=0;previewCue()
  q('#join').hidden=false
@@ -355,6 +356,8 @@ async function poll(){
    q('[data-key=pauseAuto]').hidden=s.automation!=='ready'
    q('#volume').textContent='Musica · '+s.volume+'%'+(s.muted?' · Silenzio':'')
    for(const b of buttons)b.disabled=r.pending||!s.allowed.includes(b.dataset.key)
+   // Revision displayed by this handset, after updating the available actions.
+   q('#air').dataset.revision=String(rev)
    say(r.pending?'Comando in attesa…':r.outcome==='stale'?'Scena cambiata o comando scaduto. Verifica prima di riprovare.':['Giostra','Finale','Sorteggio'].includes(s.next)?'Connesso · Avvia '+s.next+' dal PC.':'Connesso · Stato del PC')
   }
  }catch(err){

@@ -42,6 +42,7 @@ async function launch(){
  projection=createProjection(night,lottery,operator)
  director=createDirector(night,lottery,projection.desk)
  bindEventSession(night,lottery,projection.events,director.events)
+ document.getElementById('deskHome').disabled=false
  StageBrio.finish(true)
 }
 

@@ -2,7 +2,9 @@
 #nightTheme,#momentText{font:600 16px system-ui;color:#122743;background:#fffaf0;border:0;border-radius:8px;padding:9px;width:100%}
 #nightTheme:disabled{opacity:.82}
 #themeHint{flex:1 1 200px;color:#ceeff5;font:15px/1.45 system-ui}
-html[data-stage="loading"]:not([data-event-theme]) body{visibility:hidden}
+/* The entry point loads asynchronously. Never expose unwired controls. */
+html[data-stage]:not([data-stage="ready"]) body{visibility:hidden}
+html[data-stage]:not([data-stage="ready"]) #boot{visibility:visible}
 html[data-event-rule="sequence"] {
  body{background:radial-gradient(ellipse at 10% 70%,var(--soft),transparent 52%),radial-gradient(ellipse at 80% 10%,var(--sky),transparent 67%),#060e25!important}
  #fir,#allTree{background:none!important}

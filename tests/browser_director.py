@@ -52,6 +52,27 @@ class DirectorCases:
         for key in ['hallKiss','autoGames','autoMovie','countEnabled']:
             self.assertFalse(p.is_checked('#'+key))
 
+    def test_p0_desk_waits_for_controls_before_first_click(self):
+        p=self.p
+        root=Path(__file__).resolve().parents[1]/'dist'
+        # Delay only the wiring of the game desk, independently of network speed.
+        delay="""await new Promise(resolve=>{
+          document.addEventListener('continue-desk',resolve,{once:true})
+          document.documentElement.dataset.waitingForDesk='true'
+        })
+        """
+        p.route('**/show-desk.js*',lambda route:route.fulfill(
+            content_type='application/javascript',
+            body=delay+(root/'show-desk.js').read_text(encoding='utf-8')))
+        p.reload(wait_until='domcontentloaded')
+        p.wait_for_function("document.documentElement.dataset.waitingForDesk==='true'")
+        self.assertTrue(p.is_visible('#boot'))
+        self.assertTrue(p.is_hidden('#deskHome'))
+        self.assertTrue(p.is_disabled('#deskHome'))
+        p.evaluate("document.dispatchEvent(new Event('continue-desk'))")
+        p.click('#deskHome')
+        p.wait_for_selector('#desk[open] [data-act=pop]')
+
     def test_p0_desk_main_archive_and_probe_keep_services_private(self):
         p=self.p
         def private():
