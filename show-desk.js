@@ -1,5 +1,12 @@
+import { RoundController, SceneRouter, StageEvolution, StageGames, StagePlan } from './runtime-services.js'
+import { PlanPanel } from './plan-panel.js'
+import { RoundPanel } from './round-panel.js'
+import { BoardSession } from './board-session.js'
+import { Passage } from './passage.js'
+import { TournamentPanel } from './tournament-panel.js'
+
 /* Private controls live in the detached desk. Only public text enters showScreen. */
-window.createShowDesk=(session,bridge)=>{
+export const createShowDesk=(session,bridge)=>{
  const label=Passage.label
  const P=StagePlan,screen=document.getElementById('showScreen')
  const s=session.row.show,panels=new Map()

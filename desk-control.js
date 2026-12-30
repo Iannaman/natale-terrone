@@ -1,5 +1,9 @@
+import { StagePlan } from './runtime-services.js'
+import { ProjectionMonitor } from './projection-monitor.js'
+import { DirectorUI } from './regia.js'
+
 /* One preference for the two PC views. Pairing exists only in the private window. */
-window.DeskControl=(()=>{
+export const DeskControl=(()=>{
  const pref='stagebrio-desk-layout'
  let layout='advanced'
  try{if(localStorage.getItem(pref)==='simple')layout='simple'}catch{}

@@ -1,6 +1,7 @@
+import { EventTitle, Gingerbread } from './runtime-services.js'
 // One logo per event. Placement coordinates describe the available travel,
 // so the mark stays inside the frame when its aspect ratio changes.
-window.createLogoEditor = ({eventName, yearSuffix, cookie, changed}) => {
+export const createLogoEditor= ({eventName, yearSuffix, cookie, changed}) => {
   const $ = id => document.getElementById(id)
   const dialog = $('logoEditor'), preview = $('logoPreview'), overlay = $('projectionLogo')
   const labels = {

@@ -38,7 +38,14 @@ Per usare un eseguibile Chromium già presente imposta `TEST_CHROMIUM` al suo pe
 | capture-panel.js, album-export.js | Pannello Album, gestione della cartella e creazione dello ZIP |
 | recovery.js | Copie locali delle riprese in sospeso, confronto dei file e gestione degli errori di scrittura |
 | serate.js e serate.css | Gestione delle serate e controlli operatore |
-| app.js | Compone la regia e collega i moduli allo stato della serata |
+| app.js | Apre la serata e collega le sessioni |
+| draw-scene.js | Coordina estrazione, rubrica, scenografia, identità dell’evento, sottofondo e karaoke |
+| projection-session.js | Coordina passaggi tra scene, proiezione, timer e dispositivi |
+| camera-session.js | Gestisce preavviso, scatto, filmato, annullamento e salvataggi in corso |
+| director-session.js | Collega regia locale, finestra separata, telefono e giochi |
+| director-settings.js, director-status.js, director-keys.js | Separano impostazioni, stato dei comandi e scorciatoie |
+| event-session.js | Ripristina la serata, applica le preferenze e collega l’archivio |
+| runtime-services.js | Importa una volta le API degli script condivisi con le pagine autonome |
 | av-session.js, device-panel.js, applause-meter.js | Sessione audio e video, prova degli ingressi, soglia dell’applausometro |
 | capture-schedule.js, capture-engine.js | Pianificazione automatica e acquisizione di foto e video |
 | show-reel.js | Preparazione e rilascio dei media per replay e montaggio finale |
@@ -96,7 +103,7 @@ Le prove attendono lo stato `data-stage="ready"` della pagina principale, con li
 
 ## StageBrio Alpha 7
 
-Il modulo `live-guest.js` vive nella sessione della regia separata. `app.js` collega lo stato alle scene, alla musica, alla pianificazione delle riprese e al countdown. `live-guest.css` usa lo stesso ritaglio in anteprima e in sala. Il modulo non richiede migrazioni e non scrive nella serata. Il progetto mantiene il formato dei backup di Alpha 6.
+Il modulo `live-guest.js` vive nella sessione della regia separata. `director-session.js` collega lo stato alle scene, alla musica, alla pianificazione delle riprese e al countdown. `live-guest.css` usa lo stesso ritaglio in anteprima e in sala. Il modulo non richiede migrazioni e non scrive nella serata. Il progetto mantiene il formato dei backup di Alpha 6.
 
 - Stato iniziale → richiesta → anteprima → in onda. Fuori onda conserva l’anteprima e revoca la conferma. La disconnessione rimuove il video, arresta anche le tracce audio e libera i timer. Una risposta tardiva del selettore viene scartata. Il browser può mantenere aperto il proprio selettore fino alla scelta o all’annullamento.
 - L’anteprima e il monitor audio restano nella regia. Il video di sala viene creato da una traccia video senza audio. Lo stesso rettangolo di ritaglio limita le due immagini anche durante zoom e spostamento. Le modifiche all’inquadratura invalidano la conferma.
@@ -207,8 +214,8 @@ Il punto di composizione è `app.js`. Passa ai moduli le funzioni che leggono lo
 
 ### Aggiungere un modulo
 
-1. Crea il file JavaScript e registra il nome senza estensione e le dipendenze dirette in `SCRIPTS` dentro `collaudo/runtime_catalog.py`.
-2. Inserisci il tag script dopo le dipendenze e prima di `app.js` in `index.html`. Le pagine Archivio e Sala caricano solo i componenti che utilizzano. Verifica anche quelle pagine se cambia una dipendenza comune.
+1. Registra il file senza estensione in `MODULES` dentro `collaudo/runtime_catalog.py`. Esporta funzioni con `export function`, `export async function` o `export const`. Inizializza il DOM quando la sessione chiama la funzione. Gli ID della pagina si risolvono con `$` importato da `stage-tools.js`.
+2. Importa dal modulo che utilizza la funzione. Usa una riga come `import { createKaraoke } from './karaoke.js'`. Il solo punto d’ingresso HTML della regia è `app.js`. La build verifica i nomi, i cicli e la raggiungibilità, poi genera una mappa con l’impronta di ogni file. Le pagine Archivio e Sala continuano a usare gli script classici di `SCRIPTS` e `SALA`. Per una modifica condivisa verifica tutte le pagine interessate.
 3. Isola la logica di dominio da pulsanti, archivi e finestre. Per una nuova operazione asincrona prova l’esito normale, l’annullamento e la risposta tardiva dopo un riavvio.
 4. Esegui `python scripts/build.py --sala`, `python -m unittest discover -s tests -v` e `python scripts/kit.py`. Il pacchetto include soltanto i file autorizzati. Non aggiungere cartelle personali all’elenco.
 

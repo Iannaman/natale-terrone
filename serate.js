@@ -1,5 +1,6 @@
+import { EventTitle, Nights, StagePlan, StageThemes } from './runtime-services.js'
 /* Operator controls are intentionally separate from the projected scene. */
-window.bindNights = (session, hooks) => {
+export const bindNights= (session, hooks) => {
   const $ = id => document.getElementById(id)
   const modal = $('nights'), active = session.row, form = $('nightForm')
   const fmt = new Intl.DateTimeFormat('it-IT',{dateStyle:'long',timeZone:'UTC'})

@@ -20,9 +20,13 @@ I test simulano sette varianti dei motori a turni e una serata con un tema e un 
 
 ## Refactoring della regia
 
+Il punto di avvio è passato da 2.908 righe a meno di 80. La regia carica 35 moduli ES privati. I 20 componenti migrati che prima scrivevano su `window` includono mixer, comandi delle partite, scaletta, ricerca, gestione dei dispositivi e regia separata. Il sorteggio cerca esplicitamente gli elementi HTML, anche quelli che compaiono solo dopo un cambio di scena. La prova browser copre il caso in cui altri script occupino gli stessi nomi dei pulsanti.
+
+`app.js` apre la serata, gestisce l’eventuale recupero dei servizi di salvataggio e costruisce le sessioni. Prima si crea l’estrazione, poi la proiezione e infine la regia. I collegamenti necessari in senso inverso leggono la sessione corrente quando arriva un comando. L’archivio viene collegato per ultimo, quando sono disponibili tutti i controlli.
+
 | Area | Modifica e verifica |
 | --- | --- |
-| Regia | `remote-director.js` separa stato operativo e comandi del DJ. `capture-engine.js` gestisce acquisizione e composizione, `passage.js` il brano del passaggio. `app.js` collega questi componenti e conserva il coordinamento della proiezione. |
+| Regia | `remote-director.js` separa stato operativo e comandi del DJ. `capture-engine.js` gestisce acquisizione e composizione, `passage.js` il brano del passaggio. `director-session.js` coordina le finestre, `projection-session.js` le scene e `camera-session.js` le riprese. |
 | Cambi di scena | `scene-router.js` verifica gli impedimenti prima di uscire dalla scaletta. Durante la conferma sospende il cambio programmato. Annullando, il conto riparte dal tempo rimasto. La finestra che ha avviato il cambio ospita la conferma. |
 | Album | `projection-album.js` gestisce la coda delle foto e il timer di Slideshow e Giostra. Scarta i caricamenti superati da un cambio di scena o di cartella. Solo i file importati sono di sua proprietà. Le foto scattate appartengono all’archivio della serata. |
 | Sorteggio | `draw-session.js` convalida i salvataggi, riallinea i posti dopo una modifica e ritenta la scrittura dello stesso estratto prima di mostrarlo. `draw-report.js` genera il riepilogo, il testo e il PNG in base allo stesso ordine. Il test di oscuramento interrompe palla di neve, spumante e doppietta prima della scelta e controlla che i comandi tornino disponibili senza consumare un nome. |
@@ -58,7 +62,8 @@ I test simulano sette varianti dei motori a turni e una serata con un tema e un 
 ## Limiti e manutenzione
 
 - In caso di riavvio si può riprendere la partita da appunti privati. Il servizio Live non ripristina automaticamente ruoli, voti o cartelle. Salvare questi dati richiederebbe definire accesso e cancellazione.
-- In `app.js` restano l’interfaccia dell’estrazione, i passaggi tra preavviso e ripresa, l’applicazione delle preferenze ai singoli pannelli e il loro coordinamento. Le prossime separazioni riguardano il ciclo della webcam e i comandi della regia. I video completi rimangono disponibili nella scheda finché l’operatore libera le copie verificate. I moduli JavaScript espongono ancora API su `window`. Il catalogo controlla le dipendenze dichiarate e non rileva da solo ogni nuovo riferimento nel codice.
+- Il confine di compatibilità è in `runtime-services.js`. Alcune API restano pubbliche per gli script tradizionali e le pagine autonome. I servizi caricabili di nuovo in caso di errore passano dalla procedura di avvio. I moduli della regia usano import nominati. Le interfacce di proiezione e sorteggio sono ancora ampie. Per le nuove funzionalità estendere i componenti specifici senza aggiungere altri riferimenti condivisi.
+- I video completi rimangono nella scheda finché l’operatore libera le copie verificate.
 - Per una distribuzione commerciale restano aperte la verifica dei diritti su immagini, musica e marchi, la revisione indipendente di rete e dati personali e una procedura di aggiornamento con recupero della versione precedente. L’impronta di build identifica il frontend. Non autentica il pacchetto di installazione.
 - Prima della serata controllare sul portatile il volume reale dei brani, la leggibilità dei premi sul proiettore e il passaggio a narratore con telefoni sul Wi-Fi della sala.
 

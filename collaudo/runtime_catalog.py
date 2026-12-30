@@ -12,7 +12,6 @@ SCRIPTS = {
     'participation': (),
     'smorfia': (),
     'borgo': (),
-    'borgo-desk': ('borgo',),
     'village-music': (),
     'arena': ('smorfia',),
     'game-rules': ('control-protocol',),
@@ -21,26 +20,14 @@ SCRIPTS = {
     'event-store': ('show-plan', 'stage-themes'),
     'media-jobs': (),
     'recovery': ('media-jobs',),
-    'regia': ('stagebrio', 'stage-themes', 'game-rules'),
-    'serate': ('show-plan', 'event-store', 'title', 'stage-themes'),
     'cam-scene': (),
     'gingerbread': (),
     'title': ('gingerbread',),
-    'logo': ('gingerbread', 'title'),
-    'live-guest': ('stagebrio',),
-    'presentation': ('title',),
-    'mixer': (),
     'av-session': (),
     'movie-recorder': (),
     'crowd-record': ('movie-recorder',),
-    'crowd-fx': (),
-    'festival': ('crowd-fx',),
-    'projection-monitor': ('stagebrio',),
     'capture-engine': (),
     'remote-director': ('game-rules', 'control-protocol', 'show-plan'),
-    'desk-control': ('show-plan', 'projection-monitor', 'regia', 'stagebrio'),
-    'audience': ('game-rules', 'evolution',),
-    'passage': ('show-plan',),
     'round-controller': ('game-rules', 'show-plan', 'evolution'),
     'draw-session': (),
     'camera-games': (),
@@ -48,14 +35,6 @@ SCRIPTS = {
     'draw-report': (),
     'projection-album': (),
     'scene-router': (),
-    'tournament-panel': ('show-plan', 'evolution'),
-    'board-session': ('game-rules', 'arena', 'smorfia', 'borgo', 'borgo-desk', 'village-music'),
-    'round-panel': ('game-rules', 'evolution'),
-    'plan-panel': ('show-plan', 'passage'),
-    'show-desk': ('plan-panel', 'round-panel', 'show-plan', 'round-controller', 'scene-router', 'passage', 'game-rules',
-                  'board-session', 'tournament-panel', 'evolution'),
-    'scene-catalog': ('game-rules', 'show-plan', 'passage', 'control-protocol'),
-    'device-panel': ('av-session', 'presentation'),
     'capture-schedule': (),
     'applause-meter': (),
     'show-reel': (),
@@ -68,6 +47,19 @@ SCRIPTS = {
     'app': (),  # Composition root. All the above must be loaded first.
 }
 
+# Private ES modules use explicit relative imports. Only app.js is an HTML entry.
+MODULES = (
+    'passage', 'regia', 'logo', 'live-guest',
+    'serate', 'mixer', 'crowd-fx', 'festival',
+    'projection-monitor', 'desk-control', 'audience', 'scene-catalog',
+    'presentation', 'device-panel', 'plan-panel', 'round-panel',
+    'borgo-desk', 'board-session', 'tournament-panel', 'show-desk',
+    'stage-tools', 'event-brand', 'backing-player', 'roster-editor',
+    'draw-scenery', 'karaoke', 'draw-scene', 'camera-session',
+    'projection-session', 'director-settings', 'director-status', 'director-keys',
+    'director-session', 'event-session', 'runtime-services',
+)
+
 SALA = {'sala-media': ('av-session', 'crowd-record', 'gingerbread', 'media-jobs', 'recovery')}
 STYLES = ('themes', 'festival', 'frames', 'live-guest', 'style', 'serate', 'regia', 'logo')
 ASSETS = (
@@ -76,7 +68,7 @@ ASSETS = (
     'assets/slitta.png', 'assets/titolo.png', 'assets/villaggio.png',
     'music/A NATALE CON IL MAIALE PUOI.mp3', 'music/ora-dello-sbusto.mp3',
 )
-FILES = ('index.html', 'archivio.html', *(name+'.js' for name in SCRIPTS),
+FILES = ('index.html', 'archivio.html', *(name+'.js' for name in (*SCRIPTS, *MODULES)),
          *(name+'.css' for name in STYLES), *ASSETS)
 ROOM_FILES = ('sala.html', *(name+'.js' for name in SALA))
 

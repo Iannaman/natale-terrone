@@ -1,5 +1,7 @@
+import { CrowdFX } from './crowd-fx.js'
+
 /* One projection, two desks. Only pacing and game choices belong in the event file. */
-window.StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,changed,automation,held,crowd}){
+export const StageFestival=function({view,mixer,choose,blocked,localDesk,begin,end,changed,automation,held,crowd}){
  const screen=document.getElementById('crowdScreen'),slot=document.getElementById('palcoMedia')
  const effects=CrowdFX(document.getElementById('crowdFX'))
  const title=screen.querySelector('strong'),symbol=screen.querySelector('b'),hint=screen.querySelector('span')

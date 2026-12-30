@@ -52,6 +52,38 @@ class DirectorCases:
         for key in ['hallKiss','autoGames','autoMovie','countEnabled']:
             self.assertFalse(p.is_checked('#'+key))
 
+    def test_p0_desk_private_modules_and_shadowed_element_ids(self):
+        p = self.p
+        p.add_init_script("""{
+          for(const id of ['join','add','setup','head','actions','opts','listen','phrases','snow','settings']){
+            Object.defineProperty(window,id,{value:null,configurable:true})
+          }
+        }""")
+        p.goto(self.base+'natale-terrone/',wait_until='domcontentloaded')
+        p.locator('html[data-stage="ready"]').wait_for(state='attached')
+        self.assertTrue(p.evaluate("""()=>{
+          const routes=JSON.parse(document.querySelector('script[type="importmap"]').textContent).imports
+          const urls=new Set(performance.getEntriesByType('resource').map(e=>e.name))
+          return ['director-session','draw-scene','camera-session','show-desk','board-session'].every(name=>{
+            const url=new URL(routes['./'+name+'.js'],document.baseURI)
+            return url.pathname.startsWith('/natale-terrone/')&&urls.has(url.href)
+          })
+        }"""))
+        self.assertEqual(p.evaluate("""['DirectorUI','BoardSession','StageDevices','StageMixer','LiveGuest',
+          'createShowDesk','bindNights','PresentationControls'].filter(key=>key in window)"""),[])
+        p.click('#join')
+        p.fill('#names', 'Ada, Luca, Rosa')
+        p.click('#add')
+        p.click('#doneList')
+        p.keyboard.press('r')
+        p.locator('#desk[open]').wait_for()
+        with p.expect_popup() as popup:
+            p.click('#desk [data-act="pop"]')
+        remote=popup.value
+        remote.select_option('[data-fast=every]', '3')
+        self.assertEqual(p.input_value('#every'), '3')
+        remote.close()
+
     def test_p0_desk_home_choices_and_no_device_start(self):
         p=self.p
         p.set_viewport_size(dict(width=1280,height=800))

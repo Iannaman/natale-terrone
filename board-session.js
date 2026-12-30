@@ -1,6 +1,9 @@
+import { StageArena, StageGames, StageSmorfia, StageVillage, VillageMusic } from './runtime-services.js'
+import { VillageDesk } from './borgo-desk.js'
+
 /* One board instance per event. Only the active instance may project, accept
    commands or emit Live packets. Private narrator state never enters the show. */
-window.BoardSession=(()=>{
+export const BoardSession=(()=>{
  function bingo({show,bridge,panels,screen,save,publish,context,action}){
   const A=StageArena
   const canDraw=()=>A.canDraw(show.board,context().live)

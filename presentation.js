@@ -1,5 +1,6 @@
+import { EventTitle } from './runtime-services.js'
 /* One panel per director window. Only the original scene inputs and title are persisted. */
-window.PresentationControls=(()=>{
+export const PresentationControls=(()=>{
  const $=id=>document.getElementById(id)
  // Scene settings are native selects so they participate in existing backup validation.
  const styles=[
@@ -12,10 +13,12 @@ window.PresentationControls=(()=>{
   ['minimal','Minimal','Riquadro 4:3 con bordo sottile']
  ]
  const field=key=>$(key==='hall'?'hallFrameStyle':'slideFrameStyle')
- for(const key of ['slides','hall']){
-  const select=field(key)
-  for(const [id,name,tip] of styles)select.add(new Option(name+' · '+tip,id))
-  select.addEventListener('change',()=>{$(key==='hall'?'orbEnabled':'slideOrb').checked=true})
+ function install(){
+  for(const key of ['slides','hall']){
+   const select=field(key)
+   for(const [id,name,tip] of styles)select.add(new Option(name+' · '+tip,id))
+   select.addEventListener('change',()=>{$(key==='hall'?'orbEnabled':'slideOrb').checked=true})
+  }
  }
  function bind(box,{active,locked,title,commit,updateOrb,accept}){
   const q=attr=>box.querySelector('[data-'+attr+']')
@@ -125,5 +128,5 @@ window.PresentationControls=(()=>{
    if(!pending)status.textContent=state
   }
  }
- return {bind,permissions,frame:key=>field(key).value,frameName:key=>styles.find(s=>s[0]===field(key).value)?.[1]||'Ampolla'}
+ return {install,bind,permissions,frame:key=>field(key).value,frameName:key=>styles.find(s=>s[0]===field(key).value)?.[1]||'Ampolla'}
 })()

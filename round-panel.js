@@ -1,6 +1,7 @@
+import { StageEvolution, StageGames } from './runtime-services.js'
 /* Private preparation and turn controls. The projection gets only public
    choices, timing and confirmed outcomes. Drafts are scoped to this desk. */
-window.RoundPanel=(()=>{
+export const RoundPanel=(()=>{
  const letter=i=>'ABC'[i]
  const words=['Suonare la chitarra','Cercare le chiavi','Preparare la pizza','Fare il DJ','Scattare un selfie']
  function create({show:s,bridge,make,seconds,note,publish,commit,available,turns,context}){

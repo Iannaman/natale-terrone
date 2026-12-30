@@ -1,5 +1,6 @@
+import { StagePlan } from './runtime-services.js'
 /* A pass is an occurrence in the running order. Files are held only while this event is open. */
-window.Passage=(()=>{
+export const Passage=(()=>{
  const tracks=new WeakMap()
  const labels={orb:'Ampolla',cinema:'Cinema',instant:'Istantanea',gala:'Arco dorato',neon:'Neon',portrait:'Verticale',minimal:'Minimal'}
  const label=step=>step.name||StagePlan.labels[step.key]
@@ -61,7 +62,7 @@ window.Passage=(()=>{
 })()
 
 // Playback for one passage. Global backing music has a separate lifetime.
-window.PassagePlayer=(mixer,dispose)=>{
+export const PassagePlayer=(mixer,dispose)=>{
  let player=null,notice=''
  function play(){
   const audio=player

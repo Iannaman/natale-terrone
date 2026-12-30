@@ -1,7 +1,7 @@
 /* One-way projection preview. Only the detached desk can start the browser picker.
    A per-attempt capture handle identifies the exact projection tab, even if a
    second StageBrio event has the same title or URL. No desktop or audio fallback. */
-window.ProjectionMonitor=function(box,api){
+export const ProjectionMonitor=function(box,api){
  const q=k=>box.querySelector('[data-'+k+']')
  const area=q('monitor'),btn=q('monitor-switch'),note=q('monitor-info')
  const devices=box.ownerDocument.defaultView.navigator.mediaDevices

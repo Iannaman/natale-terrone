@@ -1,5 +1,5 @@
 /* Each detached director owns one short-lived capture. No event store, recorder or network. */
-window.LiveGuest=(()=>{
+export const LiveGuest=(()=>{
  const marker='stagebrio-projector'
  function protect(win){
   try{

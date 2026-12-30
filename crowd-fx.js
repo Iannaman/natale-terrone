@@ -1,5 +1,5 @@
 /* One bounded canvas driven by the existing Giostra clock. No strobe or independent timers. */
-window.CrowdFX=function(canvas){
+export const CrowdFX=function(canvas){
  const c=canvas.getContext('2d'),reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const tau=2*Math.PI,frac=x=>x-Math.floor(x)
  const scatter=Array.from({length:112},(_,i)=>[frac(i*.618034),frac(i*.38231+i*i*.0613),frac(i*.7321)])

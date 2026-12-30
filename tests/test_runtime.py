@@ -13,7 +13,7 @@ spec.loader.exec_module(catalog)
 def exercise(code):
     script = """
     global.window=globalThis
-    for(const name of ['av-session','device-panel','capture-engine','capture-schedule',
+    for(const name of ['av-session','capture-engine','capture-schedule',
                        'visual-effects','visual-engine','show-reel'])require('./'+name+'.js')
     const assert=require('node:assert/strict')
     function deferred(){
@@ -46,6 +46,73 @@ class RuntimeTests(unittest.TestCase):
         ]:
             with self.subTest(page=page, files=files), self.assertRaises(ValueError):
                 catalog.validate_order(page, files)
+
+    def test_module_graph_rejects_missing_exports_cycles_and_unused_code(self):
+        import graphlib
+        import tempfile
+        from unittest.mock import patch
+        spec = importlib.util.spec_from_file_location('build', ROOT/'scripts/build.py')
+        build = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(build)
+        build.validate_modules(ROOT)
+        with tempfile.TemporaryDirectory() as work, patch.object(build, 'MODULES', ('first', 'second')):
+            root = Path(work)
+            def source(name, *lines):
+                (root/(name+'.js')).write_text('\n'.join(lines), encoding='utf-8')
+            source('app', "import { start } from './first.js'")
+            source('first', "export const start=1")
+            source('second', "export const run=1")
+            with self.assertRaisesRegex(ValueError, 'Unreachable'):
+                build.validate_modules(root)
+            source('first', "import { unknown } from './second.js'", "export const start=1")
+            with self.assertRaisesRegex(ValueError, 'missing exports'):
+                build.validate_modules(root)
+            source('first', "import { run } from './second.js'", "export const start=run")
+            build.validate_modules(root)
+            source('second', "import { start } from './first.js'", "export const run=start")
+            with self.assertRaises(graphlib.CycleError):
+                build.validate_modules(root)
+            source('second', "import { item } from '../private.js'", "export const run=item")
+            with self.assertRaisesRegex(ValueError, 'unexpected module'):
+                build.validate_modules(root)
+
+    def test_private_modules_load_without_dom_or_global_registration(self):
+        import json
+        exercise("""
+        for(const file of ['control-protocol','game-rules','theme-profiles','stage-themes',
+                           'arena','evolution','show-plan'])require('./'+file+'.js')
+        const before=new Set(Reflect.ownKeys(window))
+        for(const file of """ + json.dumps(catalog.MODULES) + """){
+          const api=await import('./'+file+'.js')
+          assert.ok(Object.keys(api).length,file)
+        }
+        assert.deepEqual(Reflect.ownKeys(window).filter(k=>!before.has(k)),[])
+        assert.equal(typeof document,'undefined')
+        """)
+
+    def test_private_modules_are_fingerprinted_individually(self):
+        import hashlib
+        import json
+        import re
+        import tempfile
+        from shutil import copyfile
+        spec = importlib.util.spec_from_file_location('build', ROOT/'scripts/build.py')
+        build = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(build)
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            for name in (*catalog.MODULES, 'app'):
+                copyfile(ROOT/(name+'.js'), folder/(name+'.js'))
+            entry = folder/'index.html'
+            entry.write_text('<script type="module" src="app.js"></script>', encoding='utf-8')
+            build.stamp_assets(folder, 'test')
+            html = entry.read_text(encoding='utf-8')
+            self.assertLess(html.index('type="importmap"'),html.index('type="module"'))
+            imports = json.loads(re.search(r'<script type="importmap">(.*?)</script>',html)[1])['imports']
+            self.assertEqual(set(imports), {'./'+name+'.js' for name in catalog.MODULES})
+            for path, target in imports.items():
+                digest = hashlib.sha256((folder/path).read_bytes()).hexdigest()[:12]
+                self.assertEqual(target, path+'?v=test&h='+digest)
 
     def test_capture_clock_handles_stale_deadlines_and_rechecks_at_fire(self):
         exercise("""
@@ -153,6 +220,7 @@ class RuntimeTests(unittest.TestCase):
         const requests=[deferred(),deferred()],released=[],messages=[]
         const device=i=>({released:false,async release(){released.push(i);this.released=true}})
         let n=0
+        const {StageDevices}=require('./device-panel.js')
         const lock=StageDevices.screenLock(()=>requests[n++].promise,m=>messages.push(m))
         const old=lock.enable()
         lock.release()

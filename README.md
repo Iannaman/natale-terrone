@@ -4,6 +4,10 @@ Il ramo di collaudo è `feature/regia-collaudo`. Il precedente ramo `feature/reg
 
 Il backup usa un elenco esplicito di impostazioni della serata. I campi temporanei della regia e gli identificativi della webcam e del microfono restano fuori dal file. Dopo l’importazione controlla gli ingressi sul PC che userai in sala.
 
+## Avvio della regia modulare
+
+Nel kit estratto usa `STAGEBRIO.cmd` e un browser Chrome o Edge aggiornato. Il server locale fornisce i moduli della regia anche senza Internet. Aprire direttamente `index.html` dal disco può impedire il caricamento dei moduli. Per lo sviluppo consulta la [guida ai moduli](SVILUPPO.md#aggiungere-un-modulo).
+
 ## Recuperare un video interrotto
 
 Dopo un arresto imprevisto, riapri la stessa serata sullo stesso PC con lo stesso profilo del browser. In **Regia → Album della serata → Video interrotti** trovi gli eventuali frammenti. Scaricali, prova ad aprirli e verifica l’audio. Puoi usare **Rimuovi solo i frammenti** per liberare lo spazio senza toccare le riprese complete.

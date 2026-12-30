@@ -1,5 +1,5 @@
 /* One mixer per event window. Level changes never request a microphone or a screen. */
-window.StageMixer=function({level,enabled,changed}){
+export const StageMixer=function({level,enabled,changed}){
  const defaults={fx:100,video:35,guest:65,mic:100,duck:18,fade:1200,effect:'fade',speed:550}
  const choices={duck:[0,10,18,35,60,100],fade:[0,500,1200,2500,5000],speed:[250,550,1000],effect:['cut','fade','wipe']}
  const channels={music:'Musica',fx:'Effetti',video:'Replay',guest:'Ospite',mic:'Mic · video'}

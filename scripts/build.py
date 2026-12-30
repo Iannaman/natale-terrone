@@ -1,5 +1,6 @@
 """Build the static site using an explicit list. Never package personal directories."""
 import argparse
+import graphlib
 import hashlib
 import json
 import re
@@ -14,7 +15,7 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'dist'
 sys.path.insert(0,str(ROOT / 'collaudo'))
-from runtime_catalog import FILES, ROOM_FILES, validate_order
+from runtime_catalog import FILES, MODULES, ROOM_FILES, SCRIPTS, validate_order
 
 
 class Page(HTMLParser):
@@ -29,7 +30,8 @@ class Page(HTMLParser):
     def handle_starttag(self, tag, attrs):
         info = dict(attrs)
         if tag == 'script' and 'src' in info:
-            if 'async' in info or 'defer' in info or info.get('type') == 'module':
+            entry = urlsplit(info['src']).path == 'app.js'
+            if 'async' in info or 'defer' in info or (info.get('type') == 'module') != entry:
                 raise ValueError('Unexpected script execution order')
             self.scripts.append(urlsplit(info['src']).path)
         if 'id' in info:
@@ -41,7 +43,7 @@ class Page(HTMLParser):
                 ref = urlsplit(info.get(attr) or '')
                 if ref.path and not ref.scheme and not ref.netloc and not (self.out / (ref.path.lstrip('/') or 'index.html')).is_file():
                     raise ValueError(f'Missing dependency {ref.path}')
-        self.inline = tag == 'script' and 'src' not in info
+        self.inline = tag == 'script' and 'src' not in info and info.get('type') != 'importmap'
 
     def handle_data(self, text):
         if self.inline and self.node:
@@ -73,6 +75,14 @@ def stamp_assets(out, version):
         source=page.read_text(encoding='utf-8')
         pattern=r"""((?:src|href)=["'])([^"']+\.(?:css|js))(\?[^"']*)?(?=["'])"""
         html=re.sub(pattern,lambda m:m[1]+versioned(m[2]).replace('&','&amp;'),source)
+        if page.name == 'index.html':
+            # Import maps fingerprint transitive dependencies without rewriting JS.
+            imports = {'./'+name+'.js': versioned('./'+name+'.js') for name in MODULES}
+            data = json.dumps({'imports': imports}, separators=(',', ':'))
+            entry = '<script type="module"'
+            if html.count(entry) != 1 or 'type="importmap"' in html:
+                raise ValueError('Expected one application entry and no manual import map')
+            html = html.replace(entry, f'<script type="importmap">{data}</script>\n'+entry)
         page.write_text(html,encoding='utf-8',newline='')
 
 
@@ -131,6 +141,34 @@ def validate_catalogues(out, node):
         """], cwd=out, check=True)
 
 
+def validate_modules(out):
+    """Check the small named-import dialect even on Windows kits without Node."""
+    names = ('app', *MODULES)
+    if len(set(names)) != len(names) or set(MODULES).intersection(SCRIPTS):
+        raise ValueError('Duplicate module in runtime catalogue')
+    sources = {n: (out/(n+'.js')).read_text(encoding='utf-8') for n in names}
+    exports = {n: set(re.findall(r'^export (?:const|(?:async )?function) ([\w$]+)', src, re.M))
+               for n, src in sources.items()}
+    graph = {n: set() for n in names}
+    for owner, source in sources.items():
+        for line in source.splitlines():
+            if not line.lstrip().startswith('import ') and not re.search(r'\bimport\s*\(', line):
+                continue
+            match = re.fullmatch(r"import \{ ([\w$, ]+) \} from '\./([a-z0-9-]+)\.js'", line)
+            if not match or match[2] not in MODULES:
+                raise ValueError(f'{owner}: unexpected module import {line}')
+            dependency = match[2]
+            missing = {n.strip() for n in match[1].split(',')} - exports[dependency]
+            if missing:
+                raise ValueError(f'{owner}: {dependency} missing exports {sorted(missing)}')
+            graph[owner].add(dependency)
+    # A finite DAG in which only app has no incoming edge has no orphan subtrees.
+    list(graphlib.TopologicalSorter(graph).static_order())
+    unused = set(MODULES).difference(*graph.values())
+    if unused:
+        raise ValueError(f'Unreachable modules: {sorted(unused)}')
+
+
 def prepare(out, local, sala):
     node = shutil.which('node')
     if not node and not local:
@@ -153,6 +191,7 @@ def prepare(out, local, sala):
     if sala:
         for name in ROOM_FILES:
             shutil.copyfile(ROOT / 'collaudo' / name, out / name)
+    validate_modules(out)
     validate_catalogues(out, node)
     stamp_assets(out,version)
     for page in out.glob('*.html'):

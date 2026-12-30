@@ -303,8 +303,7 @@ class Games(unittest.TestCase):
 
     def test_duplicate_move_remove_preserves_occurrence_and_cursor(self):
         self.assertTrue(js("""
-        require('./passage.js')
-        require('./plan-panel.js')
+        const {PlanPanel}=require('./plan-panel.js')
         const s=P.fresh(P.setup('neutral'))
         s.steps=[{key:'quiz',seconds:0},{key:'quiz',seconds:0},{key:'slides',seconds:0}]
         s.index=1
@@ -330,7 +329,7 @@ class Games(unittest.TestCase):
     def test_inactive_boards_reject_commands_and_do_not_leak_packets(self):
         self.assertTrue(js("""
         require('./village-music.js')
-        require('./board-session.js')
+        const {BoardSession}=require('./board-session.js')
         let engine='',updates=0
         const show=P.fresh(P.setup('neutral'))
         const b=BoardSession.create({show,bridge:{ready:()=>true},panels:new Map(),

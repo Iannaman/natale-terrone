@@ -1,5 +1,6 @@
+import { StageGames, StageThemes } from './runtime-services.js'
 /* One directory of the existing controls. The search box never owns event data. */
-window.DirectorUI=(()=>{
+export const DirectorUI=(()=>{
  const $=id=>document.getElementById(id)
  const sections={
   desk:'Regia',studio:'Regia',guest:'Regia separata',settings:'Impostazioni',devices:'Dispositivi',intervals:'Foto e video',slides:'Slideshow',

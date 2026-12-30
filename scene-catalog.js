@@ -1,5 +1,8 @@
+import { StageGames, StagePlan, StageProtocol } from './runtime-services.js'
+import { Passage } from './passage.js'
+
 /* Each window has its own cue. Only explicit actions go through the shared show desk. */
-window.SceneCatalog=(()=>{
+export const SceneCatalog=(()=>{
  const icons={
   welcome:'M12 2l2.8 6.6 7.2.6-5.5 4.8 1.7 7-6.2-3.8L5.8 21l1.7-7L2 9.2l7.2-.6Z',
   slides:'M3 5h18v14H3z M3 16l5-5 5 5 3-3 5 5 M16 9h1',

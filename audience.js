@@ -1,6 +1,7 @@
+import { StageEvolution, StageGames } from './runtime-services.js'
 /* Detached operator. The projection receives a public invite, fixed reaction labels
    or aggregate counts, never request text, moderation controls or operator tokens. */
-window.LiveAudience=function(box,api){
+export const LiveAudience=function(box,api){
  const doc=box.ownerDocument,button=box.querySelector('[data-audience]')
  const q=k=>box.querySelector('[data-live-'+k+']')
  const panel=q('panel'),open=q('open'),end=q('end'),invite=q('invite'),status=q('status')

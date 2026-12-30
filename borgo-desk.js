@@ -1,5 +1,6 @@
+import { StageVillage } from './runtime-services.js'
 /* Private DOM only. Keep the narrator's selections across desk redraws, never in the saved event. */
-window.VillageDesk=(()=>{
+export const VillageDesk=(()=>{
  const V=StageVillage
  const drafts=new WeakMap()
  const seatsFor=(live,count)=>(live?.onlineSeats||[]).slice().sort((a,b)=>a-b).slice(0,count)

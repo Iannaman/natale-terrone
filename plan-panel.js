@@ -1,6 +1,9 @@
+import { StagePlan } from './runtime-services.js'
+import { Passage } from './passage.js'
+
 /* Edit by occurrence, not by scene ID. The show cursor stays attached to
    the same object until explicitly removed, even in a list of duplicates. */
-window.PlanPanel=(()=>{
+export const PlanPanel=(()=>{
  const P=StagePlan,label=Passage.label
  const edits=Object.freeze(['add','duplicate','up','down','remove'])
  function edit(s,selected,id,value){
