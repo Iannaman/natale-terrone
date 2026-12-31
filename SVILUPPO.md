@@ -225,7 +225,7 @@ Le funzioni `createRoundController` e `createRemoteDirector` ricevono il catalog
 
 Per il collaudo accelerato esegui `python -m unittest discover -s tests -p test_runtime.py -v`. Per isolare un errore puoi eseguire anche i due scenari con `node tests/draw_endurance.cjs` e `node tests/session_endurance.cjs`.
 
-Per confrontare i profili a 30 e 60 fps su Chromium, il ramo `feature/regia-collaudo` riconosce `[durata]` nel messaggio del commit. Il flusso di prova estrae due kit isolati ed esegue per ciascuno una serata da 30 minuti con dispositivi simulati, senza pubblicare artefatti. La prova in sala si esegue con `NOTTE.cmd` sul portatile di riferimento.
+Per confrontare i profili a 24, 30 e 60 fps su Chromium, il ramo `feature/regia-collaudo` riconosce `[durata]` nel messaggio del commit. Il flusso estrae una copia del kit per ciascun profilo ed esegue una serata da 30 minuti con dispositivi simulati. Il log riporta consumo di memoria dei processi Chromium, tempi e frequenza degli effetti. I dati dei runner virtuali servono al confronto tra esecuzioni. Il collaudo include 20 avvii puliti e la suite Live Guest del kit, senza pubblicare artefatti. La prova in sala si esegue con `NOTTE.cmd` sul portatile di riferimento.
 
 ### Proprietà delle risorse
 

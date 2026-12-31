@@ -525,7 +525,7 @@ class DevicesCases:
     def test_p0_desk_page_exit_releases_updates_and_observers(self):
         p=self.p
         p.add_init_script("""(()=>{
-          const intervals=new Map(),observers=new Set()
+          const intervals=new Map(),observers=new Map()
           const start=window.setInterval,stop=window.clearInterval
           window.setInterval=(fn,ms,...args)=>{
             const id=start(fn,ms,...args)
@@ -535,11 +535,21 @@ class DevicesCases:
           window.clearInterval=id=>{intervals.delete(id);stop(id)}
           for(const key of ['MutationObserver','ResizeObserver']){
             window[key]=class extends window[key]{
-              observe(...args){super.observe(...args);observers.add(this)}
+              observe(target,...args){
+                super.observe(target,...args)
+                // Playwright watches the Document for replacement. Track every
+                // element subscription, including those outside the desk.
+                if(target.nodeType===Node.DOCUMENT_NODE)return
+                if(!observers.has(this))observers.set(this,new Set())
+                observers.get(this).add(target)
+              }
               disconnect(){super.disconnect();observers.delete(this)}
             }
           }
-          window.sessionCounts=()=>[[...intervals.values()].sort((a,b)=>a-b),observers.size]
+          window.sessionCounts=()=>[
+            [...intervals.values()].sort((a,b)=>a-b),
+            [...observers.values()].flatMap(targets=>[...targets].map(t=>t.id||t.nodeName)).sort()
+          ]
         })()""")
         p.reload()
         p.wait_for_function("document.documentElement.dataset.stage==='ready'", timeout=30000)
@@ -554,9 +564,10 @@ class DevicesCases:
           return [before,restored,sessionCounts()]
         }""")
         self.assertTrue(before[0])
-        self.assertGreater(before[1],0)
+        for target in ('desk','taking','result','snow','applausePanel'):
+            self.assertIn(target,before[1])
         self.assertEqual(restored,before)
-        self.assertEqual(closed,[[],0])
+        self.assertEqual(closed,[[],[]])
 
     def test_p0_desk_cached_projection_preserves_eight_hour_deadline(self):
         p=self.p

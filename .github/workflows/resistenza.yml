@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fps: [30, 60]
+        fps: [24, 30, 60]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -30,12 +30,49 @@ jobs:
       - name: Prepara il kit isolato e Chromium
         run: |
           python scripts/kit.py
-          python -m pip install -r tests/requirements.txt
+          python -m pip install -r collaudo/requirements.txt
           python -m playwright install --with-deps chromium
           python -m zipfile -e StageBrio-11.8-Beta1-Collaudo.zip "$RUNNER_TEMP/kit"
-      - name: Simula trenta minuti con video, regia separata e ospite
+      - name: Verifica venti avvii in profili puliti
+        if: matrix.fps == 30
         run: |
           cd "$RUNNER_TEMP/kit"
-          mkdir risultati
-          python serata.py risultati 1800 ${{ matrix.fps }} --headless
-          cat risultati/sessione.json
+          mkdir avvii
+          python verifica.py avvii --avvii
+          cat avvii/avvii.csv
+      - name: Prova Live Guest dal kit estratto
+        if: matrix.fps == 24
+        run: |
+          cd "$RUNNER_TEMP/kit"
+          mkdir ospite
+          python verifica.py ospite --guest
+      - name: Individua il browser installato da Playwright
+        run: |
+          cd "$RUNNER_TEMP/kit"
+          python - <<'PY' >> "$GITHUB_ENV"
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as pw:
+              browser=Path(pw.chromium.executable_path).resolve(strict=True)
+              print('TEST_CHROMIUM='+str(browser))
+          PY
+      - name: Simula trenta minuti con campionamento delle risorse
+        run: |
+          cd "$RUNNER_TEMP/kit"
+          python avvia.py --solo serata --minuti 30 --profilo ${{ matrix.fps }} --headless
+      - name: Riepiloga i tempi e la memoria dei processi Chromium
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/kit"
+          python - <<'PY'
+          from pathlib import Path
+          from rapporto import rows, values, med, perc, read
+          for out in Path('Risultati').glob('*'):
+              print(read(out/'serata.log'))
+              print(read(out/'sessione.json'))
+              scenes=rows(out/'scene.csv')
+              rss=values(rows(out/'risorse.csv'),'rss_browser_mib')
+              print('Campioni RSS',len(rss),'MiB mediani primo e ultimo minuto',med(rss[:30]),med(rss[-30:]))
+              print('Ritardo timer p95 in ms',perc(values(scenes,'ritardo_timer_ms'),.95))
+              print('FPS mediani degli effetti',med(values(scenes,'fps_effetti')))
+          PY
