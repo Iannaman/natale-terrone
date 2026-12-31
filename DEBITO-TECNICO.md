@@ -1,6 +1,6 @@
 # StageBrio · Architettura e debito tecnico della regia
 
-30 dicembre 2026 · Base 11.8 beta 1 · Ramo `feature/regia-collaudo`
+31 dicembre 2026 · Base 11.8 beta 1 · Ramo `feature/regia-collaudo`
 
 ## Interventi eseguiti
 
@@ -65,9 +65,9 @@ I test verificano che le pagine funzionino senza API globali, che le transizioni
 
 La proiezione separa countdown, automatismi, cornici, messaggi, microfono e cambio scena. Il sorteggio conserva la decisione sul vincitore e sulla fase. Effetti, applausometro, audio, risultato, foto di gruppo e festeggiamenti non possono estrarre un secondo nome durante il ripristino.
 
-Il proprietario di ogni risorsa registra il rilascio in `session-resources.js`. Il ritorno dalla cache del browser tiene conto del tempo trascorso. La chiusura di una ripresa interrompe le tracce temporanee. Una foto già acquisita o una registrazione completa proseguono il salvataggio con il registro esistente.
+Proiezione, sorteggio e regia usano `session-resources.js`. La finestra separata ha un proprio gruppo di risorse. Alla chiusura definitiva si fermano anche gli aggiornamenti di diagnostica, regia e scaletta. Il lettore gestisce i brani locali di scaletta e giochi e ne rilascia gli URL all’uscita. Il ritorno dalla cache del browser tiene conto del tempo trascorso. La chiusura di una ripresa interrompe le tracce temporanee. Una foto già acquisita o una registrazione completa proseguono il salvataggio con il registro esistente.
 
-I test di `test_runtime.py` simulano sei scadenze di otto ore, 10.000 acquisizioni del microfono e 2.000 sospensioni. Un secondo scenario alterna 1.440 riprese in otto ore virtuali e verifica che la conferma di salvataggio sopravviva alla chiusura dell’anteprima. Queste prove verificano i callback e il rilascio delle risorse. Per verificare deriva, temperature e uso della memoria sul portatile di sala si usa `NOTTE.cmd` per otto ore effettive.
+I test di `test_runtime.py` simulano sei scadenze di otto ore, 10.000 acquisizioni del microfono e 2.000 sospensioni. Un secondo scenario alterna 1.440 riprese in otto ore virtuali e verifica che la conferma di salvataggio sopravviva alla chiusura dell’anteprima. Il test del sorteggio ripete 1.104 partite da 2 a 24 partecipanti con e senza catena. Confronta gli estratti salvati prima e dopo gli effetti, anche quando occorre ritentare la scrittura. Per verificare deriva, temperature e uso della memoria sul portatile di sala si usa `NOTTE.cmd` per otto ore effettive.
 
 ## Limiti e manutenzione
 

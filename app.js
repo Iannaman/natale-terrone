@@ -5,7 +5,7 @@ import { loadStorage } from './runtime-services.js'
 const resources=createResources()
 
 async function launch(){
- StageBrio.start()
+ StageBrio.start(resources)
  document.documentElement.dataset.launch='started'
  const [
   services,{Nights},{StagePlan},{StageThemes},{StageParticipation},{PresentationControls},
@@ -42,10 +42,11 @@ async function launch(){
  PresentationControls.install()
  const lottery=await createDrawScene(night,()=>projection?.draw,operator,resources.child())
  projection=createProjection(night,lottery,operator,resources.child())
- director=createDirector(night,lottery,projection.desk)
+ director=createDirector(night,lottery,projection.desk,resources.child())
  bindEventSession(night,lottery,projection.events,director.events,resources)
  bindPageLifetime(resources,{
   suspend(){
+   director.projection.suspendPlan()
    participation.arena.pause()
    lottery.suspend()
    projection.suspend()

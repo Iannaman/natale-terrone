@@ -522,6 +522,42 @@ class DevicesCases:
         p.click('#manualDraw')
         p.wait_for_function("async ()=>(await (await import('./event-store.js')).Nights.list())[0]?.game?.order.length===1")
 
+    def test_p0_desk_page_exit_releases_updates_and_observers(self):
+        p=self.p
+        p.add_init_script("""(()=>{
+          const intervals=new Map(),observers=new Set()
+          const start=window.setInterval,stop=window.clearInterval
+          window.setInterval=(fn,ms,...args)=>{
+            const id=start(fn,ms,...args)
+            intervals.set(id,ms)
+            return id
+          }
+          window.clearInterval=id=>{intervals.delete(id);stop(id)}
+          for(const key of ['MutationObserver','ResizeObserver']){
+            window[key]=class extends window[key]{
+              observe(...args){super.observe(...args);observers.add(this)}
+              disconnect(){super.disconnect();observers.delete(this)}
+            }
+          }
+          window.sessionCounts=()=>[[...intervals.values()].sort((a,b)=>a-b),observers.size]
+        })()""")
+        p.reload()
+        p.wait_for_function("document.documentElement.dataset.stage==='ready'", timeout=30000)
+        before,restored,closed=p.evaluate("""()=>{
+          const before=sessionCounts()
+          for(let n=0;n<10;n++){
+            window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}))
+            window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))
+          }
+          const restored=sessionCounts()
+          window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:false}))
+          return [before,restored,sessionCounts()]
+        }""")
+        self.assertTrue(before[0])
+        self.assertGreater(before[1],0)
+        self.assertEqual(restored,before)
+        self.assertEqual(closed,[[],0])
+
     def test_p0_desk_cached_projection_preserves_eight_hour_deadline(self):
         p=self.p
         p.click('#slidesOpen')

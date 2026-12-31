@@ -2,7 +2,7 @@ import { EventTitle } from './title.js'
 import { Gingerbread } from './gingerbread.js'
 // One logo per event. Placement coordinates describe the available travel,
 // so the mark stays inside the frame when its aspect ratio changes.
-export const createLogoEditor= ({eventName, yearSuffix, cookie, changed}) => {
+export const createLogoEditor= ({eventName, yearSuffix, cookie, changed, resources}) => {
   const $ = id => document.getElementById(id)
   const dialog = $('logoEditor'), preview = $('logoPreview'), overlay = $('projectionLogo')
   const labels = {
@@ -141,10 +141,12 @@ export const createLogoEditor= ({eventName, yearSuffix, cookie, changed}) => {
     project()
     if(dialog.open){samples.clear();update()}
   }
-  window.addEventListener('resize',()=>project())
-  new ResizeObserver(()=>{
+  resources.listen(window,'resize',()=>project())
+  const resize=new ResizeObserver(()=>{
     if(!baseKey(target)&&!$('take').hidden&&!$('take').classList.contains('printed'))project()
-  }).observe($('taking'))
+  })
+  resize.observe($('taking'))
+  resources.defer(()=>resize.disconnect())
   function painter(key,bottom){
     const art=mark,p=state.places[key],t=titlePlacement(key,title)
     const embedded=t.mode==='auto'&&((key==='slides'&&$('slideOrb').checked)||(key==='hall'&&!$('movieOrb').hidden))

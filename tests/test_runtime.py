@@ -620,3 +620,8 @@ class RuntimeTests(unittest.TestCase):
         assert.deepEqual(errors,[])
         assert.equal(resources.size,0)
         """)
+
+    def test_draw_endurance_retries_and_winner_stability(self):
+        result = subprocess.run(['node', 'tests/draw_endurance.cjs'], cwd=ROOT, timeout=35,
+                                capture_output=True, encoding='utf-8')
+        self.assertEqual(result.returncode, 0, result.stderr)

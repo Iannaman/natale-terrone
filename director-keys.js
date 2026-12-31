@@ -88,7 +88,6 @@ export function createDirectorKeys(night,lottery,stage,host){
   else if(live&&e.view!==window&&['+','-','='].includes(k))fn=()=>stage.scenes.resizeOrb(k==='-'?-1:1)
   if(fn){e.preventDefault();e.stopImmediatePropagation();fn()}
  }
- window.addEventListener('keydown',shortcuts,true)
 
  return Object.freeze({
   shortcuts

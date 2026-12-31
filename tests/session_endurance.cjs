@@ -133,4 +133,6 @@ async function run(){
  resources.dispose()
  console.log({hours:now/3600000,cycles,videos,photos,cancels,late,closed,streams,released,peaks,urls:urls.size,liveTimers:timers.size,errors})
 }
-run().catch(e=>{console.error(e,errors);process.exitCode=1})
+// An unfinished save must fail even when there are no native timers left.
+process.exitCode=1
+run().then(()=>{process.exitCode=0},e=>console.error(e,errors))

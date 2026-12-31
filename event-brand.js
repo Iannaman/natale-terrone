@@ -15,6 +15,7 @@ export async function createEventBrand(night,host){
   return Gingerbread.art(withYear?name+yearSuffix():name)
  }
  const branding=createLogoEditor({
+  resources:host.resources,
   eventName:()=>eventName,yearSuffix,
   changed:()=>{showBrand();night.nt.dirty();night.nt.flush().catch(()=>{})},
   cookie:(name,auto)=>{
@@ -95,7 +96,7 @@ export async function createEventBrand(night,host){
   const maxWidth=Math.max(innerWidth*.36,innerWidth-2*margin)
   h.style.fontSize=Math.min(innerHeight*.094,innerWidth*.1,maxWidth*98/length)+'px'
  }
- window.addEventListener('resize',fitEventName)
+ host.resources.listen(window,'resize',fitEventName)
 
  return Object.freeze({
   branding, cookieArt, renameEvent, showBrand, suffix, yearSuffix,

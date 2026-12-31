@@ -10,7 +10,7 @@ import { Passage } from './passage.js'
 import { TournamentPanel } from './tournament-panel.js'
 
 /* Private controls live in the detached desk. Only public text enters showScreen. */
-export const createShowDesk=(session,bridge)=>{
+export const createShowDesk=(session,resources,bridge)=>{
  const label=Passage.label
  const P=StagePlan,screen=document.getElementById('showScreen')
  const s=session.row.show,panels=new Map()
@@ -327,9 +327,7 @@ export const createShowDesk=(session,bridge)=>{
   s.history.forEach((item,i)=>make(history,'p',(i+1)+'. '+item.prompt+' · '+(StageGames.get(item.kind).judged?(item.choices[item.judge]||'Parità'):item.answers.map((a,j)=>names[j]+' '+(a===null?'—':'ABC'[a])).join(' / '))))
  }
  function suspend(){if(!current&&!changeTimer.active)return;off()}
- window.addEventListener('pagehide',suspend)
- document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()})
- setInterval(tick,250)
+ resources.interval(tick,250)
  function lockedGame(k){
   return current===k||openRound()&&s.round.kind===k||boards.locked(k)
  }

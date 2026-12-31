@@ -3,7 +3,7 @@ export const StageBrio=(()=>{
  let root,notice,build,startTimer
  const version='11.8-beta.1'
  const label=version.replace('-beta.',' Beta ')
- function start(){
+ function start(resources){
   root=document.documentElement
   notice=document.getElementById('boot')
   build=root.dataset.build||'source'
@@ -13,19 +13,19 @@ export const StageBrio=(()=>{
    el.title='Build '+build
   }
   root.dataset.stage='loading'
-  startTimer=setTimeout(()=>{
+  startTimer=resources.timeout(()=>{
    notice.hidden=false
    notice.textContent='StageBrio · Avvio lento. Se il problema persiste, chiudi le altre schede di StageBrio e ricarica.'
   },8000)
-  addEventListener('error',()=>errors++)
-  addEventListener('unhandledrejection',()=>errors++)
-  document.addEventListener('visibilitychange',()=>previous=now())
-  setInterval(sample,1000)
+  resources.listen(window,'error',()=>errors++)
+  resources.listen(window,'unhandledrejection',()=>errors++)
+  resources.listen(document,'visibilitychange',()=>previous=now())
+  resources.interval(sample,1000)
  }
  const now=()=>performance.now()
  let ready=null, slow=0, peak=0, previous=now(), errors=0
  function finish(ok){
-  clearTimeout(startTimer)
+  startTimer?.()
   ready=Math.round(now())
   root.dataset.stage=ok?'ready':'error'
   notice.hidden=ok

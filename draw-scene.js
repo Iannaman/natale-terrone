@@ -25,6 +25,7 @@ export async function createDrawScene(night,projection,operator,resources){
  const configKey='torroni-preferenze'
  try{const v=JSON.parse(night.nt.memory.getItem(configKey));if(v&&typeof v==='object'&&!Array.isArray(v))pref=v}catch{}
  const identity=await createEventBrand(night,Object.freeze({
+  resources,
   get phase(){return phase}
  }))
 

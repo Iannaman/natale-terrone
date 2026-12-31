@@ -20,11 +20,11 @@ import { createDirectorStatus } from './director-status.js'
 import { createDirectorKeys } from './director-keys.js'
 
 // The local and detached desks share one operator session.
-export function createDirector(night,lottery,stage){
+export function createDirector(night,lottery,stage,resources){
  let guest=null,showDesk
  // La finestra separata controlla la stessa sessione. Nessuna seconda acquisizione.
  const root=document.documentElement,desk=$('desk'),board=desk.querySelector('.console')
- let remote=null,remoteBoard=null,manualHide=false
+ let remote=null,remoteBoard=null,remoteScope=null,manualHide=false
  const crowd=stage.camera.createCrowd()
  const festival=stage.scenes.createFestival({
   crowd,choose,localDesk:desk,
@@ -97,6 +97,8 @@ export function createDirector(night,lottery,stage){
  }
  function endDirector(win){
   if(remote!==win)return
+  remoteScope?.dispose()
+  remoteScope=null
   remoteBoard?.audience?.close()
   remoteBoard?.stopPhone?.()
   showDesk?.unbind(remoteBoard)
@@ -137,6 +139,8 @@ export function createDirector(night,lottery,stage){
   const win=window.open('','_blank','popup,width=1020,height=820')
   if(!win){board.querySelector('[data-status]').textContent='Consenti i popup e riprova.';return}
   remote=win
+  remoteScope=resources.child()
+  remoteScope.listen(win,'pagehide',()=>endDirector(win),{once:true})
   document.documentElement.classList.add('separateDirector')
   const doc=win.document;doc.documentElement.lang='it';doc.title='StageBrio '+StageBrio.label+' · Regia · '+lottery.identity.eventName
   const style=doc.createElement('style');style.textContent=$('deskStyle').textContent;doc.head.append(style)
@@ -160,12 +164,11 @@ export function createDirector(night,lottery,stage){
   remoteBoard.querySelector('[data-act=pop]').remove();remoteBoard.querySelectorAll('[data-local]').forEach(el=>el.remove())
   remoteBoard.querySelector('[data-tip]').textContent='Le regolazioni rapide agiscono sulla proiezione. Per le altre opzioni, torna alla finestra principale e premi / dopo aver chiuso la regia separata.'
   remoteBoard.querySelector('[data-status]').textContent=''
-  wireDesk(remoteBoard);win.addEventListener('keydown',keyBindings.shortcuts,true)
+  wireDesk(remoteBoard);remoteScope.listen(win,'keydown',keyBindings.shortcuts,true)
   remoteBoard.querySelector('[data-guest-open]').setAttribute('aria-expanded','false')
   guest=LiveGuest.attach(remoteBoard,{available:guestUnavailable,changed:guestChanged,mixer:lottery.backingPlayer.mixer,cameraStream:opts=>stage.devices.guestCamera(opts),
    orb:()=>$(stage.state.inHall?'orbPane':'crystal'),webcam:()=>stage.devices.cameraChoice()})
    if(withGuest)guest.show()
-  win.addEventListener('pagehide',()=>endDirector(win),{once:true})
   desk.close();hideCommands(true);monitor.refreshDesk(remoteBoard)
  }
  const optionsPanel=createDirectorSettings(night,lottery,stage,Object.freeze({
@@ -196,11 +199,11 @@ export function createDirector(night,lottery,stage){
  blackout.style.cssText='position:fixed;inset:0;z-index:2147483647;background:black;cursor:none;max-width:none;max-height:none;width:100%;height:100%;margin:0;border:none;padding:0'
  document.body.append(blackout)
  // When the countdown closes the local desk, keep the curtain over the show.
- new MutationObserver(()=>{
+ resources.observe(()=>{
   if(lottery.backingPlayer.mixer.black&&!desk.open&&blackout.parentElement===desk){
    document.body.append(blackout);blackout.showPopover?.()
   }
- }).observe(desk,{attributes:true,attributeFilter:['open']})
+ },[desk,{attributes:true,attributeFilter:['open']}])
  blackout.ondblclick=()=>{if(lottery.backingPlayer.mixer.black&&!remoteBoard)emergency('black')}
  function redrawStudio(){
   board.syncStudio?.()
@@ -323,7 +326,7 @@ export function createDirector(night,lottery,stage){
   stage.scenes.setPass(step)
   passPlayer.load(step)
  }
- showDesk=createShowDesk(night.nt,{
+ showDesk=createShowDesk(night.nt,resources,{
   song(file,id='arenaAudio'){
    const node=lottery.backingPlayer.localAudio(file)
    node.id=id;node.hidden=true
@@ -430,7 +433,7 @@ export function createDirector(night,lottery,stage){
   box.querySelector('[data-capacity]').onclick=stage.media.checkStorage
   box.querySelector('[data-report]').onclick=()=>downloadTemp(new Blob([JSON.stringify({...StageBrio.metrics(),...monitor.diagnostics()},null,2)],{type:'application/json'}),'StageBrio-diagnostica.json')
   DirectorUI.bind(box,{...optionsPanel.navigation,refresh:()=>monitor.refreshDesk(box)})
-  if(box===board)desk.querySelector('.close').addEventListener('click',()=>box.closeOptions(false))
+  if(box===board)resources.listen(desk.querySelector('.close'),'click',()=>box.closeOptions(false))
 
   const choose=box.querySelector('[data-act=folder]'),host=box.ownerDocument.defaultView
   const input=box.querySelector('[data-reel-files]')
@@ -490,8 +493,8 @@ export function createDirector(night,lottery,stage){
   }
  }
  wireDesk(board)
- document.addEventListener('visibilitychange',()=>remoteBoard?.audience?.changed())
- setInterval(()=>{
+ resources.listen(document,'visibilitychange',()=>remoteBoard?.audience?.changed())
+ resources.interval(()=>{
   festival.tick()
   if(remote?.closed)endDirector(remote)
   if(remoteBoard&&!remote.document.hidden)monitor.refreshDesk(remoteBoard)
@@ -508,8 +511,13 @@ export function createDirector(night,lottery,stage){
   get remoteBoard(){return remoteBoard},
   get showDesk(){return showDesk}
  }))
+ resources.listen(window,'keydown',keyBindings.shortcuts,true)
  function leave(){
-  festival.disarm();guest?.stop();remote?.close()
+  festival.disarm()
+  const win=remote
+  if(win){
+   try{endDirector(win)}finally{win.close()}
+  }
  }
 
  // The projection can request an action without knowing which window is open.
