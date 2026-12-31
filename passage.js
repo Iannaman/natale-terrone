@@ -62,7 +62,7 @@ export const Passage=(()=>{
 })()
 
 // Playback for one passage. Global backing music has a separate lifetime.
-export const PassagePlayer=(mixer,dispose)=>{
+export const PassagePlayer=({localAudio,disposeAudio})=>{
  let player=null,notice=''
  function play(){
   const audio=player
@@ -72,14 +72,13 @@ export const PassagePlayer=(mixer,dispose)=>{
   })
  }
  function load(step){
-  if(player)dispose(player)
+  if(player)disposeAudio(player)
   player=null;notice=''
   if(step?.music!=='file')return
   const file=Passage.track(step)
   if(!file){notice='Sottofondo assente. Ricollega il brano in Modifica ordine e durate.';return}
-  player=new Audio(URL.createObjectURL(file))
+  player=localAudio(file)
   player.loop=true
-  mixer.link(player,'music',1,false,true)
   play()
  }
  return {load,toggle(){if(player)player.paused?play():player.pause()},

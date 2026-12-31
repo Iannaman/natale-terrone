@@ -72,6 +72,8 @@ export const CrowdRecorder=function({resources,MovieRecorder,getVideo,getAudio,c
     done(){writing--}
    })
    t.recorder=recording.recorder
+   // Stop the encoder before its tracks even on a direct session shutdown.
+   scope.defer(()=>{if(!t.closed&&current===t)finish()})
    t.timeout();t.started=true;writing++;layout()
   }catch(e){
    failure(t,t.stream?'Registrazione non disponibile. Il gioco continua.':explain(e)+' Il gioco continua senza ripresa.')

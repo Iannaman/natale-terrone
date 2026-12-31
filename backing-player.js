@@ -73,13 +73,35 @@ export function createBackingPlayer(night,operator,host){
    info.textContent=waitingGesture?'Premi Riproduci per avviare il sottofondo.':'Controlla il file o scegli un altro brano.'
   })
  }
+ // Passage and game music share the same mixer channel and owner. Closing
+ // the event must also release a song if the scene never sends its stop.
+ const songs=new WeakMap()
+ function localAudio(file){
+  if(host.resources.closed)throw new DOMException('Sessione chiusa','AbortError')
+  const src=host.resources.url(file)
+  let audio
+  try{
+   audio=new Audio(src)
+   mixer.link(audio,'music',1,false,true)
+  }catch(error){
+   if(audio)mixer.forget(audio)
+   host.resources.revoke(src)
+   throw error
+  }
+  songs.set(audio,host.resources.defer(()=>releaseAudio(audio,src)))
+  return audio
+ }
+ function releaseAudio(el,src){
+  try{el.pause();mixer.forget(el);el.removeAttribute('src');el.load()}
+  finally{if(src.startsWith('blob:'))host.resources.revoke(src)}
+ }
+ function disposeAudio(el){
+  const release=songs.get(el)
+  if(release)release()
+  else releaseAudio(el,el.src)
+ }
  // Commit a replacement only after the new decoder has started successfully.
  let fadeTimer,finishFade,candidate,trackName=''
- function disposeAudio(el){
-  const src=el.src
-  el.pause();mixer.forget(el);el.removeAttribute('src');el.load()
-  if(src.startsWith('blob:'))host.resources.revoke(src)
- }
  function settleMusic(){
   clearInterval(fadeTimer)
   const finish=finishFade;finishFade=null;finish?.()
@@ -141,7 +163,7 @@ export function createBackingPlayer(night,operator,host){
   mixer.dispose()
  })
  return Object.freeze({
-  chooseBacking, disposeAudio, mix, mixer, pauseBacking, playback,
+  chooseBacking, localAudio, disposeAudio, mix, mixer, pauseBacking, playback,
   setBacking,
   get candidate(){return candidate},
   get trackName(){return trackName},

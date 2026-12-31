@@ -567,3 +567,56 @@ class RuntimeTests(unittest.TestCase):
         result = subprocess.run(['node', 'tests/session_endurance.cjs'], cwd=ROOT, timeout=20,
                                 capture_output=True, encoding='utf-8')
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_passage_and_game_audio_share_one_lifetime(self):
+        exercise("""
+        const {createResources}=require('./session-resources.js')
+        const {createBackingPlayer}=require('./backing-player.js')
+        const {Passage,PassagePlayer}=require('./passage.js')
+        const errors=[],released=[],resources=createResources(e=>errors.push(e))
+        global.document=new EventTarget()
+        document.getElementById=()=>({value:50})
+        let last,requests=0,broken=false
+        URL.createObjectURL=()=>'blob:'+ ++requests
+        URL.revokeObjectURL=url=>released.push(url)
+        global.Audio=class extends EventTarget{
+          constructor(src=''){
+            super()
+            if(broken)throw Error('decoder')
+            last=this;this.src=src;this.paused=true;this.loads=0
+          }
+          play(){this.paused=false;return Promise.resolve()}
+          pause(){this.paused=true}
+          removeAttribute(key){assert.equal(key,'src');this.src=''}
+          load(){this.loads++}
+        }
+        const player=createBackingPlayer({nt:{}},()=>null,{defaultSong:'test.mp3',resources,on:true})
+        const pass=PassagePlayer(player),baseline=resources.size
+        Passage.track=step=>step.file
+        for(let i=0;i<1000;i++){
+          pass.load({music:'file',file:{}})
+          const song=last
+          assert.equal(song.paused,false)
+          assert.equal(song.volume,.5)
+          pass.toggle()
+          assert.equal(song.paused,true)
+          pass.load(null)
+          player.disposeAudio(song)
+          assert.deepEqual([song.src,song.loads],['',1])
+          assert.equal(resources.size,baseline)
+        }
+        broken=true
+        assert.throws(()=>player.localAudio({}),/decoder/)
+        assert.equal(resources.size,baseline)
+        broken=false
+        const game=player.localAudio({})
+        await game.play()
+        resources.dispose()
+        player.disposeAudio(game)
+        assert.deepEqual([game.paused,game.src,game.loads],[true,'',1])
+        assert.throws(()=>player.localAudio({}),{name:'AbortError'})
+        assert.equal(requests,1002)
+        assert.deepEqual(released,Array.from({length:requests},(_,i)=>'blob:'+(i+1)))
+        assert.deepEqual(errors,[])
+        assert.equal(resources.size,0)
+        """)

@@ -1,9 +1,11 @@
 import { StageInputs } from './av-session.js'
 import { CrowdRecorder } from './crowd-record.js'
 import { Gingerbread } from './gingerbread.js'
+import { createResources } from './session-resources.js'
 
 /* Local, opt-in capture check. No album, event data, filenames or handles in reports. */
 export function SalaMedia({MovieRecorder,CaptureRecovery}){
+ const resources=createResources()
  const original=Gingerbread.original
  const $=id=>document.getElementById(id)
  let message='',problem='',clip,extension,photo
@@ -13,7 +15,7 @@ export function SalaMedia({MovieRecorder,CaptureRecovery}){
   ended:()=>{problem='Ingresso scollegato durante la prova.'}
  })
  const rec=CrowdRecorder({
-  MovieRecorder,
+  resources,MovieRecorder,
   getVideo:()=>inputs.get({video:true},true),
   getAudio:()=>null,
   compose:t=>t.stream,
@@ -21,6 +23,8 @@ export function SalaMedia({MovieRecorder,CaptureRecovery}){
   explain:inputs.describe,
   warn:text=>{problem=text}
  })
+ resources.defer(inputs.close)
+ resources.defer(rec.reset)
  function check(){
   if(problem)throw Error(problem)
  }
@@ -28,6 +32,10 @@ export function SalaMedia({MovieRecorder,CaptureRecovery}){
   await inputs.start()
   if(!inputs.active)throw Error(message)
   const stream=await inputs.get({video:true,audio:true},true)
+  if(resources.closed){
+   stream.getTracks().forEach(t=>t.stop())
+   throw new DOMException('Annullato','AbortError')
+  }
   rec.setMode('background')
   rec.start('sala')
   return stream
@@ -47,10 +55,6 @@ export function SalaMedia({MovieRecorder,CaptureRecovery}){
    photo=new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.95))
   }
   if(i===49&&(!rec.recording||!$('crowdVideo')?.videoWidth))throw Error('Video centrale non disponibile.')
- }
- function close(){
-  rec.reset()
-  inputs.close()
  }
  async function verify(dir,valid,report){
   const prefix='StageBrio-Prova-'+crypto.randomUUID()
@@ -107,5 +111,5 @@ export function SalaMedia({MovieRecorder,CaptureRecovery}){
    return file
   })
  }
- return {start,step,close,verify}
+ return {start,step,close:resources.dispose,verify}
 }

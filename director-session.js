@@ -318,17 +318,16 @@ export function createDirector(night,lottery,stage){
   }
  }
 
- const passPlayer=PassagePlayer(lottery.backingPlayer.mixer,lottery.backingPlayer.disposeAudio)
+ const passPlayer=PassagePlayer(lottery.backingPlayer)
  function switchPass(step){
   stage.scenes.setPass(step)
   passPlayer.load(step)
  }
  showDesk=createShowDesk(night.nt,{
   song(file,id='arenaAudio'){
-   const node=new Audio(URL.createObjectURL(file))
+   const node=lottery.backingPlayer.localAudio(file)
    node.id=id;node.hidden=true
    document.body.append(node)
-   lottery.backingPlayer.mixer.link(node,'music',1,false,true)
    return node
   },
   dispose(node){lottery.backingPlayer.disposeAudio(node);node.remove()},
