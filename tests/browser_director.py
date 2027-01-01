@@ -685,6 +685,38 @@ class DirectorCases:
         self.assertIn('torta',p.inner_text('#showScreen h2'))
         r.close()
 
+    def test_p0_desk_detached_unreadable_stylesheet(self):
+        p=self.p
+        p.on('popup',lambda desk:desk.on('pageerror',lambda e:self.errors.append(str(e))))
+        p.click('#deskHome')
+        # Only the desk sheet is unreadable. The guest rules must still be copied.
+        p.evaluate("""() => {
+          const sheet=document.getElementById('regiaCSS').sheet
+          Object.defineProperty(sheet,'cssRules',{get(){
+            throw new DOMException('Cannot read stylesheet','SecurityError')
+          }})
+        }""")
+        with p.expect_popup() as popup:
+            p.click('#desk[open] [data-act=pop]')
+        desk=popup.value
+        desk.set_default_timeout(8000)
+        desk.wait_for_function("""() => document.head.querySelector('link[rel=stylesheet]')?.sheet != null""")
+        self.assertEqual(desk.locator('html').get_attribute('lang'),'it')
+        version=p.locator('[data-app-version]').first.text_content()
+        self.assertEqual(desk.title(),f"StageBrio {version} · Regia · {p.input_value('#eventSuffix')}")
+        self.assertEqual(desk.evaluate("""() => {
+          const source=id=>window.opener.document.getElementById(id)
+          const styles=document.head.querySelectorAll('style,link[rel=stylesheet]')
+          const guest=Array.from(source('guestCSS').sheet.cssRules,rule=>rule.cssText).join('\\n')
+          return {
+            count:styles.length,
+            desk:styles[0].textContent===source('deskStyle').textContent,
+            fallback:styles[1].href===source('regiaCSS').href,
+            guest:styles[2].textContent===guest && guest.length>0
+          }
+        }"""),dict(count=3,desk=True,fallback=True,guest=True))
+        desk.close()
+
     def test_p0_desk_reopen_detached_slideshow_quiet_shortcut(self):
         p=self.p
         p.click('#slidesOpen')
