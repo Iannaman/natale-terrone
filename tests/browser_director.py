@@ -685,6 +685,39 @@ class DirectorCases:
         self.assertIn('torta',p.inner_text('#showScreen h2'))
         r.close()
 
+    def test_p0_desk_detached_keeps_local_controls_in_original(self):
+        p=self.p
+        p.on('popup',lambda desk:desk.on('pageerror',lambda e:self.errors.append(str(e))))
+        p.click('#deskHome')
+        board=p.locator('#desk .console')
+        tip=board.locator('[data-tip]').text_content()
+        controls=board.evaluate_handle("""box=>{
+          const nodes=box.querySelectorAll('[data-act=pop],[data-local]')
+          return ()=>box.isConnected && Array.from(nodes).every(el=>box.contains(el))
+        }""")
+        self.assertGreater(board.locator('[data-local]').count(),0)
+        pop=board.locator('[data-act=pop]')
+        # Set the local notice in the click itself, after the last periodic refresh.
+        pop.evaluate("""button=>button.addEventListener('click',()=>{
+          button.closest('.console').querySelector('[data-status]').textContent='Avviso locale'
+        },{once:true})""")
+        with p.expect_popup() as popup:
+            pop.click()
+        remote=popup.value
+        remote.set_default_timeout(8000)
+        copy=remote.locator('.console')
+        copy.wait_for()
+        self.assertEqual(copy.locator('[data-act=pop],[data-local]').count(),0)
+        self.assertIn('finestra principale e premi /',copy.locator('[data-tip]').text_content())
+        self.assertEqual(copy.locator('[data-status]').text_content(),'')
+        self.assertEqual(board.locator('[data-tip]').text_content(),tip)
+        self.assertTrue(controls.evaluate("intact=>intact()"))
+        remote.close()
+        p.wait_for_function("!document.documentElement.classList.contains('separateDirector')")
+        p.keyboard.press('r')
+        pop.wait_for()
+        self.assertTrue(controls.evaluate("intact=>intact()"))
+
     def test_p0_desk_detached_unreadable_stylesheet(self):
         p=self.p
         p.on('popup',lambda desk:desk.on('pageerror',lambda e:self.errors.append(str(e))))
