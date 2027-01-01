@@ -43,6 +43,16 @@ function prepareDirectorDocument(doc,eventName){
  }
 }
 
+function copyDirectorBoard(doc,board){
+ const copy=doc.importNode(board,true)
+ doc.body.append(copy)
+ copy.querySelector('[data-act=pop]').remove()
+ copy.querySelectorAll('[data-local]').forEach(el=>el.remove())
+ copy.querySelector('[data-tip]').textContent='Le regolazioni rapide agiscono sulla proiezione. Per le altre opzioni, torna alla finestra principale e premi / dopo aver chiuso la regia separata.'
+ copy.querySelector('[data-status]').textContent=''
+ return copy
+}
+
 // The local and detached desks share one operator session.
 export function createDirector(night,lottery,stage,resources){
  let guest=null,showDesk
@@ -168,10 +178,7 @@ export function createDirector(night,lottery,stage,resources){
   document.documentElement.classList.add('separateDirector')
   const doc=win.document
   prepareDirectorDocument(doc,lottery.identity.eventName)
-  remoteBoard=doc.importNode(board,true);doc.body.append(remoteBoard)
-  remoteBoard.querySelector('[data-act=pop]').remove();remoteBoard.querySelectorAll('[data-local]').forEach(el=>el.remove())
-  remoteBoard.querySelector('[data-tip]').textContent='Le regolazioni rapide agiscono sulla proiezione. Per le altre opzioni, torna alla finestra principale e premi / dopo aver chiuso la regia separata.'
-  remoteBoard.querySelector('[data-status]').textContent=''
+  remoteBoard=copyDirectorBoard(doc,board)
   wireDesk(remoteBoard);remoteScope.listen(win,'keydown',keyBindings.shortcuts,true)
   remoteBoard.querySelector('[data-guest-open]').setAttribute('aria-expanded','false')
   guest=LiveGuest.attach(remoteBoard,{available:guestUnavailable,changed:guestChanged,mixer:lottery.backingPlayer.mixer,cameraStream:opts=>stage.devices.guestCamera(opts),
