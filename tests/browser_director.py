@@ -685,6 +685,48 @@ class DirectorCases:
         self.assertIn('torta',p.inner_text('#showScreen h2'))
         r.close()
 
+    def test_p0_desk_reopen_detached_slideshow_quiet_shortcut(self):
+        p=self.p
+        p.click('#slidesOpen')
+        p.click('#runSlides')
+        # Keep the original node so a reload cannot satisfy a later visibility check.
+        slides=p.wait_for_selector('#slidesView')
+        p.on('popup',lambda desk:desk.on('pageerror',lambda e:self.errors.append(str(e))))
+
+        def detach():
+            p.keyboard.press('r')
+            with p.expect_popup() as popup:
+                p.click('#desk[open] [data-act=pop]')
+            desk=popup.value
+            desk.set_default_timeout(8000)
+            desk.locator('[data-quiet][aria-pressed=false]').wait_for()
+            self.assertTrue(slides.is_visible())
+            return desk
+
+        def close(desk):
+            desk.close()
+            p.wait_for_function("!document.documentElement.classList.contains('separateDirector')")
+            self.assertTrue(slides.is_visible())
+
+        # Catch even a brief return to the start screen between Playwright actions.
+        interruptions=slides.evaluate_handle("""view=>{
+          let changes=0
+          const observer=new MutationObserver(records=>{changes+=records.length})
+          observer.observe(view,{attributeFilter:['hidden']})
+          return ()=>{observer.disconnect();return changes}
+        }""")
+        desk=detach()
+        for cycle in range(1,4):
+            close(desk)
+            desk=detach()
+            for expected in ('true','false'):
+                desk.keyboard.press('Alt+u')
+                self.assertEqual(desk.get_attribute('[data-quiet]','aria-pressed'),expected,
+                                 f'Riapertura {cycle}, silenzio atteso {expected}')
+                self.assertTrue(slides.is_visible())
+        close(desk)
+        self.assertEqual(interruptions.evaluate('read=>read()'),0)
+
     def test_p0_desk_hotkey_plain_photo(self):
         p=self.p
         r=self.show_desk()
