@@ -13,6 +13,7 @@ Le guide versionate qui sostituiscono le copie esterne. Per approfondire usa [DE
 
 ## Un intervento alla volta
 
+- All’inizio di ogni compito consiglia un livello di sforzo e motivalo in una frase. Se proponi un passo successivo, indica anche lo sforzo consigliato per quel passo.
 - Prima del codice presenta il piano previsto da [AI_RULES.md](AI_RULES.md). Parti dal test più piccolo che osserva il comportamento interessato.
 - Durante le iterazioni esegui le prove mirate. In caso di errore leggi prima la singola traccia e il diff pertinente. Estendi l’analisi solo se serve.
 - Prima di consolidare esegui le verifiche richieste dal tipo di modifica. Controlla il diff completo dei file interessati e pubblica solo quanto autorizzato.

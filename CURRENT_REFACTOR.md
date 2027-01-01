@@ -1,31 +1,30 @@
 # StageBrio · Stato del refactor
 
-`feature/regia-collaudo` · Base funzionale verificata [29202b96](https://github.com/Iannaman/natale-terrone/commit/29202b968301abdcec5668a5829507cd5d2677c9) · 1 gennaio 2027
+`feature/regia-collaudo` · Base verificata prima dell’estrazione [178b65ed](https://github.com/Iannaman/natale-terrone/commit/178b65ed510e4bfb6817dba0de2d8b2e3f34c497) · 1 gennaio 2027
 
 ## Obiettivo e stato
 
 Ridurre l’accoppiamento fra finestra separata, comandi e interfaccia mantenendo la proiezione continua. Vedi [P0 della roadmap](ROADMAP.md) e [confini](ARCHITECTURE_MAP.md).
 
-- **Completato** — sessioni di proiezione e sorteggio separate, gestione comune delle risorse e test di riapertura della regia. Le guide operative sono nel repository.
-- **In corso** — fase di isolamento della regia separata. Nessuna modifica applicativa in questo aggiornamento.
-- **Da fare** — separare la preparazione del documento dal resto di `detach`.
+- **Completato** — sessioni di proiezione e sorteggio separate, gestione comune delle risorse e prove di riapertura e stili. In [director-session.js](director-session.js) la funzione privata `prepareDirectorDocument(doc,eventName)` prepara lingua, titolo e stili.
+- **In corso** — isolamento progressivo della regia separata. Apertura, ciclo di vita, copia dei controlli e collegamenti restano in `detach`.
+- **Da fare** — separare la preparazione della copia dei controlli dai collegamenti alla sessione.
 
-## Evidenze sulla base funzionale
+## Evidenze e limiti
 
-- [Test di riapertura](tests/browser_director.py) · `test_p0_desk_reopen_detached_slideshow_quiet_shortcut`. Tre chiusure e riaperture, nodo `#slidesView` originale visibile e nessuna mutazione di `hidden`. A ogni ciclo due `Alt+U` riportano `[data-quiet]` da `aria-pressed=false` a `true` e poi a `false`. Nessun errore JavaScript rilevato nelle finestre. Il volume reale resta da provare.
-- [Regressione](https://github.com/Iannaman/natale-terrone/actions/runs/53196477351) · 282 test coperti, 280 su Linux e i due CMD nativi su Windows. Superati i 39 test `test_p0_desk_`. Le ripetizioni su Chromium ed Edge non si sommano al totale.
-- [Durata](https://github.com/Iannaman/natale-terrone/actions/runs/53196477325) · 20 avvii e tre sessioni di 30 minuti con dispositivi simulati, profili 24/30/60 fps. Restano aperti il confronto della memoria a cicli equivalenti e le otto ore sul portatile con `NOTTE.cmd`.
+- [Regressione prima dell’estrazione](https://github.com/Iannaman/natale-terrone/actions/runs/53210596662) · 283 test coperti, 281 su Linux e due CMD nativi su Windows. Superati i 40 test `test_p0_desk_`. Verificare su Actions anche il commit che contiene l’estrazione prima di proseguire.
+- [Prove della regia](tests/browser_director.py) · `test_p0_desk_detached_unreadable_stylesheet` simula un errore di accesso a `regiaCSS`. Controlla lingua, titolo, ordine, collegamento al foglio originale e copia di `guestCSS`. `test_p0_desk_reopen_detached_slideshow_quiet_shortcut` verifica tre riaperture, continuità dello Slideshow e doppio `Alt+U`. Il volume reale resta da provare.
+- Dopo l’estrazione, confronto locale con la base su 16 combinazioni di fogli simulati leggibili, mancanti, vuoti o bloccati. Stesso risultato in tutti i casi. Superati sintassi, build con Sala, 52 test locali e generazione del kit.
+- [Durata precedente](https://github.com/Iannaman/natale-terrone/actions/runs/53196477325) · 20 avvii e tre sessioni di 30 minuti con dispositivi simulati, profili 24/30/60 fps. Restano aperti il confronto della memoria a cicli equivalenti e le otto ore sul portatile con `NOTTE.cmd`.
 
 ## Prossimo intervento unico
 
-In [director-session.js](director-session.js) estrarre in una funzione privata solo la preparazione di `win.document` dentro `detach`, da lingua e titolo fino alla copia degli stili. Fermarsi prima di `doc.importNode`.
-
-Preservare `deskStyle`, l’ordine `regiaCSS` e `guestCSS` e il ricorso a `link` se le regole non sono leggibili. Lasciare intatti apertura, gestione del popup bloccato, `remoteScope`, collegamenti ai comandi, `endDirector`, esportazioni e catalogo.
+In `director-session.js` isolare in una funzione privata la copia dei controlli di `detach`, da `doc.importNode(board,true)` fino all’azzeramento di `[data-status]`. Fermarsi prima di `wireDesk`. Sforzo consigliato **medio** per il rischio di esporre comandi locali nella finestra separata.
 
 ## Rischi e criteri di chiusura
 
-Il test `test_live_desk_resync_without_destroying_board` in [tests/test_pubblico.py](tests/test_pubblico.py) blocca un secondo download dei CSS. Manca una prova mirata del percorso con `cssRules` inaccessibili. Verificare quel caso prima e dopo l’estrazione. Se il comportamento iniziale è incerto, fermarsi e caratterizzarlo separatamente.
+Prima di estrarre verificare che la copia escluda `[data-act=pop]` e `[data-local]`, che istruzioni e stato siano corretti e che la console originale resti intatta. Se manca copertura diretta, caratterizzare prima il comportamento.
 
-- [ ] Diff applicativo limitato alla funzione privata e alla sua chiamata. Stessi titolo, lingua, ordine e origine degli stili.
-- [ ] Riapertura, scorciatoie e regia Live senza secondo download verificate prima e dopo.
+- [ ] Preservati ordine di inserimento, riferimenti alla console, `remoteScope`, `endDirector`, scorciatoie e gestione dell’ospite.
+- [ ] Superati `test_p0_desk_settings_detached_private`, prove di riapertura e stili e `test_live_desk_resync_without_destroying_board` in [tests/test_pubblico.py](tests/test_pubblico.py).
 - [ ] Build, regressione e kit superati secondo [AI_RULES.md](AI_RULES.md). Registrati revisione, risultati e limiti residui.
