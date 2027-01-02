@@ -18,7 +18,8 @@ Ordine di lavoro per il ramo di prova. Il dettaglio del prossimo intervento è i
 ## P1 · Affidabilità per una serata intera
 
 - [x] Confrontare la crescita del renderer con heap JavaScript, documenti, nodi e listener a 30 fps con configurazione fissa.
-- **In corso** — Isolare la ripresa nello Slideshow e verificare l’aumento di circa 160 nodi per ciclo con e senza video.
+- [x] Confrontare lo Slideshow con e senza riprese in ordine inverso. La sola ripresa non riproduce i 160 nodi per ciclo della serata completa.
+- **In corso** — Confrontare la memoria dei renderer nelle riprese con e senza logo. Tenere separata la verifica dei nodi durante i cambi di scena e del metodo di rilevazione.
 - Caratterizzare e correggere separatamente i 20 fps osservati sul profilo 24.
 - Provare rilascio delle copie video verificate, disconnessione del telefono e ripristino di webcam e microfono.
 - Definire con l’operatore come riprendere le partite Live dopo la perdita della stanza. Stabilire prima quali dati privati conservare, chi li legge e quando cancellarli.
