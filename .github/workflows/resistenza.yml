@@ -76,3 +76,14 @@ jobs:
               print('Ritardo timer p95 in ms',perc(values(scenes,'ritardo_timer_ms'),.95))
               print('FPS mediani degli effetti',med(values(scenes,'fps_effetti')))
           PY
+      - name: Conserva i campioni della simulazione per profilo
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: campioni-serata-${{ matrix.fps }}fps-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/kit/Risultati/*/risorse.csv
+            ${{ runner.temp }}/kit/Risultati/*/scene.csv
+            ${{ runner.temp }}/kit/Risultati/*/sessione.json
+          if-no-files-found: error
+          retention-days: 14
