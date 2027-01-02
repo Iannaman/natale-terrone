@@ -95,3 +95,36 @@ jobs:
             ${{ runner.temp }}/kit/Risultati/*/sessione.json
           if-no-files-found: error
           retention-days: 14
+
+  slideshow:
+    if: contains(github.event.head_commit.message, '[durata]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 42
+    strategy:
+      fail-fast: false
+      matrix:
+        primo: [video, controllo]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Prepara la stessa build Sala e Chromium
+        run: |
+          python scripts/build.py --sala
+          python -m pip install -r tests/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Confronta sullo stesso runner due Slideshow da 15 minuti a 30 fps
+        run: python tests/slideshow_probe.py "${{ matrix.primo }}" "$RUNNER_TEMP/slideshow"
+      - name: Conserva solo i contatori del confronto
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: slideshow-prima-${{ matrix.primo }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/slideshow/controllo.csv
+            ${{ runner.temp }}/slideshow/video.csv
+          if-no-files-found: error
+          retention-days: 14
