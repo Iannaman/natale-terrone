@@ -135,6 +135,11 @@ export function createDirector(night,lottery,stage,resources){
   lottery.backingPlayer.mix()
   if(remoteBoard&&!remote.closed)monitor.refreshDesk(remoteBoard)
  }
+ function createDirectorScope(win){
+  const scope=resources.child()
+  scope.listen(win,'pagehide',()=>endDirector(win),{once:true})
+  return scope
+ }
  function endDirector(win){
   if(remote!==win)return
   remoteScope?.dispose()
@@ -190,8 +195,7 @@ export function createDirector(night,lottery,stage,resources){
   const win=openDirectorWindow(board)
   if(!win)return
   remote=win
-  remoteScope=resources.child()
-  remoteScope.listen(win,'pagehide',()=>endDirector(win),{once:true})
+  remoteScope=createDirectorScope(win)
   document.documentElement.classList.add('separateDirector')
   const doc=win.document
   prepareDirectorDocument(doc,lottery.identity.eventName)
