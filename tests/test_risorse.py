@@ -91,3 +91,45 @@ class ReportTests(unittest.TestCase):
             with self.subTest(data=data):
                 self.detail.write_text(data)
                 self.assertFalse(rapporto.genera(self.out))
+
+    def test_renderer_legacy_fixed_run_and_new_report(self):
+        session = self.out/'sessione.json'
+        scene = self.out/'scene.csv'
+        session.write_text('{"completato":true,"video":1,"cicli":1,"effetto":1,"formato_ospite":"orb"}')
+        scene.write_text('timestamp,scena\n1,Slideshow\n')
+        self.assertTrue(rapporto.genera(self.out))
+        self.assertNotIn('Heap JS', (self.out/'Rapporto.html').read_text(encoding='utf-8'))
+        session.write_text('{"completato":true,"video":1,"cicli":1,"contatori_renderer":true}')
+        self.assertFalse(rapporto.genera(self.out))
+        scene.write_text('timestamp,scena,JSHeapUsedSize,JSHeapTotalSize,Documents,Nodes,JSEventListeners\n'
+                         '1,Slideshow,1048576,2097152,2,100,10\n2,Slideshow,3145728,4194304,2,104,12\n')
+        self.assertTrue(rapporto.genera(self.out))
+        html = (self.out/'Rapporto.html').read_text(encoding='utf-8')
+        self.assertIn('Heap JS', html)
+        self.assertIn('Slideshow</td><td>2</td><td>2,0</td><td>3,0</td><td>2,0</td>'
+                      '<td>102,0</td><td>11,0</td>', html)
+
+    def test_renderer_partial_or_invalid_sample_is_not_zero(self):
+        (self.out/'sessione.json').write_text('{"completato":true,"video":1,"cicli":1,"contatori_renderer":true}')
+        header = 'timestamp,scena,JSHeapUsedSize,JSHeapTotalSize,Documents,Nodes,JSEventListeners\n'
+        for data in ['', '2,Giostra,3,4,1,7', '2,Giostra,3,4,1,,5', '2,Giostra,3,4,1,7,-1',
+                     '2,Giostra,3,4,1,nan,5', '2,Giostra,6,4,1,7,5']:
+            with self.subTest(data=data):
+                (self.out/'scene.csv').write_text(header + ('1,Giostra,3,4,1,7,5\n'+data if data else ''))
+                self.assertFalse(rapporto.genera(self.out))
+
+
+class RendererTests(unittest.TestCase):
+    def test_only_requested_counters_in_stable_order(self):
+        from collaudo import renderer
+        result = {'metrics': [{'name': key, 'value': value} for key, value in [
+            ('Unknown', 'private'), ('Nodes', 11), ('JSHeapTotalSize', 10.0),
+            ('JSHeapUsedSize', 8), ('JSEventListeners', 0), ('Documents', 1)]]}
+        self.assertEqual(renderer.counters(result), (8, 10, 1, 11, 0))
+
+    def test_unavailable_or_malformed_counters(self):
+        from collaudo import renderer
+        for value in [None, -1, 2.5, True, 'private', float('nan'), float('inf')]:
+            with self.subTest(value=value):
+                self.assertEqual(renderer.counters({'metrics':[{'name':'Nodes','value':value}]}), ('',)*5)
+        self.assertEqual(renderer.counters({}), ('',)*5)

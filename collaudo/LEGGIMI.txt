@@ -474,6 +474,9 @@ In Risultati trovi una cartella distinta per data e ora. Contiene
                    unknown indica un tipo non leggibile o non riconosciuto.
                    La somma include pagine condivise anche più volte.
   scene.csv        Frequenze, pause e ritardi della pagina durante la serata.
+                   Solo nella prova fissa a 30 fps si aggiungono heap JS
+                   usato e allocato (byte), documenti, nodi DOM e listener.
+                   Un dato mancante rende incompleto il confronto.
   esiti.json       Fasi e configurazione del PC.
   sessione.json    Versione del browser, GPU rilevata, cicli e numero di video.
   *.log            Dettaglio delle fasi eseguite. Può includere percorsi locali.

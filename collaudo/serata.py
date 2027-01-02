@@ -8,7 +8,8 @@ from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error as PlaywrightError, sync_playwright
+import renderer
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / 'tests'))
@@ -69,10 +70,17 @@ def run(out, seconds, real, fps, headless):
             p.goto(base, wait_until='domcontentloaded')
             p.wait_for_function("document.documentElement.dataset.stage==='ready'",timeout=30000)
             p.wait_for_selector('#join')
+            metrics=None
+            if fixed and fps==30:
+                metrics=ctx.new_cdp_session(p)
+                metrics.send('Performance.enable')
             w=csv.writer(file)
             w.writerow(['timestamp','scena','fps_pagina','pausa_frame_ms','ritardo_timer_ms','nascosta_volte',
-                        'nascosta','larghezza','altezza','video_x','video_y','limite','fps_effetti','scala_percento'])
+                        'nascosta','larghezza','altezza','video_x','video_y','limite','fps_effetti','scala_percento',
+                        *(renderer.FIELDS if metrics else ())])
             output={'browser':b.version,'fps':fps,'reale':real,'durata_s':seconds,'cicli':0,'video':0,'ospiti':0}
+            if metrics:
+                output['contatori_renderer']=True
             if fixed:
                 output.update(effetto=1,formato_ospite='orb')
             try:
@@ -87,7 +95,16 @@ def run(out, seconds, real, fps, headless):
             save()
             print('Browser',b.version,' | ',output.get('gpu'),flush=True)
             def sample(data):
-                w.writerow([round(time.time(),3),*data]);file.flush()
+                stamp=round(time.time(),3)
+                counters=()
+                if metrics:
+                    try:
+                        response=metrics.send('Performance.getMetrics')
+                    except PlaywrightError:
+                        response={}
+                    counters=renderer.counters(response)
+                w.writerow([stamp,*data,*counters])
+                file.flush()
             p.expose_function('ntSample',sample)
             p.evaluate(PROBE)
             helper=BrowserTests()

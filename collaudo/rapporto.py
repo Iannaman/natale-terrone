@@ -4,6 +4,11 @@ from html import escape
 from itertools import groupby
 from pathlib import Path
 
+if __package__:
+    from . import renderer
+else:
+    import renderer
+
 def read(f):
     return f.read_text(encoding='utf-8',errors='replace') if f.exists() else ''
 def obj(f):
@@ -119,6 +124,10 @@ def genera(out):
     fps=values(samples,'fps_effetti')
     timers=values(samples,'ritardo_timer_ms')
     rss=values(soak,'rss_browser_mib')
+    measured=info.get('contatori_renderer') is True
+    if measured and not renderer.complete(samples):
+        failed.append('Contatori della proiezione mancanti o incoerenti in scene.csv.')
+        measured=False
     breakdown=[]
     if (out/'processi.csv').is_file():
         try:
@@ -181,11 +190,21 @@ def genera(out):
     if 'serata' in logs:
         parts.append('<h2>Serata simulata</h2><p>'+str(state.get('minuti'))+' min previsti · '+str(target)+' fps · '+('webcam e microfono reali' if state.get('reale') else 'periferiche simulate')+' · '+('senza finestra' if state.get('headless') else 'con finestra')+'</p>')
         dat=[]
+        counters=[]
         for scene in ['Albero','Slideshow','Video','Giostra','Live Guest','Sbusto']:
             sub=[r for r in samples if r.get('scena')==scene]
+            if measured and sub:
+                used,total,documents,nodes,listeners=[med(values(sub,k)) for k in renderer.FIELDS]
+                counters.append([scene,len(sub),fmt(used/1048576),fmt(total/1048576),
+                                 fmt(documents),fmt(nodes),fmt(listeners)])
             dat.append([scene,len(sub),fmt(med(values(sub,'fps_pagina'))),fmt(med(values(sub,'fps_effetti'))),fmt(perc(values(sub,'ritardo_timer_ms'),.95)),fmt(perc(values(sub,'pausa_frame_ms'),1))])
         parts.append(table(['Scena','Campioni','FPS pagina¹','FPS effetti¹','Ritardo P95 ms','Pausa max ms'],dat))
         parts.append('<p><small>¹ Mediane. FPS pagina misura le callback di animazione, FPS effetti la frequenza indicata dalla regia per la Giostra. Il ritardo è il massimo scostamento del timer da 100 ms in ogni finestra di circa 2 s. P95 indica il 95° percentile. Le pause includono i cambi scena.</small></p>')
+        if counters:
+            parts.append('<h2>Contatori della proiezione · mediane per scena</h2>')
+            parts.append(table(['Scena','Campioni','Heap JS usato MiB','Heap JS allocato MiB',
+                                'Documenti','Nodi DOM','Listener JS'],counters))
+            parts.append('<p><small>Sessione Chromium collegata alla proiezione. Alcuni contatori possono includere altre pagine dello stesso processo. La memoria JS è già compresa nella memoria del browser. Nessuna pulizia forzata.</small></p>')
         parts.append('<h2>Risorse durante la simulazione</h2>')
         dat=[]
         for k,label in [('cpu_pc','CPU PC %'),('cpu_core_max','Core più occupato %'),('ram_pc','RAM PC %'),('cpu_browser','CPU browser %'),('rss_browser_mib','RAM browser aggregata MiB'),('gpu_browser','GPU browser %')]:
