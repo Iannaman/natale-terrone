@@ -140,13 +140,16 @@ export function createDirector(night,lottery,stage,resources){
   scope.listen(win,'pagehide',()=>endDirector(win),{once:true})
   return scope
  }
+ function disconnectDirectorServices(box){
+  box?.audience?.close()
+  box?.stopPhone?.()
+  showDesk?.unbind(box)
+ }
  function endDirector(win){
   if(remote!==win)return
   remoteScope?.dispose()
   remoteScope=null
-  remoteBoard?.audience?.close()
-  remoteBoard?.stopPhone?.()
-  showDesk?.unbind(remoteBoard)
+  disconnectDirectorServices(remoteBoard)
   stage.scenes.cancel()
   const old=guest
   guest=remote=remoteBoard=null
