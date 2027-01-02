@@ -1,5 +1,6 @@
 """Esegue le prove in processi isolati con un controllore esterno al browser."""
 import argparse
+from contextlib import nullcontext
 import csv
 import datetime
 import json
@@ -54,7 +55,11 @@ def terminate(process):
 
 def fase(name,cmd,limit,out,w,csvfile,monitor):
     print('\n>>>',name,'|',datetime.datetime.now().strftime('%H:%M:%S'),flush=True)
-    with (out/(name+'.log')).open('wb') as log:
+    details=(out/'processi.csv').open('w',newline='',encoding='utf-8') if name=='serata' else nullcontext()
+    with details as detail, (out/(name+'.log')).open('wb') as log:
+        if detail:
+            processes=csv.writer(detail)
+            processes.writerow(['timestamp','indice','tipo','rss_bytes'])
         proc=subprocess.Popen([sys.executable,'-u',*cmd],cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,
               env=dict(os.environ,PYTHONUTF8='1',PYTHONIOENCODING='utf-8',PYTHONDONTWRITEBYTECODE='1'))
         t=time.monotonic()
@@ -67,7 +72,11 @@ def fase(name,cmd,limit,out,w,csvfile,monitor):
                     pass
                 dt=time.monotonic()-t
                 sample=monitor.sample(proc.pid)
-                w.writerow([round(time.time(),3),name,round(dt,2),*sample])
+                stamp=round(time.time(),3)
+                w.writerow([stamp,name,round(dt,2),*sample])
+                if detail:
+                    processes.writerows((stamp,*row) for row in monitor.processes)
+                    detail.flush()
                 csvfile.flush()
                 if dt>=show:
                     show=dt+15

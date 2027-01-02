@@ -60,10 +60,32 @@ class GPU:
             self.dll.PdhCloseQuery(self.q)
             self.q=c.c_void_p()
 
+def process_type(process):
+    """Solo etichette note. Gli argomenti non escono da questa funzione."""
+    try:
+        args=process.cmdline()
+    except psutil.Error:
+        return 'unknown'
+    if not args:
+        return 'unknown'
+    kind=next((v[7:] for v in args if v.startswith('--type=')),None)
+    if kind is None:
+        return 'browser'
+    if kind=='utility':
+        service=next((v.split('=',1)[1] for v in args if v.startswith('--utility-sub-type=')),None)
+        return {'audio.mojom.AudioService':'audio',
+                'video_capture.mojom.VideoCaptureService':'video-capture',
+                'network.mojom.NetworkService':'network',
+                'storage.mojom.StorageService':'storage'}.get(service,'utility')
+    return kind if kind in ('renderer','gpu-process','zygote','broker','gpu-broker') else 'unknown'
+
 class Monitor:
     def __init__(self):
         self.gpu=GPU()
         self.prev={}
+        self.identities={}
+        self.serial=0
+        self.processes=[]
         self.time=time.monotonic()
         psutil.cpu_percent()
         psutil.cpu_percent(percpu=True)
@@ -72,7 +94,8 @@ class Monitor:
         host=psutil.cpu_percent()
         cores=psutil.cpu_percent(percpu=True)
         ram=psutil.virtual_memory()
-        rss=0
+        identities={}
+        self.processes=[]
         data={}
         now=time.monotonic()
         try:
@@ -84,10 +107,21 @@ class Monitor:
                 if p.name().lower().removesuffix('.exe') not in ('msedge','chrome','chromium','chrome-headless-shell','headless_shell'):
                     continue
                 times=p.cpu_times()
-                data[(p.pid,p.create_time())]=times.user+times.system
-                rss+=p.memory_info().rss
+                key=(p.pid,p.create_time())
+                rss=p.memory_info().rss
             except psutil.Error:
                 continue
+            if key in identities:
+                continue
+            if key not in self.identities:
+                self.serial+=1
+                identities[key]=(self.serial,process_type(p))
+            else:
+                identities[key]=self.identities[key]
+            data[key]=times.user+times.system
+            self.processes.append((*identities[key],rss))
+        self.identities=identities
+        rss=sum(size for _,_,size in self.processes)
         overlap=self.prev.keys() & data.keys()
         cpu=sum(max(0,data[k]-self.prev[k]) for k in overlap)*100/max(.001,now-self.time)/(psutil.cpu_count() or 1)
         self.time=now

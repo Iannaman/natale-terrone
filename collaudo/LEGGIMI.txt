@@ -468,6 +468,11 @@ In Risultati trovi una cartella distinta per data e ora. Contiene
   Diagnostica.zip  Solo il rapporto e i CSV disponibili. Puoi inviarlo
                    per analisi dopo averne controllato il contenuto.
   risorse.csv      CPU e RAM del PC, processo browser e GPU ogni 2 s circa.
+  processi.csv     RSS per processo Chromium durante la serata, in byte.
+                   Stesso timestamp di risorse.csv. Indice progressivo locale
+                   valido per osservazioni consecutive, senza PID o comandi.
+                   unknown indica un tipo non leggibile o non riconosciuto.
+                   La somma include pagine condivise anche più volte.
   scene.csv        Frequenze, pause e ritardi della pagina durante la serata.
   esiti.json       Fasi e configurazione del PC.
   sessione.json    Versione del browser, GPU rilevata, cicli e numero di video.

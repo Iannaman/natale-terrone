@@ -1,6 +1,7 @@
 """Rigenera il rapporto da dati completi o parziali anche senza Playwright."""
 import csv, json, statistics, re, sys, math, zipfile
 from html import escape
+from itertools import groupby
 from pathlib import Path
 
 def read(f):
@@ -31,6 +32,38 @@ def grafico(label,rows,key,top,color):
     peaks=[max(v[i:i+step],key=lambda t:t[1]) for i in range(0,len(v),step)]
     line=' '.join(f'{t/max(1,v[-1][0])*800:.1f},{100-100*y/high:.1f}' for t,y in peaks)
     return f'<section><b>{label}</b> <small>0 – {high:.0f}</small><svg viewBox="0 0 800 106" role="img" aria-label="{label}"><path stroke="#d4dfe8" d="M0 1H800M0 50H800M0 100H800"/><polyline fill="none" stroke="{color}" stroke-width="2" points="{line}"/></svg><small>Inizio · {v[-1][0]/60:.1f} minuti</small></section>'
+
+def memory_by_type(soak,path):
+    """Verifica i campioni in ordine e arrotonda solo dopo la somma in byte."""
+    totals={}
+    indices={}
+    with path.open(encoding='utf-8',newline='') as source:
+        groups=groupby(csv.DictReader(source),key=lambda r:r['timestamp'])
+        for sample in soak:
+            count=int(sample['processi_browser'])
+            if count==0 and not sample['rss_browser_mib']:
+                continue
+            stamp,group=next(groups)
+            seen=set()
+            sizes={}
+            for row in group:
+                kind=row['tipo']
+                index=int(row['indice'])
+                size=int(row['rss_bytes'])
+                if index in seen or index<1 or size<0 or not kind:
+                    raise ValueError
+                seen.add(index)
+                indices.setdefault(kind,set()).add(index)
+                sizes[kind]=sizes.get(kind,0)+size
+            if (stamp!=sample['timestamp'] or len(seen)!=count or
+                    round(sum(sizes.values())/1048576,1)!=float(sample['rss_browser_mib'])):
+                raise ValueError
+            for kind,size in sizes.items():
+                totals.setdefault(kind,[]).append(size/1048576)
+        if next(groups,None) is not None or not totals:
+            raise ValueError
+    return [[kind,len(v),len(indices[kind]),fmt(med(v)),fmt(perc(v,.95)),fmt(max(v))]
+            for kind,v in sorted(totals.items())]
 
 def genera(out):
     state=obj(out/'esiti.json')
@@ -86,6 +119,12 @@ def genera(out):
     fps=values(samples,'fps_effetti')
     timers=values(samples,'ritardo_timer_ms')
     rss=values(soak,'rss_browser_mib')
+    breakdown=[]
+    if (out/'processi.csv').is_file():
+        try:
+            breakdown=memory_by_type(soak,out/'processi.csv')
+        except (ValueError,TypeError,KeyError,StopIteration,csv.Error,OSError):
+            failed.append('Dettaglio RSS incompleto o incoerente con risorse.csv. Verifica processi.csv.')
     target=state.get('profilo',30)
     if 'serata' in logs:
         if not info.get('completato') or not info.get('cicli') or not info.get('video'):
@@ -153,6 +192,10 @@ def genera(out):
             v=values(soak,k)
             dat.append([label,len(v),fmt(med(v)),fmt(perc(v,.95)),fmt(perc(v,1))])
         parts.append(table(['Risorsa','Campioni','Mediana','P95','Picco'],dat))
+        if breakdown:
+            parts.append('<h2>Memoria residente per tipo di processo Chromium</h2>')
+            parts.append(table(['Tipo','Campioni attivi','Indici distinti','Mediana MiB','P95 MiB','Picco MiB'],breakdown))
+            parts.append('<p><small>Totali per tipo nei soli campioni in cui è presente. Ogni indice segue un processo osservato senza interruzioni. Conteggi e somme verificati a ogni campione. Le mediane non sono additive.</small></p>')
         for name,k,top,c in [('CPU del PC (%)','cpu_pc',100,'#1761a1'),('RAM del browser (MiB)','rss_browser_mib',None,'#0b8476'),('GPU del browser (%)','gpu_browser',100,'#884bae')]:
             parts.append(grafico(name,soak,k,top,c))
         parts.append('<p><small>Grafici per intervalli con conservazione dei picchi. RAM aggregata dei processi browser, con possibili pagine condivise conteggiate più volte. CPU browser sul totale dei processori logici, stima sui processi presenti in campioni consecutivi. GPU Windows relativa al motore più occupato attribuibile al browser di test. n/d indica misura assente.</small></p>')
@@ -254,7 +297,7 @@ def genera(out):
         parts.append('<details><summary>Dettaglio dei test funzionali</summary>'+table(['Prova','Esito'],cases)+'</details>')
     (out/'Rapporto.html').write_text(''.join(parts)+'</main></html>',encoding='utf-8')
     with zipfile.ZipFile(out/'Diagnostica.zip','w',zipfile.ZIP_DEFLATED) as z:
-        for name in ('Rapporto.html','risorse.csv','scene.csv','anomalie.jsonl','replica.json','avvii.csv','piano-test.json'):
+        for name in ('Rapporto.html','risorse.csv','processi.csv','scene.csv','anomalie.jsonl','replica.json','avvii.csv','piano-test.json'):
             if (out/name).is_file():
                 z.write(out/name,name)
     return not failed

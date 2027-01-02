@@ -19,7 +19,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fps: [24, 30, 60]
+        include:
+          - fps: 24
+          - fps: 30
+          - fps: 60
+          - fps: 30
+            variante: '-fisso'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -34,7 +39,7 @@ jobs:
           python -m playwright install --with-deps chromium
           python -m zipfile -e StageBrio-11.8-Beta1-Collaudo.zip "$RUNNER_TEMP/kit"
       - name: Verifica venti avvii in profili puliti
-        if: matrix.fps == 30
+        if: matrix.fps == 30 && matrix.variante != '-fisso'
         run: |
           cd "$RUNNER_TEMP/kit"
           mkdir avvii
@@ -57,6 +62,8 @@ jobs:
               print('TEST_CHROMIUM='+str(browser))
           PY
       - name: Simula trenta minuti con campionamento delle risorse
+        env:
+          STAGEBRIO_PROVA_FISSA: ${{ matrix.variante == '-fisso' && '1' || '0' }}
         run: |
           cd "$RUNNER_TEMP/kit"
           python avvia.py --solo serata --minuti 30 --profilo ${{ matrix.fps }} --headless
@@ -80,9 +87,10 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: campioni-serata-${{ matrix.fps }}fps-${{ github.run_attempt }}
+          name: campioni-serata-${{ matrix.fps }}fps${{ matrix.variante }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/kit/Risultati/*/risorse.csv
+            ${{ runner.temp }}/kit/Risultati/*/processi.csv
             ${{ runner.temp }}/kit/Risultati/*/scene.csv
             ${{ runner.temp }}/kit/Risultati/*/sessione.json
           if-no-files-found: error

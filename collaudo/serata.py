@@ -39,6 +39,7 @@ PROBE = r"""() => {
 }"""
 
 def run(out, seconds, real, fps, headless):
+    fixed=os.environ.get('STAGEBRIO_PROVA_FISSA')=='1'
     errors=[]
     def check():
         if errors:
@@ -72,6 +73,8 @@ def run(out, seconds, real, fps, headless):
             w.writerow(['timestamp','scena','fps_pagina','pausa_frame_ms','ritardo_timer_ms','nascosta_volte',
                         'nascosta','larghezza','altezza','video_x','video_y','limite','fps_effetti','scala_percento'])
             output={'browser':b.version,'fps':fps,'reale':real,'durata_s':seconds,'cicli':0,'video':0,'ospiti':0}
+            if fixed:
+                output.update(effetto=1,formato_ospite='orb')
             try:
                 info=b.new_browser_cdp_session().send('SystemInfo.getInfo')['gpu']
                 output['gpu']=[d.get('deviceString','') or d.get('vendorString','') for d in info['devices']]
@@ -95,11 +98,14 @@ def run(out, seconds, real, fps, headless):
             p.select_option('#logoAnchor','50,50')
             p.click('#logoApply')
             p.set_input_files('#filesPick',[ROOT/'dist'/'assets'/f for f in ('albero.png','villaggio.png','slitta.png')])
-            p.evaluate("""fps=>{
-             for(const [id,val] of Object.entries({fps,videoSec:1,duration:10,every:3})){
+            settings=dict(fps=fps,videoSec=1,duration=10,every=3)
+            if fixed:
+                settings.update(hallStyle=1,alarmStyle=1)
+            p.evaluate("""settings=>{
+             for(const [id,val] of Object.entries(settings)){
                const el=document.getElementById(id);el.value=val;el.dispatchEvent(new Event('change'))
              }
-            }""",fps)
+            }""",settings)
             if p.input_value('#fps')!=str(fps):
                 raise RuntimeError('Profilo grafico non applicato')
             start=time.monotonic()
@@ -155,13 +161,17 @@ def run(out, seconds, real, fps, headless):
                   new MutationObserver(update).observe(source,{childList:true,subtree:true,characterData:true})
                   update()
                 }""")
-                remote.click('[data-act="visual"]')
+                if not fixed:
+                    remote.click('[data-act="visual"]')
+                elif p.input_value('#liveStyle')!='1':
+                    raise RuntimeError('Effetto fisso della Giostra non applicato')
                 if not real:
                     print('Live Guest con webcam simulata',flush=True)
                     remote.click('[data-guest-open]')
                     remote.select_option('[data-lg=source]','camera')
                     helper.guest_pick(remote)
-                    remote.select_option('[data-lg=format]',('orb','wide','tall','pip','full')[output['cicli']%5])
+                    layout='orb' if fixed else ('orb','wide','tall','pip','full')[output['cicli']%5]
+                    remote.select_option('[data-lg=format]',layout)
                     helper.guest_air(remote)
                     dwell(24 if long else 5)
                     if not p.is_visible('[data-guest-output]'):
@@ -171,7 +181,10 @@ def run(out, seconds, real, fps, headless):
                     output['ospiti']+=1
                     save()
                 dwell(60 if long else 7)
-                remote.click('[data-act="visual"]')
+                if not fixed:
+                    remote.click('[data-act="visual"]')
+                elif p.input_value('#liveStyle')!='1':
+                    raise RuntimeError('Effetto fisso della Giostra non applicato')
                 dwell(60 if long else 6)
                 remote.click('[data-act="backTree"]')
                 p.locator('#slidesView').wait_for(state='hidden')
@@ -182,6 +195,8 @@ def run(out, seconds, real, fps, headless):
                 p.click('#slidesOpen')
                 p.click('#demoDance')
                 p.wait_for_selector('#timeUp:visible')
+                if fixed and p.input_value('#liveStyle')!='1':
+                    raise RuntimeError('Effetto fisso dello sbusto non applicato')
                 dwell(35 if long else 7)
                 home()
                 check()
