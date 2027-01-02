@@ -167,6 +167,17 @@ export function createDirector(night,lottery,stage,resources){
   if(btn.getAttribute('aria-expanded')!=='true')btn.click()
   DirectorUI.focus(remoteBoard.querySelector('[data-pair]'))
  }
+ function attachDirectorGuest(box){
+  box.querySelector('[data-guest-open]').setAttribute('aria-expanded','false')
+  return LiveGuest.attach(box,{
+   available:guestUnavailable,
+   changed:guestChanged,
+   mixer:lottery.backingPlayer.mixer,
+   cameraStream:opts=>stage.devices.guestCamera(opts),
+   orb:()=>$(stage.state.inHall?'orbPane':'crystal'),
+   webcam:()=>stage.devices.cameraChoice()
+  })
+ }
  function detach(withGuest=false){
   board.closeOptions?.(false)
   if(remote?.closed)endDirector(remote)
@@ -180,10 +191,8 @@ export function createDirector(night,lottery,stage,resources){
   prepareDirectorDocument(doc,lottery.identity.eventName)
   remoteBoard=copyDirectorBoard(doc,board)
   wireDesk(remoteBoard);remoteScope.listen(win,'keydown',keyBindings.shortcuts,true)
-  remoteBoard.querySelector('[data-guest-open]').setAttribute('aria-expanded','false')
-  guest=LiveGuest.attach(remoteBoard,{available:guestUnavailable,changed:guestChanged,mixer:lottery.backingPlayer.mixer,cameraStream:opts=>stage.devices.guestCamera(opts),
-   orb:()=>$(stage.state.inHall?'orbPane':'crystal'),webcam:()=>stage.devices.cameraChoice()})
-   if(withGuest)guest.show()
+  guest=attachDirectorGuest(remoteBoard)
+  if(withGuest)guest.show()
   desk.close();hideCommands(true);monitor.refreshDesk(remoteBoard)
  }
  const optionsPanel=createDirectorSettings(night,lottery,stage,Object.freeze({

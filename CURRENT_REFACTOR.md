@@ -1,28 +1,28 @@
 # StageBrio · Stato del refactor
 
-`feature/regia-collaudo` · Base verificata prima dell’estrazione [f17c4752](https://github.com/Iannaman/natale-terrone/commit/f17c4752557f4499e7e748aa7e56f3b05275c41f) · 2 gennaio 2027
+`feature/regia-collaudo` · Base verificata prima dell’estrazione [a3e1278e](https://github.com/Iannaman/natale-terrone/commit/a3e1278ea0f0ea20b7a6160be05cee3faeeead1c) · 2 gennaio 2027
 
 ## Obiettivo e stato
 
 Ridurre l’accoppiamento fra finestra separata, comandi e interfaccia mantenendo la proiezione continua. Vedi [P0 della roadmap](ROADMAP.md) e [confini](ARCHITECTURE_MAP.md).
 
-- **Completato** — in [director-session.js](director-session.js) `prepareDirectorDocument` prepara lingua, titolo e stili. `copyDirectorBoard(doc,board)` importa la console, la inserisce nella finestra, esclude i comandi locali e aggiorna istruzioni e stato. Restituisce la copia prima di `wireDesk`.
-- **In corso** — isolamento della regia separata. Apertura, ciclo di vita, collegamenti e attivazione dell’ospite restano in `detach`.
-- **Da fare** — isolare il collegamento di Live Guest alla console separata.
+- **Completato** — in [director-session.js](director-session.js) `prepareDirectorDocument` prepara il documento, `copyDirectorBoard` copia i controlli e `attachDirectorGuest` inizializza il pulsante e collega Live Guest alla copia.
+- **In corso** — isolamento della regia separata. In `detach` restano l’apertura della finestra, i collegamenti, l’assegnazione a `guest`, l’apertura condizionale con `withGuest` e la chiusura della console locale.
+- **Da fare** — caratterizzare il recupero quando il browser blocca la finestra separata prima di intervenire sul ciclo di vita.
 
 ## Evidenze e limiti
 
-- [Regressione della preparazione del documento](https://github.com/Iannaman/natale-terrone/actions/runs/53212519323) superata. [Regressione prima di estrarre la copia](https://github.com/Iannaman/natale-terrone/actions/runs/53215795402) · 284 test coperti, 282 su Linux e due CMD nativi su Windows. Superati i 41 test `test_p0_desk_`. Controllare anche la CI della revisione che introduce `copyDirectorBoard` prima di proseguire.
-- [Test della regia](tests/browser_director.py) · `test_p0_desk_detached_keeps_local_controls_in_original` verifica sulla copia l’assenza di `[data-act=pop]` e `[data-local]`, le istruzioni e lo stato vuoto. Controlla che i comandi originali restino nella console durante la separazione e dopo la riapertura locale. Restano coperte impostazioni, scorciatoie e gestione dei fogli di stile inaccessibili.
-- Dopo l’estrazione, otto confronti locali simulati prima di `wireDesk` hanno confermato lo stesso ordine delle operazioni. Superati sintassi, build con Sala, 52 test locali e generazione del kit.
+- [Regressione della copia dei controlli](https://github.com/Iannaman/natale-terrone/actions/runs/53217875919) superata. [Regressione prima di isolare Live Guest](https://github.com/Iannaman/natale-terrone/actions/runs/53220037527) · 285 test coperti, 283 su Linux e due CMD nativi su Windows. Superati i 42 test `test_p0_desk_`. Controllare anche la CI della revisione che introduce `attachDirectorGuest` prima di proseguire.
+- [Test della regia](tests/browser_director.py) · `test_p0_desk_guest_panel_only_opens_on_request` confronta separazione normale e apertura esplicita con ospite. Controlla stato del pulsante, visibilità del pannello, assenza di acquisizioni sulla pagina principale e continuità dello Slideshow. [Test dell’ospite](tests/browser_guest.py) · `test_guest_camera_and_director_close` verifica il rilascio della webcam simulata e il ritorno alla regia locale.
+- Prima e dopo l’estrazione, simulati entrambi i percorsi verificando ordine, mixer e lettura delle sorgenti al momento dell’uso. Dopo l’estrazione superati sintassi, build con Sala, 52 test locali e generazione del kit.
 - [Durata precedente](https://github.com/Iannaman/natale-terrone/actions/runs/53196477325) · 20 avvii e tre sessioni di 30 minuti con dispositivi simulati. Restano aperti volume reale, confronto della memoria a cicli equivalenti e otto ore sul portatile con `NOTTE.cmd`.
 
 ## Prossimo intervento unico
 
-In `director-session.js` estrarre in una funzione privata di `createDirector` solo la preparazione di `[data-guest-open]` e la chiamata a `LiveGuest.attach`. Lasciare in `detach` l’assegnazione a `guest`, la successiva apertura condizionale con `withGuest` e la chiusura della console locale. Sforzo consigliato **medio** per il rischio di aprire l’anteprima nel momento sbagliato.
+Aggiungere in `tests/browser_director.py` una prova di apertura bloccata e successivo tentativo riuscito durante lo Slideshow. Simulare una sola risposta nulla di `window.open` e ripristinare il comportamento reale. Sforzo consigliato **medio** per distinguere lo stato della console dal messaggio temporaneo.
 
 ## Rischi e criteri di chiusura
 
-- [ ] Verificare prima e dopo l’apertura normale e quella con ospite. Preservare l’ordine dei collegamenti e la lettura delle sorgenti audio e video al momento dell’uso.
-- [ ] Nessuna nuova acquisizione all’apertura normale. In chiusura la traccia della webcam termina e la proiezione continua. Verificare `test_guest_camera_and_director_close` in [tests/browser_guest.py](tests/browser_guest.py) e le prove di riapertura della regia.
-- [ ] Conservare `remoteScope`, `endDirector`, scorciatoie e configurazione del mixer. Verificare build, regressione e kit secondo [AI_RULES.md](AI_RULES.md).
+- [ ] Al primo tentativo la regia locale resta utilizzabile, senza classe `separateDirector` né interruzione della scena. Il monitor aggiorna `[data-status]` periodicamente, quindi evitare attese fisse.
+- [ ] Al secondo tentativo si apre una sola finestra. Verificare scorciatoie e ritorno alla console locale alla chiusura.
+- [ ] Lasciare invariato il codice applicativo. Verificare gruppo regia, regressione e kit secondo [AI_RULES.md](AI_RULES.md).
