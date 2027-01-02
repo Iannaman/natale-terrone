@@ -773,6 +773,56 @@ class DirectorCases:
         }"""),dict(count=3,desk=True,fallback=True,guest=True))
         desk.close()
 
+    def test_p0_desk_late_pagehide_keeps_new_window_active(self):
+        p=self.p
+        p.click('#slidesOpen')
+        p.click('#runSlides')
+        slides=p.wait_for_selector('#slidesView')
+        p.on('popup',lambda desk:desk.on('pageerror',lambda e:self.errors.append(str(e))))
+        pop=p.locator('#desk[open] [data-act=pop]')
+        p.keyboard.press('r')
+        # Retain the first window's real handler, without suppressing normal cleanup.
+        replay=p.evaluate_handle("""()=>{
+          const open=window.open
+          let onHide
+          window.open=function(...args){
+            window.open=open
+            const win=open.apply(window,args)
+            const listen=win.addEventListener
+            win.addEventListener=function(type,fn,options){
+              if(type==='pagehide' && options?.once){
+                onHide=fn
+                delete win.addEventListener
+              }
+              return listen.call(this,type,fn,options)
+            }
+            return win
+          }
+          return ()=>onHide(new PageTransitionEvent('pagehide'))
+        }""")
+        with p.expect_popup() as first:
+            pop.click()
+        first.value.locator('[data-quiet]').wait_for(timeout=8000)
+        first.value.close()
+        p.wait_for_function("!document.documentElement.classList.contains('separateDirector')")
+        p.keyboard.press('r')
+        with p.expect_popup() as second:
+            pop.click()
+        desk=second.value
+        desk.set_default_timeout(8000)
+        desk.locator('[data-quiet][aria-pressed=false]').wait_for()
+        replay.evaluate('fire=>fire()')
+        self.assertTrue(p.evaluate("document.documentElement.classList.contains('separateDirector')"))
+        for expected in ('true','false'):
+            desk.keyboard.press('Alt+u')
+            self.assertEqual(desk.get_attribute('[data-quiet]','aria-pressed'),expected)
+        self.assertTrue(slides.is_visible())
+        desk.close()
+        p.wait_for_function("!document.documentElement.classList.contains('separateDirector')")
+        p.keyboard.press('r')
+        pop.wait_for()
+        self.assertTrue(slides.is_visible())
+
     def test_p0_desk_popup_blocked_then_retry(self):
         p=self.p
         p.click('#slidesOpen')
