@@ -773,6 +773,54 @@ class DirectorCases:
         }"""),dict(count=3,desk=True,fallback=True,guest=True))
         desk.close()
 
+    def test_p0_desk_popup_blocked_then_retry(self):
+        p=self.p
+        p.click('#slidesOpen')
+        p.click('#runSlides')
+        slides=p.wait_for_selector('#slidesView')
+        interruptions=slides.evaluate_handle("""view=>{
+          let changes=0
+          const observer=new MutationObserver(records=>{changes+=records.length})
+          observer.observe(view,{attributeFilter:['hidden']})
+          return ()=>{observer.disconnect();return changes}
+        }""")
+        popups=[]
+        p.on('popup',lambda desk:popups.append(desk))
+        p.on('popup',lambda desk:desk.on('pageerror',lambda e:self.errors.append(str(e))))
+        p.keyboard.press('r')
+        pop=p.locator('#desk[open] [data-act=pop]')
+        # Read the notice synchronously before the periodic status refresh.
+        result=pop.evaluate("""button=>{
+          const open=window.open
+          let attempts=0
+          try{
+            window.open=()=>{attempts++;return null}
+            button.click()
+            return [attempts,button.closest('.console').querySelector('[data-status]').textContent]
+          }finally{window.open=open}
+        }""")
+        self.assertEqual(result,[1,'Consenti i popup e riprova.'])
+        self.assertEqual(popups,[])
+        self.assertFalse(p.evaluate("document.documentElement.classList.contains('separateDirector')"))
+        self.assertTrue(pop.is_enabled())
+        self.assertTrue(slides.is_visible())
+
+        with p.expect_popup() as popup:
+            pop.click()
+        desk=popup.value
+        desk.set_default_timeout(8000)
+        desk.locator('[data-quiet][aria-pressed=false]').wait_for()
+        for expected in ('true','false'):
+            desk.keyboard.press('Alt+u')
+            self.assertEqual(desk.get_attribute('[data-quiet]','aria-pressed'),expected)
+        desk.close()
+        p.wait_for_function("!document.documentElement.classList.contains('separateDirector')")
+        p.keyboard.press('r')
+        pop.wait_for()
+        self.assertEqual(popups,[desk])
+        self.assertTrue(slides.is_visible())
+        self.assertEqual(interruptions.evaluate('read=>read()'),0)
+
     def test_p0_desk_reopen_detached_slideshow_quiet_shortcut(self):
         p=self.p
         p.click('#slidesOpen')
