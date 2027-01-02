@@ -1048,6 +1048,69 @@ class LiveIntegration(unittest.TestCase):
             finally:
                 browser.close()
 
+    def test_live_desk_close_releases_services_and_allows_reopen(self):
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(executable_path=os.getenv('TEST_CHROMIUM'))
+            try:
+                ctx=browser.new_context(reduced_motion='reduce')
+                ctx.set_default_timeout(12000)
+                errors=[]
+                ctx.on('page',lambda page:page.on('pageerror',lambda e:errors.append(str(e))))
+                p=ctx.new_page()
+                p.goto(self.pc.origin+'/')
+
+                def open_desk():
+                    p.keyboard.press('r')
+                    with p.expect_popup() as popup:
+                        p.click('#desk[open] [data-act=pop]')
+                    desk=popup.value
+                    desk.set_viewport_size(dict(width=1024,height=1200))
+                    desk.click('[data-layout=simple]')
+                    desk.click('[data-audience]')
+                    desk.click('[data-live-open]')
+                    desk.locator('[data-live-status]').filter(has_text='Stanza attiva').wait_for()
+                    desk.click('[data-audience]')
+                    desk.click('[data-mobile]')
+                    desk.click('[data-link]')
+                    desk.locator('[data-pair-status]').filter(has_text='Codice per').wait_for()
+                    return desk
+
+                def stop_reply(path):
+                    return lambda res:res.url==self.pc.origin+path and res.request.post_data_json['op']=='stop'
+
+                p.wait_for_selector('#deskHome:enabled')
+                desk=open_desk()
+                room=self.pub.audience
+                seat=room.request(False,dict(op='join',code=room.code))['token']
+                phone=ctx.new_page()
+                phone.goto(self.dj.origin+'/')
+                phone.fill('#pin',self.dj.relay.pin)
+                phone.click('#join button')
+                desk.click('[data-allow]')
+                phone.wait_for_selector('main')
+                desk.click('[data-mobile]')
+                desk.click('[data-tab=scene]')
+                desk.click('[data-tile=welcome]')
+                desk.click('[data-cue-go]')
+                p.wait_for_selector('#showScreen')
+
+                with p.expect_response(stop_reply('/live')) as live_stop, p.expect_response(stop_reply('/control')) as dj_stop:
+                    desk.close()
+                self.assertTrue(live_stop.value.ok)
+                self.assertTrue(dj_stop.value.ok)
+                self.assertFalse(self.dj.relay.host)
+                self.assertRaises(tel.Denied,room.request,False,dict(op='poll',token=seat))
+                p.wait_for_selector('#showScreen',state='hidden')
+                p.wait_for_function("!document.documentElement.classList.contains('separateDirector')")
+                reopened=open_desk()
+                self.assertFalse(self.dj.relay.enabled)
+                self.assertRaises(tel.Denied,room.request,False,dict(op='poll',token=seat))
+                self.assertTrue(reopened.is_visible('[data-invite]'))
+                self.assertEqual(errors,[])
+            finally:
+                browser.close()
+
     def test_live_desk_resync_without_destroying_board(self):
         from playwright.sync_api import sync_playwright
         with sync_playwright() as pw:
