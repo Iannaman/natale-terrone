@@ -1,37 +1,38 @@
 # StageBrio · Stato del refactor
 
-`feature/regia-collaudo` · [815159ff](https://github.com/Iannaman/natale-terrone/commit/815159ff1dcb42737e2890fefa1fbf7b148b7799) · 2 gennaio 2027
+`feature/regia-collaudo` · [c8c2c5fa](https://github.com/Iannaman/natale-terrone/commit/c8c2c5fadfc884b12f54ad4fb32403867f280761) · 2 gennaio 2027
 
 ## Stato e priorità
 
-- **Completato** — isolamento del ciclo di vita della regia separata e disconnessione dei servizi in [director-session.js](director-session.js). [Regressione](https://github.com/Iannaman/natale-terrone/actions/runs/53275713646) e [durata](https://github.com/Iannaman/natale-terrone/actions/runs/53275713633) superate.
-- **Completato** — confronto della memoria per scena sulla stessa build applicativa. [Regressione](https://github.com/Iannaman/natale-terrone/actions/runs/53280625812) superata con 288 test. Il [workflow di durata](.github/workflows/resistenza.yml) conserva per 14 giorni i due CSV e `sessione.json` per profilo.
-- **In corso** — P0/P1, origine della crescita della memoria. Restano aperti separazione comandi/interfaccia, cadenza degli effetti e collaudo di otto ore sul portatile. Vedi [roadmap](ROADMAP.md).
+- **Completato** — ciclo di vita della regia separata in [director-session.js](director-session.js). [Regressione](https://github.com/Iannaman/natale-terrone/actions/runs/53275713646) e [durata](https://github.com/Iannaman/natale-terrone/actions/runs/53275713633).
+- **Completato** — diagnostica RSS per tipo di processo nel solo kit. [Regressione](https://github.com/Iannaman/natale-terrone/actions/runs/53286989393) con 291 test Linux e 2 CMD Windows, più verifiche browser Windows ed Edge. Cinque nuovi test in [test_risorse.py](tests/test_risorse.py). Rigenerati anche i tre rapporti della [prova precedente](https://github.com/Iannaman/natale-terrone/actions/runs/53280625808).
+- **In corso** — P0/P1. Identificato il processo che cresce. Restano aperti la causa, la separazione fra comandi e interfaccia, il ritmo degli effetti e la prova sul portatile. Vedi [roadmap](ROADMAP.md).
 
-## Misure ripetibili
+## Misure da ripetere
 
-[Prova 53280625808](https://github.com/Iannaman/natale-terrone/actions/runs/53280625808) · Una sessione da 30 minuti per profilo, otto cicli, Chromium 141.0.7390.37 headless, 800×513, rendering software, dispositivi simulati. 2.700 campioni di scena e 2.695 campioni RSS validi. I vecchi riepiloghi confrontavano avvio e Giostra finale, con carichi diversi.
+[Durata 53286989314](https://github.com/Iannaman/natale-terrone/actions/runs/53286989314) · Chromium 141.0.7390.37 headless, rendering software, periferiche simulate. Quattro sessioni indipendenti di 30 minuti, ognuna con otto cicli, otto riprese e otto ospiti. Nella variante controllata a 30 fps si bloccano effetto Luci e formato ospite `orb`. Le altre ruotano le configurazioni. Il [workflow](.github/workflows/resistenza.yml) conserva i tre CSV e `sessione.json` per 14 giorni.
 
-Per ogni profilo associare `scene.csv` alla riga più vicina per `timestamp` di `risorse.csv` con fase `serata` e RSS disponibile. Entrambi usano l’orologio del sistema ogni due secondi circa. Escludere duplicati, transizioni, primo ciclo e Giostra residua. Scarto massimo osservato 1,002 s negli intervalli selezionati.
+1. Unire per timestamp esatto `processi.csv` e `risorse.csv` nella fase serata. Verificati conteggio e somma in byte prima dell’arrotondamento per tutti i 3.595 campioni validi, 36.277 righe di dettaglio. L’indice segue il processo solo per osservazioni consecutive. Le pagine condivise possono essere contate più volte.
+2. Associare ogni riga di `scene.csv` alla misura valida più vicina, scartando duplicati e transizioni. Scarto massimo osservato 1 s. Escludere avvio, ciclo 1 e Giostra residua. Usare campioni 3–8 dello Slideshow prima del video, 3–10 di Live Guest e 6–25 della Giostra successiva, estremi inclusi.
+3. Per ogni tipo sommare gli RSS nello stesso campione, zero se assente. Confrontare la media dei cicli 6–8 con quella dei cicli 2–4 dando pari peso alle medie dei singoli cicli. La media consente di sommare i contributi. Riportare anche la differenza delle mediane di ciclo come nella prova precedente.
 
-**Slideshow** — Nei blocchi di dieci campioni prima della ripresa usare la mediana dei campioni dal terzo all’ottavo inclusi. Dieci processi Chromium in tutti i 126 campioni dei cicli 2–8. RSS aggregata in MiB, arrotondata all’intero. La variazione confronta la mediana dei cicli 6–8 con quella dei cicli 2–4 usando i valori originali.
+| Profilo | Δ Slideshow medio MiB | di cui renderer | browser | GPU | Δ Slideshow mediano MiB | Δ medio Giostra dopo ospite fra cicli | FPS effetti mediani |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 24 | +174,8 | +162,7 | +6,6 | +2,1 | +183,0 | +148,5 | 20 |
+| 30 | +122,6 | +115,3 | +6,1 | +1,0 | +109,2 | +81,2 | 30 |
+| 30 fisso | +70,3 | +60,8 | +6,7 | +1,8 | +72,0 | +45,4 | 30 |
+| 60 | +79,3 | +71,4 | +6,3 | +1,5 | −40,5 | +70,1 | 60 |
 
-| Profilo | C2 | C3 | C4 | C5 | C6 | C7 | C8 | Variazione | C8 − C5 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 24 fps | 1714 | 1808 | 1828 | 1880 | 1891 | 1912 | 1880 | +83 | +0,2 |
-| 30 fps | 1757 | 1899 | 1929 | 2003 | 2022 | 2033 | 2050 | +134 | +46,1 |
-| 60 fps | 1796 | 1863 | 1912 | 1989 | 2000 | 2021 | 2021 | +157 | +31,8 |
+Le colonne per tipo mostrano i tre contributi principali. A 30 fps con configurazione fissa, uno dei due renderer persistenti spiega 60,4 MiB. Fra ciclo 5 e 8 il totale medio cresce ancora di 34,8 MiB. A 60 fps il segno cambia usando la mediana. Un solo avvio per variante e la RSS da sola non permettono di diagnosticare una perdita o attribuire il divario a un effetto.
 
-Spostando la finestra di un campione in entrambi i versi, la variazione C8 − C5 a 30 fps resta fra +46,0 e +46,1 MiB. A 60 fps gli ultimi due cicli sono quasi uguali. Una sola esecuzione per profilo non basta a dimostrare stabilizzazione o perdita.
+**Rientro da Live Guest** — Nei 28 cicli confrontati si passa da 11 a 10 processi. Il servizio di cattura video appare durante l’ospite ed è assente al rientro. A 30 fps con configurazione fissa il calo medio nello stesso ciclo è 138,3 MiB, di cui 102,6 della cattura, 20,7 dei renderer e 14,8 del processo GPU.
 
-**Live Guest** — Nei 21 cicli analizzati, i processi scendono da 11 a 10. Tra i campioni 3–10 dell’ospite e 6–25 della Giostra successiva la riduzione mediana di RSS è 141, 133 e 139 MiB rispettivamente. Cambiano anche formato ospite ed effetti. Il totale dei processi misurato da [risorse.py](collaudo/risorse.py) non identifica chi trattiene memoria e può sommare pagine condivise.
-
-**Effetti** — Pagina a 60 fps mediani in Giostra. Nel profilo 24, tutte le 507 letture disponibili riportano 20 fps al 100% di scala. Riprodotto con [visual-engine.js](visual-engine.js) e orologio simulato senza carico grafico. La soglia di 40,67 ms scarta due intervalli da 16,67 ms e accetta il terzo. Il tempo residuo si perde quando `last` viene impostato a `now`. A 120 Hz simulati si raggiungono 24 fps. Verificare anche [draw-scenery.js](draw-scenery.js) prima di intervenire sul ritmo.
+**Effetti** — A 24 fps le 505 letture indicano 20 fps. Con callback a 60 Hz la soglia in [visual-engine.js](visual-engine.js) scarta due intervalli e perde il residuo impostando `last` a `now`. Trattare la correzione separatamente e verificare anche [draw-scenery.js](draw-scenery.js).
 
 ## Prossimo intervento unico
 
-Aggiungere al solo collaudo la scomposizione RSS per tipo di processo, iniziando dal profilo 30 fps. Sforzo consigliato **alto**. Il primo obiettivo è individuare quale componente cresce dopo l’avvio.
+**Sforzo alto** — Nella sola prova a 30 fps con effetto e formato fissi, affiancare alla RSS i contatori aggregati del browser per heap JavaScript, documenti, nodi DOM e listener della proiezione. Ripetere i confronti nelle stesse finestre.
 
-- [ ] Mantenere leggibili i rapporti precedenti e riconciliare i subtotali con il totale nello stesso campione. Evitare righe di comando, dati personali e percorsi nei risultati.
-- [ ] Ripetere cicli omogenei con effetto e formato ospite fissi. Confrontare Slideshow e rientro dopo Live Guest, distinguendo processi persistenti e transitori.
-- [ ] Separare le conclusioni sulla memoria da eventuali correzioni al ritmo degli effetti. Verificare secondo [AI_RULES.md](AI_RULES.md).
+- [ ] Prima verificare con test mirati contatori assenti, campioni incompleti e compatibilità dei rapporti. Escludere contenuti, indirizzi, identificativi reali e dump della memoria.
+- [ ] Nessuna raccolta forzata della memoria o modifica del comportamento della regia. Distinguere il perimetro della pagina da quello del processo, che può ospitare più pagine.
+- [ ] Chiudere con risultati confrontabili, limiti espliciti e verifiche secondo [AI_RULES.md](AI_RULES.md). Un’eventuale correzione richiede un caso riproducibile separato.
