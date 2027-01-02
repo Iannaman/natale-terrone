@@ -8,7 +8,7 @@ from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
-from playwright.sync_api import Error as PlaywrightError, sync_playwright
+from playwright.sync_api import sync_playwright
 import renderer
 
 ROOT = Path(__file__).resolve().parent
@@ -16,7 +16,8 @@ sys.path.insert(0, str(ROOT / 'tests'))
 from test_browser import QuietHandler, BrowserTests
 
 # Misura la pagina senza cambiare timer, animazioni o fotogrammi dell'app.
-PROBE = r"""() => {
+PROBE = r"""measured => {
+ const emit = data => window.ntSample(measured ? JSON.stringify(data) : data)
  let frames=0, start=performance.now(), prev=start, max=0, tick=start, late=0, hidden=0;
  function step(t){
     frames++; max=Math.max(max,t-prev);prev=t;requestAnimationFrame(step)
@@ -32,7 +33,7 @@ PROBE = r"""() => {
       !$('hall').hidden?'Giostra':!$('slidesView').hidden?'Slideshow':'Albero'
     const v=document.querySelector('[data-guest-output] video, #take video')
     const rate=scene==='Giostra'?(document.querySelector('#desk[open] [data-rate]')?.textContent||window.ntRate||'').match(/(\d+) fps.*?(\d+)%/):null
-    window.ntSample([scene,Math.round(10000*frames/(t-start))/10,Math.round(max),
+    emit([scene,Math.round(10000*frames/(t-start))/10,Math.round(max),
      Math.round(late),hidden,document.hidden?1:0,innerWidth,innerHeight,
      v?.videoWidth||'',v?.videoHeight||'',document.querySelector('#fps').value,rate?.[1]||'',rate?.[2]||''])
     frames=max=late=0; start=t
@@ -70,16 +71,13 @@ def run(out, seconds, real, fps, headless):
             p.goto(base, wait_until='domcontentloaded')
             p.wait_for_function("document.documentElement.dataset.stage==='ready'",timeout=30000)
             p.wait_for_selector('#join')
-            metrics=None
-            if fixed and fps==30:
-                metrics=ctx.new_cdp_session(p)
-                metrics.send('Performance.enable')
+            measured=fixed and fps==30
             w=csv.writer(file)
             w.writerow(['timestamp','scena','fps_pagina','pausa_frame_ms','ritardo_timer_ms','nascosta_volte',
                         'nascosta','larghezza','altezza','video_x','video_y','limite','fps_effetti','scala_percento',
-                        *(renderer.FIELDS if metrics else ())])
+                        *(renderer.FIELDS if measured else ())])
             output={'browser':b.version,'fps':fps,'reale':real,'durata_s':seconds,'cicli':0,'video':0,'ospiti':0}
-            if metrics:
+            if measured:
                 output['contatori_renderer']=True
             if fixed:
                 output.update(effetto=1,formato_ospite='orb')
@@ -94,19 +92,14 @@ def run(out, seconds, real, fps, headless):
                 (out/'sessione.json').write_text(json.dumps(output,indent=2),encoding='utf-8')
             save()
             print('Browser',b.version,' | ',output.get('gpu'),flush=True)
-            def sample(data):
-                stamp=round(time.time(),3)
-                counters=()
-                if metrics:
-                    try:
-                        response=metrics.send('Performance.getMetrics')
-                    except PlaywrightError:
-                        response={}
-                    counters=renderer.counters(response)
-                w.writerow([stamp,*data,*counters])
+            def sample(data,counters=()):
+                w.writerow([round(time.time(),3),*data,*counters])
                 file.flush()
-            p.expose_function('ntSample',sample)
-            p.evaluate(PROBE)
+            if measured:
+                renderer.observe(p,sample)
+            else:
+                p.expose_function('ntSample',sample)
+            p.evaluate(PROBE,measured)
             helper=BrowserTests()
             helper.p=p
             helper.open_logo()

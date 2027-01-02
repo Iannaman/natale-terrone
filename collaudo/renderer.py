@@ -1,4 +1,5 @@
 """Contatori aggregati della sessione CDP collegata alla proiezione."""
+import json
 import re
 
 FIELDS = ('JSHeapUsedSize', 'JSHeapTotalSize', 'Documents', 'Nodes', 'JSEventListeners')
@@ -24,3 +25,25 @@ def complete(samples):
         if int(row['JSHeapUsedSize']) > int(row['JSHeapTotalSize']):
             return False
     return bool(samples)
+
+
+def observe(page, sample):
+    """Riceve la misura come evento CDP, fuori dal callback sincrono di expose_function."""
+    from playwright.sync_api import Error as PlaywrightError
+
+    session = page.context.new_cdp_session(page)
+    session.send('Performance.enable')
+    session.send('Runtime.enable')
+
+    def receive(event):
+        if event['name'] != 'ntSample':
+            return
+        data = json.loads(event['payload'])
+        try:
+            response = session.send('Performance.getMetrics')
+        except PlaywrightError:
+            response = {}
+        sample(data, counters(response))
+
+    session.on('Runtime.bindingCalled', receive)
+    session.send('Runtime.addBinding', {'name': 'ntSample'})

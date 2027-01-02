@@ -133,3 +133,42 @@ class RendererTests(unittest.TestCase):
             with self.subTest(value=value):
                 self.assertEqual(renderer.counters({'metrics':[{'name':'Nodes','value':value}]}), ('',)*5)
         self.assertEqual(renderer.counters({}), ('',)*5)
+
+    def test_renderer_event_is_separate_from_playwright_page_binding(self):
+        from collaudo import renderer
+        page = Mock()
+        session = page.context.new_cdp_session.return_value
+        sample = Mock()
+        renderer.observe(page, sample)
+        page.expose_function.assert_not_called()
+        event, receive = session.on.call_args.args
+        self.assertEqual(event, 'Runtime.bindingCalled')
+        receive({'name':'other', 'payload':'private'})
+        sample.assert_not_called()
+        session.send.return_value = {'metrics':[{'name':'Documents','value':2}]}
+        receive({'name':'ntSample', 'payload':'["Giostra"]'})
+        session.send.assert_called_with('Performance.getMetrics')
+        sample.assert_called_once_with(['Giostra'], ('', '', 2, '', ''))
+
+
+class RendererBrowserTests(unittest.TestCase):
+    def test_renderer_delivers_counters_while_page_is_running(self):
+        import os
+        from playwright.sync_api import sync_playwright
+        from collaudo import renderer
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.getenv('TEST_CHROMIUM'))
+            page = browser.new_page()
+            samples = []
+
+            def receive(data, values):
+                samples.append((data, values))
+                page.evaluate('window.received = true')
+
+            renderer.observe(page, receive)
+            page.evaluate("window.ntSample(JSON.stringify(['Slideshow']))")
+            page.wait_for_function('window.received === true', timeout=5000)
+            browser.close()
+        self.assertEqual(len(samples), 1)
+        self.assertEqual(samples[0][0], ['Slideshow'])
+        self.assertTrue(renderer.complete([dict(zip(renderer.FIELDS, map(str, samples[0][1])))]))
