@@ -19,6 +19,12 @@ import { createDirectorSettings } from './director-settings.js'
 import { createDirectorStatus } from './director-status.js'
 import { createDirectorKeys } from './director-keys.js'
 
+function openDirectorWindow(board){
+ const win=window.open('','_blank','popup,width=1020,height=820')
+ if(!win)board.querySelector('[data-status]').textContent='Consenti i popup e riprova.'
+ return win
+}
+
 function prepareDirectorDocument(doc,eventName){
  doc.documentElement.lang='it'
  doc.title='StageBrio '+StageBrio.label+' · Regia · '+eventName
@@ -181,8 +187,8 @@ export function createDirector(night,lottery,stage,resources){
  function detach(withGuest=false){
   board.closeOptions?.(false)
   if(remote?.closed)endDirector(remote)
-  const win=window.open('','_blank','popup,width=1020,height=820')
-  if(!win){board.querySelector('[data-status]').textContent='Consenti i popup e riprova.';return}
+  const win=openDirectorWindow(board)
+  if(!win)return
   remote=win
   remoteScope=resources.child()
   remoteScope.listen(win,'pagehide',()=>endDirector(win),{once:true})

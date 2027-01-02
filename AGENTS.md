@@ -21,6 +21,8 @@ Le guide versionate qui sostituiscono le copie esterne. Per approfondire usa [DE
 
 ## Manutenzione delle guide
 
+In ogni resoconto finale di StageBrio illustra le priorità P0–P4 di [ROADMAP.md](ROADMAP.md), indicando la fase attiva e il prossimo intervento.
+
 Aggiorna lo stato operativo quando cambia il punto di ripresa. Aggiorna la mappa se cambiano confini o contratti, le regole se cambiano vincoli o verifiche, la roadmap se cambiano priorità o traguardi.
 
 Usa Git per la cronologia. Cita l’ultima base verificata e collega le esecuzioni concluse. Riporta l’esito del nuovo push nel resoconto e recepiscilo al successivo aggiornamento utile, senza generare un commit per ogni esecuzione.

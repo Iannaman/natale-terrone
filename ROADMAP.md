@@ -7,7 +7,8 @@ Ordine di lavoro per il ramo di prova. Il dettaglio del prossimo intervento è i
 - [x] Separare le sessioni di proiezione e sorteggio e introdurre la gestione comune delle risorse.
 - [x] Coprire la riapertura ripetuta della regia durante lo Slideshow.
 - [x] Versionare le tre guide operative, le istruzioni agli agenti e questa roadmap.
-- [ ] Isolare per piccoli passi la gestione della finestra in `director-session.js`, poi separare i comandi dall’interfaccia.
+- [x] Isolare apertura e avviso di blocco, preparazione del documento, copia dei controlli e collegamento di Live Guest.
+- [ ] Completare la gestione del ciclo di vita della finestra in `director-session.js`, poi separare i comandi dall’interfaccia.
 - [ ] Definire una misura ripetibile della memoria a parità di scena e dispositivi. Valutare lint e controllo dei tipi incrementali con costi e impatto sul kit.
 
 **Uscita** — Confini e dipendenze documentati, continuità di scena e comandi coperta da test, regressioni superate e misure iniziali confrontabili.
