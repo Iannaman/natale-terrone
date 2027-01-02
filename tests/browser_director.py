@@ -685,6 +685,29 @@ class DirectorCases:
         self.assertIn('torta',p.inner_text('#showScreen h2'))
         r.close()
 
+    def test_p0_desk_guest_panel_only_opens_on_request(self):
+        p=self.p
+        p.on('popup',lambda desk:desk.on('pageerror',lambda e:self.errors.append(str(e))))
+        p.click('#slidesOpen')
+        p.click('#runSlides')
+        for action,expanded in [('[data-act=pop]',False),('[data-guest-pop]',True)]:
+            # Start with the local guest instructions expanded in both cases.
+            p.keyboard.press('Alt+l')
+            p.wait_for_selector('#desk[open] [data-guest-pop]')
+            with p.expect_popup() as popup:
+                p.click('#desk[open] '+action)
+            desk=popup.value
+            desk.set_default_timeout(8000)
+            panel=desk.locator('.lgPanel')
+            panel.wait_for(state='attached')
+            self.assertEqual(panel.is_visible(),expanded)
+            self.assertEqual(desk.get_attribute('[data-guest-open]','aria-expanded'),str(expanded).lower())
+            self.assertEqual(p.evaluate('testInputs'),[])
+            self.assertEqual(p.locator('[data-guest-output]').count(),0)
+            desk.close()
+            p.wait_for_function("!document.documentElement.classList.contains('separateDirector')")
+            self.assertTrue(p.is_visible('#slidesView'))
+
     def test_p0_desk_detached_keeps_local_controls_in_original(self):
         p=self.p
         p.on('popup',lambda desk:desk.on('pageerror',lambda e:self.errors.append(str(e))))
