@@ -1,39 +1,41 @@
 # StageBrio · Stato del refactor
 
-`feature/regia-collaudo` · [386223e6](https://github.com/Iannaman/natale-terrone/commit/386223e61f62c2812c3e933f55521035e900cabd) · 2 gennaio 2027
+`feature/regia-collaudo` · [ddc9a994](https://github.com/Iannaman/natale-terrone/commit/ddc9a99420f58f8f63cf947e26cf3e0686e845cc) · 2 gennaio 2027
 
 ## Stato e priorità
 
-- **Completato** — [confronto isolato dello Slideshow](tests/slideshow_probe.py), con quattro [test mirati](tests/test_slideshow_probe.py). [Regressione](https://github.com/Iannaman/natale-terrone/actions/runs/53309044259) con 301 casi Linux e 2 CMD Windows, più verifiche Chromium ed Edge. Nessuna modifica applicativa.
-- **Completato** — [durata 53309044267](https://github.com/Iannaman/natale-terrone/actions/runs/53309044267). Quattro serate da 30 minuti con 32 cicli, 32 video e 32 ospiti. In aggiunta quattro Slideshow da 15 minuti con 30 video e 30 cicli di controllo. La [diagnostica precedente](https://github.com/Iannaman/natale-terrone/blob/2ac040e558554c7d2ed8927c7cf215c6eaed4ae7/CURRENT_REFACTOR.md) resta consultabile.
-- **In corso** — P1. I 160 nodi aggiuntivi della serata completa non si riproducono con la sola ripresa in Slideshow. La crescita della memoria dei renderer dopo l’avvio richiede un confronto mirato. Vedi [roadmap](ROADMAP.md).
+- **Completato** — [confronto della composizione video](tests/slideshow_probe.py), con tre nuovi [test mirati](tests/test_slideshow_probe.py). [Regressione](https://github.com/Iannaman/natale-terrone/actions/runs/53315974672) con 304 casi Linux e 2 CMD Windows, più controlli Chromium ed Edge. Nessuna modifica applicativa.
+- **Completato** — [durata 53315974664](https://github.com/Iannaman/natale-terrone/actions/runs/53315974664). Quattro serate da 30 minuti con 32 cicli, 32 video e 32 ospiti. Otto Slideshow da 15 minuti, di cui quattro per ripetere il [controllo precedente](https://github.com/Iannaman/natale-terrone/blob/ded819661a80bd7cba379fec9c956f572ff95557/CURRENT_REFACTOR.md) e quattro per isolare il percorso video. Totale di 90 registrazioni nei soli Slideshow.
+- **In corso** — P1. La memoria dei renderer cresce di più nella parte finale delle registrazioni con logo. Resta da capire quali risorse rimangano allocate e per quanto tempo. Vedi [roadmap](ROADMAP.md).
 
 ## Come ripetere il confronto
 
-Il [workflow di durata](.github/workflows/resistenza.yml) esegue due coppie, invertendo l’ordine. Ogni coppia usa lo stesso runner, ogni sessione un nuovo Chromium 141.0.7390.37 headless con dispositivi simulati. I CSV restano disponibili per 14 giorni. Dalla radice, dopo la preparazione in [AI_RULES.md](AI_RULES.md) e la build con `--sala`, eseguire in cartelle di output distinte:
+Il [workflow di durata](.github/workflows/resistenza.yml) inverte l’ordine tra due coppie. Stesso runner per le varianti di ogni coppia, nuovo Chromium 141.0.7390.37 headless per ogni sessione, webcam e microfono simulati. I CSV sono disponibili per 14 giorni. Dalla radice, con la preparazione in [AI_RULES.md](AI_RULES.md) e la build `--sala`, usare cartelle distinte:
 
-    python tests/slideshow_probe.py video /tmp/stagebrio-prima-video
-    python tests/slideshow_probe.py controllo /tmp/stagebrio-prima-controllo
+    python tests/slideshow_probe.py logo /tmp/stagebrio-prima-logo
+    python tests/slideshow_probe.py diretto /tmp/stagebrio-prima-diretto
 
-- Tre immagini, cambio ogni 3 s, profilo 30 fps. Nessuna Giostra, regia separata o Live Guest. Quindici cicli da 60 s per sessione. Nella variante video si avvia la ripresa al secondo 12 con preavviso di 1 s e durata di 10 s. Si verificano registrazione, download di almeno 1.000 byte e copia in album. In entrambe le varianti si apre l’album al secondo 37 e si chiude al 42. Si elimina solo la copia generata nella sessione di prova.
-- Per ciascuna finestra prendere la mediana dei campioni ai secondi 4/6/8, 30/32/34 e 50/52/54. Verificati 540 campioni, scarto massimo osservato 5 ms rispetto al tempo previsto per l’avvio della lettura. Il contatore Chromium include anche nodi esterni all’albero della pagina. Il conteggio diretto include documento e testi, esclude lo shadow DOM.
-- La variazione dei nodi è la mediana delle 15 differenze fine − prima. Per la RSS dei renderer in MiB si confrontano le mediane di fine ciclo nei gruppi indicati. La finestra 7–9 è stata scelta dopo aver osservato l’assestamento dei controlli. Riportare anche l’avvio.
+- Tre immagini, cambio ogni 3 s, profilo 30 fps. Quindici cicli da 60 s per sessione, ripresa da 10 s con audio. Stesso PNG caricato, titolo disabilitato sui video. Cambia solo l’abilitazione del logo sul video salvato.
+- Verificati 30 avvii di MediaRecorder con la traccia della webcam e 30 con la traccia di Canvas, sempre con una traccia audio attiva. Controllati download, copia in album e rimozione a ogni ciclo. Verificata la presenza o assenza del logo decodificando l’ultimo video delle quattro sessioni dopo le misure.
+- 540 campioni nella nuova prova. Mediane ai secondi 4/6/8 prima della ripresa, 30/32/34 dopo il salvataggio e 50/52/54 dopo la pulizia. La tabella usa la mediana delle misure di fine ciclo per i tre gruppi definiti prima della prova.
 
-| Ordine | Slideshow | Δ nodi Chromium/ciclo | Δ collegati/ciclo | RSS 1–3 | RSS 7–9 | RSS 13–15 | Δ ultimi due gruppi |
-|---|---|---:|---:|---:|---:|---:|---:|
-| Video prima | Con riprese | +1 | 0 | 976,3 | 1.152,4 | 1.209,1 | +56,7 |
-| Video prima | Controllo | 0 | 0 | 673,3 | 1.023,9 | 1.025,2 | +1,3 |
-| Controllo prima | Controllo | 0 | 0 | 699,4 | 1.061,0 | 1.066,3 | +5,3 |
-| Controllo prima | Con riprese | +1 | 0 | 962,8 | 1.145,4 | 1.193,4 | +48,0 |
+## Memoria residente dei renderer in MiB
 
-**Osservazioni** — Dal ciclo 2 al 15, a fine ciclo, le mediane dei nodi collegati restano a 4.158 con video e 4.153 senza. Sempre 6 documenti, 580 listener e 2 elementi video nelle mediane finali. La crescita dell’heap JS usato tra i gruppi 7–9 e 13–15 è 0,04–0,05 MiB con video e circa 0,01 senza. Nella serata completa a 30 fps fissi il contatore Chromium alla fine dello sbusto passa ancora da 7.520 a 8.640, +160 per ciclo.
+| Ordine | Traccia | Cicli 1–3 | Cicli 7–9 | Cicli 13–15 | Δ ultimi due gruppi |
+|---|---|---:|---:|---:|---:|
+| Logo prima | Canvas con logo | 975,8 | 1.153,4 | 1.205,3 | +51,9 |
+| Logo prima | Diretta | 630,9 | 913,4 | 918,6 | +5,2 |
+| Diretta prima | Diretta | 638,8 | 941,1 | 942,2 | +1,1 |
+| Diretta prima | Canvas con logo | 967,7 | 1.142,8 | 1.194,0 | +51,2 |
 
-**Limiti** — La RSS può contare pagine condivise più volte. La serata completa cambia anche scene e metodo di campionamento. Il confronto isola il percorso di ripresa con logo, salvataggio e pulizia. Due coppie non dimostrano una perdita né identificano la causa dei 160 nodi. Il profilo 24 continua a produrre 20 fps mediani. Restano da verificare otto ore reali sul portatile.
+**Lettura** — Le differenze finali tra varianti sono 286,7 e 251,8 MiB. Il divario è già visibile all’avvio. Limitando il confronto ai gruppi 7–9 e 13–15 la crescita aggiuntiva con logo è 46,7 e 50,1 MiB. Nello stesso intervallo l’heap JS usato varia di 0,04–0,06 MiB in entrambe le configurazioni. Le mediane finali restano a 4.158 nodi collegati, 6 documenti, 580 listener e 2 elementi video. Il contatore interno dei nodi aumenta di 6 con logo e di 0–1 senza.
+
+**Limiti** — La RSS include pagine condivise. Il confronto cambia l’intero percorso di composizione, incluso il flusso Canvas. Non distingue disegno, codifica e cache né dimostra una perdita permanente. La serata completa a 30 fps fissi riproduce ancora +160 nodi a ogni sbusto. Il profilo 24 raggiunge 20 fps mediani. Restano da verificare otto ore reali sul portatile.
 
 ## Prossimo intervento unico
 
-**Sforzo alto** — Confrontare riprese identiche con e senza sovrapposizione del logo. In [capture-engine.js](capture-engine.js) la funzione `movieSource` usa il flusso diretto in assenza del disegno e lo ricompone su canvas quando è attivo.
+**Sforzo alto** — Caratterizzare il rilascio del Canvas di uscita in [capture-engine.js](capture-engine.js). `stopComposition` annulla la callback, ferma le tracce video e riduce la superficie del logo. La superficie video di uscita mantiene le dimensioni originali. Verificare l’effetto prima di cambiare l’applicazione.
 
-- [ ] Verificare che entrambe le varianti registrino lo stesso numero di video e percorrano effettivamente i due rami. Mantenere invariati audio, durata, immagini, pulizia e finestre di misura.
-- [ ] Invertire l’ordine e confrontare RSS e contatori con gli stessi gruppi 1–3, 7–9 e 13–15. Nessuna raccolta forzata, modifica applicativa o esclusione di test esistenti.
-- [ ] Documentare esito e limiti secondo [AI_RULES.md](AI_RULES.md). Tenere separata l’indagine sui 160 nodi nella serata completa.
+- [ ] In collaudo confrontare la composizione attuale con una variante che riduce la superficie di uscita soltanto a ripresa conclusa. Mantenere identici logo, audio, durata, pulizia, ordine incrociato e finestre di misura.
+- [ ] Verificare fine naturale e annullamento, rilascio ripetibile, tracce, leggibilità del file e fotogrammi finali. Evitare riferimenti persistenti alle superfici e raccolta forzata della memoria.
+- [ ] Decidere sul codice applicativo soltanto con evidenza ripetibile, secondo [AI_RULES.md](AI_RULES.md). Tenere separata l’indagine sui 160 nodi.
