@@ -103,7 +103,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        primo: [video, controllo]
+        primo: [video, controllo, logo, diretto]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -126,5 +126,7 @@ jobs:
           path: |
             ${{ runner.temp }}/slideshow/controllo.csv
             ${{ runner.temp }}/slideshow/video.csv
+            ${{ runner.temp }}/slideshow/logo.csv
+            ${{ runner.temp }}/slideshow/diretto.csv
           if-no-files-found: error
           retention-days: 14

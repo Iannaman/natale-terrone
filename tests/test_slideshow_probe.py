@@ -46,3 +46,36 @@ class SlideshowProbeTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             probe.record(page)
         clip.delete.assert_not_called()
+
+
+class CompositionTests(unittest.TestCase):
+    def test_orders_keep_original_control_and_pair_only_recordings(self):
+        for first, second in [('video', 'controllo'), ('logo', 'diretto')]:
+            self.assertEqual(probe.ORDERS[first], (first, second))
+            self.assertEqual(probe.ORDERS[second], (second, first))
+
+    def test_each_recording_must_match_source_and_audio(self):
+        for variant, direct, canvas in [('diretto', 3, 0), ('logo', 0, 3)]:
+            counts = dict(dirette=direct, composte=canvas, audio=3, avvii=3)
+            probe.check_source(variant, 3, counts)
+            for field in counts:
+                with self.subTest(variant=variant, field=field):
+                    with self.assertRaises(ValueError):
+                        probe.check_source(variant, 3, {**counts, field: counts[field]+1})
+            with self.assertRaises(ValueError):
+                probe.check_source(variant, 3, dict(counts, dirette=canvas, composte=direct))
+            with self.assertRaises(ValueError):
+                probe.check_source(variant, 3, dict(counts, audio=2))
+
+    def test_final_video_requires_expected_mark_and_cleanup(self):
+        for variant, expected in [('logo', True), ('diretto', False)]:
+            helper = MagicMock()
+            download = MagicMock()
+            helper.has_logo.return_value = expected
+            probe.check_output(helper, download, variant)
+            helper.has_logo.assert_called_once_with(download, True)
+            download.delete.assert_called_once()
+            helper.has_logo.return_value = not expected
+            with self.assertRaises(RuntimeError):
+                probe.check_output(helper, download, variant)
+            self.assertEqual(download.delete.call_count, 2)
